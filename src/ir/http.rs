@@ -100,8 +100,8 @@ pub(crate) struct Param {
     pub doc: Option<String>,
     /// Validation keywords of the parameter's schema.
     pub constraints: crate::ir::types::Constraints,
-    /// Documented examples: (label, value).
-    pub examples: Vec<(String, Value)>,
+    /// Documented examples: (JSON pointer, value).
+    pub examples: Vec<(Pointer, Value)>,
     /// `allowEmptyValue` (2.0/3.x query): `?flag` with no value is meaningful.
     pub allow_empty: bool,
     /// `deprecated: true`.
@@ -113,7 +113,7 @@ pub(crate) struct Param {
     pub part: Option<String>,
     /// Examples with both `dataValue` and `serializedValue` (3.2) as
     /// (JSON pointer, value, the value as sent on the wire).
-    pub serialized: Vec<(String, Value, String)>,
+    pub serialized: Vec<(Pointer, Value, String)>,
 }
 
 /// The keywords of a sequential body as a whole. It may arrive an item at a time: they are checked as it does.
@@ -157,14 +157,14 @@ pub(crate) struct Content {
     pub response: bool,
     /// Positional multipart `(P0, .., Vec<Item>)`: the number of fixed parts.
     pub positional_prefix: Option<usize>,
-    /// Documented examples of this media type as (label, value).
-    pub examples: Vec<(String, Value)>,
+    /// Documented examples of this media type as (JSON pointer, value).
+    pub examples: Vec<(Pointer, Value)>,
     /// Form fields with an `encoding` `style`/`explode`/`allowReserved` as
     /// (property, style, explode, allowReserved, shape: `Array`/`Object`/`Prim`).
     pub form_styles: Vec<(String, Style, bool, bool, &'static str)>,
     /// The examples of an XML media type with both a `dataValue` and its encoded form (`serializedValue` or an
     /// `externalValue` file) as (JSON pointer, value, XML text). A generated test decodes one into the other.
-    pub serialized: Vec<(String, Value, String)>,
+    pub serialized: Vec<(Pointer, Value, String)>,
     /// `multipart/form-data` properties whose schema says `contentEncoding: base64`: each part goes out base64
     /// with `Content-Transfer-Encoding: base64` (3.2: the two are equivalent).
     pub transfer: Vec<String>,
@@ -237,7 +237,7 @@ pub(crate) struct ResponseHeader {
     /// `deprecated: true`.
     pub deprecated: bool,
     /// Documented examples: (JSON pointer, value).
-    pub examples: Vec<(String, Value)>,
+    pub examples: Vec<(Pointer, Value)>,
 }
 
 /// One documented response.
@@ -305,7 +305,7 @@ pub(crate) enum LinkTarget {
     /// `operationId`.
     Id(String),
     /// `operationRef` as a pointer into the document.
-    Pointer(String),
+    Pointer(Pointer),
 }
 
 /// One operation: a method on a path.
@@ -339,7 +339,7 @@ pub(crate) struct Operation {
     /// The `servers` of the operation or else of its path item. Empty means the servers of the API.
     pub servers: Vec<crate::ir::Server>,
     /// Pointer to the operation object.
-    pub pointer: String,
+    pub pointer: Pointer,
 }
 
 /// Returns every requirement that `ops` declare.
@@ -422,6 +422,7 @@ impl Http {
     }
 }
 
+use crate::json::Pointer;
 use crate::spec::METHODS;
 
 fn operations(b: &mut Builder<'_>, schemes: &[SecurityScheme]) -> Vec<Operation> {
@@ -433,14 +434,14 @@ fn operations(b: &mut Builder<'_>, schemes: &[SecurityScheme]) -> Vec<Operation>
     let mut found = vec![];
     if let Some(Value::Object(paths)) = root.get("paths") {
         for (path, _) in paths.iter().filter(|(k, _)| !k.starts_with("x-")) {
-            found.extend(methods_of(b, path, &join("/paths", path), &OpKind::Path, false));
+            found.extend(methods_of(b, path, &join(&Pointer::from_escaped("/paths"), path), &OpKind::Path, false));
         }
     }
     // Webhooks: path items keyed by name. The API sends them to subscribers.
     if let Some(Value::Object(hooks)) = root.get("webhooks") {
         for (name, _) in hooks.iter().filter(|(k, _)| !k.starts_with("x-")) {
             let kind = OpKind::Webhook { name: name.clone() };
-            found.extend(methods_of(b, "", &join("/webhooks", name), &kind, false));
+            found.extend(methods_of(b, "", &join(&Pointer::from_escaped("/webhooks"), name), &kind, false));
         }
     }
     build_all(b, found, &mut ops, &mut taken, &mut owners, global_security.as_ref(), schemes);
@@ -462,15 +463,15 @@ struct Found {
     path: String,
     kind: OpKind,
     method: Method,
-    op_ptr: String,
-    item_ptr: String,
+    op_ptr: Pointer,
+    item_ptr: Pointer,
     shared: Option<Value>,
     base: Name,
     wire: (usize, String),
 }
 
 /// Returns the operations of the path item at `item_ptr`, in the order of `METHODS` and then `additionalOperations`.
-fn methods_of(b: &Builder<'_>, path: &str, item_ptr: &str, kind: &OpKind, qualified: bool) -> Vec<Found> {
+fn methods_of(b: &Builder<'_>, path: &str, item_ptr: &Pointer, kind: &OpKind, qualified: bool) -> Vec<Found> {
     let Some((item, item_ptr)) = resolve_obj(b, item_ptr) else { return vec![] };
     let fixed =
         METHODS.iter().filter(|m| item.get(**m).is_some()).map(|m| (m.to_ascii_uppercase(), join(&item_ptr, m)));
@@ -480,7 +481,7 @@ fn methods_of(b: &Builder<'_>, path: &str, item_ptr: &str, kind: &OpKind, qualif
         .into_iter()
         .flat_map(|extra| extra.keys().map(|k| (k.clone(), join(&join(&item_ptr, "additionalOperations"), k))));
     // A fixed field is the method in uppercase. A key that is no method the validator refused at its pointer.
-    let methods: Vec<(Method, String)> =
+    let methods: Vec<(Method, Pointer)> =
         fixed.chain(extra).filter_map(|(m, ptr)| Some((Method::from_bytes(m.as_bytes()).ok()?, ptr))).collect();
     let one_method = methods.len() == 1;
     let shared = item.get("parameters").cloned();
@@ -510,7 +511,7 @@ fn build_all(
     found: Vec<Found>,
     ops: &mut Vec<Operation>,
     taken: &mut BTreeSet<String>,
-    owners: &mut BTreeMap<String, String>,
+    owners: &mut BTreeMap<String, Pointer>,
     global_security: Option<&Value>,
     schemes: &[SecurityScheme],
 ) {
@@ -596,7 +597,7 @@ fn one_operation_per_hook(b: &mut Builder<'_>, ops: &[Operation]) {
 
 /// Returns callbacks: per path operation a map of runtime expressions to path
 /// items. Returns (path item pointer, kind) for each.
-fn callback_items(b: &Builder<'_>, root: &Value, ops: &[Operation]) -> Vec<(String, OpKind)> {
+fn callback_items(b: &Builder<'_>, root: &Value, ops: &[Operation]) -> Vec<(Pointer, OpKind)> {
     let mut callbacks = vec![];
     for op in ops.iter().filter(|op| matches!(op.kind, OpKind::Path)) {
         let Some(Value::Object(cbs)) = pointer(root, &op.pointer).and_then(|o| o.get("callbacks")).cloned() else {
@@ -618,10 +619,10 @@ fn callback_items(b: &Builder<'_>, root: &Value, ops: &[Operation]) -> Vec<(Stri
 /// Multipart parts nested inside multipart parts that get their own encoding.
 const MAX_ENCODING_DEPTH: usize = 3;
 
-fn resolve_obj(b: &Builder<'_>, ptr: &str) -> Option<(Value, String)> {
+fn resolve_obj(b: &Builder<'_>, ptr: &Pointer) -> Option<(Value, Pointer)> {
     let v = pointer(&b.doc.root, ptr)?.clone();
     // Path items merge sibling fields over the referenced item.
-    b.doc.follow_refs(v, ptr.to_owned(), |own, target| {
+    b.doc.follow_refs(v, ptr.clone(), |own, target| {
         if let (Value::Object(t), Value::Object(own)) = (target, own) {
             for (k, val) in own {
                 if k != "$ref" {
@@ -648,9 +649,9 @@ struct Site<'a> {
     method: &'a Method,
     path: &'a str,
     op: &'a Value,
-    op_ptr: &'a str,
+    op_ptr: &'a Pointer,
     shared: Option<&'a Value>,
-    item_ptr: &'a str,
+    item_ptr: &'a Pointer,
 }
 
 fn operation(b: &mut Builder<'_>, site: &Site<'_>, security: Option<&Value>, schemes: &[SecurityScheme]) -> Operation {
@@ -666,7 +667,7 @@ fn operation(b: &mut Builder<'_>, site: &Site<'_>, security: Option<&Value>, sch
         .map(|a| a.iter().filter_map(servers::server).collect())
         .unwrap_or_default();
     if servers.len() > 1 {
-        servers::name_servers(b, &mut servers, &format!("{}/servers", site.op_ptr));
+        servers::name_servers(b, &mut servers, &join(site.op_ptr, "servers"));
     }
     Operation {
         name: site.name.clone(),
@@ -702,7 +703,7 @@ fn operation(b: &mut Builder<'_>, site: &Site<'_>, security: Option<&Value>, sch
 fn param_value(
     b: &mut Builder<'_>,
     p: &Value,
-    pptr: &str,
+    pptr: &Pointer,
     hint: &Name,
 ) -> (Ty, Option<MediaKind>, crate::ir::types::Constraints) {
     let media = p.get("content").and_then(Value::as_object).and_then(|c| c.iter().next()).and_then(|(media, m)| {
@@ -728,7 +729,7 @@ fn param_value(
 /// Returns parameters: operation-level ones override path-level ones (name + in).
 /// Is the header parameter one that OAS says "SHALL be ignored"? Honig manages `Content-Type`, `Accept` and
 /// `Authorization`; for a required `Authorization` the warning points at security schemes.
-fn ignored_header(b: &mut Builder<'_>, wire: &str, param: &Value, ptr: &str) -> bool {
+fn ignored_header(b: &mut Builder<'_>, wire: &str, param: &Value, ptr: &Pointer) -> bool {
     if !["content-type", "accept", "authorization"].contains(&wire.to_ascii_lowercase().as_str()) {
         return false;
     }
@@ -750,7 +751,7 @@ fn ignored_header(b: &mut Builder<'_>, wire: &str, param: &Value, ptr: &str) -> 
 }
 
 fn params(b: &mut Builder<'_>, site: &Site<'_>, prefix: &Name) -> Vec<Param> {
-    let mut raw: Vec<(Value, String)> = vec![];
+    let mut raw: Vec<(Value, Pointer)> = vec![];
     let lists = [
         (site.op.get("parameters"), join(site.op_ptr, "parameters")),
         (site.shared, join(site.item_ptr, "parameters")),
@@ -758,7 +759,7 @@ fn params(b: &mut Builder<'_>, site: &Site<'_>, prefix: &Name) -> Vec<Param> {
     for (list, base) in lists {
         let Some(Value::Array(ps)) = list else { continue };
         for (i, p) in ps.iter().enumerate() {
-            let Some((p, pptr)) = resolve_value(b, p, &format!("{base}/{i}")) else { continue };
+            let Some((p, pptr)) = resolve_value(b, p, &join(&base, &i.to_string())) else { continue };
             let key = (p.get("name").cloned(), p.get("in").cloned());
             if !raw.iter().any(|(q, _)| (q.get("name").cloned(), q.get("in").cloned()) == key) {
                 raw.push((p, pptr));
@@ -775,9 +776,9 @@ fn params(b: &mut Builder<'_>, site: &Site<'_>, prefix: &Name) -> Vec<Param> {
         }
         // A parameter of `components/parameters` gets its type name as a component schema does: after its key and not
         // after the first operation that uses it.
-        let hint = match pptr.strip_prefix("/components/parameters/") {
-            Some(key) if !key.contains('/') => Name::new(&json::unescape_token(key)),
-            _ => prefix.and(&Name::new(&wire)),
+        let hint = match pptr.component_key("parameters") {
+            Some(key) => Name::new(&key),
+            None => prefix.and(&Name::new(&wire)),
         };
         let (ty, content, constraints) = param_value(b, &p, &pptr, &hint);
         let style = match p.get("x-collection-format").and_then(Value::as_str) {
@@ -879,7 +880,7 @@ fn part_headers(b: &mut Builder<'_>, site: &Site<'_>, prefix: &Name, params: &[P
 
 /// Returns the documented examples of a parameter, with the `default` of its schema: the test of the examples checks
 /// that too.
-fn param_examples(b: &mut Builder<'_>, p: &Value, ptr: &str) -> Vec<(String, Value)> {
+fn param_examples(b: &mut Builder<'_>, p: &Value, ptr: &Pointer) -> Vec<(Pointer, Value)> {
     let mut out = examples_of(b, p, ptr, false);
     if let Some(d) = p.get("schema").and_then(|s| s.get("default")) {
         out.push((join(&join(ptr, "schema"), "default"), d.clone()));
@@ -893,7 +894,7 @@ fn param_examples(b: &mut Builder<'_>, p: &Value, ptr: &str) -> Vec<(String, Val
 /// `dataValue` wins over `value`. For a JSON media type (`json: true`)
 /// `serializedValue` and an `externalValue` file (relative to the
 /// description) are parsed as JSON.
-pub(crate) fn examples_of(b: &mut Builder<'_>, obj: &Value, ptr: &str, json: bool) -> Vec<(String, Value)> {
+pub(crate) fn examples_of(b: &mut Builder<'_>, obj: &Value, ptr: &Pointer, json: bool) -> Vec<(Pointer, Value)> {
     let mut out = vec![];
     if let Some(v) = obj.get("example") {
         out.push((join(ptr, "example"), v.clone()));
@@ -929,7 +930,7 @@ pub(crate) fn examples_of(b: &mut Builder<'_>, obj: &Value, ptr: &str, json: boo
 
 /// Examples of a parameter or header that give both `dataValue` and
 /// `serializedValue` as (JSON pointer, value, encoded form).
-fn serialized_of(b: &Builder<'_>, obj: &Value, ptr: &str) -> Vec<(String, Value, String)> {
+fn serialized_of(b: &Builder<'_>, obj: &Value, ptr: &Pointer) -> Vec<(Pointer, Value, String)> {
     let Some(Value::Object(m)) = obj.get("examples") else { return vec![] };
     m.iter()
         .filter_map(|(k, e)| {
@@ -953,7 +954,7 @@ fn form_styles(
     b: &Builder<'_>,
     media_obj: &Value,
     schema: Option<&Value>,
-    mptr: &str,
+    mptr: &Pointer,
 ) -> Vec<(String, Style, bool, bool, &'static str)> {
     media_obj
         .get("encoding")
@@ -1023,7 +1024,7 @@ fn status_of(code: &str) -> Option<Status> {
 }
 
 /// Returns the `links` of a response with `$ref`s followed. Links without a local target are dropped.
-fn links(b: &Builder<'_>, r: &Value, rptr: &str) -> Vec<Link> {
+fn links(b: &Builder<'_>, r: &Value, rptr: &Pointer) -> Vec<Link> {
     let Some(Value::Object(ls)) = r.get("links") else { return vec![] };
     ls.iter()
         .filter(|(k, _)| !k.starts_with("x-"))
@@ -1033,7 +1034,7 @@ fn links(b: &Builder<'_>, r: &Value, rptr: &str) -> Vec<Link> {
                 LinkTarget::Id(id.to_owned())
             } else {
                 let r = l.get("operationRef").and_then(Value::as_str)?;
-                LinkTarget::Pointer(json::percent_decode(&b.doc.local_pointer(r)?))
+                LinkTarget::Pointer(Pointer::from_escaped(json::percent_decode(b.doc.local_pointer(r)?.as_str())))
             };
             let params = match l.get("parameters") {
                 Some(Value::Object(ps)) => ps.iter().map(|(k, v)| (k.clone(), v.clone())).collect(),
@@ -1079,7 +1080,7 @@ fn responses(b: &mut Builder<'_>, site: &Site<'_>, prefix: &Name) -> Vec<Resp> {
             (None, d) => d,
         };
         let links = links(b, &r, &rptr);
-        let shared = rptr.strip_prefix("/components/responses/").filter(|n| !n.contains('/')).map(Name::new);
+        let shared = rptr.component_key("responses").map(|n| Name::new(&n));
         out.push(Resp { status, variant, contents, headers, doc, links, shared });
     }
     if out.is_empty() {
@@ -1098,7 +1099,7 @@ fn responses(b: &mut Builder<'_>, site: &Site<'_>, prefix: &Name) -> Vec<Resp> {
     out
 }
 
-fn response_headers(b: &mut Builder<'_>, r: &Value, rptr: &str, prefix: &Name) -> Vec<ResponseHeader> {
+fn response_headers(b: &mut Builder<'_>, r: &Value, rptr: &Pointer, prefix: &Name) -> Vec<ResponseHeader> {
     let mut taken = reserved(&["status", "body"]);
     let mut out = vec![];
     let Some(Value::Object(hs)) = r.get("headers") else { return out };
@@ -1161,7 +1162,7 @@ fn part_types(
     kind: MediaKind,
     media_obj: &Value,
     schema: Option<&Value>,
-    mptr: &str,
+    mptr: &Pointer,
     open_prefix: Option<usize>,
 ) -> Vec<(String, String)> {
     if kind == MediaKind::MultipartMixed {
@@ -1175,7 +1176,12 @@ fn part_types(
 
 /// Returns [`property_encoding`] of a `multipart/form-data` media type, with the type that a property's schema gives
 /// where `encoding` gives none: its `contentMediaType` (3.2 section 4.14.4.1).
-fn schema_part_types(b: &Builder<'_>, media_obj: &Value, schema: Option<&Value>, mptr: &str) -> Vec<(String, String)> {
+fn schema_part_types(
+    b: &Builder<'_>,
+    media_obj: &Value,
+    schema: Option<&Value>,
+    mptr: &Pointer,
+) -> Vec<(String, String)> {
     let mut out = property_encoding(media_obj);
     let props = schema.and_then(|sc| resolve_value(b, sc, mptr)).and_then(|(sc, _)| sc.get("properties").cloned());
     for (prop, ps) in props.as_ref().and_then(Value::as_object).into_iter().flatten() {
@@ -1232,7 +1238,7 @@ fn media_variants(content: &serde_json::Map<String, Value>) -> BTreeMap<&str, Na
     content.keys().map(String::as_str).zip(names).collect()
 }
 
-fn contents(b: &mut Builder<'_>, holder: &Value, ptr: &str, hint: &Name) -> Vec<Content> {
+fn contents(b: &mut Builder<'_>, holder: &Value, ptr: &Pointer, hint: &Name) -> Vec<Content> {
     let Some(Value::Object(content)) = holder.get("content") else { return vec![] };
     let mut out = vec![];
     let variants = media_variants(content);
@@ -1312,7 +1318,7 @@ fn contents(b: &mut Builder<'_>, holder: &Value, ptr: &str, hint: &Name) -> Vec<
 }
 
 /// Returns `minItems`, `maxItems` and `uniqueItems` of the `schema` of a sequence. None for any other kind of body.
-fn item_limits(b: &Builder<'_>, kind: MediaKind, schema: Option<&Value>, at: &str) -> ItemLimits {
+fn item_limits(b: &Builder<'_>, kind: MediaKind, schema: Option<&Value>, at: &Pointer) -> ItemLimits {
     let Some(c) = schema.filter(|_| kind.is_sequence()).map(|s| b.constraints(s, at)) else {
         return ItemLimits::default();
     };
@@ -1320,7 +1326,7 @@ fn item_limits(b: &Builder<'_>, kind: MediaKind, schema: Option<&Value>, at: &st
 }
 
 /// Returns the properties of a multipart object whose schema says `contentEncoding: base64`.
-fn base64_parts(b: &Builder<'_>, media_obj: &Value, mptr: &str) -> Vec<String> {
+fn base64_parts(b: &Builder<'_>, media_obj: &Value, mptr: &Pointer) -> Vec<String> {
     let Some((schema, _)) = media_obj.get("schema").and_then(|s| resolve_value(b, s, &join(mptr, "schema"))) else {
         return vec![];
     };
@@ -1330,7 +1336,7 @@ fn base64_parts(b: &Builder<'_>, media_obj: &Value, mptr: &str) -> Vec<String> {
         .into_iter()
         .flatten()
         .filter(|(_, p)| {
-            let p = resolve_value(b, p, "").map_or_else(|| (*p).clone(), |(v, _)| v);
+            let p = resolve_value(b, p, &Pointer::root()).map_or_else(|| (*p).clone(), |(v, _)| v);
             p.get("contentEncoding").and_then(Value::as_str) == Some("base64")
         })
         .map(|(k, _)| k.clone())
@@ -1386,11 +1392,11 @@ fn fields_if_any(ty: Ty) -> Ty {
 /// Returns the type of a positional multipart body. It is `Vec<Item>` for `itemSchema` or
 /// `items` and a tuple for closed `prefixItems`. It is `(P0, .., Vec<Item>)` for
 /// `prefixItems` followed by `items` (with the prefix length). `None` means not an array.
-fn mixed_ty(b: &mut Builder<'_>, media_obj: &Value, mptr: &str, hint: &Name) -> (Option<Ty>, Option<usize>) {
+fn mixed_ty(b: &mut Builder<'_>, media_obj: &Value, mptr: &Pointer, hint: &Name) -> (Option<Ty>, Option<usize>) {
     let (item_schema, schema) = (media_obj.get("itemSchema"), media_obj.get("schema"));
     // A part with an empty schema is `application/octet-stream` (Encoding Object defaults) unless its encoding
     // says JSON or text. So it is bytes, as the streaming and byte-range examples of 3.2 send images and video.
-    let part = |b: &mut Builder<'_>, s: &Value, at: &str, name: &Name, enc: Option<&Value>| {
+    let part = |b: &mut Builder<'_>, s: &Value, at: &Pointer, name: &Name, enc: Option<&Value>| {
         let ct = enc.and_then(|e| e.get("contentType")).and_then(Value::as_str);
         let binary = ct.is_none_or(all_binary);
         if binary && is_empty_schema(s) { Ty::Leaf(Leaf::Binary) } else { b.ty(s, at, name) }

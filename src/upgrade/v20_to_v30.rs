@@ -24,6 +24,7 @@ use crate::json::join;
 use crate::walk::Obj;
 
 const DEFAULT_MEDIA: &str = "application/json";
+use crate::json::Pointer;
 use crate::spec::SWAGGER_METHODS as METHODS;
 /// Keywords that move from a 2.0 parameter / header / items into a schema.
 const SCHEMA_KEYS: &[&str] = &[
@@ -66,7 +67,7 @@ pub(super) fn upgrade(doc: Value, diags: &mut Diagnostics) -> Value {
                 new_paths.insert(path.clone(), item.clone());
                 continue;
             }
-            let ptr = join("/paths", path);
+            let ptr = join(&Pointer::from_escaped("/paths"), path);
             new_paths.insert(path.clone(), cx.path_item(item, &ptr, &global_consumes, &global_produces));
         }
         out.insert("paths".into(), Value::Object(new_paths));
@@ -93,7 +94,7 @@ pub(super) fn upgrade(doc: Value, diags: &mut Diagnostics) -> Value {
                 // inlined into each operation's form body instead.
                 Some("formData") => {}
                 _ => {
-                    ps.insert(k.clone(), cx.parameter(p, &join("/parameters", k)));
+                    ps.insert(k.clone(), cx.parameter(p, &join(&Pointer::from_escaped("/parameters"), k)));
                 }
             }
         }
@@ -105,8 +106,10 @@ pub(super) fn upgrade(doc: Value, diags: &mut Diagnostics) -> Value {
         }
     }
     if let Some(Value::Object(defs)) = src.get("securityDefinitions") {
-        let s: Obj =
-            defs.iter().map(|(k, d)| (k.clone(), cx.security_scheme(d, &join("/securityDefinitions", k)))).collect();
+        let s: Obj = defs
+            .iter()
+            .map(|(k, d)| (k.clone(), cx.security_scheme(d, &join(&Pointer::from_escaped("/securityDefinitions"), k))))
+            .collect();
         comps.insert("securitySchemes".into(), Value::Object(s));
     }
     if !comps.is_empty() {
@@ -150,7 +153,7 @@ impl Cx<'_> {
         Some(servers(schemes, host, &base))
     }
 
-    fn path_item(&mut self, item: &Value, ptr: &str, consumes: &[String], produces: &[String]) -> Value {
+    fn path_item(&mut self, item: &Value, ptr: &Pointer, consumes: &[String], produces: &[String]) -> Value {
         let Value::Object(item) = item else { return item.clone() };
         let mut out = Obj::new();
         if let Some(r) = item.get("$ref") {
@@ -201,7 +204,7 @@ impl Cx<'_> {
     fn operation(
         &mut self,
         op: &Value,
-        ptr: &str,
+        ptr: &Pointer,
         path_body: &[Value],
         consumes: &[String],
         produces: &[String],
@@ -332,11 +335,11 @@ impl Cx<'_> {
     }
 
     /// Each parameter of `ps` at `ptr/parameters/<i>` in 3.0 form.
-    fn parameters(&mut self, ps: &[Value], ptr: &str) -> Vec<Value> {
-        ps.iter().enumerate().map(|(i, p)| self.parameter(p, &format!("{ptr}/parameters/{i}"))).collect()
+    fn parameters(&mut self, ps: &[Value], ptr: &Pointer) -> Vec<Value> {
+        ps.iter().enumerate().map(|(i, p)| self.parameter(p, &join(&join(ptr, "parameters"), &i.to_string()))).collect()
     }
 
-    fn parameter(&mut self, p: &Value, ptr: &str) -> Value {
+    fn parameter(&mut self, p: &Value, ptr: &Pointer) -> Value {
         let Value::Object(p) = p else { return p.clone() };
         if let Some(r) = p.get("$ref") {
             return json!({"$ref": r});
@@ -367,7 +370,7 @@ impl Cx<'_> {
     }
 
     /// Maps `collectionFormat` to a 3.0 style. `None` means the 3.0 default is right.
-    fn collection_style(&mut self, p: &Obj, location: &str, ptr: &str) -> Option<(&'static str, bool)> {
+    fn collection_style(&mut self, p: &Obj, location: &str, ptr: &Pointer) -> Option<(&'static str, bool)> {
         if p.get("type").and_then(Value::as_str) != Some("array") {
             return None;
         }
@@ -472,7 +475,7 @@ impl Cx<'_> {
         Value::Object(out)
     }
 
-    fn security_scheme(&mut self, d: &Value, ptr: &str) -> Value {
+    fn security_scheme(&mut self, d: &Value, ptr: &Pointer) -> Value {
         let Value::Object(d) = d else { return d.clone() };
         let mut out = Obj::new();
         match d.get("type").and_then(Value::as_str) {
@@ -630,7 +633,7 @@ fn copy_extensions(from: &Obj, to: &mut Obj) {
 /// Rewrites every `$ref` to the 3.0 component locations. Works for local refs
 /// and for the fragment part of external refs (`other.yaml#/definitions/A`).
 fn rewrite_refs(v: &mut Value, src: &Obj) {
-    json::each_object_mut(v, "", "", &mut |o, _| {
+    json::each_object_mut(v, &Pointer::root(), "", &mut |o, _| {
         if let Some(Value::String(r)) = o.get_mut("$ref") {
             *r = rewrite_ref(r, src);
         }

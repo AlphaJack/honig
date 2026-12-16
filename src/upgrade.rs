@@ -16,30 +16,31 @@ use std::collections::BTreeSet;
 use serde_json::Value;
 
 use crate::diag::Diagnostics;
+use crate::json::Pointer;
 use crate::json::join;
 use crate::version::Version;
 
 /// Detects the version from the `swagger` / `openapi` field.
 pub(crate) fn detect(value: &Value, diags: &mut Diagnostics) -> Option<Version> {
     let Some(obj) = value.as_object() else {
-        diags.error("", "document root must be an object");
+        diags.error(Pointer::root(), "document root must be an object");
         return None;
     };
     if let Some(s) = obj.get("swagger") {
         return match s.as_str() {
             Some("2.0") => Some(Version::V20),
             _ => {
-                diags.error("/swagger", format!("unsupported Swagger version {s}"));
+                diags.error(Pointer::from_escaped("/swagger"), format!("unsupported Swagger version {s}"));
                 None
             }
         };
     }
     let Some(v) = obj.get("openapi") else {
-        diags.error("", "missing `openapi` (or `swagger`) version field");
+        diags.error(Pointer::root(), "missing `openapi` (or `swagger`) version field");
         return None;
     };
     let Some(v) = v.as_str() else {
-        diags.error("/openapi", "`openapi` must be a string like \"3.2.0\"");
+        diags.error(Pointer::from_escaped("/openapi"), "`openapi` must be a string like \"3.2.0\"");
         return None;
     };
     let family = v.split('.').take(2).collect::<Vec<_>>().join(".");
@@ -48,7 +49,7 @@ pub(crate) fn detect(value: &Value, diags: &mut Diagnostics) -> Option<Version> 
         "3.1" => Some(Version::V31),
         "3.2" => Some(Version::V32),
         _ => {
-            diags.error("/openapi", format!("unsupported OpenAPI version {v}"));
+            diags.error(Pointer::from_escaped("/openapi"), format!("unsupported OpenAPI version {v}"));
             None
         }
     }
@@ -74,7 +75,7 @@ const BOOLEAN_FIELDS: &[&str] = &[
 /// Converts YAML 1.1 booleans (`yes`, `no`, `on`, `off`, `y`, `n`) in fields that must be
 /// booleans. Documents from YAML 1.1 tools (common for Swagger 2.0) use them.
 /// The loader parses YAML 1.2. That keeps them as strings.
-fn yaml11_booleans(o: &mut serde_json::Map<String, Value>, ptr: &str, diags: &mut Diagnostics) {
+fn yaml11_booleans(o: &mut serde_json::Map<String, Value>, ptr: &Pointer, diags: &mut Diagnostics) {
     for key in BOOLEAN_FIELDS {
         let Some(Value::String(s)) = o.get(*key) else { continue };
         let b = match s.to_ascii_lowercase().as_str() {
@@ -89,7 +90,7 @@ fn yaml11_booleans(o: &mut serde_json::Map<String, Value>, ptr: &str, diags: &mu
 
 /// Applies [`yaml11_booleans`] to every object of the document except data.
 fn normalize_booleans(v: &mut Value, diags: &mut Diagnostics) {
-    crate::json::each_object_mut(v, "", "", &mut |o, ptr| yaml11_booleans(o, ptr, diags));
+    crate::json::each_object_mut(v, &Pointer::root(), "", &mut |o, ptr| yaml11_booleans(o, ptr, diags));
 }
 
 /// Replaces each `$ref` into `/paths` with a copy of its target in `original`. The upgrade moves such a target (2.0
@@ -100,7 +101,7 @@ fn inline_path_refs(v: &mut Value, original: &Value, inlining: &mut Vec<String>)
     if let Some(target) = v.get("$ref").and_then(Value::as_str).and_then(|r| r.strip_prefix('#'))
         && target.starts_with("/paths/")
         && !inlining.iter().any(|t| t == target)
-        && let Some(copy) = crate::json::pointer(original, target)
+        && let Some(copy) = crate::json::pointer(original, &Pointer::from_escaped(target))
     {
         let target = target.to_owned();
         *v = copy.clone();
@@ -152,20 +153,20 @@ fn recursive_refs(mut doc: Value, diags: &mut Diagnostics) -> Value {
     use crate::walk::{self, Obj, Visit};
 
     /// Pointers of every schema a `$recursiveRef` can land on.
-    struct Anchors(Vec<String>);
+    struct Anchors(Vec<Pointer>);
     impl Visit for Anchors {
-        fn schema(&mut self, s: &mut Obj, ptr: &str) {
+        fn schema(&mut self, s: &mut Obj, ptr: &Pointer) {
             if s.get("$recursiveAnchor") == Some(&Value::Bool(true)) || s.contains_key("$id") {
-                self.0.push(ptr.to_owned());
+                self.0.push(ptr.clone());
             }
         }
     }
     struct Rewrite<'a> {
-        anchors: Vec<String>,
+        anchors: Vec<Pointer>,
         diags: &'a mut Diagnostics,
     }
     impl Visit for Rewrite<'_> {
-        fn schema(&mut self, s: &mut Obj, ptr: &str) {
+        fn schema(&mut self, s: &mut Obj, ptr: &Pointer) {
             s.remove("$recursiveAnchor");
             let Some(Value::String(r)) = s.remove("$recursiveRef") else { return };
             if r != "#" {
@@ -196,8 +197,8 @@ fn recursive_refs(mut doc: Value, diags: &mut Diagnostics) -> Value {
 }
 
 /// Returns the longest pointer in `anchors` that is `ptr` or encloses it.
-fn nearest<'a>(anchors: &'a [String], ptr: &str) -> Option<&'a String> {
-    anchors.iter().filter(|a| ptr == a.as_str() || ptr.starts_with(&format!("{a}/"))).max_by_key(|a| a.len())
+fn nearest<'a>(anchors: &'a [Pointer], ptr: &Pointer) -> Option<&'a Pointer> {
+    anchors.iter().filter(|a| ptr.starts_with(a)).max_by_key(|a| a.as_str().len())
 }
 
 /// Rounds of unfolding in [`extend_recursive`]. A chain unfolds one level a round. Real chains are short.
@@ -218,25 +219,25 @@ fn extend_recursive(doc: &mut Value, diags: &mut Diagnostics) {
     #[derive(Default)]
     struct Sites {
         /// Schemas with `$recursiveAnchor: true`.
-        anchored: Vec<String>,
+        anchored: Vec<Pointer>,
         /// (pointer, `$ref`) of every schema with a `$ref`.
-        refs: Vec<(String, String)>,
+        refs: Vec<(Pointer, String)>,
     }
     impl Visit for Sites {
-        fn schema(&mut self, s: &mut Obj, ptr: &str) {
+        fn schema(&mut self, s: &mut Obj, ptr: &Pointer) {
             if s.get("$recursiveAnchor") == Some(&Value::Bool(true)) {
-                self.anchored.push(ptr.to_owned());
+                self.anchored.push(ptr.clone());
             }
             if let Some(r) = s.get("$ref").and_then(Value::as_str) {
-                self.refs.push((ptr.to_owned(), r.to_owned()));
+                self.refs.push((ptr.clone(), r.to_owned()));
             }
         }
     }
 
     /// Does the schema at `ptr` (following `$ref`s) contain a `$recursiveRef`
     /// whose own resource is anchored? Then it resolves dynamically.
-    fn reaches(index: &Doc, ptr: &str, anchored: &[String], seen: &mut BTreeSet<String>) -> bool {
-        fn go(index: &Doc, v: &Value, at: &str, anchored: &[String], seen: &mut BTreeSet<String>) -> bool {
+    fn reaches(index: &Doc, ptr: &Pointer, anchored: &[Pointer], seen: &mut BTreeSet<Pointer>) -> bool {
+        fn go(index: &Doc, v: &Value, at: &Pointer, anchored: &[Pointer], seen: &mut BTreeSet<Pointer>) -> bool {
             match v {
                 Value::Object(o) => {
                     if o.contains_key("$recursiveRef") && nearest(anchored, at).is_some() {
@@ -251,7 +252,7 @@ fn extend_recursive(doc: &mut Value, diags: &mut Diagnostics) {
                     o.iter().any(|(k, c)| !crate::json::is_data("", k) && go(index, c, &join(at, k), anchored, seen))
                 }
                 Value::Array(a) => {
-                    a.iter().enumerate().any(|(i, c)| go(index, c, &format!("{at}/{i}"), anchored, seen))
+                    a.iter().enumerate().any(|(i, c)| go(index, c, &join(at, &i.to_string()), anchored, seen))
                 }
                 Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => false,
             }
@@ -267,7 +268,7 @@ fn extend_recursive(doc: &mut Value, diags: &mut Diagnostics) {
         for (ptr, r) in &sites.refs {
             let Some(outer) = nearest(&sites.anchored, ptr) else { continue };
             let Some(target) = index.local_pointer(r) else { continue };
-            let within = |a: &str, b: &str| a == b || a.starts_with(&format!("{b}/"));
+            let within = |a: &Pointer, b: &Pointer| a.starts_with(b);
             // Inside its own resource or an enclosing one. Static and dynamic agree.
             if within(&target, outer) || within(outer, &target) {
                 continue;
@@ -280,7 +281,7 @@ fn extend_recursive(doc: &mut Value, diags: &mut Diagnostics) {
                 c.remove("$recursiveAnchor");
                 c.remove("$id");
             }
-            if let Some(Value::Object(site)) = doc.pointer_mut(ptr) {
+            if let Some(Value::Object(site)) = doc.pointer_mut(ptr.as_str()) {
                 site.remove("$ref");
                 match site.get_mut("allOf") {
                     Some(Value::Array(all)) => all.push(copy),
@@ -296,7 +297,7 @@ fn extend_recursive(doc: &mut Value, diags: &mut Diagnostics) {
         }
     }
     diags.warning(
-        "",
+        Pointer::root(),
         "`$recursiveRef` extensions nest more than 8 deep: deeper ones resolve to the extended schema. Nest them at \
          most 8 deep",
     );
@@ -304,9 +305,9 @@ fn extend_recursive(doc: &mut Value, diags: &mut Diagnostics) {
 
 /// Returns a JSON pointer as a URI fragment: characters outside RFC 3986 `pchar`
 /// percent-encoded.
-fn fragment(ptr: &str) -> String {
-    let mut out = String::with_capacity(ptr.len());
-    for b in ptr.bytes() {
+fn fragment(ptr: &Pointer) -> String {
+    let mut out = String::with_capacity(ptr.as_str().len());
+    for b in ptr.as_str().bytes() {
         if b.is_ascii_alphanumeric() || b"-._~!$&'()*+,;=:@/".contains(&b) {
             out.push(char::from(b));
         } else {

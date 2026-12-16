@@ -12,7 +12,8 @@ use std::path::{Path, PathBuf};
 
 use serde_json::{Map, Value};
 
-use crate::diag::{Diagnostic, Diagnostics};
+use crate::diag::Diagnostics;
+use crate::json::{Pointer, join};
 use crate::{json, resolve, upgrade};
 
 /// The HTTP methods of a path item (3.2 section 4.9).
@@ -24,7 +25,7 @@ pub(crate) fn merge(specs: &[PathBuf], read: resolve::Read<'_>, diags: &mut Diag
     for path in specs {
         let mut own = Diagnostics::default();
         let doc = one(path, read, &mut own);
-        diags.extend(located(own, path));
+        diags.extend(own.in_file(&path.display().to_string()));
         docs.push((path, doc?));
     }
     let shared =
@@ -39,7 +40,7 @@ pub(crate) fn merge(specs: &[PathBuf], read: resolve::Read<'_>, diags: &mut Diag
     }
     for ((path, doc), split) in docs.into_iter().zip(split) {
         let Value::Object(mut doc) = doc else { continue };
-        let file = path.display().to_string();
+        let mut own = Diagnostics::default();
         if fold {
             doc.remove("servers");
             let base = split.map_or_else(String::new, |(_, b)| b);
@@ -59,8 +60,8 @@ pub(crate) fn merge(specs: &[PathBuf], read: resolve::Read<'_>, diags: &mut Diag
                 (_, None) => {
                     out.insert(key, value);
                 }
-                ("paths" | "webhooks", Some(Value::Object(into))) => items(into, value, &key, &file, diags),
-                ("components", Some(Value::Object(into))) => components(into, value, &file, diags),
+                ("paths" | "webhooks", Some(Value::Object(into))) => items(into, value, &key, &mut own),
+                ("components", Some(Value::Object(into))) => components(into, value, &mut own),
                 ("tags", Some(Value::Array(into))) => {
                     for tag in value.as_array().into_iter().flatten() {
                         if !into.iter().any(|t| t.get("name") == tag.get("name")) {
@@ -71,8 +72,8 @@ pub(crate) fn merge(specs: &[PathBuf], read: resolve::Read<'_>, diags: &mut Diag
                 // Two files that differ in the dialect of their schemas or in the identity of the description would
                 // be read as the first's: a schema written for the other would mean something else.
                 ("jsonSchemaDialect" | "$self", Some(first)) if *first != value => {
-                    diags.error(
-                        format!("{file}#/{key}"),
+                    own.error(
+                        join(&Pointer::root(), &key),
                         format!("`{key}` is `{value}` here and `{first}` in an earlier file: merged files share one"),
                     );
                 }
@@ -80,6 +81,7 @@ pub(crate) fn merge(specs: &[PathBuf], read: resolve::Read<'_>, diags: &mut Diag
                 _ => {}
             }
         }
+        diags.extend(own.in_file(&path.display().to_string()));
     }
     Some(Value::Object(out))
 }
@@ -125,13 +127,6 @@ fn one(path: &Path, read: resolve::Read<'_>, diags: &mut Diagnostics) -> Option<
     };
     let value = resolve::bundle_with(value, base, diags);
     upgrade::to_v32(value, diags)
-}
-
-/// Returns `diags` with the file that each came from: a pointer alone does not say which file.
-fn located(diags: Diagnostics, path: &Path) -> Diagnostics {
-    Diagnostics(
-        diags.0.into_iter().map(|d| Diagnostic { pointer: format!("{}#{}", path.display(), d.pointer), ..d }).collect(),
-    )
 }
 
 /// Runs `f` on every path item of `doc` that the root `servers` and `security` apply to: those of `paths`, `webhooks`
@@ -187,7 +182,7 @@ const ADDITIONAL: &str = "additionalOperations";
 ///
 /// `servers`, `parameters` and the other fields that the files of a shared path do not agree on move from the path
 /// item onto the operations of the file that set them. So no file's operations get a field of another file.
-fn items(into: &mut Map<String, Value>, from: Value, key: &str, file: &str, diags: &mut Diagnostics) {
+fn items(into: &mut Map<String, Value>, from: Value, key: &str, diags: &mut Diagnostics) {
     let Value::Object(from) = from else { return };
     for (path, item) in from {
         let Value::Object(mut item) = item else { continue };
@@ -210,7 +205,7 @@ fn items(into: &mut Map<String, Value>, from: Value, key: &str, file: &str, diag
                 }
             }
         }
-        let at = |k: &str| format!("{file}#/{key}/{}/{k}", json::escape_token(&path));
+        let at = |k: &str| join(&join(&join(&Pointer::root(), key), &path), k);
         for (k, v) in item {
             match (have.get_mut(&k), v) {
                 (None, v) => {
@@ -225,7 +220,7 @@ fn items(into: &mut Map<String, Value>, from: Value, key: &str, file: &str, diag
                             }
                             Some(old) if *old == op => {}
                             Some(_) => diags.error(
-                                at(&format!("{ADDITIONAL}/{}", json::escape_token(&method))),
+                                join(&at(ADDITIONAL), &method),
                                 format!("`{method} {path}` is also described by an earlier file"),
                             ),
                         }
@@ -284,7 +279,7 @@ fn without_text(v: &Value) -> Value {
 
 /// Adds the components of `from` to `into`. The same name for two different values is an error, unless they differ
 /// only in their `summary` or `description`: the first file's text stays, with a warning.
-fn components(into: &mut Map<String, Value>, from: Value, file: &str, diags: &mut Diagnostics) {
+fn components(into: &mut Map<String, Value>, from: Value, diags: &mut Diagnostics) {
     let Value::Object(from) = from else { return };
     for (kind, group) in from {
         let Value::Object(group) = group else { continue };
@@ -297,14 +292,14 @@ fn components(into: &mut Map<String, Value>, from: Value, file: &str, diags: &mu
                 }
                 Some(old) if *old == v => {}
                 Some(old) if without_text(old) == without_text(&v) => diags.warning(
-                    format!("{file}#/components/{kind}/{}", json::escape_token(&name)),
+                    join(&join(&Pointer::from_escaped("/components"), &kind), &name),
                     format!(
                         "`{name}` differs from the {kind} entry of an earlier file only in its text: that text stays. \
                          Make both texts the same"
                     ),
                 ),
                 Some(_) => diags.error(
-                    format!("{file}#/components/{kind}/{}", json::escape_token(&name)),
+                    join(&join(&Pointer::from_escaped("/components"), &kind), &name),
                     format!("`{name}` is a different {kind} entry in an earlier file"),
                 ),
             }
@@ -389,7 +384,11 @@ mod tests {
         let mut d = Diagnostics::default();
         merge(&files, &|p| dir.read(p), &mut d).unwrap();
         assert!(!d.has_errors(), "{d:?}");
-        assert!(d.iter().any(|x| x.pointer.starts_with("/memory/a.json#/components/schemas/Id")), "{d:?}");
+        assert!(
+            d.iter().any(|x| x.file.as_deref() == Some("/memory/a.json")
+                && x.pointer.as_str().starts_with("/components/schemas/Id")),
+            "{d:?}"
+        );
         let files = [
             write(&dir, "c.json", &on("c.example.com", "/login", &["COPY"])),
             write(&dir, "d.json", &on("d.example.com", "/media", &[])),
@@ -491,7 +490,7 @@ mod tests {
         let b = write(&dir, "b.json", &b);
         let mut d = Diagnostics::default();
         let v = merge(&[a, b.clone()], &|p| dir.read(p), &mut d).unwrap();
-        let errors: Vec<(String, String)> = d.iter().map(|x| (x.pointer.clone(), x.message.clone())).collect();
+        let errors: Vec<(String, String)> = d.iter().map(|x| (x.location(), x.message.clone())).collect();
         assert_eq!(
             errors,
             [(
@@ -684,8 +683,8 @@ mod tests {
         let b = write(&dir, "b.json", &file("/media", "/v3", &id));
         let mut d = Diagnostics::default();
         merge(&[a, b.clone()], &|p| dir.read(p), &mut d);
-        let prefix = format!("{}#/", b.display());
-        assert!(!d.is_empty() && d.iter().all(|x| x.pointer.starts_with(&prefix)), "{d:?}");
+        let file = b.display().to_string();
+        assert!(!d.is_empty() && d.iter().all(|x| x.file.as_deref() == Some(file.as_str())), "{d:?}");
     }
 
     #[test]

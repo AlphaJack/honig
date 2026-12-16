@@ -17,10 +17,11 @@ use super::keywords::{
 };
 use crate::ir::names::{Name, reserved, shortest_first, unique, unique_sorted};
 use crate::json;
-use crate::json::{escape_token, join, pointer};
+use crate::json::Pointer;
+use crate::json::{join, pointer};
 
 impl Builder<'_> {
-    pub(super) fn object(&mut self, o: &serde_json::Map<String, Value>, ptr: &str, name: &Name) -> Struct {
+    pub(super) fn object(&mut self, o: &serde_json::Map<String, Value>, ptr: &Pointer, name: &Name) -> Struct {
         let required: BTreeSet<&str> = json::array(o, "required").filter_map(Value::as_str).collect();
         let dependent = dependent_names(o);
         let mut taken = BTreeSet::new();
@@ -124,7 +125,7 @@ impl Builder<'_> {
         o: &serde_json::Map<String, Value>,
         held: &serde_json::Map<String, Value>,
         fields: Vec<Field>,
-        ptr: &str,
+        ptr: &Pointer,
         name: &Name,
     ) -> Struct {
         // In the order of the pattern text: a reorder of the description renames no map.
@@ -153,7 +154,7 @@ impl Builder<'_> {
     /// value is one branch and also the rest. Merging the members into one struct would lose the union. The union may
     /// sit in a nested `allOf` member. Each branch is titled after its `$ref` or its one property, so the variant keeps
     /// that name. A discriminator stays: [`branch_ref`] finds a branch's target inside its `allOf`.
-    pub(super) fn distributed_all_of(&self, o: &serde_json::Map<String, Value>, _ptr: &str) -> Option<Value> {
+    pub(super) fn distributed_all_of(&self, o: &serde_json::Map<String, Value>, _ptr: &Pointer) -> Option<Value> {
         let members = self.flat_members(o.get("allOf").and_then(Value::as_array)?, 0);
         let (i, key, union) = members.iter().enumerate().find_map(|(i, m)| {
             let (r, at) = self.deref(m)?;
@@ -199,11 +200,11 @@ impl Builder<'_> {
     }
 
     /// Does a branch of the union `u`, or a branch of a union that a branch is, lead back to the schema at `to`?
-    fn branches_reach(&self, u: &Value, to: &str, depth: usize) -> bool {
+    fn branches_reach(&self, u: &Value, to: &Pointer, depth: usize) -> bool {
         depth < super::keywords::MAX_ALIAS_HOPS
             && ["oneOf", "anyOf"].iter().filter_map(|k| u.get(*k).and_then(Value::as_array)).flatten().any(|b| {
                 self.deref(b).is_some_and(|(target, at)| {
-                    !at.is_empty() && (at == to || self.branches_reach(&target, to, depth + 1))
+                    !at.is_root() && (at == *to || self.branches_reach(&target, to, depth + 1))
                 })
             })
     }
@@ -232,8 +233,8 @@ impl Builder<'_> {
 
     /// Returns [`Self::queue_subschema`] of a schema that `named` names: one that the description does not write as it
     /// is, such as the keywords beside a union, gets its name from the place that it comes from.
-    pub(super) fn queue_named(&self, schema: &Value, at: Option<String>, named: String) -> usize {
-        let unkeyed = at.as_deref().is_some_and(|a| self.unkeyed.borrow().iter().any(|u| a.starts_with(u.as_str())));
+    pub(super) fn queue_named(&self, schema: &Value, at: Option<Pointer>, named: Pointer) -> usize {
+        let unkeyed = at.as_ref().is_some_and(|a| self.unkeyed.borrow().iter().any(|u| a.starts_with(u)));
         let at = if unkeyed { None } else { at };
         let mut subschemas = self.subschemas.borrow_mut();
         let n = subschemas.len();
@@ -243,14 +244,14 @@ impl Builder<'_> {
         } else if let Some(queued) = subschemas.get_mut(i) {
             // One schema queued from several places is named after the shortest of their pointers, then the first in
             // order, whichever came first.
-            queued.2 = std::cmp::min_by_key(std::mem::take(&mut queued.2), named, |n| shortest_first(n));
+            queued.2 = std::cmp::min_by_key(std::mem::take(&mut queued.2), named, |n| shortest_first(n.as_str()));
         }
         i
     }
 
     /// Returns whether each branch of the union in `s` takes in the keywords `beside` it: they are object keywords that
     /// [`Self::sibling_union`] distributes. Then every value that the type decodes meets them already.
-    pub(super) fn in_every_branch(&self, s: &Value, beside: &Value, at: &str) -> bool {
+    pub(super) fn in_every_branch(&self, s: &Value, beside: &Value, at: &Pointer) -> bool {
         beside.as_object().is_some_and(|b| b.keys().all(|k| distributed_keyword(k)))
             && s.as_object().and_then(|o| self.sibling_union(o, at)).is_some()
     }
@@ -260,48 +261,46 @@ impl Builder<'_> {
     ///
     /// A member of `allOf`, `anyOf` or `oneOf` is numbered by the sorted text of its schema, so a reorder of the
     /// members renames none of them.
-    pub(super) fn subschema_name(&self, at: &str) -> Name {
-        let mut owner = at;
-        while !owner.is_empty() {
-            if let Some(id) = self.by_ptr.get(owner) {
-                let rest = at.get(owner.len()..).unwrap_or_default();
-                let (mut ptr, mut words) = (owner.to_owned(), vec![]);
-                for token in rest.split('/').filter(|t| !t.is_empty()) {
+    pub(super) fn subschema_name(&self, at: &Pointer) -> Name {
+        let mut owner = at.clone();
+        while !owner.is_root() {
+            if let Some(id) = self.by_ptr.get(&owner) {
+                let (mut ptr, mut words) = (owner.clone(), vec![]);
+                for token in at.tokens().skip(owner.tokens().count()) {
                     let rank = token.parse().ok().and_then(|i| self.member_rank(&ptr, i));
+                    ptr = join(&ptr, &token);
                     if token != "properties" {
-                        words.push(rank.map_or_else(|| json::unescape_token(token), |r| r.to_string()));
+                        words.push(rank.map_or(token, |r| r.to_string()));
                     }
-                    ptr = join(&ptr, token);
                 }
                 return self.defs[id.0].name.and(&Name::new(&words.join(" ")));
             }
-            owner = owner.rsplit_once('/').map_or("", |(up, _)| up);
+            owner = owner.parent().unwrap_or_default();
         }
         Name::new("Not")
     }
 
     /// Returns the pointer in the document of `at`, a pointer that may pass through the `allOf: [{$ref}, rest]` that
     /// a `$ref` with siblings is read as: its `allOf/1` is the object that holds the `$ref`.
-    fn written(&self, at: &str) -> String {
-        let mut out = String::new();
-        let mut tokens = at.split('/').skip(1).peekable();
+    fn written(&self, at: &Pointer) -> Pointer {
+        let mut out = Pointer::root();
+        let mut tokens = at.tokens().peekable();
         while let Some(token) = tokens.next() {
             let holds_ref = pointer(&self.doc.root, &out).and_then(|v| v.get("$ref")).is_some();
-            if token == "allOf" && holds_ref && tokens.peek() == Some(&"1") {
+            if token == "allOf" && holds_ref && tokens.peek().is_some_and(|t| t == "1") {
                 tokens.next();
                 continue;
             }
-            out.push('/');
-            out.push_str(token);
+            out = join(&out, &token);
         }
         out
     }
 
     /// Returns the rank of member `i` of the `allOf`, `anyOf` or `oneOf` at `at` by the text of its schema: the count of
     /// members whose text sorts before it. Twins keep their order. `None` when `at` is no such list.
-    fn member_rank(&self, at: &str, i: usize) -> Option<usize> {
-        let (_, key) = at.rsplit_once('/')?;
-        if !matches!(key, "allOf" | "anyOf" | "oneOf") {
+    fn member_rank(&self, at: &Pointer, i: usize) -> Option<usize> {
+        let key = at.tokens().last()?;
+        if !matches!(key.as_str(), "allOf" | "anyOf" | "oneOf") {
             return None;
         }
         let list = pointer(&self.doc.root, at).or_else(|| pointer(&self.doc.root, &self.written(at)))?;
@@ -313,7 +312,7 @@ impl Builder<'_> {
     /// Returns the `allOf` that `{properties: {name}, required: [name], oneOf: [A, B]}` means: `allOf: [{properties,
     /// required}, {oneOf}]`. The properties beside the union apply to each branch. Typing the union alone would lose
     /// them.
-    pub(super) fn sibling_union(&self, o: &serde_json::Map<String, Value>, ptr: &str) -> Option<Value> {
+    pub(super) fn sibling_union(&self, o: &serde_json::Map<String, Value>, ptr: &Pointer) -> Option<Value> {
         let key = union_keyword(o)?;
         let own = own_object_keywords(Some(o))?;
         let mut union = serde_json::Map::from_iter([(key.to_owned(), o[key].clone())]);
@@ -330,16 +329,17 @@ impl Builder<'_> {
     }
 
     /// Returns `allOf`: merge every member into one struct.
-    pub(super) fn all_of(&mut self, o: &serde_json::Map<String, Value>, ptr: &str, name: &Name) -> Option<Kind> {
+    pub(super) fn all_of(&mut self, o: &serde_json::Map<String, Value>, ptr: &Pointer, name: &Name) -> Option<Kind> {
         // Members that only annotate (`{description: ...}`) add nothing to the type.
         let members: Vec<Value> =
             o.get("allOf").and_then(Value::as_array)?.iter().filter(|m| !is_annotation_only(m)).cloned().collect();
         if members.is_empty() {
             return Some(Kind::Alias(Ty::Leaf(Leaf::Any)));
         }
+        let all_of = join(ptr, "allOf");
         let own_props = json::object(o, "properties").is_some_and(|p| !p.is_empty());
         if members.len() == 1 && !own_props && !o.contains_key("oneOf") && !o.contains_key("anyOf") {
-            return Some(Kind::Alias(self.ty(&members[0], &format!("{ptr}/allOf/0"), name)));
+            return Some(Kind::Alias(self.ty(&members[0], &join(&all_of, "0"), name)));
         }
         // Merge every member into one flat struct instead of reusing a `$ref`
         // member through `#[serde(flatten)]`: flatten breaks
@@ -351,19 +351,19 @@ impl Builder<'_> {
         // A member's `patternProperties` or `unevaluatedProperties` judges undeclared names at run time.
         let mut judged = o.contains_key("patternProperties") || o.contains_key("unevaluatedProperties");
         let mut object_like = own_props;
-        let mut stack: Vec<(Value, String)> =
-            members.iter().enumerate().rev().map(|(i, m)| (m.clone(), format!("{ptr}/allOf/{i}"))).collect();
+        let mut stack: Vec<(Value, Pointer)> =
+            members.iter().enumerate().rev().map(|(i, m)| (m.clone(), join(&all_of, &i.to_string()))).collect();
         let mut seen = BTreeSet::new();
         while let Some((m, mptr)) = stack.pop() {
             let Some((m, target)) = self.deref(&m) else { continue };
-            let base_ptr = if target.is_empty() { mptr } else { target };
+            let base_ptr = if target.is_root() { mptr } else { target };
             if !seen.insert(base_ptr.clone()) {
                 continue;
             }
             let Some(mo) = m.as_object() else { continue };
             if let Some(Value::Array(nested)) = mo.get("allOf") {
                 for (i, n) in nested.iter().enumerate().rev() {
-                    stack.push((n.clone(), format!("{base_ptr}/allOf/{i}")));
+                    stack.push((n.clone(), join(&join(&base_ptr, "allOf"), &i.to_string())));
                 }
             }
             if let Some(Value::Object(p)) = mo.get("properties") {
@@ -405,7 +405,7 @@ impl Builder<'_> {
                 own.insert("type".into(), types_value(&types));
                 wide.then_some(Value::Object(own))
             });
-            return Some(Kind::Alias(self.ty(narrowed.as_ref().unwrap_or(first), &format!("{ptr}/allOf/0"), name)));
+            return Some(Kind::Alias(self.ty(narrowed.as_ref().unwrap_or(first), &join(&all_of, "0"), name)));
         }
         merged.insert("type".into(), "object".into());
         merged.insert("properties".into(), Value::Object(props));
@@ -440,14 +440,14 @@ impl Builder<'_> {
     }
 
     /// Converts `oneOf` / `anyOf` to a union, an `Option` or the single branch.
-    pub(super) fn union(&mut self, o: &serde_json::Map<String, Value>, ptr: &str, name: &Name) -> Option<Kind> {
+    pub(super) fn union(&mut self, o: &serde_json::Map<String, Value>, ptr: &Pointer, name: &Name) -> Option<Kind> {
         let key = if o.contains_key("oneOf") { "oneOf" } else { "anyOf" };
         let branches = o.get(key).and_then(Value::as_array)?.clone();
-        let mut variants: Vec<(Value, String)> = vec![];
+        let mut variants: Vec<(Value, Pointer)> = vec![];
         for (i, b) in branches.iter().enumerate() {
             let is_null = is_null_branch(b);
             if !is_null {
-                variants.push((b.clone(), format!("{ptr}/{key}/{i}")));
+                variants.push((b.clone(), join(&join(ptr, key), &i.to_string())));
             }
         }
         if variants.is_empty() {
@@ -646,7 +646,7 @@ impl Builder<'_> {
     pub(super) fn union_mode(
         &self,
         o: &serde_json::Map<String, Value>,
-        branches: &[(Value, String)],
+        branches: &[(Value, Pointer)],
         out: &mut [Variant],
     ) -> UnionMode {
         let resolved: Vec<Option<serde_json::Map<String, Value>>> = branches
@@ -674,7 +674,7 @@ impl Builder<'_> {
                         let mt = self
                             .doc
                             .local_pointer(m)
-                            .or_else(|| Some(format!("/components/schemas/{}", escape_token(m))));
+                            .or_else(|| Some(join(&Pointer::from_escaped("/components/schemas"), m)));
                         mt.is_some() && mt == target
                     })
                     .map(|(k, _)| k.clone())
@@ -741,14 +741,14 @@ impl Builder<'_> {
         &mut self,
         o: &serde_json::Map<String, Value>,
         types: &[&str],
-        ptr: &str,
+        ptr: &Pointer,
         name: &Name,
     ) -> Kind {
         let mut variants = vec![];
         for t in types {
             let mut single = o.clone();
             single.insert("type".into(), Value::String(t.to_string()));
-            let ty = self.ty(&Value::Object(single), &format!("{ptr}/type/{t}"), &name.and(&Name::new(t)));
+            let ty = self.ty(&Value::Object(single), &join(&join(ptr, "type"), t), &name.and(&Name::new(t)));
             // The keywords sit on the schema with the `type` list. Whatever contains that schema checks them.
             variants.push(Variant { name: Name::new(t), ty, tags: vec![], constraints: Constraints::default() });
         }
@@ -895,7 +895,7 @@ pub(crate) fn strip_common_prefix(vs: &mut [Variant]) {
 /// Returns a union tagged by one property with distinct constants in every branch
 /// (a conditional union's fallback branch accepts every other value).
 pub(crate) fn inferred_tag(
-    branches: &[(Value, String)],
+    branches: &[(Value, Pointer)],
     resolved: &[Option<serde_json::Map<String, Value>>],
     out: &mut [Variant],
 ) -> Option<UnionMode> {
@@ -991,13 +991,10 @@ pub(crate) fn str_enum(values: &[&str]) -> Kind {
 
 /// Returns a schema that the description declares: a component schema, or the schema of a component parameter or
 /// header.
-pub(super) fn named_by_description(ptr: &str) -> bool {
-    let entry = |section: &str, tail: &str| {
-        ptr.strip_prefix(section).and_then(|rest| rest.strip_suffix(tail)).is_some_and(|key| !key.contains('/'))
-    };
-    entry("/components/schemas/", "")
-        || entry("/components/parameters/", "/schema")
-        || entry("/components/headers/", "/schema")
+pub(super) fn named_by_description(ptr: &Pointer) -> bool {
+    let tokens: Vec<String> = ptr.tokens().collect();
+    let tokens: Vec<&str> = tokens.iter().map(String::as_str).collect();
+    matches!(tokens[..], ["components", "schemas", _] | ["components", "parameters" | "headers", _, "schema"])
 }
 
 pub(crate) fn is_annotation_only(v: &Value) -> bool {
@@ -1186,7 +1183,7 @@ impl Builder<'_> {
 
     /// Warns once for the object of `fields` when some of its unwrapped XML arrays share an item name: their items are
     /// written side by side, and none reads back its own.
-    fn warn_xml_item_collisions(&mut self, fields: &[Field], ptr: &str) {
+    fn warn_xml_item_collisions(&mut self, fields: &[Field], ptr: &Pointer) {
         let mut items: BTreeMap<String, Vec<&str>> = BTreeMap::new();
         let lists = fields.iter().filter(|f| matches!(self.unaliased(f.ty.non_null()), Ty::Vec(_)));
         for f in lists.filter(|f| !matches!(f.xml.node, Some(NodeType::Element | NodeType::Attribute))) {
@@ -1286,8 +1283,15 @@ mod tests {
         for (n, reaches) in [(1, true), (2, true), (MAX_ALIAS_HOPS, true), (MAX_ALIAS_HOPS + 1, false)] {
             with_builder(&chain(n), |b| {
                 let u0 = b.doc.root["components"]["schemas"]["U0"].clone();
-                assert_eq!(b.branches_reach(&u0, "/components/schemas/U0", 0), reaches, "a cycle of {n}");
-                assert!(!b.branches_reach(&u0, "/components/schemas/Other", 0), "a cycle of {n} misses Other");
+                assert_eq!(
+                    b.branches_reach(&u0, &Pointer::from_escaped("/components/schemas/U0"), 0),
+                    reaches,
+                    "a cycle of {n}"
+                );
+                assert!(
+                    !b.branches_reach(&u0, &Pointer::from_escaped("/components/schemas/Other"), 0),
+                    "a cycle of {n} misses Other"
+                );
             });
         }
     }
@@ -1309,9 +1313,13 @@ mod tests {
     fn keywords_beside_a_union_are_in_every_branch_only_when_distributed() {
         with_builder(&json!({}), |b| {
             let union = json!({"oneOf": [{"type": "object"}, {"type": "object"}], "properties": {"sku": {}}});
-            assert!(b.in_every_branch(&union, &json!({"properties": {"sku": {}}}), "/x"));
-            assert!(!b.in_every_branch(&union, &json!({"minProperties": 1}), "/x"));
-            assert!(!b.in_every_branch(&json!({"properties": {"sku": {}}}), &json!({"properties": {"sku": {}}}), "/x"));
+            assert!(b.in_every_branch(&union, &json!({"properties": {"sku": {}}}), &Pointer::from_escaped("/x")));
+            assert!(!b.in_every_branch(&union, &json!({"minProperties": 1}), &Pointer::from_escaped("/x")));
+            assert!(!b.in_every_branch(
+                &json!({"properties": {"sku": {}}}),
+                &json!({"properties": {"sku": {}}}),
+                &Pointer::from_escaped("/x")
+            ));
         });
     }
 
@@ -1321,9 +1329,18 @@ mod tests {
     fn a_pointer_through_a_ref_with_siblings_is_written_without_its_all_of() {
         let schemas = json!({"Order": {"$ref": "#/components/schemas/Base", "oneOf": [{}, {}]}, "Base": {"allOf": [{}, {}], "oneOf": [{}, {}]}});
         with_builder(&schemas, |b| {
-            assert_eq!(b.written("/components/schemas/Order/allOf/1/oneOf"), "/components/schemas/Order/oneOf");
-            assert_eq!(b.written("/components/schemas/Base/allOf/1"), "/components/schemas/Base/allOf/1");
-            assert_eq!(b.written("/components/schemas/Base/oneOf/1"), "/components/schemas/Base/oneOf/1");
+            assert_eq!(
+                b.written(&Pointer::from_escaped("/components/schemas/Order/allOf/1/oneOf")),
+                Pointer::from_escaped("/components/schemas/Order/oneOf")
+            );
+            assert_eq!(
+                b.written(&Pointer::from_escaped("/components/schemas/Base/allOf/1")),
+                Pointer::from_escaped("/components/schemas/Base/allOf/1")
+            );
+            assert_eq!(
+                b.written(&Pointer::from_escaped("/components/schemas/Base/oneOf/1")),
+                Pointer::from_escaped("/components/schemas/Base/oneOf/1")
+            );
         });
     }
 
@@ -1331,7 +1348,7 @@ mod tests {
     #[test]
     fn twin_members_rank_in_their_order() {
         with_builder(&json!({"Order": {"allOf": [{"minLength": 1}, {"minLength": 1}, {"maxLength": 1}]}}), |b| {
-            let at = "/components/schemas/Order/allOf";
+            let at = &Pointer::from_escaped("/components/schemas/Order/allOf");
             let ranks: Vec<_> = (0..3).map(|i| b.member_rank(at, i)).collect();
             assert_eq!(ranks, [Some(1), Some(2), Some(0)]);
         });

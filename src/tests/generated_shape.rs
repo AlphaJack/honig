@@ -4,6 +4,7 @@
 use super::common;
 use crate::settings::ClientSettings;
 
+use crate::json::Pointer;
 use serde_json::json;
 
 /// The `pub mod <op> { ... }` block of `operations.rs`.
@@ -834,7 +835,7 @@ fn tags_select_an_operation_by_its_first_tag() {
     let selected = |tags: &[&str], ids: &[&str]| {
         let generated = generate(tags, ids).unwrap();
         let client = common::file(&generated.files, "client.rs").to_owned();
-        let warnings: Vec<String> = generated.diagnostics.0.iter().map(|d| d.pointer.clone()).collect();
+        let warnings: Vec<String> = generated.diagnostics.0.iter().map(|d| d.pointer.to_string()).collect();
         let functions = ["list_orders(", "list_customers(", "health("];
         (functions.map(|f| client.contains(&format!("pub async fn {f}"))), warnings)
     };
@@ -939,7 +940,7 @@ fn child_tags_and_relative_servers() {
         ("shape-missing-parent", with("/a/{y}", "missing"), "/tags/1/parent"),
     ] {
         let err = common::generate(&doc, &[], &crate::emit::Options::default()).expect_err(name);
-        assert!(err.iter().any(|d| d.pointer == pointer), "{name}: {:#?}", err.0);
+        assert!(err.iter().any(|d| d.pointer.as_str() == pointer), "{name}: {:#?}", err.0);
     }
 }
 
@@ -2099,10 +2100,14 @@ fn xml_lists_of_one_item_name_are_a_warning() {
     };
     let warned = |props: serde_json::Value| {
         let made = made(props).expect("a valid description generates");
-        made.diagnostics.0.into_iter().filter(|d| d.pointer.starts_with("/components/schemas/Bag")).collect::<Vec<_>>()
+        made.diagnostics
+            .0
+            .into_iter()
+            .filter(|d| d.pointer.as_str().starts_with("/components/schemas/Bag"))
+            .collect::<Vec<_>>()
     };
     let three = warned(json!({"a": list(false), "b": list(false), "c": list(false)}));
-    assert!(three.len() == 1 && three[0].pointer == "/components/schemas/Bag", "{three:?}");
+    assert!(three.len() == 1 && three[0].pointer == Pointer::from_escaped("/components/schemas/Bag"), "{three:?}");
     assert!(three[0].message.contains("(`a`, `b`, `c` as `<item>`)"), "{three:?}");
     assert!(warned(json!({"a": list(false)})).is_empty(), "one list");
     assert!(warned(json!({"a": list(false), "b": list(true)})).is_empty(), "one wrapped");
@@ -3374,7 +3379,7 @@ fn the_index_gives_each_type_and_operation_its_kind_line_and_pointer() {
     let found: Vec<String> = generated
         .items
         .iter()
-        .map(|i| format!("{} {:?} {} {}", i.file, i.kind, i.name, i.pointer.as_deref().unwrap_or("-")))
+        .map(|i| format!("{} {:?} {} {}", i.file, i.kind, i.name, i.pointer.as_ref().map_or("-", Pointer::as_str)))
         .collect();
     for want in [
         "operations.rs Operation get_product /paths/~1products~1{id}/get",

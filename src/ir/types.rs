@@ -19,6 +19,7 @@ use std::collections::BTreeSet;
 use serde_json::Value;
 
 use super::names::{Name, unique};
+use crate::json::Pointer;
 
 /// `$ref` and alias chains followed before giving up: a chain may loop.
 pub(crate) const MAX_ALIAS_HOPS: usize = 32;
@@ -189,7 +190,7 @@ pub(crate) struct TypeDef {
     /// Type name that is unique in the API.
     pub name: Name,
     /// The pointer of the schema it was built from. `None` for a type that Honig derives from another one.
-    pub pointer: Option<String>,
+    pub pointer: Option<Pointer>,
     /// Title and description.
     pub doc: Option<String>,
     /// What kind of type it is.
@@ -199,7 +200,7 @@ pub(crate) struct TypeDef {
     /// `x-rust-type`: your own type replaces the generated one (a Rust path).
     pub rust_type: Option<String>,
     /// The documented examples of the schema as (JSON pointer, value).
-    pub examples: Vec<(String, Value)>,
+    pub examples: Vec<(Pointer, Value)>,
     /// `deprecated: true` on the schema.
     pub deprecated: bool,
     /// A schema of `components/schemas`: one the description declares. An identical one keeps its own type.
@@ -537,7 +538,7 @@ pub(crate) struct Field {
     /// make a one-direction property required in the type of its direction.
     pub spec_required: bool,
     /// The own `example` and `examples` of the property as (JSON pointer, value).
-    pub examples: Vec<(String, Value)>,
+    pub examples: Vec<(Pointer, Value)>,
     /// An optional property whose `null` decodes as absent. Every optional property of a Swagger 2.0 description is
     /// one. 2.0 has no `nullable` to say that a property may be `null`, and many 2.0 services send `null` for a
     /// property that they leave unset. Not tri-state, because 2.0 cannot tell `null` from absent.

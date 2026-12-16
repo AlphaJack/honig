@@ -17,6 +17,7 @@ use serde_json::{Value, json};
 
 use crate::diag::Diagnostics;
 use crate::json;
+use crate::json::Pointer;
 use crate::json::join;
 use crate::spec::{OLDER_DRAFTS, TYPE_NAMES, dialect_id};
 use crate::walk::{self, Obj, Visit};
@@ -25,7 +26,7 @@ pub(super) fn upgrade(mut doc: Value, diags: &mut Diagnostics) -> Value {
     let drafts = Drafts::new(&doc);
     walk::walk(&mut doc, &mut Migrate { diags, drafts });
     if let Some(root) = doc.as_object_mut() {
-        super::extensions::promote(root, &[("x-oai-$self", "$self")], "", diags);
+        super::extensions::promote(root, &[("x-oai-$self", "$self")], &Pointer::root(), diags);
         let mut op_tags = BTreeSet::new();
         collect_op_tags(root, &mut op_tags);
         tag_groups(root, &op_tags);
@@ -42,7 +43,7 @@ struct Migrate<'a> {
 /// Tells which schemas a JSON Schema draft before 2020-12 governs. The walk visits a schema before its subschemas.
 struct Drafts {
     /// The pointer of each `$schema` seen so far, and whether it names an older draft.
-    scopes: Vec<(String, bool)>,
+    scopes: Vec<(Pointer, bool)>,
     /// Whether `jsonSchemaDialect` names an older draft.
     root: bool,
 }
@@ -54,12 +55,11 @@ impl Drafts {
     }
 
     /// Returns whether the nearest `$schema` of `s`, its own or an enclosing one, names an older draft.
-    fn older(&mut self, s: &Obj, ptr: &str) -> bool {
+    fn older(&mut self, s: &Obj, ptr: &Pointer) -> bool {
         if let Some(uri) = s.get("$schema").and_then(Value::as_str) {
-            self.scopes.push((ptr.to_owned(), older_draft(uri)));
+            self.scopes.push((ptr.clone(), older_draft(uri)));
         }
-        let encloses = |at: &str| ptr.strip_prefix(at).is_some_and(|rest| rest.is_empty() || rest.starts_with('/'));
-        self.scopes.iter().rev().find(|(at, _)| encloses(at)).map_or(self.root, |(_, older)| *older)
+        self.scopes.iter().rev().find(|(at, _)| ptr.starts_with(at)).map_or(self.root, |(_, older)| *older)
     }
 }
 
@@ -71,7 +71,7 @@ fn older_draft(uri: &str) -> bool {
 pub(super) fn repair_all(mut doc: Value, diags: &mut Diagnostics) -> Value {
     struct Repair<'a>(&'a mut Diagnostics, Drafts);
     impl Visit for Repair<'_> {
-        fn schema(&mut self, s: &mut Obj, ptr: &str) {
+        fn schema(&mut self, s: &mut Obj, ptr: &Pointer) {
             let older = self.1.older(s, ptr);
             repair(s, ptr, older, self.0);
             // A MUST in 3.2. For upgraded documents it gets a warning and is not checked.
@@ -93,12 +93,12 @@ pub(super) fn repair_all(mut doc: Value, diags: &mut Diagnostics) -> Value {
 }
 
 impl Visit for Migrate<'_> {
-    fn path_item(&mut self, item: &mut Obj, ptr: &str) {
+    fn path_item(&mut self, item: &mut Obj, ptr: &Pointer) {
         // Before the walker visits operations. So the promoted ones are migrated too.
         super::extensions::promote(item, &[("x-oai-additionalOperations", "additionalOperations")], ptr, self.diags);
     }
 
-    fn media_type(&mut self, m: &mut Obj, ptr: &str) {
+    fn media_type(&mut self, m: &mut Obj, ptr: &Pointer) {
         let pairs = [
             ("x-oai-itemSchema", "itemSchema"),
             ("x-oai-itemEncoding", "itemEncoding"),
@@ -107,25 +107,25 @@ impl Visit for Migrate<'_> {
         super::extensions::promote(m, &pairs, ptr, self.diags);
     }
 
-    fn encoding(&mut self, e: &mut Obj, ptr: &str) {
+    fn encoding(&mut self, e: &mut Obj, ptr: &Pointer) {
         let pairs = [("x-oai-encoding", "encoding"), ("x-oai-itemEncoding", "itemEncoding")];
         super::extensions::promote(e, &pairs, ptr, self.diags);
     }
 
-    fn example(&mut self, e: &mut Obj, ptr: &str) {
+    fn example(&mut self, e: &mut Obj, ptr: &Pointer) {
         let pairs = [("x-oai-dataValue", "dataValue"), ("x-oai-serializedValue", "serializedValue")];
         super::extensions::promote(e, &pairs, ptr, self.diags);
     }
 
-    fn server(&mut self, s: &mut Obj, ptr: &str) {
+    fn server(&mut self, s: &mut Obj, ptr: &Pointer) {
         super::extensions::promote(s, &[("x-oai-name", "name")], ptr, self.diags);
     }
 
-    fn response(&mut self, r: &mut Obj, ptr: &str) {
+    fn response(&mut self, r: &mut Obj, ptr: &Pointer) {
         super::extensions::promote(r, &[("x-oai-summary", "summary")], ptr, self.diags);
     }
 
-    fn security_scheme(&mut self, s: &mut Obj, ptr: &str) {
+    fn security_scheme(&mut self, s: &mut Obj, ptr: &Pointer) {
         super::extensions::promote(s, &[("x-oai-deprecated", "deprecated")], ptr, self.diags);
         let Some(Value::Object(flows)) = s.get_mut("flows") else { return };
         let at = join(ptr, "flows");
@@ -138,7 +138,7 @@ impl Visit for Migrate<'_> {
         }
     }
 
-    fn schema(&mut self, s: &mut Obj, ptr: &str) {
+    fn schema(&mut self, s: &mut Obj, ptr: &Pointer) {
         let older = self.drafts.older(s, ptr);
         repair(s, ptr, older, self.diags);
         if let Some(Value::Object(xml)) = s.get_mut("xml") {
@@ -173,7 +173,7 @@ impl Visit for Migrate<'_> {
         }
     }
 
-    fn parameter(&mut self, p: &mut Obj, ptr: &str) {
+    fn parameter(&mut self, p: &mut Obj, ptr: &Pointer) {
         // Before 3.2 `allowReserved` only applied to query parameters and
         // `style: cookie` did not exist. Both are invalid in the source document.
         if p.get("in").and_then(Value::as_str) != Some("query") && p.remove("allowReserved").is_some() {
@@ -196,11 +196,11 @@ const ANNOTATIONS: [&str; 9] =
 /// annotates: an `allOf` of one schema is that schema. The annotations of the members move beside the `$ref`, the
 /// schema's own first. So the value has the type of `X` and keeps its description. A component stays as it is: there
 /// `allOf: [$ref]` also says that it extends `X` for a `discriminator`.
-fn lone_ref(s: &mut Obj, ptr: &str) {
+fn lone_ref(s: &mut Obj, ptr: &Pointer) {
     let annotates = |o: &Obj, beside: &str| {
         o.keys().all(|k| k == beside || ANNOTATIONS.contains(&k.as_str()) || k.starts_with("x-"))
     };
-    let component = ptr.strip_prefix("/components/schemas/").is_some_and(|name| !name.contains('/'));
+    let component = ptr.component_key("schemas").is_some();
     let Some(Value::Array(members)) = s.get("allOf") else { return };
     let refs = members.iter().filter(|m| m.as_object().is_some_and(|m| m.contains_key("$ref"))).count();
     let fits = |m: &Value| m.as_object().is_some_and(|m| annotates(m, "$ref"));
@@ -218,7 +218,7 @@ fn lone_ref(s: &mut Obj, ptr: &str) {
 /// Repair invalid shapes that are common in real-world specs with a warning each.
 /// Every document passes through this step whatever its source version.
 /// `older` tells whether a JSON Schema draft before 2020-12 governs the schema.
-fn repair(s: &mut Obj, ptr: &str, older: bool, diags: &mut Diagnostics) {
+fn repair(s: &mut Obj, ptr: &Pointer, older: bool, diags: &mut Diagnostics) {
     lone_ref(s, ptr);
     // `nullable` is OpenAPI 3.0 only. In 3.1 and later it is an unknown keyword: `null` is not allowed. Generators
     // that emit 3.1 keep writing it, so the generated type rejecting `null` comes as a surprise.
@@ -609,7 +609,7 @@ mod tests {
             "discriminator": {"propertyName": "kind"}
         }}}}));
         assert_eq!(d.0.len(), 1);
-        assert_eq!(d.0[0].pointer, "/components/schemas/Product/discriminator");
+        assert_eq!(d.0[0].pointer, Pointer::from_escaped("/components/schemas/Product/discriminator"));
     }
 
     #[test]

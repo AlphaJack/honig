@@ -3,6 +3,7 @@
 use serde_json::Value;
 
 use crate::diag::{Diagnostic, Place};
+use crate::json::Pointer;
 
 /// Text that does not parse: why, and where when the parser says.
 #[derive(Debug)]
@@ -17,7 +18,7 @@ impl ParseError {
     pub(crate) fn in_file(self, file: &std::path::Path) -> Diagnostic {
         let place =
             self.at.map(|(line, column)| Place { file: file.display().to_string(), line, column: Some(column) });
-        Diagnostic { place, ..Diagnostic::error("", self.message) }
+        Diagnostic { place, ..Diagnostic::error(Pointer::root(), self.message) }
     }
 }
 

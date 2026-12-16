@@ -18,6 +18,7 @@ use crate::ir::names::Name;
 use crate::ir::types::{Kind, Ty};
 
 use super::super::shared::is_required_param;
+use crate::json::Pointer;
 
 /// Returns the operation a link points at.
 pub(crate) fn link_target<'a>(api: &'a Api, target: &LinkTarget) -> Option<&'a Operation> {
@@ -194,7 +195,8 @@ fn link_value(
             return LinkValue { expr, optional };
         }
         if let (Some(rest), Some(body)) = (text.strip_prefix("$response.body"), body)
-            && let Some(value) = body_path(space, body, rest.strip_prefix('#').unwrap_or(""), target)
+            && let Some(value) =
+                body_path(space, body, &Pointer::from_escaped(rest.strip_prefix('#').unwrap_or("")), target)
         {
             reads.inputs.insert(LinkInput::Body);
             return value;
@@ -208,12 +210,11 @@ fn link_value(
 
 /// Returns the value at `pointer` in a response body of type `body` when every step is a property of a struct and the
 /// last one has the type `target`. A required property keeps the value; an optional one makes it an `Option`.
-fn body_path(space: &Space<'_>, body: &Ty, pointer: &str, target: &Ty) -> Option<LinkValue> {
+fn body_path(space: &Space<'_>, body: &Ty, pointer: &Pointer, target: &Ty) -> Option<LinkValue> {
     let mut ty = body;
     let mut expr = quote!(response);
     let mut optional = false;
-    for step in pointer.split('/').skip(1) {
-        let step = step.replace("~1", "/").replace("~0", "~");
+    for step in pointer.tokens() {
         let Ty::Named(id) = space.types.unalias(ty) else { return None };
         let Kind::Struct(s) = &space.types.defs.get(id.0)?.kind else { return None };
         let field = s.fields.iter().find(|f| f.wire == step)?;
@@ -237,7 +238,7 @@ fn body_path(space: &Space<'_>, body: &Ty, pointer: &str, target: &Ty) -> Option
         optional |= maybe;
         ty = inner;
     }
-    if pointer.is_empty() || space.expanded(ty) != space.expanded(target) {
+    if pointer.is_root() || space.expanded(ty) != space.expanded(target) {
         return None;
     }
     let expr = owned(space, ty, optional, expr);

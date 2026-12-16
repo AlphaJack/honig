@@ -10,6 +10,7 @@ use serde_json::{Map, Value};
 use serde_json_path::JsonPath;
 
 use crate::diag::Diagnostics;
+use crate::json::Pointer;
 use crate::json::{join, unescape_token};
 
 /// One step from a node to a child.
@@ -75,42 +76,51 @@ impl fmt::Display for ActionError {
 /// Applies the overlay `overlay` (named `name` in diagnostics) to `doc`. A broken action is reported and skipped;
 /// the actions after it still apply.
 pub(crate) fn apply(doc: &mut Value, overlay: &Value, name: &str, diags: &mut Diagnostics) {
-    let at = |ptr: &str| format!("{name}#{ptr}");
+    let mut own = Diagnostics::default();
+    actions(doc, overlay, &mut own);
+    diags.extend(own.in_file(name));
+}
+
+/// Applies the actions of `overlay` to `doc`, with diagnostics at pointers into the overlay.
+fn actions(doc: &mut Value, overlay: &Value, diags: &mut Diagnostics) {
     let Some(version) = overlay.get("overlay").and_then(Value::as_str) else {
-        diags.error(at(""), "an overlay needs an `overlay` version");
+        diags.error(Pointer::root(), "an overlay needs an `overlay` version");
         return;
     };
     if !["1.0.", "1.1.", "1.2."].iter().any(|v| version.starts_with(v)) {
-        diags.error(at("/overlay"), format!("unsupported Overlay version {version}: 1.0, 1.1 and 1.2 are"));
+        diags.error(
+            Pointer::from_escaped("/overlay"),
+            format!("unsupported Overlay version {version}: 1.0, 1.1 and 1.2 are"),
+        );
         return;
     }
     // 1.0 appends an `update` to an array as one entry; from 1.1 an array is concatenated.
     let append_arrays = version.starts_with("1.0.");
     let Some(actions) = overlay.get("actions").and_then(Value::as_array) else {
-        diags.error(at(""), "an overlay needs an `actions` list");
+        diags.error(Pointer::root(), "an overlay needs an `actions` list");
         return;
     };
     if actions.is_empty() {
-        diags.error(at("/actions"), "`actions` needs at least one action");
+        diags.error(Pointer::from_escaped("/actions"), "`actions` needs at least one action");
     }
     for field in ["title", "version"] {
         if overlay.get("info").and_then(|i| i.get(field)).and_then(Value::as_str).is_none() {
-            diags.error(at(&format!("/info/{field}")), format!("an overlay needs `info.{field}`"));
+            diags.error(join(&Pointer::from_escaped("/info"), field), format!("an overlay needs `info.{field}`"));
         }
     }
     if version.starts_with("1.2.") {
-        identity(doc, overlay, &at, diags);
+        identity(doc, overlay, diags);
     }
     for (i, action) in actions.iter().enumerate() {
         match run(doc, overlay, action, append_arrays) {
-            Err(e) => diags.error(at(&format!("/actions/{i}")), e.to_string()),
+            Err(e) => diags.error(join(&Pointer::from_escaped("/actions"), &i.to_string()), e.to_string()),
             // Not an error ("the action has no effect"). But a target that matches
             // nothing is most often a JSONPath that does not say what was meant.
             // RFC 9535 filters test the children of the node before them.
             Ok(0) => diags.push(crate::diag::Diagnostic {
                 refuses: true,
                 ..crate::diag::Diagnostic::warning(
-                    at(&format!("/actions/{i}/target")),
+                    join(&join(&Pointer::from_escaped("/actions"), &i.to_string()), "target"),
                     "the target selects no nodes: the action does nothing. Fix `target` or remove the action",
                 )
             }),
@@ -121,10 +131,13 @@ pub(crate) fn apply(doc: &mut Value, overlay: &Value, name: &str, diags: &mut Di
 
 /// Returns the Overlay 1.2 document identity. `extends` and `$self` name whole documents. So
 /// they carry no fragment. An absolute `extends` refers to the `$self` of the description.
-fn identity(doc: &Value, overlay: &Value, at: &dyn Fn(&str) -> String, diags: &mut Diagnostics) {
+fn identity(doc: &Value, overlay: &Value, diags: &mut Diagnostics) {
     for (field, ptr) in [("extends", "/extends"), ("$self", "/$self")] {
         if overlay.get(field).and_then(Value::as_str).is_some_and(|u| u.contains('#')) {
-            diags.error(at(ptr), format!("`{field}` identifies a whole document: it cannot have a `#` fragment"));
+            diags.error(
+                Pointer::from_escaped(ptr),
+                format!("`{field}` identifies a whole document: it cannot have a `#` fragment"),
+            );
         }
     }
     let absolute = |u: &str| crate::schema_ids::scheme(u).is_some();
@@ -136,7 +149,7 @@ fn identity(doc: &Value, overlay: &Value, at: &dyn Fn(&str) -> String, diags: &m
         diags.push(crate::diag::Diagnostic {
             refuses: true,
             ..crate::diag::Diagnostic::warning(
-                at("/extends"),
+                Pointer::from_escaped("/extends"),
                 format!("`extends` is `{extends}` but the description's `$self` is `{own}`. Set `extends` to `{own}`"),
             )
         });
@@ -193,7 +206,7 @@ fn resolved(overlay: &Value, action: &Value) -> Result<Map<String, Value>, Actio
     let Some(r) = fields.get("$ref") else { return Ok(fields.clone()) };
     let name = r.as_str().and_then(|r| r.strip_prefix("#/components/actions/")).ok_or(ActionError::BadRef)?;
     let reusable = overlay
-        .pointer(&join("/components/actions", &unescape_token(name)))
+        .pointer(join(&Pointer::from_escaped("/components/actions"), &unescape_token(name)).as_str())
         .ok_or_else(|| ActionError::NoReusable(name.to_owned()))?;
     let mut out = reusable.get("fields").and_then(Value::as_object).cloned().unwrap_or_default();
     if out.contains_key("target") {

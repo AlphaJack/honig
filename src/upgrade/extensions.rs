@@ -2,11 +2,12 @@
 //! an earlier one: each version step promotes the ones of the version it reaches.
 
 use crate::diag::Diagnostics;
+use crate::json::Pointer;
 use crate::json::join;
 use crate::walk::Obj;
 
 /// Promotes each `(extension, field)` of `obj` to the field unless the object already has it.
-pub(super) fn promote(obj: &mut Obj, pairs: &[(&str, &str)], ptr: &str, diags: &mut Diagnostics) {
+pub(super) fn promote(obj: &mut Obj, pairs: &[(&str, &str)], ptr: &Pointer, diags: &mut Diagnostics) {
     for (ext, field) in pairs {
         let Some(v) = obj.remove(*ext) else { continue };
         if obj.contains_key(*field) {

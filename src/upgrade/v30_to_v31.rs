@@ -18,13 +18,19 @@
 use serde_json::{Value, json};
 
 use crate::diag::Diagnostics;
+use crate::json::Pointer;
 use crate::walk::{self, Obj, Visit};
 
 pub(super) fn upgrade(mut doc: Value, diags: &mut Diagnostics) -> Value {
     walk::walk(&mut doc, &mut Schemas { diags });
     if let Some(root) = doc.as_object_mut() {
         if let Some(Value::Object(license)) = root.get_mut("info").and_then(|i| i.get_mut("license")) {
-            super::extensions::promote(license, &[("x-oai-license-identifier", "identifier")], "/info/license", diags);
+            super::extensions::promote(
+                license,
+                &[("x-oai-license-identifier", "identifier")],
+                &Pointer::from_escaped("/info/license"),
+                diags,
+            );
         }
         root.insert("openapi".into(), json!("3.1.1"));
     }
@@ -55,7 +61,7 @@ struct Schemas<'a> {
 }
 
 impl Visit for Schemas<'_> {
-    fn schema(&mut self, s: &mut Obj, ptr: &str) {
+    fn schema(&mut self, s: &mut Obj, ptr: &Pointer) {
         // Before the children are walked. So the promoted subschemas (`if`, `contains`, ...) are upgraded too.
         super::extensions::promote(s, JSONSCHEMA, ptr, self.diags);
         nullable(s);
@@ -72,13 +78,13 @@ impl Visit for Schemas<'_> {
         exclusive(s, "exclusiveMaximum", "maximum");
     }
 
-    fn header(&mut self, h: &mut Obj, _ptr: &str) {
+    fn header(&mut self, h: &mut Obj, _ptr: &Pointer) {
         // A 3.0 Header Object accepts these two Parameter Object fields with no effect on a header. 3.1 has neither.
         h.remove("allowEmptyValue");
         h.remove("allowReserved");
     }
 
-    fn parameter(&mut self, p: &mut Obj, ptr: &str) {
+    fn parameter(&mut self, p: &mut Obj, ptr: &Pointer) {
         // 3.0 applies `allowReserved` to query parameters only and lets it sit elsewhere with no effect. 3.2 would apply
         // it, so it goes.
         if p.get("in").and_then(Value::as_str) != Some("query") && p.remove("allowReserved").is_some() {

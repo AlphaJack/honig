@@ -18,7 +18,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::{Map, Value};
 
-use crate::json::{Doc, join, pointer};
+use crate::json::{Doc, Pointer, join, pointer};
 
 /// Returns the document with every bound generic specialized. `None` when it has
 /// no `$dynamicRef` to specialize.
@@ -29,7 +29,7 @@ pub(crate) fn monomorphize(doc: &Doc) -> Option<Doc> {
     let mut root = doc.root.clone();
     let mut changed = false;
     let scopes = scopes(doc);
-    rewrite(doc, &scopes, &mut root, "", &mut changed);
+    rewrite(doc, &scopes, &mut root, &Pointer::root(), &mut changed);
     changed.then(|| {
         let mut special = Doc::new(root);
         special.externals.clone_from(&doc.externals);
@@ -40,10 +40,10 @@ pub(crate) fn monomorphize(doc: &Doc) -> Option<Doc> {
 /// Returns the `$dynamicAnchor`s that each schema resource with an `$id` declares, by the pointer of its root: the
 /// name of each anchor to the pointer of the schema that declares it. The document itself is left out: its components
 /// often declare one name several times.
-fn scopes(doc: &Doc) -> BTreeMap<String, BTreeMap<String, String>> {
-    let mut out: BTreeMap<String, BTreeMap<String, String>> = BTreeMap::new();
+fn scopes(doc: &Doc) -> BTreeMap<Pointer, BTreeMap<String, Pointer>> {
+    let mut out: BTreeMap<Pointer, BTreeMap<String, Pointer>> = BTreeMap::new();
     for ((resource, name), at) in crate::schema_ids::dynamic(&doc.root).anchors {
-        if !resource.is_empty() {
+        if !resource.is_root() {
             out.entry(resource).or_default().insert(name, at);
         }
     }
@@ -56,9 +56,9 @@ fn scopes(doc: &Doc) -> BTreeMap<String, BTreeMap<String, String>> {
 /// that it reaches is copied with the root's anchors bound. Its original keeps its own, for every other way in.
 fn rewrite(
     doc: &Doc,
-    scopes: &BTreeMap<String, BTreeMap<String, String>>,
+    scopes: &BTreeMap<Pointer, BTreeMap<String, Pointer>>,
     v: &mut Value,
-    ptr: &str,
+    ptr: &Pointer,
     changed: &mut bool,
 ) {
     match v {
@@ -82,7 +82,7 @@ fn rewrite(
         }
         Value::Array(a) => {
             for (i, c) in a.iter_mut().enumerate() {
-                rewrite(doc, scopes, c, &format!("{ptr}/{i}"), changed);
+                rewrite(doc, scopes, c, &join(ptr, &i.to_string()), changed);
             }
         }
         Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => {}
@@ -92,13 +92,13 @@ fn rewrite(
 /// Returns the body of the generic with its dynamic references bound and the own keywords of `o`, which is `{$ref:
 /// generic, $defs: {.. $dynamicAnchor ..}}`. A `$dynamicAnchor` of `o` itself binds its name to `o`: `{$dynamicAnchor:
 /// node, $ref: tree}` makes the tree's nodes copies of `o`.
-fn specialize_site(doc: &Doc, o: &Map<String, Value>, ptr: &str) -> Option<Map<String, Value>> {
+fn specialize_site(doc: &Doc, o: &Map<String, Value>, ptr: &Pointer) -> Option<Map<String, Value>> {
     let r = o.get("$ref")?.as_str()?;
-    let mut bindings: BTreeMap<String, String> = (o.get("$defs").and_then(Value::as_object).into_iter().flatten())
+    let mut bindings: BTreeMap<String, Pointer> = (o.get("$defs").and_then(Value::as_object).into_iter().flatten())
         .filter_map(|(k, d)| Some((d.get("$dynamicAnchor")?.as_str()?.to_owned(), join(&join(ptr, "$defs"), k))))
         .collect();
     if let Some(own) = o.get("$dynamicAnchor").and_then(Value::as_str) {
-        bindings.insert(own.to_owned(), ptr.to_owned());
+        bindings.insert(own.to_owned(), ptr.clone());
     }
     if bindings.is_empty() {
         return None;
@@ -152,20 +152,20 @@ fn anchor_name(doc: &Doc, r: &str) -> Option<String> {
 /// copy serves them all, a recursion ends at its own copy, and no depth cuts it.
 struct Binder<'d> {
     doc: &'d Doc,
-    bindings: &'d BTreeMap<String, String>,
+    bindings: &'d BTreeMap<String, Pointer>,
     /// The `$defs` of the site, where the copies go.
-    defs: String,
+    defs: Pointer,
     /// The pointer of the copy of each generic, by the generic's pointer. The site is the copy of the generic it
     /// `$ref`s.
-    copies: BTreeMap<String, String>,
+    copies: BTreeMap<Pointer, Pointer>,
     /// The copies made, by their name in the site's `$defs`.
     made: Vec<(String, Value)>,
 }
 
 impl<'d> Binder<'d> {
     /// Returns a binder of `bindings` for the site at `site`, which stands for the generic at `generic`.
-    fn new(doc: &'d Doc, bindings: &'d BTreeMap<String, String>, generic: &str, site: &str) -> Self {
-        let copies = BTreeMap::from([(generic.to_owned(), site.to_owned())]);
+    fn new(doc: &'d Doc, bindings: &'d BTreeMap<String, Pointer>, generic: &Pointer, site: &Pointer) -> Self {
+        let copies = BTreeMap::from([(generic.clone(), site.clone())]);
         Self { doc, bindings, defs: join(site, "$defs"), copies, made: vec![] }
     }
 
@@ -204,7 +204,7 @@ impl<'d> Binder<'d> {
 
     /// Returns the pointer of the bound copy of the generic that `$ref` `r` reaches, made on first use. `None` when the
     /// target uses no bound anchor: the reference stays as it is.
-    fn copy_of(&mut self, r: &str) -> Option<String> {
+    fn copy_of(&mut self, r: &str) -> Option<Pointer> {
         let p = self.doc.local_pointer(r)?;
         if let Some(copy) = self.copies.get(&p) {
             return Some(copy.clone());
@@ -214,8 +214,8 @@ impl<'d> Binder<'d> {
             return None;
         }
         // Named after the site and the generic: `SiteTree`. The type of the copy gets that name.
-        let last = |p: &str| crate::json::unescape_token(p.rsplit('/').next().unwrap_or_default());
-        let site = last(self.defs.trim_end_matches("/$defs"));
+        let last = |p: &Pointer| p.tokens().last().unwrap_or_default();
+        let site = last(&self.defs.parent().unwrap_or_default());
         let mut name = format!("{site}{}", last(&p));
         let taken = |n: &str| pointer(&self.doc.root, &join(&self.defs, n)).is_some();
         while self.made.iter().any(|(n, _)| *n == name) || taken(&name) {
@@ -248,7 +248,7 @@ impl<'d> Binder<'d> {
 }
 
 /// Does `v` (following `$ref`s once each) use a `$dynamicRef` to a bound anchor?
-fn uses_any(doc: &Doc, v: &Value, bindings: &BTreeMap<String, String>, seen: &mut BTreeSet<String>) -> bool {
+fn uses_any(doc: &Doc, v: &Value, bindings: &BTreeMap<String, Pointer>, seen: &mut BTreeSet<Pointer>) -> bool {
     match v {
         Value::Object(o) => {
             if o.get("$dynamicRef")

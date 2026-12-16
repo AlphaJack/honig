@@ -15,7 +15,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde_json::Value;
 
 use crate::diag::Diagnostics;
-use crate::json::{Doc, array, describes, join};
+use crate::json::{Doc, Pointer, array, describes, join};
 use crate::walk::{self, Obj, Visit};
 
 /// Warns about each discriminated `oneOf` with a branch that does not pin its tag, and about each union with two
@@ -43,8 +43,8 @@ pub(crate) fn ties(doc: &Doc, branches: &[Value]) -> bool {
 
 struct Found<'a> {
     doc: &'a Doc,
-    out: Vec<(String, String)>,
-    errors: Vec<(String, String)>,
+    out: Vec<(Pointer, String)>,
+    errors: Vec<(Pointer, String)>,
 }
 
 /// What tells an object branch apart: its properties, the required ones, the `const` or `enum` and `type` of each, and
@@ -137,7 +137,7 @@ impl Found<'_> {
 
     /// Records an error for each two object branches of an `anyOf`, or of a `oneOf` without a discriminator, that no
     /// keyword tells apart.
-    fn alike(&mut self, s: &Obj, ptr: &str) {
+    fn alike(&mut self, s: &Obj, ptr: &Pointer) {
         for key in ["anyOf", "oneOf"].into_iter().filter(|k| *k == "anyOf" || !s.contains_key("discriminator")) {
             let listed = s.get(key).and_then(Value::as_array).map_or(&[][..], Vec::as_slice);
             // Every branch of such an `anyOf` decodes: nothing is lost.
@@ -174,7 +174,7 @@ impl Found<'_> {
 
     /// Pushes a warning for each `oneOf` branch whose `const` or `enum` value another branch of only a `type` accepts
     /// too: `oneOf` refuses that value, which matches both. `anyOf` is what accepts a known value or any other.
-    fn listed_and_open(&mut self, s: &Obj, ptr: &str) {
+    fn listed_and_open(&mut self, s: &Obj, ptr: &Pointer) {
         let Some(branches) = s.get("oneOf").and_then(Value::as_array) else { return };
         let plain: Vec<Value> = branches.iter().map(|b| self.plain(b)).collect();
         let listed = |b: &Value| -> Vec<Value> {
@@ -345,7 +345,7 @@ fn name(branch: &Value, i: usize) -> String {
 }
 
 impl Visit for Found<'_> {
-    fn schema(&mut self, s: &mut Obj, ptr: &str) {
+    fn schema(&mut self, s: &mut Obj, ptr: &Pointer) {
         let (twins, all) = self.twins(s);
         if all {
             self.errors.push((

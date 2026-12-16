@@ -147,7 +147,7 @@ fn a_security_that_is_not_a_list_fails_generation() {
         "securityDefinitions": {"local": {"type": "apiKey", "in": "header", "name": "K"}}, "security": [{"local": []}]});
     for (name, d) in [("sec-null-32", v32), ("sec-null-20", v20)] {
         let err = common::generate(&d, &[], &Options::default()).expect_err(name);
-        assert!(err.iter().any(|d| d.pointer == "/paths/~1a/get/security"), "{name}: {:#?}", err.0);
+        assert!(err.iter().any(|d| d.pointer.as_str() == "/paths/~1a/get/security"), "{name}: {:#?}", err.0);
     }
 }
 
@@ -183,7 +183,7 @@ fn a_description_with_an_unknown_field_fails_generation() {
     item["paths"]["/a"]["security"] = local;
     for (d, ptr) in [(root, "/paths/~1a/get/securty"), (capital, "/Security"), (item, "/paths/~1a/security")] {
         let err = common::generate(&d, &[], &Options::default()).expect_err(ptr);
-        assert!(err.iter().any(|d| d.pointer == *ptr), "{ptr}: {:#?}", err.0);
+        assert!(err.iter().any(|d| d.pointer.as_str() == ptr), "{ptr}: {:#?}", err.0);
         let client = client_only();
         common::generate(&d, &[], &client).expect_err("a client fails too");
     }
@@ -203,7 +203,7 @@ fn two_components_of_one_rust_name_are_numbered_in_sorted_order() {
         let body =
             |name: &str| types.split(&format!("pub struct {name} {{")).nth(1).unwrap().split('}').next().unwrap();
         assert!(body("Error").contains("pub code:") && body("Error2").contains("pub text:"), "{types}");
-        let warned = generated.diagnostics.iter().filter(|d| d.pointer == "/components/schemas/error").count();
+        let warned = generated.diagnostics.iter().filter(|d| d.pointer.as_str() == "/components/schemas/error").count();
         assert_eq!(warned, 1, "{:#?}", generated.diagnostics.0);
     }
 }
@@ -222,7 +222,7 @@ fn two_operations_of_one_rust_item_are_numbered_in_sorted_order() {
         let generated = common::generate(&doc(&paths, &json!({})), &[], &Options::default()).unwrap();
         let warnings: Vec<_> = generated.diagnostics.iter().filter(|d| d.message.contains("same item")).collect();
         let [warning] = warnings.as_slice() else { panic!("{warnings:#?}") };
-        assert_eq!(warning.pointer, "/paths/~1live~1users~1{id}/delete");
+        assert_eq!(warning.pointer.as_str(), "/paths/~1live~1users~1{id}/delete");
         assert!(warning.message.contains("it is `delete_user2`"), "{}", warning.message);
     }
 }
@@ -244,7 +244,7 @@ fn two_templated_paths_that_are_the_same_fail_generation() {
     {
         for options in [Options::default(), client_only()] {
             let err = common::generate(&doc(&paths, &bearer()), &[], &options).expect_err(name);
-            assert!(err.iter().any(|d| d.pointer == pointer), "{name}: {:#?}", err.0);
+            assert!(err.iter().any(|d| d.pointer.as_str() == pointer), "{name}: {:#?}", err.0);
         }
     }
 }
@@ -256,7 +256,7 @@ fn any_error_fails_generation() {
     let paths = json!({"/a/{x}": {"get": {"operationId": "a", "responses": {"204": {"description": "ok"}}}}});
     for options in [Options::default(), client_only()] {
         let err = common::generate(&doc(&paths, &json!({})), &[], &options).expect_err("an error stops generation");
-        assert!(err.iter().any(|d| d.pointer == "/paths/~1a~1{x}/get"), "{:#?}", err.0);
+        assert!(err.iter().any(|d| d.pointer.as_str() == "/paths/~1a~1{x}/get"), "{:#?}", err.0);
     }
 }
 
@@ -267,7 +267,7 @@ fn every_error_is_reported_in_one_run() {
         json!({"/a": {"get": {"operationId": "a", "security": null, "responses": {"204": {"description": "ok"}}}}});
     let components = json!({"schemas": {"Range": {"type": "integer", "minimum": 5, "maximum": 1}}});
     let err = common::generate(&doc(&op, &components), &[], &Options::default()).expect_err("two errors");
-    let at = |p: &str| err.iter().any(|d| d.pointer.starts_with(p));
+    let at = |p: &str| err.iter().any(|d| d.pointer.as_str().starts_with(p));
     assert!(at("/paths/~1a/get/security") && at("/components/schemas/Range"), "{:#?}", err.0);
 }
 
@@ -287,14 +287,18 @@ fn a_keyword_that_would_lose_its_meaning_fails_generation() {
         (doc(&stray, &json!({})), "/paths/~1a/get"),
     ] {
         let err = common::generate(&d, &[], &Options::default()).expect_err(at);
-        assert!(err.iter().any(|d| d.pointer.starts_with(at)), "{at}: {:#?}", err.0);
+        assert!(err.iter().any(|d| d.pointer.as_str().starts_with(at)), "{at}: {:#?}", err.0);
     }
     // A 3.1 `nullable` is an unknown keyword, valid and ignored: a warning says that it allows no `null`.
     let mut nullable = schema(json!({"type": "string", "nullable": true}));
     nullable["openapi"] = json!("3.1.0");
     let made = common::generate(&nullable, &[], &Options::default());
     let made = made.expect("a valid description generates");
-    assert!(made.diagnostics.iter().any(|d| d.pointer == "/components/schemas/S/nullable"), "{:#?}", made.diagnostics);
+    assert!(
+        made.diagnostics.iter().any(|d| d.pointer.as_str() == "/components/schemas/S/nullable"),
+        "{:#?}",
+        made.diagnostics
+    );
 }
 
 /// A `oneOf` of two open objects that no keyword tells apart cannot tell which branch `{amount: 5}` is: a warning at
@@ -307,7 +311,7 @@ fn a_one_of_whose_objects_cannot_be_told_apart_is_a_warning() {
     for (required, fine) in [(json!(["amount"]), false), (json!(["amount", "last4"]), true)] {
         let d = doc(&json!({}), &json!({"schemas": {"Payment": payment, "Card": card(required), "Bank": bank}}));
         let made = common::generate(&d, &[], &Options::default()).expect("a valid description generates");
-        let warned = made.diagnostics.iter().any(|d| d.pointer == "/components/schemas/Payment/oneOf");
+        let warned = made.diagnostics.iter().any(|d| d.pointer.as_str() == "/components/schemas/Payment/oneOf");
         assert_eq!(warned, !fine, "a required last4 tells them apart: {:#?}", made.diagnostics);
     }
 }
@@ -331,7 +335,10 @@ fn discriminated_branches_that_only_an_unpinned_tag_separates_are_a_warning() {
             d.message.contains("differ only by `kind`") && d.message.contains("refuses a value that fits both")
         });
         assert_eq!(only_tag, !fine, "a required `glass` tells them apart: {:#?}", made.diagnostics);
-        assert!(made.diagnostics.iter().any(|d| d.pointer == "/components/schemas/Item/oneOf"), "a warning either way");
+        assert!(
+            made.diagnostics.iter().any(|d| d.pointer.as_str() == "/components/schemas/Item/oneOf"),
+            "a warning either way"
+        );
     }
 }
 
@@ -375,7 +382,7 @@ fn an_unused_type_of_yours_is_a_warning() {
     let own = |at: &str, schemas: Value| {
         let made = common::generate(&doc(&json!({}), &schemas), &[], &Options::default());
         let made = made.expect("a valid description generates");
-        assert!(made.diagnostics.iter().any(|d| d.pointer == at), "{at}: {:#?}", made.diagnostics);
+        assert!(made.diagnostics.iter().any(|d| d.pointer.as_str() == at), "{at}: {:#?}", made.diagnostics);
     };
     let text = json!({"type": "string", "x-rust-type": "std::sync::Arc<str>"});
     let holder = json!({"type": "object", "properties": {"t": {"$ref": "#/components/schemas/Text"}}});
@@ -478,7 +485,7 @@ fn a_link_pointer_that_reaches_nothing_is_a_warning() {
     let warned = |body: &Value, pointer: &str| {
         let made = common::generate(&doc(&paths(body, pointer), &json!({})), &[], &Options::default())
             .expect("a valid description generates");
-        made.diagnostics.iter().any(|d| d.pointer.ends_with("/links/next/parameters/id"))
+        made.diagnostics.iter().any(|d| d.pointer.as_str().ends_with("/links/next/parameters/id"))
     };
     assert!(!warned(&product, "/id"), "a declared property");
     assert!(warned(&product, "/idd"), "no property idd");
@@ -551,7 +558,7 @@ fn two_scopes_of_one_variant_fail_generation() {
     let d = doc(&secured_op(&json!([{"oauth": ["read:user"]}])), &components);
     let err = common::generate(&d, &[], &Options::default()).expect_err("must refuse");
     let at = "/components/securitySchemes/oauth/flows/implicit/scopes/read_user";
-    assert!(err.iter().any(|d| d.pointer == at), "the second scope: {:#?}", err.0);
+    assert!(err.iter().any(|d| d.pointer.as_str() == at), "the second scope: {:#?}", err.0);
 }
 
 /// A schema that no value of its type meets generates a type that refuses every value: `generate` fails and points at
@@ -567,7 +574,7 @@ fn a_schema_that_no_value_meets_fails_generation() {
         let err = common::generate(&doc(&json!({}), &json!({"schemas": {name: schema}})), &[], &Options::default())
             .expect_err(name);
         let at = format!("/components/schemas/{name}");
-        assert!(err.iter().any(|d| d.pointer == at), "{name}: {:#?}", err.0);
+        assert!(err.iter().any(|d| d.pointer.as_str() == at), "{name}: {:#?}", err.0);
     }
 }
 
@@ -579,7 +586,7 @@ fn enum_names_of_another_length_fail_generation() {
         |names: Value| json!({"schemas": {"Level": {"type": "integer", "enum": [1, 2, 3], "x-enum-varnames": names}}});
     for names in [json!(["Low", "High"]), json!(["Low", "Mid", "High", "Max"]), json!(["Low", 2, "High"])] {
         let err = common::generate(&doc(&json!({}), &enums(names)), &[], &Options::default()).expect_err("must fail");
-        assert!(err.iter().any(|d| d.pointer == "/components/schemas/Level/x-enum-varnames"), "{:#?}", err.0);
+        assert!(err.iter().any(|d| d.pointer.as_str() == "/components/schemas/Level/x-enum-varnames"), "{:#?}", err.0);
     }
     common::generate(&doc(&json!({}), &enums(json!(["Low", "Mid", "High"]))), &[], &Options::default())
         .expect("one name for each value generates");
@@ -623,7 +630,7 @@ fn a_filtered_module_warns_only_about_what_it_keeps() {
         let selection = names.map(|ids| crate::settings::Selection { ids, ..crate::settings::Selection::default() });
         let opts = Options { operations: selection, ..Options::default() };
         let made = common::generate(&doc(&paths, &schemas), &[], &opts).expect("generates");
-        made.diagnostics.iter().any(|d| d.pointer.starts_with("/components/schemas/Shelf"))
+        made.diagnostics.iter().any(|d| d.pointer.as_str().starts_with("/components/schemas/Shelf"))
     };
     assert!(warned(None));
     assert!(warned(Some(vec!["getB".to_owned()])));
@@ -670,7 +677,7 @@ fn an_enum_value_outside_the_type_fails_generation() {
     let spec = std::path::Path::new(common::Memory::DIR).join("openapi.yaml");
     let err =
         crate::generate::generate_from(&[spec], &Options::default(), &|_| Ok(yaml.to_owned())).expect_err("must fail");
-    assert!(err.iter().any(|d| d.pointer == "/components/schemas/Code/enum"), "{:#?}", err.0);
+    assert!(err.iter().any(|d| d.pointer.as_str() == "/components/schemas/Code/enum"), "{:#?}", err.0);
 }
 
 /// A scheme that the generator would read as another fails generation: an API key `in` another place than `header`,
@@ -687,7 +694,7 @@ fn a_security_scheme_that_is_read_as_another_fails_generation() {
         let components = json!({"securitySchemes": {"local": scheme}});
         let d = doc(&secured_op(&json!([{"local": []}])), &components);
         let err = common::generate(&d, &[], &Options::default()).expect_err("must refuse");
-        assert!(err.iter().any(|d| d.pointer == "/components/securitySchemes/local"), "{i}: {:#?}", err.0);
+        assert!(err.iter().any(|d| d.pointer.as_str() == "/components/securitySchemes/local"), "{i}: {:#?}", err.0);
         let client = client_only();
         common::generate(&d, &[], &client).expect_err("a client fails too");
     }
@@ -766,7 +773,8 @@ fn a_default_that_cannot_be_checked_is_a_warning() {
     let made = common::generate(&doc(&json!({}), &json!({"schemas": {"Holder": holder}})), &[], &Options::default())
         .expect("generates");
     let warned: Vec<&str> = made.diagnostics.iter().map(|d| d.message.as_str()).collect();
-    let at = |p: &str| made.diagnostics.iter().any(|d| d.pointer == p && d.level == crate::diag::Level::Warning);
+    let at =
+        |p: &str| made.diagnostics.iter().any(|d| d.pointer.as_str() == p && d.level == crate::diag::Level::Warning);
     assert!(at("/components/schemas/Holder/properties/options/default"), "{warned:?}");
     assert!(!at("/components/schemas/Holder/properties/frame/default"), "{warned:?}");
     assert!(!at("/components/schemas/Holder/properties/limit/default"), "{warned:?}");
@@ -791,7 +799,7 @@ fn a_limit_on_a_binary_body_is_a_warning_and_on_a_text_body_a_check() {
         let warned = made
             .diagnostics
             .iter()
-            .any(|d| d.pointer.ends_with("/schema/maxLength") && d.message.contains("not checked"));
+            .any(|d| d.pointer.as_str().ends_with("/schema/maxLength") && d.message.contains("not checked"));
         assert_eq!(warned, warns, "{name}: {:#?}", made.diagnostics);
     }
 }
@@ -810,7 +818,7 @@ fn a_text_body_is_checked_or_warned_about() {
     let made =
         common::generate(&doc(&body(json!({"type": "integer", "minimum": 5})), &json!({})), &[], &Options::default())
             .expect("generates");
-    let warned = made.diagnostics.iter().filter(|d| d.pointer.ends_with("/schema/type")).count();
+    let warned = made.diagnostics.iter().filter(|d| d.pointer.as_str().ends_with("/schema/type")).count();
     assert_eq!(warned, 1, "{:#?}", made.diagnostics);
 }
 
@@ -931,7 +939,10 @@ fn a_pattern_that_does_not_compile_fails_generation() {
         panic!("a pattern that does not compile must fail generation")
     };
     assert!(d.has_errors(), "{d:?}");
-    assert!(d.iter().any(|e| e.pointer == "/components/schemas/Code/pattern" && e.message.contains("[z-a]")), "{d:?}");
+    assert!(
+        d.iter().any(|e| e.pointer.as_str() == "/components/schemas/Code/pattern" && e.message.contains("[z-a]")),
+        "{d:?}"
+    );
     assert!(common::generate(&doc("^[A-Z]+$"), &[], &Options::default()).is_ok());
 }
 
@@ -1615,7 +1626,8 @@ fn an_ignored_header_parameter_is_a_warning() {
     let made = common::generate(&doc(&paths, &json!({})), &[], &Options::default()).expect("generates");
     for i in ["0", "1", "2"] {
         let at = format!("/paths/~1a/get/parameters/{i}");
-        let warned = made.diagnostics.iter().filter(|d| d.pointer == at && d.message.contains("is ignored")).count();
+        let warned =
+            made.diagnostics.iter().filter(|d| d.pointer.as_str() == at && d.message.contains("is ignored")).count();
         assert_eq!(warned, 1, "{at}: {:#?}", made.diagnostics);
     }
 }
@@ -1634,7 +1646,7 @@ fn an_item_schema_makes_a_sequence() {
         let client = common::file(&made.files, "client.rs");
         assert_eq!(client.contains("Framing::JsonLines"), lines, "{media}: {client}");
         let at = format!("/paths/~1orders/get/responses/200/content/{}/itemSchema", media.replace('/', "~1"));
-        let warnings = made.diagnostics.iter().filter(|d| d.pointer == at).count();
+        let warnings = made.diagnostics.iter().filter(|d| d.pointer.as_str() == at).count();
         assert_eq!(warnings, usize::from(warned), "{media}: {:#?}", made.diagnostics);
     }
 }
@@ -1770,7 +1782,7 @@ fn a_reference_that_an_id_sends_nowhere_names_the_id() {
     let Err(d) = common::generate(&doc(&paths, &products), &[], &Options::default()) else {
         panic!("the reference resolves")
     };
-    let message = d.0.iter().find(|d| d.pointer.ends_with("/items/items/$ref")).map(|d| d.message.as_str());
+    let message = d.0.iter().find(|d| d.pointer.as_str().ends_with("/items/items/$ref")).map(|d| d.message.as_str());
     let message = message.unwrap_or_else(|| panic!("{:?}", d.0));
     assert!(
         message.starts_with(
@@ -1801,7 +1813,7 @@ fn a_one_of_of_the_same_schema_twice_fails() {
         panic!("the same schema twice generates")
     };
     assert!(
-        d.0.iter().any(|d| d.pointer == "/components/schemas/Item/oneOf"
+        d.0.iter().any(|d| d.pointer.as_str() == "/components/schemas/Item/oneOf"
             && d.message.contains("each branch is the same schema as another")),
         "{:?}",
         d.0
@@ -1829,7 +1841,7 @@ fn an_empty_enum_fails() {
     let Err(d) = common::generate(&doc(&json!({}), &empty), &[], &Options::default()) else {
         panic!("an empty enum generates")
     };
-    assert!(d.0.iter().any(|d| d.pointer == "/components/schemas/Grade/enum"), "{:?}", d.0);
+    assert!(d.0.iter().any(|d| d.pointer.as_str() == "/components/schemas/Grade/enum"), "{:?}", d.0);
 }
 
 /// A schema that accepts no value fails generation only where a value must meet it. Under `not` it turns into "any
@@ -1887,7 +1899,7 @@ fn an_xml_body_that_stays_raw_text_is_a_warning() {
         let made = common::generate(&doc(&paths, &json!({})), &[], &Options::default())
             .expect("a valid description generates");
         let at = "/paths/~1a/get/responses/200/content/application~1xml/schema";
-        let warned = made.diagnostics.iter().any(|d| d.pointer == at && d.message.contains("raw text"));
+        let warned = made.diagnostics.iter().any(|d| d.pointer.as_str() == at && d.message.contains("raw text"));
         assert_eq!(warned, warns, "{schema}: {:#?}", made.diagnostics);
     }
 }
@@ -1911,7 +1923,8 @@ fn an_xml_list_or_value_is_typed_and_a_root_without_a_name_is_a_warning() {
         let made = common::generate(&doc(&paths, &json!({})), &[], &Options::default())
             .expect("a valid description generates");
         let at = "/paths/~1a/get/responses/200/content/application~1xml/schema";
-        let got: Vec<&str> = made.diagnostics.iter().filter(|d| d.pointer == at).map(|d| d.message.as_str()).collect();
+        let got: Vec<&str> =
+            made.diagnostics.iter().filter(|d| d.pointer.as_str() == at).map(|d| d.message.as_str()).collect();
         match warning {
             Some(w) => assert!(got.iter().any(|m| m.contains(w)), "{schema}: {got:#?}"),
             None => assert!(got.is_empty(), "{schema}: {got:#?}"),
@@ -1928,7 +1941,7 @@ fn a_component_link_with_an_operation_id_and_ref_fails_generation() {
     d["components"]["links"] = json!({"Both": both});
     let err = common::generate(&d, &[], &Options::default()).expect_err("must refuse");
     assert!(
-        err.iter().any(|d| d.pointer == "/components/links/Both" && d.message.contains("mutually exclusive")),
+        err.iter().any(|d| d.pointer.as_str() == "/components/links/Both" && d.message.contains("mutually exclusive")),
         "{:#?}",
         err.0
     );

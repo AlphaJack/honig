@@ -12,6 +12,7 @@ use crate::diag::Diagnostics;
 use crate::json;
 use crate::json::{each_object, join, pointer};
 
+use crate::json::Pointer;
 use crate::spec::SWAGGER_METHODS as METHODS;
 const SCHEMES: &[&str] = &["http", "https", "ws", "wss"];
 const LOCATIONS: &[&str] = &["query", "header", "path", "formData", "body"];
@@ -64,38 +65,41 @@ pub(crate) fn validate(doc: &Value, diags: &mut Diagnostics) {
 struct V<'a> {
     root: &'a Value,
     diags: &'a mut Diagnostics,
-    operation_ids: BTreeMap<String, String>,
+    operation_ids: BTreeMap<String, Pointer>,
 }
 
 impl V<'_> {
     fn run(&mut self) {
         let Some(root) = self.root.as_object() else { return };
-        self.fields(root, "", ROOT);
+        self.fields(root, &Pointer::root(), ROOT);
         match root.get("info") {
             Some(Value::Object(info)) => {
-                self.fields(info, "/info", INFO);
+                self.fields(info, &Pointer::from_escaped("/info"), INFO);
                 for k in ["title", "version"] {
-                    self.required_str(info, "/info", k);
+                    self.required_str(info, &Pointer::from_escaped("/info"), k);
                 }
                 if let Some(Value::Object(l)) = info.get("license") {
-                    self.required_str(l, "/info/license", "name");
+                    self.required_str(l, &Pointer::from_escaped("/info/license"), "name");
                 }
             }
-            _ => self.diags.error("", "`info` is required"),
+            _ => self.diags.error(Pointer::root(), "`info` is required"),
         }
         if let Some(host) = root.get("host").and_then(Value::as_str)
             && (host.contains("://") || host.contains('/'))
         {
-            self.diags.error("/host", format!("`host` must be the host only, without scheme or path: `{host}`"));
+            self.diags.error(
+                Pointer::from_escaped("/host"),
+                format!("`host` must be the host only, without scheme or path: `{host}`"),
+            );
         }
         if let Some(base) = root.get("basePath").and_then(Value::as_str)
             && !base.starts_with('/')
         {
-            self.diags.error("/basePath", "`basePath` must start with `/`");
+            self.diags.error(Pointer::from_escaped("/basePath"), "`basePath` must start with `/`");
         }
-        self.schemes(root.get("schemes"), "/schemes");
+        self.schemes(root.get("schemes"), &Pointer::from_escaped("/schemes"));
         self.security_definitions(root.get("securityDefinitions"));
-        self.security(root.get("security"), "/security");
+        self.security(root.get("security"), &Pointer::from_escaped("/security"));
         self.tags(root.get("tags"));
         let consumes = root.get("consumes");
         match root.get("paths") {
@@ -104,7 +108,7 @@ impl V<'_> {
                     if path.starts_with("x-") {
                         continue;
                     }
-                    let ptr = join("/paths", path);
+                    let ptr = join(&Pointer::from_escaped("/paths"), path);
                     if !path.starts_with('/') {
                         self.diags.error(&ptr, "a path must start with `/`");
                     }
@@ -114,37 +118,37 @@ impl V<'_> {
                     self.path_item(path, item, &ptr, consumes);
                 }
             }
-            _ => self.diags.error("", "`paths` is required"),
+            _ => self.diags.error(Pointer::root(), "`paths` is required"),
         }
         for (name, p) in json::members(self.root, "parameters") {
-            self.parameter(p, &join("/parameters", name));
+            self.parameter(p, &join(&Pointer::from_escaped("/parameters"), name));
         }
         for (name, r) in json::members(self.root, "responses") {
-            self.response(r, &join("/responses", name));
+            self.response(r, &join(&Pointer::from_escaped("/responses"), name));
         }
         for (name, s) in json::members(self.root, "definitions") {
-            self.schema(s, &join("/definitions", name));
+            self.schema(s, &join(&Pointer::from_escaped("/definitions"), name));
         }
         self.refs();
     }
 
     /// Checks for unknown fixed fields: 2.0 allows only its own and `x-` ones.
-    fn fields(&mut self, o: &Map<String, Value>, ptr: &str, known: &[&str]) {
+    fn fields(&mut self, o: &Map<String, Value>, ptr: &Pointer, known: &[&str]) {
         for k in o.keys().filter(|k| !k.starts_with("x-") && !known.contains(&k.as_str())) {
             self.diags.error(join(ptr, k), format!("unknown field `{k}`"));
         }
     }
 
-    fn required_str(&mut self, o: &Map<String, Value>, ptr: &str, key: &str) {
+    fn required_str(&mut self, o: &Map<String, Value>, ptr: &Pointer, key: &str) {
         if !o.get(key).is_some_and(Value::is_string) {
             self.diags.error(ptr, format!("`{key}` is required"));
         }
     }
 
-    fn schemes(&mut self, v: Option<&Value>, ptr: &str) {
+    fn schemes(&mut self, v: Option<&Value>, ptr: &Pointer) {
         for (i, s) in json::items(v) {
             if !s.as_str().is_some_and(|s| SCHEMES.contains(&s)) {
-                self.diags.error(format!("{ptr}/{i}"), format!("scheme {s} must be one of http, https, ws, wss"));
+                self.diags.error(join(ptr, &i.to_string()), format!("scheme {s} must be one of http, https, ws, wss"));
             }
         }
     }
@@ -152,7 +156,7 @@ impl V<'_> {
     fn security_definitions(&mut self, v: Option<&Value>) {
         let Some(Value::Object(defs)) = v else { return };
         for (name, d) in defs {
-            let ptr = join("/securityDefinitions", name);
+            let ptr = join(&Pointer::from_escaped("/securityDefinitions"), name);
             let Some(d) = d.as_object() else { continue };
             let s = |k: &str| d.get(k).and_then(Value::as_str);
             match s("type") {
@@ -189,11 +193,11 @@ impl V<'_> {
     }
 
     /// Checks that each name is a declared scheme and that only `oauth2` ones list scopes.
-    fn security(&mut self, v: Option<&Value>, ptr: &str) {
+    fn security(&mut self, v: Option<&Value>, ptr: &Pointer) {
         let defs = self.root.get("securityDefinitions").and_then(Value::as_object);
         for (i, req) in json::items(v) {
             for (name, scopes) in req.as_object().into_iter().flatten() {
-                let at = format!("{ptr}/{i}");
+                let at = join(ptr, &i.to_string());
                 match defs.and_then(|d| d.get(name)) {
                     None => self.diags.error(at, format!("security scheme `{name}` is not defined")),
                     Some(d) => {
@@ -214,14 +218,16 @@ impl V<'_> {
         let mut seen = BTreeSet::new();
         for (i, t) in json::items(v) {
             match t.get("name").and_then(Value::as_str) {
-                Some(n) if !seen.insert(n) => self.diags.error(format!("/tags/{i}"), format!("duplicate tag `{n}`")),
+                Some(n) if !seen.insert(n) => self
+                    .diags
+                    .error(join(&Pointer::from_escaped("/tags"), &i.to_string()), format!("duplicate tag `{n}`")),
                 Some(_) => {}
-                None => self.diags.error(format!("/tags/{i}"), "`name` is required"),
+                None => self.diags.error(join(&Pointer::from_escaped("/tags"), &i.to_string()), "`name` is required"),
             }
         }
     }
 
-    fn path_item(&mut self, path: &str, item: &Value, ptr: &str, consumes: Option<&Value>) {
+    fn path_item(&mut self, path: &str, item: &Value, ptr: &Pointer, consumes: Option<&Value>) {
         let Some(item) = item.as_object() else { return };
         self.fields(item, ptr, PATH_ITEM);
         let shared = self.params_of(item.get("parameters"), &join(ptr, "parameters"));
@@ -253,7 +259,7 @@ impl V<'_> {
             }
             let own = self.params_of(op.get("parameters"), &join(&optr, "parameters"));
             // Operation parameters override path-level ones (name + in).
-            let mut all: Vec<(Map<String, Value>, String)> = own.clone();
+            let mut all: Vec<(Map<String, Value>, Pointer)> = own.clone();
             for (p, pptr) in &shared {
                 let key = |p: &Map<String, Value>| (p.get("name").cloned(), p.get("in").cloned());
                 if !own.iter().any(|(o, _)| key(o) == key(p)) {
@@ -265,12 +271,14 @@ impl V<'_> {
     }
 
     /// Parameters of a list with `$ref`s resolved. Each is validated on its own.
-    fn params_of(&mut self, v: Option<&Value>, ptr: &str) -> Vec<(Map<String, Value>, String)> {
+    fn params_of(&mut self, v: Option<&Value>, ptr: &Pointer) -> Vec<(Map<String, Value>, Pointer)> {
         let mut out = vec![];
         for (i, p) in json::items(v) {
-            let pptr = format!("{ptr}/{i}");
+            let pptr = join(ptr, &i.to_string());
             let resolved = match p.get("$ref").and_then(Value::as_str) {
-                Some(r) => r.strip_prefix('#').and_then(|frag| pointer(self.root, frag)).cloned(),
+                Some(r) => {
+                    r.strip_prefix('#').and_then(|frag| pointer(self.root, &Pointer::from_escaped(frag))).cloned()
+                }
                 None => {
                     self.parameter(p, &pptr);
                     Some(p.clone())
@@ -287,9 +295,9 @@ impl V<'_> {
     fn operation_params(
         &mut self,
         path: &str,
-        all: &[(Map<String, Value>, String)],
-        own: &[(Map<String, Value>, String)],
-        optr: &str,
+        all: &[(Map<String, Value>, Pointer)],
+        own: &[(Map<String, Value>, Pointer)],
+        optr: &Pointer,
         consumes: Option<&Value>,
     ) {
         let s = |p: &Map<String, Value>, k: &str| json::string(p, k);
@@ -340,7 +348,7 @@ impl V<'_> {
         }
     }
 
-    fn parameter(&mut self, p: &Value, ptr: &str) {
+    fn parameter(&mut self, p: &Value, ptr: &Pointer) {
         let Some(p) = p.as_object() else { return };
         let s = |k: &str| p.get(k).and_then(Value::as_str);
         if s("name").is_none() {
@@ -386,7 +394,7 @@ impl V<'_> {
     }
 
     /// Checks an Items Object (and Header Object): a simple type or `array` with `items`.
-    fn items(&mut self, v: Option<&Value>, ptr: &str) {
+    fn items(&mut self, v: Option<&Value>, ptr: &Pointer) {
         let Some(Value::Object(i)) = v else {
             self.diags.error(ptr, "`type: array` needs `items`");
             return;
@@ -400,7 +408,7 @@ impl V<'_> {
         }
     }
 
-    fn response(&mut self, r: &Value, ptr: &str) {
+    fn response(&mut self, r: &Value, ptr: &Pointer) {
         let Some(r) = r.as_object() else { return };
         if r.contains_key("$ref") {
             return;
@@ -418,7 +426,7 @@ impl V<'_> {
     }
 
     /// Checks the 2.0 `discriminator`. It is a property of this schema and required.
-    fn schema(&mut self, s: &Value, ptr: &str) {
+    fn schema(&mut self, s: &Value, ptr: &Pointer) {
         let Some(o) = s.as_object() else { return };
         if let Some(d) = o.get("discriminator").and_then(Value::as_str) {
             let declared = json::object(o, "properties").is_some_and(|p| p.contains_key(d));
@@ -441,10 +449,10 @@ impl V<'_> {
     /// Checks that every local `$ref` resolves.
     fn refs(&mut self) {
         let (root, diags) = (self.root, &mut *self.diags);
-        each_object(root, "", "", &mut |o, ptr| {
+        each_object(root, &Pointer::root(), "", &mut |o, ptr| {
             if let Some(r) = o.get("$ref").and_then(Value::as_str)
                 && let Some(frag) = r.strip_prefix('#')
-                && pointer(root, frag).is_none()
+                && pointer(root, &Pointer::from_escaped(frag)).is_none()
             {
                 diags.error(join(ptr, "$ref"), format!("`{r}` does not resolve"));
             }

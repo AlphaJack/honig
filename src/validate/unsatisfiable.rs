@@ -5,6 +5,7 @@ use honig::__private::compare;
 use serde_json::{Number, Value};
 use std::cmp::Ordering;
 
+use crate::json::Pointer;
 use crate::walk::Obj;
 
 /// The lower bounds of a number, each with whether it is exclusive.
@@ -14,7 +15,7 @@ pub(super) const LOWS: [(&str, bool); 2] = [("minimum", false), ("exclusiveMinim
 pub(super) const HIGHS: [(&str, bool); 2] = [("maximum", false), ("exclusiveMaximum", true)];
 
 /// Returns (pointer, message) for each schema of `root` that no value of its type meets, where a value must meet it.
-pub(crate) fn found(root: &Value) -> Vec<(String, String)> {
+pub(crate) fn found(root: &Value) -> Vec<(Pointer, String)> {
     let mut out = crate::walk::findings(root, rule);
     out.extend(super::no_type::found(root));
     out.into_iter().filter(|(ptr, _)| must_meet(root, ptr)).collect()
@@ -24,9 +25,9 @@ pub(crate) fn found(root: &Value) -> Vec<(String, String)> {
 /// `else`, whose keyword turns what it accepts around, nor in a branch of a union with others, an optional property, or
 /// the schema of items, of other names or of names: that place may stay empty. `{not: {enum: []}}` accepts every value,
 /// and `properties: {x: {enum: []}}` only forbids `x`.
-fn must_meet(root: &Value, ptr: &str) -> bool {
+fn must_meet(root: &Value, ptr: &Pointer) -> bool {
     let mut cur = root;
-    let mut tokens = ptr.split('/').skip(1).map(crate::json::unescape_token);
+    let mut tokens = ptr.tokens();
     while let Some(t) = tokens.next() {
         let Some(next) = child(cur, &t) else { return true };
         match t.as_str() {
@@ -132,7 +133,7 @@ fn whole(s: &Obj, key: &str, exclusive: bool, up: bool) -> Option<i128> {
 }
 
 /// Pushes what is wrong with the bounds of `s`.
-fn rule(s: &Obj, ptr: &str, out: &mut Vec<(String, String)>) {
+fn rule(s: &Obj, ptr: &Pointer, out: &mut Vec<(Pointer, String)>) {
     let members = |k: &str| s.get(k).and_then(Value::as_array);
     if members("allOf").is_some_and(|m| m.contains(&Value::Bool(false))) {
         out.push((crate::json::join(ptr, "allOf"), "`allOf` has a member `false`: no value meets it".to_owned()));
@@ -219,7 +220,7 @@ mod tests {
         assert_eq!(found(&json!({"openapi": "3.2.0", "components": {"schemas": {"items": impossible}}})).len(), 1);
         let param = json!({"name": "q", "in": "query", "schema": {"not": impossible}});
         let doc = json!({"openapi": "3.2.0", "paths": {"/orders": {"get": {"parameters": [param]}}}});
-        assert_eq!(found(&doc), Vec::<(String, String)>::new());
+        assert_eq!(found(&doc), Vec::<(Pointer, String)>::new());
     }
 
     #[test]

@@ -6,6 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::Value;
 
+use crate::json::Pointer;
 use crate::json::{Doc, array, join};
 use crate::walk::{self, Obj, Visit};
 
@@ -14,7 +15,7 @@ type Types = Option<BTreeSet<String>>;
 
 /// Returns (pointer, message) for each schema of `root` whose types contradict, at the place where they first do: a
 /// schema that only refers to such a schema is not reported again.
-pub(super) fn found(root: &Value) -> Vec<(String, String)> {
+pub(super) fn found(root: &Value) -> Vec<(Pointer, String)> {
     let mut found =
         Found { doc: Doc::new(root.clone()), out: vec![], types: RefCell::default(), properties: RefCell::default() };
     walk::walk(&mut root.clone(), &mut found);
@@ -23,7 +24,7 @@ pub(super) fn found(root: &Value) -> Vec<(String, String)> {
 
 struct Found {
     doc: Doc,
-    out: Vec<(String, String)>,
+    out: Vec<(Pointer, String)>,
     /// The types that each `$ref` met allows: a schema that many others refer to is read once.
     types: RefCell<BTreeMap<String, Types>>,
     /// The properties of each `$ref` met, as [`Found::properties`] returns them.
@@ -34,7 +35,7 @@ struct Found {
 type Properties = (BTreeMap<String, Types>, BTreeSet<String>);
 
 impl Visit for Found {
-    fn schema(&mut self, s: &mut Obj, ptr: &str) {
+    fn schema(&mut self, s: &mut Obj, ptr: &Pointer) {
         let s: &Obj = s;
         // One source of types alone never contradicts itself.
         let keys = ["type", "$ref", "anyOf", "oneOf"].iter().filter(|k| s.contains_key(**k)).count();
@@ -186,7 +187,7 @@ mod tests {
     fn found_in(schemas: &Value) -> Vec<String> {
         found(&json!({"openapi": "3.2.0", "components": {"schemas": schemas}}))
             .into_iter()
-            .map(|(ptr, _)| ptr)
+            .map(|(ptr, _)| ptr.to_string())
             .collect()
     }
 

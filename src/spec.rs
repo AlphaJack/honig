@@ -27,6 +27,7 @@ pub(crate) const METHODS: &[&str] = &["get", "put", "post", "delete", "options",
 
 /// The HTTP methods a Swagger 2.0 Path Item has a field for.
 pub(crate) const SWAGGER_METHODS: &[&str] = &["get", "put", "post", "delete", "options", "head", "patch"];
+use crate::json::Pointer;
 use crate::json::escape_token;
 
 /// Ordered JSON object for unmodelled keys.
@@ -45,7 +46,7 @@ pub(crate) fn from_value_as<T: DeserializeOwned>(value: Value) -> Result<T, Diag
     serde_path_to_error::deserialize(value).map_err(|err| {
         let outer = path_to_pointer(err.path());
         let (inner, message) = split_nested(&err.inner().to_string());
-        Diagnostic::error(format!("{outer}{inner}"), message)
+        Diagnostic::error(Pointer::from_escaped(format!("{outer}{inner}")), message)
     })
 }
 
@@ -267,7 +268,7 @@ mod tests {
             "paths": {"/orders": {"get": {"responses": {"200": {"description": 5}}}}}
         });
         let err = from_value(doc).unwrap_err();
-        assert_eq!(err.pointer, "/paths/~1orders/get/responses/200/description");
+        assert_eq!(err.pointer.as_str(), "/paths/~1orders/get/responses/200/description");
     }
 
     #[test]

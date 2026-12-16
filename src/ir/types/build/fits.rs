@@ -10,7 +10,7 @@ use super::Builder;
 use super::keywords::{MAX_ALIAS_HOPS, regex};
 use crate::ir::types::{Access, Constraints, Kind, Leaf, Struct, Ty, TypeDef};
 use crate::json;
-use crate::json::join;
+use crate::json::{Pointer, join};
 use crate::validate::unsatisfiable::less;
 use honig::__private::json_equal;
 
@@ -20,7 +20,7 @@ pub(crate) enum Fit {
     /// It decodes.
     Yes,
     /// It does not: the pointer of the refused value inside the default, and why.
-    No(String, String),
+    No(Pointer, String),
     /// The generator cannot tell.
     Unknown,
 }
@@ -50,7 +50,7 @@ impl Builder<'_> {
             let Kind::Struct(s) = &d.kind else { continue };
             for (j, f) in s.fields.iter().enumerate() {
                 let Some(default) = &f.default else { continue };
-                let fit = fits(&self.defs, &f.ty, &f.constraints, default, "", 0);
+                let fit = fits(&self.defs, &f.ty, &f.constraints, default, &Pointer::root(), 0);
                 let literal = json::is_scalar(default) && self.literal_type(&f.ty);
                 verdicts.push((i, j, fit, default.is_array() || default.is_object(), literal));
             }
@@ -58,11 +58,15 @@ impl Builder<'_> {
         for (i, j, fit, decoded, literal) in verdicts {
             let Kind::Struct(s) = &mut self.defs[i].kind else { continue };
             let f = &mut s.fields[j];
-            let at = f.examples.iter().find(|(at, _)| at.ends_with("/default")).map(|(at, _)| at.clone());
+            let at = f
+                .examples
+                .iter()
+                .find(|(at, _)| at.tokens().last().is_some_and(|t| t == "default"))
+                .map(|(at, _)| at.clone());
             let at = at.unwrap_or_default();
             let why = match (fit, decoded) {
                 (Fit::No(inner, why), _) => {
-                    self.diags.error(format!("{at}{inner}"), format!("the default does not decode: {why}"));
+                    self.diags.error(at.concat(&inner), format!("the default does not decode: {why}"));
                     continue;
                 }
                 (Fit::Unknown, true) => "Honig cannot check that it decodes as the type of the field",
@@ -86,7 +90,7 @@ impl Builder<'_> {
 }
 
 /// Returns whether `v`, at `at` inside a default, decodes as `t` with the keywords `c` checked.
-pub(crate) fn fits(defs: &[TypeDef], t: &Ty, c: &Constraints, v: &Value, at: &str, hops: usize) -> Fit {
+pub(crate) fn fits(defs: &[TypeDef], t: &Ty, c: &Constraints, v: &Value, at: &Pointer, hops: usize) -> Fit {
     if hops > MAX_ALIAS_HOPS {
         return Fit::Unknown;
     }
@@ -94,12 +98,12 @@ pub(crate) fn fits(defs: &[TypeDef], t: &Ty, c: &Constraints, v: &Value, at: &st
 }
 
 /// Returns `No` for `v` at `at`.
-fn refused(v: &Value, at: &str, why: &str) -> Fit {
-    Fit::No(at.to_owned(), format!("`{v}` {why}"))
+fn refused(v: &Value, at: &Pointer, why: &str) -> Fit {
+    Fit::No(at.clone(), format!("`{v}` {why}"))
 }
 
 /// Returns whether `v` decodes as `t`, apart from the keywords beside `t`.
-fn shape(defs: &[TypeDef], t: &Ty, v: &Value, at: &str, hops: usize) -> Fit {
+fn shape(defs: &[TypeDef], t: &Ty, v: &Value, at: &Pointer, hops: usize) -> Fit {
     let none = Constraints::default();
     match (t, v) {
         (Ty::Option(_) | Ty::Leaf(Leaf::Unit), Value::Null)
@@ -140,7 +144,7 @@ fn shape(defs: &[TypeDef], t: &Ty, v: &Value, at: &str, hops: usize) -> Fit {
 }
 
 /// Returns whether `v` is an integer from `min` to `max`. A number with a zero fractional part is one.
-fn integer(v: &Value, at: &str, min: i128, max: i128) -> Fit {
+fn integer(v: &Value, at: &Pointer, min: i128, max: i128) -> Fit {
     let Value::Number(n) = v else { return refused(v, at, "is not an integer") };
     #[expect(clippy::cast_possible_truncation, reason = "the cast saturates and the range refuses what it cut")]
     let whole = n.as_i128().or_else(|| n.as_f64().filter(|f| f.fract() == 0.0).map(|f| f as i128));
@@ -152,7 +156,7 @@ fn integer(v: &Value, at: &str, min: i128, max: i128) -> Fit {
 }
 
 /// Returns whether `v` decodes as the type `def`.
-fn named(defs: &[TypeDef], def: &TypeDef, v: &Value, at: &str, hops: usize) -> Fit {
+fn named(defs: &[TypeDef], def: &TypeDef, v: &Value, at: &Pointer, hops: usize) -> Fit {
     if def.rust_type.is_some() || matches!(def.kind, Kind::JsonText(_)) {
         return Fit::Unknown;
     }
@@ -171,7 +175,7 @@ fn named(defs: &[TypeDef], def: &TypeDef, v: &Value, at: &str, hops: usize) -> F
 }
 
 /// Returns whether `v` decodes as the struct `s`.
-fn object(defs: &[TypeDef], s: &Struct, v: &Value, at: &str, hops: usize) -> Fit {
+fn object(defs: &[TypeDef], s: &Struct, v: &Value, at: &Pointer, hops: usize) -> Fit {
     let Value::Object(members) = v else { return refused(v, at, "is not an object") };
     let fields = s.fields.iter().map(|f| match members.get(&f.wire) {
         Some(Value::Null) if !f.required || f.null_as_absent => Fit::Yes,
@@ -195,7 +199,7 @@ fn object(defs: &[TypeDef], s: &Struct, v: &Value, at: &str, hops: usize) -> Fit
 
 /// Returns whether `v` meets the keywords `c` that apply to its JSON kind. Keywords that this check does not judge
 /// make it `Unknown`.
-fn keywords(c: &Constraints, v: &Value, at: &str) -> Fit {
+fn keywords(c: &Constraints, v: &Value, at: &Pointer) -> Fit {
     let judged = Constraints {
         min_length: None,
         max_length: None,
@@ -215,7 +219,7 @@ fn keywords(c: &Constraints, v: &Value, at: &str) -> Fit {
         const_value: None,
         ..c.clone()
     };
-    let no = |why: String| Fit::No(at.to_owned(), format!("`{v}` {why}"));
+    let no = |why: String| Fit::No(at.clone(), format!("`{v}` {why}"));
     let check = |refuses: bool, why: &dyn Fn() -> String| if refuses { no(why()) } else { Fit::Yes };
     let size = |n: usize, min: Option<u64>, max: Option<u64>, of: &str| {
         let out = min.is_some_and(|m| (n as u64) < m) || max.is_some_and(|m| (n as u64) > m);
@@ -250,8 +254,8 @@ fn bounds(min: Option<u64>, max: Option<u64>) -> String {
 
 /// Returns whether `v` meets the keywords of `c` beyond sizes: `pattern`, number bounds, `uniqueItems`, `items` and
 /// `required`.
-fn kind_keywords(c: &Constraints, v: &Value, at: &str) -> Fit {
-    let no = |why: String| Fit::No(at.to_owned(), format!("`{v}` {why}"));
+fn kind_keywords(c: &Constraints, v: &Value, at: &Pointer) -> Fit {
+    let no = |why: String| Fit::No(at.clone(), format!("`{v}` {why}"));
     match v {
         Value::String(s) => match c.pattern.as_deref().map(|p| (p, regex(p))) {
             Some((p, Some(re))) if re.is_match(s) != Ok(true) => no(format!("does not match `{p}`")),
@@ -312,12 +316,12 @@ mod tests {
         b.components();
         let space = b.finish();
         let s = space.defs.iter().position(|d| d.name == Name::new("S")).expect("a component `S`");
-        fits(&space.defs, &Ty::Named(TypeId(s)), &Constraints::default(), value, "", hops)
+        fits(&space.defs, &Ty::Named(TypeId(s)), &Constraints::default(), value, &Pointer::from_escaped(""), hops)
     }
 
     /// Returns `No` at the root of the default with the reason `why`.
     fn no(why: &str) -> Fit {
-        Fit::No(String::new(), why.to_owned())
+        Fit::No(Pointer::root(), why.to_owned())
     }
 
     #[test]
@@ -344,7 +348,10 @@ mod tests {
     #[test]
     fn a_member_of_the_wrong_type_is_refused_at_its_pointer() {
         let s = json!({"S": {"type": "object", "properties": {"color": {"type": "string"}}}});
-        assert_eq!(fit(&s, &json!({"color": 1})), Fit::No("/color".to_owned(), "`1` is not a string".to_owned()));
+        assert_eq!(
+            fit(&s, &json!({"color": 1})),
+            Fit::No(Pointer::from_escaped("/color"), "`1` is not a string".to_owned())
+        );
     }
 
     #[test]
@@ -364,7 +371,7 @@ mod tests {
         assert_eq!(fit(&s, &json!(["s", "m"])), Fit::Yes);
         assert_eq!(
             fit(&s, &json!(["l"])),
-            Fit::No("/0".to_owned(), "`\"l\"` is not one of the `enum` values".to_owned())
+            Fit::No(Pointer::from_escaped("/0"), "`\"l\"` is not one of the `enum` values".to_owned())
         );
     }
 
@@ -380,8 +387,8 @@ mod tests {
     fn a_chain_of_references_longer_than_the_alias_hops_cannot_be_judged() {
         let none = Constraints::default();
         let flag = Ty::Leaf(Leaf::Bool);
-        assert_eq!(fits(&[], &flag, &none, &json!(true), "", MAX_ALIAS_HOPS), Fit::Yes);
-        assert_eq!(fits(&[], &flag, &none, &json!(true), "", MAX_ALIAS_HOPS + 1), Fit::Unknown);
+        assert_eq!(fits(&[], &flag, &none, &json!(true), &Pointer::from_escaped(""), MAX_ALIAS_HOPS), Fit::Yes);
+        assert_eq!(fits(&[], &flag, &none, &json!(true), &Pointer::from_escaped(""), MAX_ALIAS_HOPS + 1), Fit::Unknown);
         let s = json!({"S": {"type": "object", "properties": {"active": {"type": "boolean"}}}});
         assert_eq!(fit_after(&s, &json!({"active": true}), MAX_ALIAS_HOPS - 1), Fit::Yes);
         assert_eq!(fit_after(&s, &json!({"active": true}), MAX_ALIAS_HOPS), Fit::Unknown);
@@ -391,25 +398,34 @@ mod tests {
     fn a_fixed_list_fits_with_its_length() {
         let none = Constraints::default();
         let pair = Ty::Array(Box::new(Ty::Leaf(Leaf::Bool)), 2);
-        assert_eq!(fits(&[], &pair, &none, &json!([true, false]), "", 0), Fit::Yes);
-        assert_eq!(fits(&[], &pair, &none, &json!([true]), "", 0), no("`[true]` is not a list of 2 items"));
-        let tuple = Ty::Tuple(vec![Ty::Leaf(Leaf::Bool), Ty::Leaf(Leaf::String)]);
-        assert_eq!(fits(&[], &tuple, &none, &json!([true, "sku"]), "", 0), Fit::Yes);
+        assert_eq!(fits(&[], &pair, &none, &json!([true, false]), &Pointer::from_escaped(""), 0), Fit::Yes);
         assert_eq!(
-            fits(&[], &tuple, &none, &json!([true, 1]), "", 0),
-            Fit::No("/1".to_owned(), "`1` is not a string".to_owned())
+            fits(&[], &pair, &none, &json!([true]), &Pointer::from_escaped(""), 0),
+            no("`[true]` is not a list of 2 items")
         );
-        assert_eq!(fits(&[], &tuple, &none, &json!([true]), "", 0), no("`[true]` is not a list of 2 items"));
+        let tuple = Ty::Tuple(vec![Ty::Leaf(Leaf::Bool), Ty::Leaf(Leaf::String)]);
+        assert_eq!(fits(&[], &tuple, &none, &json!([true, "sku"]), &Pointer::from_escaped(""), 0), Fit::Yes);
+        assert_eq!(
+            fits(&[], &tuple, &none, &json!([true, 1]), &Pointer::from_escaped(""), 0),
+            Fit::No(Pointer::from_escaped("/1"), "`1` is not a string".to_owned())
+        );
+        assert_eq!(
+            fits(&[], &tuple, &none, &json!([true]), &Pointer::from_escaped(""), 0),
+            no("`[true]` is not a list of 2 items")
+        );
     }
 
     #[test]
     fn an_integer_fits_in_the_range_of_its_format() {
         let none = Constraints::default();
         let byte = Ty::Leaf(Leaf::Int(Int::I8));
-        assert_eq!(fits(&[], &byte, &none, &json!(127), "", 0), Fit::Yes);
-        assert_eq!(fits(&[], &byte, &none, &json!(2.0), "", 0), Fit::Yes);
-        assert_eq!(fits(&[], &byte, &none, &json!(128), "", 0), no("`128` is not from -128 to 127"));
-        assert_eq!(fits(&[], &byte, &none, &json!(1.5), "", 0), no("`1.5` is not an integer"));
+        assert_eq!(fits(&[], &byte, &none, &json!(127), &Pointer::from_escaped(""), 0), Fit::Yes);
+        assert_eq!(fits(&[], &byte, &none, &json!(2.0), &Pointer::from_escaped(""), 0), Fit::Yes);
+        assert_eq!(
+            fits(&[], &byte, &none, &json!(128), &Pointer::from_escaped(""), 0),
+            no("`128` is not from -128 to 127")
+        );
+        assert_eq!(fits(&[], &byte, &none, &json!(1.5), &Pointer::from_escaped(""), 0), no("`1.5` is not an integer"));
     }
 
     #[test]
@@ -434,7 +450,10 @@ mod tests {
     fn a_null_member_fits_only_an_optional_property() {
         let s = json!({"S": {"type": "object", "required": ["sku"], "properties": {"sku": {"type": "string"}, "note": {"type": "string"}}}});
         assert_eq!(fit(&s, &json!({"sku": "A", "note": null})), Fit::Yes);
-        assert_eq!(fit(&s, &json!({"sku": null})), Fit::No("/sku".to_owned(), "`null` is not a string".to_owned()));
+        assert_eq!(
+            fit(&s, &json!({"sku": null})),
+            Fit::No(Pointer::from_escaped("/sku"), "`null` is not a string".to_owned())
+        );
     }
 
     #[test]
@@ -467,7 +486,7 @@ mod tests {
             (Constraints { const_value: Some(json!("a")), ..none() }, json!("a")),
         ];
         for (c, v) in met {
-            assert_eq!(keywords(&c, &v, ""), Fit::Yes, "{v} meets {c:?}");
+            assert_eq!(keywords(&c, &v, &Pointer::from_escaped("")), Fit::Yes, "{v} meets {c:?}");
         }
     }
 
@@ -476,7 +495,10 @@ mod tests {
         let n = |x: i64| Some(serde_json::Number::from(x));
         let none = Constraints::default;
         let short = Constraints { min_length: Some(2), ..none() };
-        assert_eq!(keywords(&short, &json!("a"), ""), no("`\"a\"` has 1 characters: at least 2 are allowed"));
+        assert_eq!(
+            keywords(&short, &json!("a"), &Pointer::from_escaped("")),
+            no("`\"a\"` has 1 characters: at least 2 are allowed")
+        );
         let broken = [
             (Constraints { minimum: n(1), ..none() }, json!(0), "is below the `minimum`"),
             (Constraints { exclusive_minimum: n(1), ..none() }, json!(1), "is below the `minimum`"),
@@ -486,13 +508,13 @@ mod tests {
             (Constraints { required: vec!["a".to_owned()], ..none() }, json!({}), "misses the required property `a`"),
         ];
         for (c, v, why) in broken {
-            assert_eq!(keywords(&c, &v, ""), no(&format!("`{v}` {why}")), "{c:?}");
+            assert_eq!(keywords(&c, &v, &Pointer::from_escaped("")), no(&format!("`{v}` {why}")), "{c:?}");
         }
     }
 
     #[test]
     fn a_pattern_that_does_not_compile_cannot_be_judged() {
         let c = Constraints { pattern: Some("(".to_owned()), ..Constraints::default() };
-        assert_eq!(keywords(&c, &json!("a"), ""), Fit::Unknown);
+        assert_eq!(keywords(&c, &json!("a"), &Pointer::from_escaped("")), Fit::Unknown);
     }
 }

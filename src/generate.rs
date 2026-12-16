@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 use crate::diag::Diagnostics;
 use crate::emit::Options;
 use crate::emit::rust::{self, needs};
+use crate::json::Pointer;
 
 /// The result of generating a module.
 #[derive(Debug)]
@@ -167,17 +168,22 @@ pub fn print(loaded: &Loaded, built: Ir, trees: Trees, opts: &Options) -> Result
     diagnostics.0.extend(built.diagnostics.0);
     let api = &built.api;
     for name in rust::unknown_operations(api, opts) {
-        diagnostics.error("", format!("`{name}` is not an operation of the description: check `ids` in `operations`"));
+        diagnostics.error(
+            Pointer::root(),
+            format!("`{name}` is not an operation of the description: check `ids` in `operations`"),
+        );
     }
     for tag in rust::unknown_tags(api, opts) {
-        diagnostics.error("", format!("`{tag}` is the first tag of no operation: check `tags` in `operations`"));
+        diagnostics
+            .error(Pointer::root(), format!("`{tag}` is the first tag of no operation: check `tags` in `operations`"));
     }
     for key in rust::unknown_derives(api, opts) {
-        diagnostics.error("", format!("`derives` names `{key}`, which is no generated type: check the name"));
+        diagnostics
+            .error(Pointer::root(), format!("`derives` names `{key}`, which is no generated type: check the name"));
     }
     for key in rust::underivable(api, opts) {
         diagnostics.warning(
-            "",
+            Pointer::root(),
             format!(
                 "`derives` names `{key}`, an alias or a checked type, which takes no derive. Remove `{key}` from \
                  `derives`"
@@ -193,21 +199,22 @@ pub fn print(loaded: &Loaded, built: Ir, trees: Trees, opts: &Options) -> Result
     let (files, items) = match rust::print(trees.0) {
         Ok(printed) => printed,
         Err(e) => {
-            diagnostics.error("", format!("{e} (a Honig bug: please report it)"));
+            diagnostics.error(Pointer::root(), format!("{e} (a Honig bug: please report it)"));
             return Err(diagnostics);
         }
     };
     let handlers = match rust::handlers(api, opts) {
         Ok(handlers) => handlers,
         Err(e) => {
-            diagnostics.error("", format!("{e} (a Honig bug: please report it)"));
+            diagnostics.error(Pointer::root(), format!("{e} (a Honig bug: please report it)"));
             return Err(diagnostics);
         }
     };
     diagnostics.0.extend(rust::warnings(api, opts));
     if let Some(kept) = rust::kept_pointers(&loaded.doc.root, api, opts) {
-        let reached = |p: &str| kept.iter().any(|k| p == k || p.starts_with(&format!("{k}/")));
-        let filtered = |p: &str| ["/paths/", "/webhooks/", "/components/"].iter().any(|s| p.starts_with(s));
+        let reached = |p: &Pointer| kept.iter().any(|k| p.starts_with(k));
+        let filtered =
+            |p: &Pointer| ["/paths/", "/webhooks/", "/components/"].iter().any(|s| p.as_str().starts_with(s));
         diagnostics.0.retain(|d| d.level == crate::diag::Level::Error || !filtered(&d.pointer) || reached(&d.pointer));
     }
     diagnostics.0.extend(rust::untagged(api, opts));
@@ -305,9 +312,9 @@ mod tests {
         let made = super::generate_from(&[path], &opts, &|_| Ok(text.clone())).unwrap_or_else(|d| panic!("{:?}", d.0));
         let handlers: Vec<(&str, &str)> = made.handlers().collect();
         assert!(matches!(handlers.as_slice(), [("Api", code)] if code.contains("fn list_orders")), "{handlers:?}");
-        let warned = made.diagnostics.iter().any(|d| d.pointer.starts_with("/components/schemas/Size"));
+        let warned = made.diagnostics.iter().any(|d| d.pointer.as_str().starts_with("/components/schemas/Size"));
         assert!(warned, "{:?}", made.diagnostics);
-        assert!(made.diagnostics.iter().any(|d| d.pointer == "/jsonSchemaDialect"), "{:?}", made.diagnostics);
+        assert!(made.diagnostics.iter().any(|d| d.pointer.as_str() == "/jsonSchemaDialect"), "{:?}", made.diagnostics);
     }
 
     #[test]

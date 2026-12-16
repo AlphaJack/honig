@@ -32,6 +32,7 @@ pub use http::scaffold::Scaffold;
 use crate::error::Error;
 use crate::ir::Api;
 use crate::ir::types::{Kind, Leaf, Ty};
+use crate::json::{Pointer, join};
 use sides::Sides;
 use space::Space;
 
@@ -103,7 +104,7 @@ pub struct Item {
     /// The last line of its last item.
     pub end: usize,
     /// The pointer of its schema or operation. `None` for a type that Honig derives from another one.
-    pub pointer: Option<String>,
+    pub pointer: Option<Pointer>,
 }
 
 /// The tokens of a part of a file, led by the item that they declare, if any.
@@ -114,7 +115,7 @@ pub(crate) type Part = (Option<Entry>, TokenStream);
 pub(crate) struct Entry {
     pub name: String,
     pub kind: ItemKind,
-    pub pointer: Option<String>,
+    pub pointer: Option<Pointer>,
 }
 
 /// The method of an operation as your `impl` of the server trait writes it.
@@ -226,17 +227,17 @@ fn kept(api: &Api, opts: &super::Options) -> Option<Api> {
 
 /// Returns the pointers that the operations of a module filtered by `operations` reach: each operation, the parameters
 /// of its path item and every `$ref` they follow. `None` without a list.
-pub(crate) fn kept_pointers(root: &serde_json::Value, api: &Api, opts: &super::Options) -> Option<Vec<String>> {
+pub(crate) fn kept_pointers(root: &serde_json::Value, api: &Api, opts: &super::Options) -> Option<Vec<Pointer>> {
     let kept = kept(api, opts)?;
-    let mut out: Vec<String> = Vec::new();
+    let mut out: Vec<Pointer> = Vec::new();
     for op in &kept.http.operations {
-        let item = op.pointer.rsplit_once('/').map_or("", |(item, _)| item);
-        out.extend([op.pointer.clone(), format!("{item}/parameters")]);
+        let item = op.pointer.parent().unwrap_or_default();
+        out.extend([op.pointer.clone(), join(&item, "parameters")]);
     }
     let mut next = 0;
     while let Some(at) = out.get(next) {
         let mut refs = Vec::new();
-        refs_in(root.pointer(at).unwrap_or(&serde_json::Value::Null), &mut refs);
+        refs_in(crate::json::pointer(root, at).unwrap_or(&serde_json::Value::Null), &mut refs);
         next += 1;
         for r in refs {
             if !out.contains(&r) {
@@ -248,13 +249,13 @@ pub(crate) fn kept_pointers(root: &serde_json::Value, api: &Api, opts: &super::O
 }
 
 /// Collects the local `$ref`s in `value` as pointers.
-fn refs_in(value: &serde_json::Value, out: &mut Vec<String>) {
+fn refs_in(value: &serde_json::Value, out: &mut Vec<Pointer>) {
     use serde_json::Value;
     match value {
         Value::Object(members) => {
             for (key, member) in members {
                 match (key.as_str(), member.as_str().and_then(|r| r.strip_prefix('#'))) {
-                    ("$ref", Some(target)) => out.push(target.to_owned()),
+                    ("$ref", Some(target)) => out.push(Pointer::from_escaped(target)),
                     _ => refs_in(member, out),
                 }
             }

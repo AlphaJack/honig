@@ -8,12 +8,13 @@ use crate::ir::Server;
 use crate::ir::names::{Name, unique_sorted};
 use crate::ir::types::Builder;
 use crate::json;
+use crate::json::{Pointer, join};
 
 /// Names each of several servers, for the caller to pick one by name: a position would follow the document order. A
 /// server without a `name` or `description`, or with one that another server shares, is named after the words of its
 /// URL without the scheme. Names still equal are numbered in the sorted order of their URLs, and each numbered one
 /// warns.
-pub(super) fn name_servers(b: &mut Builder<'_>, servers: &mut [Server], ptr: &str) {
+pub(super) fn name_servers(b: &mut Builder<'_>, servers: &mut [Server], ptr: &Pointer) {
     let key = |s: &Server| s.name.as_deref().map(Name::new).map(|n| n.key());
     let keys: Vec<_> = servers.iter().map(key).collect();
     for s in servers.iter_mut() {
@@ -30,7 +31,7 @@ pub(super) fn name_servers(b: &mut Builder<'_>, servers: &mut [Server], ptr: &st
         let base = Name::new(s.name.as_deref().unwrap_or_default());
         if name.key() != base.key() {
             b.diags.warning(
-                format!("{ptr}/{i}"),
+                join(ptr, &i.to_string()),
                 format!(
                     "this server has the name of another one: it is `{}` and the other keeps `{}`. Give one a \
                      distinct `name`",

@@ -61,7 +61,7 @@ pub fn generate(files: &str) -> String {
         .iter()
         .map(|d| {
             let place = d.place.as_ref().map(|p| json!({ "file": p.file, "line": p.line, "column": p.column }));
-            json!({ "level": format!("{:?}", d.level).to_lowercase(), "pointer": d.pointer, "message": d.message, "place": place })
+            json!({ "level": format!("{:?}", d.level).to_lowercase(), "pointer": d.location(), "message": d.message, "place": place })
         })
         .collect();
     json!({ "files": files, "diagnostics": diagnostics, "operations": operations, "types": types, "yours": yours, "output": output, "settings": settings })
@@ -71,11 +71,12 @@ pub fn generate(files: &str) -> String {
 /// Returns where the schema or the operation of each of `items` is in the descriptions of `files`:
 /// `{ "file", "line", "end" }` in the first description that has its whole pointer.
 fn described(items: &[__private::Item], files: &[(String, String)]) -> Vec<Option<Value>> {
-    let pointers: Vec<&str> = items.iter().map(|i| i.pointer.as_deref().unwrap_or("")).collect();
+    let root = __private::Pointer::default();
+    let pointers: Vec<&__private::Pointer> = items.iter().map(|i| i.pointer.as_ref().unwrap_or(&root)).collect();
     let mut found = vec![None; items.len()];
     for (name, text) in files.iter().filter(|(name, _)| name != "Cargo.toml") {
         for ((slot, pointer), span) in found.iter_mut().zip(&pointers).zip(spans(text, &pointers)) {
-            if let (None, false, Some((line, end))) = (&slot, pointer.is_empty(), span) {
+            if let (None, false, Some((line, end))) = (&slot, pointer.as_str().is_empty(), span) {
                 *slot = Some(json!({ "file": name, "line": line, "end": end }));
             }
         }

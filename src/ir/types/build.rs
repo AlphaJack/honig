@@ -14,6 +14,7 @@ use super::{
 use crate::diag::Diagnostics;
 use crate::ir::names::{Name, Reserved, unique, unique_sorted};
 use crate::json;
+use crate::json::Pointer;
 use crate::json::join;
 use crate::json::{Doc, pointer};
 use crate::validate::v32::indexed;
@@ -38,7 +39,7 @@ use union::{
 
 /// A schema that a typed check decodes the value as: the schema, its pointer when it has one, and the pointer that
 /// names its type.
-type Queued = (Value, Option<String>, String);
+type Queued = (Value, Option<Pointer>, Pointer);
 
 /// Builds a `TypeSpace` from schemas.
 #[derive(Debug)]
@@ -55,12 +56,12 @@ pub(crate) struct Builder<'a> {
     /// Names that operations start from. They are the names that the target keeps for itself as `unique` records them.
     pub(crate) reserved_operations: BTreeSet<String>,
     /// Pointer of a schema to its named type.
-    by_ptr: BTreeMap<String, TypeId>,
+    by_ptr: BTreeMap<Pointer, TypeId>,
     /// Pointer of an unnamed schema a component points at (`#/x-ext/<hash>`) to that component's name.
-    claimed: BTreeMap<String, String>,
+    claimed: BTreeMap<Pointer, String>,
     /// Pointer of a non-component schema to its converted type (memo).
-    ptr_cache: BTreeMap<String, Ty>,
-    in_progress: BTreeSet<String>,
+    ptr_cache: BTreeMap<Pointer, Ty>,
+    in_progress: BTreeSet<Pointer>,
     /// Nesting depth of `ty` calls: a guard against runaway inline expansion.
     depth: usize,
     /// Objects without `additionalProperties` keep unknown keys too (config
@@ -73,23 +74,23 @@ pub(crate) struct Builder<'a> {
     pub from_v20: bool,
     /// The `$ref` targets whose keywords are being collected: one met again is a cycle, whose keywords its own type
     /// carries.
-    reading: RefCell<Vec<String>>,
+    reading: RefCell<Vec<Pointer>>,
     /// The schemas that typed checks decode the value as (`not`, `dependentSchemas`), by index, with the pointer of
     /// each when it has one and the pointer that names its type. `finish` builds a type for each.
     subschemas: RefCell<Vec<Queued>>,
     /// The index of each queued subschema by its pointer and its text: queuing one looks it up in one step.
-    subschema_index: RefCell<BTreeMap<(Option<String>, String), usize>>,
+    subschema_index: RefCell<BTreeMap<(Option<Pointer>, String), usize>>,
     /// Pointers whose subschemas are keyed by their text alone: equal ones below an `allOf` member or a nullable
     /// branch are one type, and their pointer only names it.
-    unkeyed: RefCell<Vec<String>>,
+    unkeyed: RefCell<Vec<Pointer>>,
     /// The JSON kind of each type once it is final ([`Kinds`]).
     kinds: RefCell<Vec<Option<JsonKind>>>,
     /// Schemas that no generated check covers, by pointer, with what makes them so. `finish` reports each as an
     /// error.
-    unchecked: RefCell<BTreeMap<String, String>>,
+    unchecked: RefCell<BTreeMap<Pointer, String>>,
     /// Schemas nested too deep to type where they are ([`MAX_TYPE_DEPTH`]): each a reserved type, filled from no
     /// depth by `finish`.
-    deferred: Vec<(TypeId, Value, String)>,
+    deferred: Vec<(TypeId, Value, Pointer)>,
 }
 
 /// Returns `ty` with its aliases in `defs` followed. An alias chain can loop.
@@ -136,7 +137,11 @@ impl<'a> Builder<'a> {
 
     /// Registers and converts every `components.schemas` entry and keeps their names.
     pub(crate) fn components(&mut self) {
-        let Some(Value::Object(schemas)) = pointer(&self.doc.root, "/components/schemas").cloned() else { return };
+        let Some(Value::Object(schemas)) =
+            pointer(&self.doc.root, &Pointer::from_escaped("/components/schemas")).cloned()
+        else {
+            return;
+        };
         let mut ids = vec![];
         // Names that clash in Rust are numbered in the sorted order of the component names, so a reorder of the
         // description renames nothing: `Error` stays `Error` and `error` becomes `Error2`.
@@ -144,12 +149,14 @@ impl<'a> Builder<'a> {
         let group = schemas.keys().map(|name| (Name::new(name), wire(name))).collect();
         let named = unique_sorted(group, &mut self.names.clone());
         for ((name, schema), rust) in schemas.iter().zip(named) {
-            let ptr = join("/components/schemas", name);
+            let ptr = join(&Pointer::from_escaped("/components/schemas"), name);
             let base = Name::new(name);
             if rust.key() != base.key() {
                 let kept =
                     schemas.keys().filter(|other| Name::new(other).key() == base.key()).min_by_key(|other| wire(other));
-                let other = kept.map_or_else(String::new, |other| format!(" `{}`", join("/components/schemas", other)));
+                let other = kept.map_or_else(String::new, |other| {
+                    format!(" `{}`", join(&Pointer::from_escaped("/components/schemas"), other))
+                });
                 self.diags.warning(
                     &ptr,
                     format!(
@@ -182,7 +189,7 @@ impl<'a> Builder<'a> {
 
     /// Reports names for the values of an enum that are not one string for each value. A list names them by position, so a
     /// reordered `enum` renames them without a word: it warns. An object from value to name names each one.
-    fn check_enum_names(&mut self, o: &serde_json::Map<String, Value>, values: &[i64], ptr: &str) {
+    fn check_enum_names(&mut self, o: &serde_json::Map<String, Value>, values: &[i64], ptr: &Pointer) {
         for key in keywords::ENUM_NAMES {
             match o.get(*key) {
                 Some(Value::Array(names)) if names.len() != values.len() || names.iter().any(|n| !n.is_string()) => {
@@ -231,14 +238,14 @@ impl<'a> Builder<'a> {
     }
 
     /// Returns where `schema` points when it is only a `$ref` to a local schema outside `components/schemas`.
-    fn unnamed_target(&self, schema: &Value) -> Option<String> {
+    fn unnamed_target(&self, schema: &Value) -> Option<Pointer> {
         let o = schema.as_object().filter(|o| has_ref_only(o))?;
         let reference = o.get("$ref")?.as_str()?;
         let target = self.doc.local_pointer(reference)?;
-        (!target.starts_with("/components/schemas/")).then_some(target)
+        (!target.starts_with(&Pointer::from_escaped("/components/schemas"))).then_some(target)
     }
 
-    fn reserve(&mut self, name: &Name, ptr: &str) -> TypeId {
+    fn reserve(&mut self, name: &Name, ptr: &Pointer) -> TypeId {
         let name = unique(name.clone(), &mut self.names);
         let id = TypeId(self.defs.len());
         self.defs.push(TypeDef {
@@ -259,7 +266,7 @@ impl<'a> Builder<'a> {
     }
 
     /// Converts a component schema into the reserved def `id`.
-    fn fill(&mut self, id: TypeId, schema: &Value, ptr: &str) {
+    fn fill(&mut self, id: TypeId, schema: &Value, ptr: &Pointer) {
         let name = self.defs[id.0].name.clone();
         let doc = doc_of(schema);
         let kind = match self.named_kind(schema, ptr, &name) {
@@ -273,10 +280,11 @@ impl<'a> Builder<'a> {
         self.defs[id.0].kind = kind;
         self.defs[id.0].own = self.constraints_at_ptr(schema, ptr);
         // JSON Schema `examples` (an array) and the older `example`.
-        let mut examples: Vec<(String, Value)> =
+        let mut examples: Vec<(Pointer, Value)> =
             schema.get("example").map(|v| (join(ptr, "example"), v.clone())).into_iter().collect();
         if let Some(Value::Array(xs)) = schema.get("examples") {
-            examples.extend(xs.iter().enumerate().map(|(i, v)| (format!("{ptr}/examples/{i}"), v.clone())));
+            examples
+                .extend(xs.iter().enumerate().map(|(i, v)| (join(&join(ptr, "examples"), &i.to_string()), v.clone())));
         }
         self.defs[id.0].examples = examples;
         self.defs[id.0].deprecated = schema.get("deprecated") == Some(&Value::Bool(true));
@@ -326,13 +334,13 @@ impl<'a> Builder<'a> {
 
     /// Returns the validation keywords of the schema `s` at `at` through `$ref`s and `allOf` members. `at` names the
     /// types of its subschemas but does not key them: equal ones elsewhere are one type.
-    pub(crate) fn constraints(&self, s: &Value, at: &str) -> Constraints {
+    pub(crate) fn constraints(&self, s: &Value, at: &Pointer) -> Constraints {
         self.constraints_unkeyed(s, 0, at)
     }
 
     /// Returns [`Builder::constraints`] of the schema at `ptr`: a `$dynamicRef` inside resolves from its resource, as
     /// it does where a `$ref` reaches the schema.
-    fn constraints_at_ptr(&self, s: &Value, ptr: &str) -> Constraints {
+    fn constraints_at_ptr(&self, s: &Value, ptr: &Pointer) -> Constraints {
         self.constraints_at(s, 0, ptr)
     }
 
@@ -342,7 +350,7 @@ impl<'a> Builder<'a> {
         &self,
         s: &Value,
         patterns: Option<&serde_json::Map<String, Value>>,
-        at: &str,
+        at: &Pointer,
         c: &mut Constraints,
     ) {
         // Without patterns and without `type`, the union of the implied shape stores the object, the check the other
@@ -361,7 +369,7 @@ impl<'a> Builder<'a> {
 
     /// Puts `additionalProperties` (`false` or a schema) of `s` into `c`: the names that `s` declares, and what the
     /// other names that no pattern matches accept.
-    fn queue_closed(&self, s: &Value, at: &str, c: &mut Constraints) {
+    fn queue_closed(&self, s: &Value, at: &Pointer, c: &mut Constraints) {
         let declared = s.get("properties").and_then(Value::as_object).into_iter().flat_map(serde_json::Map::keys);
         let declared = declared.cloned().collect();
         c.closed_to = match s.get("additionalProperties") {
@@ -376,7 +384,7 @@ impl<'a> Builder<'a> {
 
     /// Returns `unevaluatedProperties` of `s` as generated code checks it: what `s` evaluates, and what the other names
     /// accept. `None` for `unevaluatedProperties: true`, which accepts every name.
-    fn unevaluated(&self, s: &Value, at: &str) -> Option<(Evaluated, Leftover)> {
+    fn unevaluated(&self, s: &Value, at: &Pointer) -> Option<(Evaluated, Leftover)> {
         let leftover = match s.get("unevaluatedProperties")? {
             Value::Bool(true) => return None,
             Value::Bool(false) => Leftover::Refused,
@@ -389,7 +397,7 @@ impl<'a> Builder<'a> {
 
     /// Returns `unevaluatedItems` of `s` as generated code checks it: what `s` evaluates of a list, and what the other
     /// items accept. `None` for `unevaluatedItems: true`, which accepts every item.
-    fn unevaluated_items(&self, s: &Value, at: &str) -> Option<(EvaluatedItems, Leftover)> {
+    fn unevaluated_items(&self, s: &Value, at: &Pointer) -> Option<(EvaluatedItems, Leftover)> {
         let leftover = match s.get("unevaluatedItems")? {
             Value::Bool(true) => return None,
             Value::Bool(false) => Leftover::Refused,
@@ -403,7 +411,7 @@ impl<'a> Builder<'a> {
     /// Returns what `s` evaluates ([`Evaluated`] of names, [`EvaluatedItems`] of items). With `queue`, the pointer of
     /// `s`, the schema of each branch is queued for a type at its own pointer; without, nothing is. `None` when that is not known before the value is: a
     /// `dependentSchemas`, a `$dynamicRef` or a cycle of references.
-    fn evaluation<E: Evaluation>(&self, s: &Value, depth: usize, queue: Option<&str>) -> Option<E> {
+    fn evaluation<E: Evaluation>(&self, s: &Value, depth: usize, queue: Option<&Pointer>) -> Option<E> {
         if depth > MAX_SCHEMA_DEPTH {
             return None;
         }
@@ -415,12 +423,12 @@ impl<'a> Builder<'a> {
         if o.contains_key("$dynamicRef") {
             return None;
         }
-        let at = |path: &[&str]| queue.map(|q| path.iter().fold(q.to_owned(), |p, t| join(&p, t)));
+        let at = |path: &[&str]| queue.map(|q| path.iter().fold(q.clone(), |p, t| join(&p, t)));
         let index = |b: &Value, path: &[&str]| at(path).map_or(0, |p| self.queue_named(b, None, p));
         let mut ev = E::own(o, depth, &|b: &Value| index(b, &["contains"]));
         // A dependent schema evaluates when its name is present: when the value decodes as `{required: [name]}`.
         for (name, d) in o.get("dependentSchemas").and_then(Value::as_object).into_iter().flatten() {
-            let branch = self.evaluation(d, depth + 1, at(&["dependentSchemas", name]).as_deref())?;
+            let branch = self.evaluation(d, depth + 1, at(&["dependentSchemas", name]).as_ref())?;
             ev.branches().push((
                 index(&serde_json::json!({"required": [name]}), &["dependentSchemas", name]),
                 true,
@@ -434,29 +442,29 @@ impl<'a> Builder<'a> {
                 return None;
             }
             self.reading.borrow_mut().push(p.clone());
-            let reached = self.evaluation(target, depth + 1, queue.map(|_| p.as_str()));
+            let reached = self.evaluation(target, depth + 1, queue.map(|_| &p));
             self.reading.borrow_mut().pop();
             ev.merge(reached?);
         }
         for (i, m) in json::items(o.get("allOf")) {
-            ev.merge(self.evaluation(m, depth + 1, at(&["allOf", &i.to_string()]).as_deref())?);
+            ev.merge(self.evaluation(m, depth + 1, at(&["allOf", &i.to_string()]).as_ref())?);
         }
         for key in ["anyOf", "oneOf"] {
             for (i, b) in json::items(o.get(key)) {
                 let path = [key, &i.to_string()];
-                let branch = self.evaluation(b, depth + 1, at(&path).as_deref())?;
+                let branch = self.evaluation(b, depth + 1, at(&path).as_ref())?;
                 ev.branches().push((index(b, &path), true, branch));
             }
         }
         if let Some(cond) = o.get("if") {
             let n = index(cond, &["if"]);
-            let mut then: E = self.evaluation(cond, depth + 1, at(&["if"]).as_deref())?;
+            let mut then: E = self.evaluation(cond, depth + 1, at(&["if"]).as_ref())?;
             if let Some(t) = o.get("then") {
-                then.merge(self.evaluation(t, depth + 1, at(&["then"]).as_deref())?);
+                then.merge(self.evaluation(t, depth + 1, at(&["then"]).as_ref())?);
             }
             ev.branches().push((n, true, then));
             if let Some(e) = o.get("else") {
-                let otherwise = self.evaluation(e, depth + 1, at(&["else"]).as_deref())?;
+                let otherwise = self.evaluation(e, depth + 1, at(&["else"]).as_ref())?;
                 ev.branches().push((n, false, otherwise));
             }
         }
@@ -484,23 +492,23 @@ impl<'a> Builder<'a> {
     }
 
     /// Does the schema at `from` refer, through any chain of references, into the schema at `to`?
-    fn reaches(&self, from: &str, to: &str, seen: &mut BTreeSet<String>) -> bool {
+    fn reaches(&self, from: &Pointer, to: &Pointer, seen: &mut BTreeSet<Pointer>) -> bool {
         let mut refs = vec![];
         if let Some(s) = pointer(&self.doc.root, from) {
             references(s, &["$ref", "$dynamicRef"], &mut refs);
         }
-        refs.into_iter().filter_map(|r| self.doc.local_pointer(r)).any(|p| {
-            p == to || p.starts_with(&format!("{to}/")) || (seen.insert(p.clone()) && self.reaches(&p, to, seen))
-        })
+        refs.into_iter()
+            .filter_map(|r| self.doc.local_pointer(r))
+            .any(|p| p.starts_with(to) || (seen.insert(p.clone()) && self.reaches(&p, to, seen)))
     }
 
     /// Returns the index of `schema`, at `at`, in [`Builder::subschemas`], queued once.
-    fn queue_subschema(&self, schema: &Value, at: String) -> usize {
+    fn queue_subschema(&self, schema: &Value, at: Pointer) -> usize {
         self.queue_named(schema, Some(at.clone()), at)
     }
 
     /// Queues the item schemas of a tuple (`prefixItems`, then `items`) as subschemas.
-    fn queue_tuple(&self, s: &Value, at: &str) -> (Vec<usize>, Rest) {
+    fn queue_tuple(&self, s: &Value, at: &Pointer) -> (Vec<usize>, Rest) {
         let prefix = s.get("prefixItems").and_then(Value::as_array).map_or(&[][..], Vec::as_slice);
         let at_prefix = join(at, "prefixItems");
         let prefix = (prefix.iter().enumerate())
@@ -516,7 +524,7 @@ impl<'a> Builder<'a> {
 
     /// Queues `not`, and `if` with its `then` and `else` unless a tagged union carries them, as subschemas of `c`. An
     /// `if` without either asserts nothing.
-    fn queue_not_and_if(&self, s: &Value, at: &str, typed_conditional: bool, c: &mut Constraints) {
+    fn queue_not_and_if(&self, s: &Value, at: &Pointer, typed_conditional: bool, c: &mut Constraints) {
         if let Some(not) = s.get("not") {
             c.not.push(self.queue_subschema(not, join(at, "not")));
         }
@@ -529,7 +537,7 @@ impl<'a> Builder<'a> {
 
     /// Queues the schemas that a value also decodes as: the keywords beside a union, and the members of an `allOf` that
     /// one merged type cannot represent.
-    fn queue_also(&self, s: &Value, at: &str, c: &mut Constraints) {
+    fn queue_also(&self, s: &Value, at: &Pointer, c: &mut Constraints) {
         if let Some(beside) = beside_union(s).filter(|b| !self.in_every_branch(s, b, at)) {
             c.also.push(self.queue_named(&beside, None, join(at, "common")));
         }
@@ -542,7 +550,7 @@ impl<'a> Builder<'a> {
         }
     }
 
-    fn constraints_at(&self, s: &Value, depth: usize, at: &str) -> Constraints {
+    fn constraints_at(&self, s: &Value, depth: usize, at: &Pointer) -> Constraints {
         // Keywords further down belong to the named types on the way, which carry them. Only a schema checked whole
         // loses what it cuts (`inline_scoped`).
         if depth > MAX_SCHEMA_DEPTH {
@@ -633,7 +641,7 @@ impl<'a> Builder<'a> {
     }
 
     /// Returns [`Builder::constraints`] of `s` at `at`, `depth` deep.
-    fn constraints_unkeyed(&self, s: &Value, depth: usize, at: &str) -> Constraints {
+    fn constraints_unkeyed(&self, s: &Value, depth: usize, at: &Pointer) -> Constraints {
         self.unkeyed.borrow_mut().push(at.to_owned());
         let c = self.constraints_at(s, depth, at);
         self.unkeyed.borrow_mut().pop();
@@ -643,7 +651,7 @@ impl<'a> Builder<'a> {
     /// Merges into `c` the keywords of what `s`, at `at`, reaches as one value: its `$ref` target, the one branch beside
     /// `null` and the constraints of its items. The items keep their pointer: their subschemas are then the ones of the
     /// type of the items, which a check compares them with.
-    fn merge_reached(&self, s: &Value, depth: usize, at: &str, c: &mut Constraints) {
+    fn merge_reached(&self, s: &Value, depth: usize, at: &Pointer, c: &mut Constraints) {
         // One hop: a target that has keywords beside its own `$ref` (3.1) keeps them. Following the whole chain
         // would skip them.
         // A target that is being collected already is a cycle: its type carries its keywords where it recurs.
@@ -756,7 +764,7 @@ impl<'a> Builder<'a> {
     /// Queues the branches of a union that its type cannot judge alone as subschemas of `c`: those of a `oneOf` that a
     /// value must decode as exactly one of ([`Builder::counted_one_of`] or [`Builder::loose_union`]), and those of a
     /// loose `anyOf`, one of which at least.
-    fn queue_branch_counts(&self, s: &Value, at: &str, c: &mut Constraints) {
+    fn queue_branch_counts(&self, s: &Value, at: &Pointer, c: &mut Constraints) {
         let loose = self.loose_union(s);
         let one_of = self.counted_one_of(s).or_else(|| s.get("oneOf").and_then(Value::as_array).filter(|_| loose));
         let any_of = s.get("anyOf").and_then(Value::as_array).filter(|_| loose);
@@ -831,7 +839,7 @@ impl<'a> Builder<'a> {
 
     /// Schemas that need a named type of their own (struct, enum or union). `None`
     /// means that the schema maps to an existing type expression.
-    fn named_kind(&mut self, s: &Value, ptr: &str, name: &Name) -> Option<Kind> {
+    fn named_kind(&mut self, s: &Value, ptr: &Pointer, name: &Name) -> Option<Kind> {
         // `unevaluatedProperties` judges the names that its branches and members leave. The run-time check sees the
         // value as it re-encodes, so the objects it contains keep the names that they do not declare.
         let unevaluated = s.get("unevaluatedProperties").is_some_and(|u| u != &Value::Bool(true));
@@ -843,7 +851,7 @@ impl<'a> Builder<'a> {
     }
 
     /// [`Self::named_kind`] without the scope of `unevaluatedProperties`.
-    fn own_kind(&mut self, s: &Value, ptr: &str, name: &Name) -> Option<Kind> {
+    fn own_kind(&mut self, s: &Value, ptr: &Pointer, name: &Name) -> Option<Kind> {
         let o = s.as_object()?;
         if has_ref_only(o) {
             return None;
@@ -913,7 +921,7 @@ impl<'a> Builder<'a> {
     }
 
     /// Returns the type expression for a schema at `ptr`. `hint` gives the name of any inline type.
-    pub(crate) fn ty(&mut self, s: &Value, ptr: &str, hint: &Name) -> Ty {
+    pub(crate) fn ty(&mut self, s: &Value, ptr: &Pointer, hint: &Name) -> Ty {
         let Some(o) = s.as_object() else { return Ty::Leaf(Leaf::Any) };
         if self.depth > MAX_TYPE_DEPTH {
             // Its type accepts `null` too: the reserved type is the whole schema.
@@ -937,7 +945,7 @@ impl<'a> Builder<'a> {
         if nullable { base.option() } else { base }
     }
 
-    fn ty_non_null(&mut self, s: &Value, ptr: &str, hint: &Name) -> Ty {
+    fn ty_non_null(&mut self, s: &Value, ptr: &Pointer, hint: &Name) -> Ty {
         let Some(o) = s.as_object() else { return Ty::Leaf(Leaf::Any) };
         if let Some(r) = o.get("$ref").and_then(Value::as_str) {
             if has_ref_only(o) {
@@ -1067,7 +1075,7 @@ impl<'a> Builder<'a> {
     }
 
     /// Returns an array. That is a closed tuple, a fixed-length array or a `Vec`.
-    fn array(&mut self, o: &serde_json::Map<String, Value>, ptr: &str, hint: &Name) -> Ty {
+    fn array(&mut self, o: &serde_json::Map<String, Value>, ptr: &Pointer, hint: &Name) -> Ty {
         match (o.get("prefixItems"), o.get("items")) {
             (Some(Value::Array(prefix)), Some(Value::Bool(false)))
                 if !prefix.is_empty()
@@ -1095,7 +1103,7 @@ impl<'a> Builder<'a> {
     }
 
     /// Returns types that never need a named item.
-    fn scalar(&mut self, o: &serde_json::Map<String, Value>, ptr: &str, hint: &Name) -> Ty {
+    fn scalar(&mut self, o: &serde_json::Map<String, Value>, ptr: &Pointer, hint: &Name) -> Ty {
         let (types, _) = type_set(o);
         // Values of several kinds and no type for them all, such as `enum: [6, "foo", []]`: the first kind would refuse
         // the others. The run-time check judges the value (`untyped_values`).
@@ -1161,7 +1169,7 @@ impl<'a> Builder<'a> {
         }
     }
 
-    fn ty_ref(&mut self, r: &str, at: &str) -> Ty {
+    fn ty_ref(&mut self, r: &str, at: &Pointer) -> Ty {
         let Some(target) = self.doc.local_pointer(r) else {
             self.diags.error(at, format!("`{r}` does not resolve"));
             return Ty::Leaf(Leaf::Any);
@@ -1188,7 +1196,7 @@ impl<'a> Builder<'a> {
             return Ty::Leaf(Leaf::Any);
         }
         let schema = pointer(&self.doc.root, &target).cloned().unwrap_or(Value::Bool(true));
-        let hint = target.rsplit('/').next().map(json::unescape_token).unwrap_or_default();
+        let hint = target.tokens().last().unwrap_or_default();
         let ty = self.ty(&schema, &target, &Name::new(&hint));
         self.in_progress.remove(&target);
         self.ptr_cache.insert(target, ty.clone());
@@ -1198,10 +1206,10 @@ impl<'a> Builder<'a> {
     /// Returns where `$dynamicRef` `r` points statically, and its anchor name when the target bookends it: the target
     /// declares a `$dynamicAnchor` that `r` names (`#node`), or `r` is the pointer the `$id` pass wrote for a bookended
     /// reference.
-    pub(crate) fn bookend(&self, r: &str) -> (Option<String>, Option<String>) {
+    pub(crate) fn bookend(&self, r: &str) -> (Option<Pointer>, Option<String>) {
         let ptr = self.doc.local_pointer(r);
         let anchor = ptr
-            .as_deref()
+            .as_ref()
             .and_then(|p| pointer(&self.doc.root, p))
             .and_then(|t| t.get("$dynamicAnchor"))
             .and_then(Value::as_str)
@@ -1211,8 +1219,8 @@ impl<'a> Builder<'a> {
     }
 
     /// Follows `$ref`s to the schema object they point at.
-    fn deref(&self, s: &Value) -> Option<(Value, String)> {
-        self.doc.follow_refs(s.clone(), String::new(), |_, _| {})
+    fn deref(&self, s: &Value) -> Option<(Value, Pointer)> {
+        self.doc.follow_refs(s.clone(), Pointer::root(), |_, _| {})
     }
 
     /// Finishes the space: resolves placeholders, checks the defaults of fields and breaks cycles with `Box`.
@@ -1276,7 +1284,7 @@ impl Builder<'_> {
             // The borrow ends here: building the type may queue more.
             let next = self.subschemas.borrow().get(built.len()).cloned();
             let Some((schema, at, named)) = next else { break };
-            let ptr = at.as_deref().unwrap_or(&named);
+            let ptr = at.as_ref().unwrap_or(&named);
             let name = self.subschema_name(&named);
             let ty = self.ty(&schema, ptr, &name);
             names.push(name);

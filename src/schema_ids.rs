@@ -10,6 +10,7 @@ use std::collections::BTreeMap;
 
 use serde_json::Value;
 
+use crate::json::{Pointer, join};
 use crate::walk::{self, Obj, Visit};
 
 /// The base of a document without `$self`: refs that resolve against it are left as written.
@@ -29,22 +30,20 @@ struct Declared {
 #[derive(Debug, Default, Clone)]
 pub(crate) struct Dynamic {
     /// Pointers of the schemas with an `$id`.
-    pub resources: Vec<String>,
+    pub resources: Vec<Pointer>,
     /// (resource pointer, `$dynamicAnchor` name) to the pointer of the schema declaring it. The document is resource
     /// `""`.
-    pub anchors: BTreeMap<(String, String), String>,
+    pub anchors: BTreeMap<(Pointer, String), Pointer>,
 }
 
 impl Dynamic {
     /// Returns the resource that contains the schema at `ptr`: the nearest schema with an `$id` at or above it, or the
     /// document.
-    pub(crate) fn resource_of(&self, ptr: &str) -> String {
+    pub(crate) fn resource_of(&self, ptr: &Pointer) -> Pointer {
         self.resources
             .iter()
-            .filter(|r| {
-                ptr == r.as_str() || (ptr.starts_with(r.as_str()) && ptr.as_bytes().get(r.len()) == Some(&b'/'))
-            })
-            .max_by_key(|r| r.len())
+            .filter(|r| ptr.starts_with(r))
+            .max_by_key(|r| r.as_str().len())
             .cloned()
             .unwrap_or_default()
     }
@@ -69,15 +68,15 @@ pub(crate) fn dynamic(root: &Value) -> Dynamic {
 
 #[derive(Default)]
 struct Collect {
-    schemas: BTreeMap<String, Declared>,
+    schemas: BTreeMap<Pointer, Declared>,
 }
 
 impl Visit for Collect {
-    fn schema(&mut self, s: &mut Obj, ptr: &str) {
+    fn schema(&mut self, s: &mut Obj, ptr: &Pointer) {
         let text = |k: &str| s.get(k).and_then(Value::as_str).map(String::from);
         let anchors = ["$anchor", "$dynamicAnchor"].iter().filter_map(|k| text(k)).collect();
         self.schemas.insert(
-            ptr.to_owned(),
+            ptr.clone(),
             Declared {
                 id: text("$id"),
                 anchors,
@@ -105,12 +104,12 @@ pub(crate) fn rebase_fetched(root: &mut Value, uri: &str) {
 }
 
 /// The pointer of the schema that declares each anchor, by its resource and name.
-type Anchors = BTreeMap<(String, String), String>;
+type Anchors = BTreeMap<(String, String), Pointer>;
 
 /// Returns each anchor of `found` by its resource and name, with the pointer of its schema, and an error for each
 /// schema that declares a name that another of its resource declares already, unless both declare it as a
 /// `$dynamicAnchor`. `base` is the resource of a schema.
-fn anchors_of(found: &Collect, base: impl Fn(&str) -> String) -> (Anchors, Vec<(String, String)>) {
+fn anchors_of(found: &Collect, base: impl Fn(&Pointer) -> String) -> (Anchors, Vec<(Pointer, String)>) {
     let (mut anchors, mut twice) = (BTreeMap::new(), vec![]);
     for (ptr, d) in &found.schemas {
         for a in &d.anchors {
@@ -138,48 +137,48 @@ fn anchors_of(found: &Collect, base: impl Fn(&str) -> String) -> (Anchors, Vec<(
 }
 
 /// Rewrites as [`rebase`] does and returns an error for each anchor declared twice in one resource.
-fn rebase_from(root: &mut Value, retrieved: Option<&str>) -> Vec<(String, String)> {
+fn rebase_from(root: &mut Value, retrieved: Option<&str>) -> Vec<(Pointer, String)> {
     let doc_base = retrieved.unwrap_or(DOCUMENT).to_owned();
     let mut found = Collect::default();
     // A schema file is no OpenAPI document: its root is the schema.
     if retrieved.is_none() || root.get("openapi").is_some() || root.get("swagger").is_some() {
         walk::walk(root, &mut found);
     } else {
-        walk::schema(root, "", &mut found);
+        walk::schema(root, &Pointer::root(), &mut found);
     }
     if retrieved.is_none() && found.schemas.values().all(|d| d.id.is_none()) {
         return anchors_of(&found, |_| doc_base.clone()).1;
     }
     // The base of each schema: its `$id` against the base of the nearest schema above it. Shorter pointers first.
-    let mut bases: BTreeMap<&str, String> = BTreeMap::new();
-    let mut ptrs: Vec<&String> = found.schemas.keys().collect();
-    ptrs.sort_by_key(|p| p.len());
+    let mut bases: BTreeMap<&Pointer, String> = BTreeMap::new();
+    let mut ptrs: Vec<&Pointer> = found.schemas.keys().collect();
+    ptrs.sort_by_key(|p| p.as_str().len());
     for ptr in ptrs {
         let parent = bases
             .iter()
-            .filter(|(p, _)| ptr.starts_with(*p) && ptr.as_bytes().get(p.len()) == Some(&b'/'))
-            .max_by_key(|(p, _)| p.len())
+            .filter(|(p, _)| ptr.starts_with(p))
+            .max_by_key(|(p, _)| p.as_str().len())
             .map_or(doc_base.as_str(), |(_, b)| b.as_str())
             .to_owned();
         let base = match &found.schemas[ptr].id {
             Some(id) => strip_fragment(&resolve(&parent, id)).to_owned(),
             None => parent,
         };
-        bases.insert(ptr.as_str(), base);
+        bases.insert(ptr, base);
     }
-    let mut resources: BTreeMap<String, String> = BTreeMap::new();
+    let mut resources: BTreeMap<String, Pointer> = BTreeMap::new();
     if retrieved.is_some() {
-        resources.insert(doc_base.clone(), String::new());
+        resources.insert(doc_base.clone(), Pointer::root());
     }
     for ptr in found.schemas.iter().filter(|(_, d)| d.id.is_some()).map(|(p, _)| p) {
-        resources.entry(bases[ptr.as_str()].clone()).or_insert_with(|| ptr.clone());
+        resources.entry(bases[ptr].clone()).or_insert_with(|| ptr.clone());
     }
     let (anchors, mut errors) = anchors_of(&found, |ptr| bases[ptr].clone());
     let index = Index { bases: &bases, resources: &resources, anchors: &anchors };
     dynamic_refs(root, &found, &index);
     for (ptr, d) in &found.schemas {
         let Some(r) = &d.reference else { continue };
-        let base = &bases[ptr.as_str()];
+        let base = &bases[ptr];
         if base == &doc_base && retrieved.is_none() {
             continue;
         }
@@ -187,16 +186,16 @@ fn rebase_from(root: &mut Value, retrieved: Option<&str>) -> Vec<(String, String
         let (uri, fragment) = absolute.split_once('#').unwrap_or((absolute.as_str(), ""));
         let local = resources.get(uri).and_then(|at| match fragment {
             "" => Some(at.clone()),
-            f if f.starts_with('/') => Some(format!("{at}{}", percent_decode(f))),
+            f if f.starts_with('/') => Some(at.concat(&Pointer::from_escaped(percent_decode(f)))),
             name => anchors.get(&(uri.to_owned(), name.to_owned())).cloned(),
         });
         if let (Some(at), Some(f)) = (&local, fragment.strip_prefix('/'))
             && crate::json::pointer(root, at).is_none()
         {
-            let resource = resources.get(uri).map_or("", String::as_str);
-            let id = found.schemas.get(resource).and_then(|d| d.id.as_deref()).unwrap_or(uri);
+            let resource = resources.get(uri).cloned().unwrap_or_default();
+            let id = found.schemas.get(&resource).and_then(|d| d.id.as_deref()).unwrap_or(uri);
             errors.push((
-                crate::json::join(ptr, "$ref"),
+                join(ptr, "$ref"),
                 format!(
                     "`{r}` resolves against the `$id` `{id}` of `{resource}` (JSON Schema 2020-12 section 8.2.1), \
                      which has no `/{f}`: remove the `$id`, or refer to a schema inside the one that declares it"
@@ -209,7 +208,7 @@ fn rebase_from(root: &mut Value, retrieved: Option<&str>) -> Vec<(String, String
             None if base == &doc_base => continue,
             None => absolute.clone(),
         };
-        if let Some(Value::Object(o)) = root.pointer_mut(ptr) {
+        if let Some(Value::Object(o)) = root.pointer_mut(ptr.as_str()) {
             o.insert("$ref".to_owned(), Value::String(rewritten));
         }
     }
@@ -218,28 +217,28 @@ fn rebase_from(root: &mut Value, retrieved: Option<&str>) -> Vec<(String, String
 
 /// Returns the pointer of the schema in `root` (a schema document) that declares `$anchor` (or `$dynamicAnchor`)
 /// `name`.
-pub(crate) fn anchor(root: &Value, name: &str) -> Option<String> {
+pub(crate) fn anchor(root: &Value, name: &str) -> Option<Pointer> {
     let mut found = Collect::default();
-    walk::schema(&mut root.clone(), "", &mut found);
+    walk::schema(&mut root.clone(), &Pointer::root(), &mut found);
     found.schemas.into_iter().find(|(_, d)| d.anchors.iter().any(|a| a == name)).map(|(p, _)| p)
 }
 
 /// Where each schema's base and the document's resources and anchors are.
 struct Index<'a> {
-    bases: &'a BTreeMap<&'a str, String>,
-    resources: &'a BTreeMap<String, String>,
-    anchors: &'a BTreeMap<(String, String), String>,
+    bases: &'a BTreeMap<&'a Pointer, String>,
+    resources: &'a BTreeMap<String, Pointer>,
+    anchors: &'a Anchors,
 }
 
 /// Resolves every `$dynamicRef` of `root` statically against its base.
 fn dynamic_refs(root: &mut Value, found: &Collect, index: &Index<'_>) {
     for (ptr, d) in &found.schemas {
         let Some(r) = &d.dynamic_reference else { continue };
-        let absolute = resolve(&index.bases[ptr.as_str()], r);
+        let absolute = resolve(&index.bases[ptr], r);
         let (uri, fragment) = absolute.split_once('#').unwrap_or((absolute.as_str(), ""));
         let target = index.resources.get(uri).and_then(|at| match fragment {
             "" => Some(at.clone()),
-            f if f.starts_with('/') => Some(format!("{at}{}", percent_decode(f))),
+            f if f.starts_with('/') => Some(at.concat(&Pointer::from_escaped(percent_decode(f)))),
             name => index.anchors.get(&(uri.to_owned(), name.to_owned())).cloned(),
         });
         let Some(target) = target else { continue };
@@ -248,7 +247,7 @@ fn dynamic_refs(root: &mut Value, found: &Collect, index: &Index<'_>) {
             && found.schemas.get(&target).and_then(|t| t.dynamic_anchor.as_deref()) == Some(fragment);
         // Bookended: it stays dynamic, written as a pointer to its static target; the target's `$dynamicAnchor` names
         // the anchor. Without the bookend it is a `$ref` (2020-12 core section 8.2.3.2).
-        if let Some(Value::Object(o)) = root.pointer_mut(ptr) {
+        if let Some(Value::Object(o)) = root.pointer_mut(ptr.as_str()) {
             let to = Value::String(format!("#{target}"));
             if bookended {
                 o.insert("$dynamicRef".to_owned(), to);
@@ -447,7 +446,7 @@ mod tests {
     #[test]
     fn an_anchor_names_the_schema_that_declares_it() {
         let doc = json!({"$defs": {"a": {"type": "string"}, "b": {"$anchor": "here", "type": "integer"}}});
-        assert_eq!(anchor(&doc, "here").as_deref(), Some("/$defs/b"));
+        assert_eq!(anchor(&doc, "here"), Some(Pointer::from_escaped("/$defs/b")));
         assert_eq!(anchor(&doc, "elsewhere"), None);
     }
 
@@ -499,9 +498,12 @@ mod tests {
     /// A schema is in the resource whose pointer is its own or a parent's, not in one that only starts like it.
     #[test]
     fn a_resource_holds_only_the_schemas_under_it() {
-        let dynamic = Dynamic { resources: vec!["/components/schemas/A".to_owned()], ..Dynamic::default() };
-        assert_eq!(dynamic.resource_of("/components/schemas/A/items"), "/components/schemas/A");
-        assert_eq!(dynamic.resource_of("/components/schemas/Ab"), "");
+        let dynamic = Dynamic { resources: vec![Pointer::from_escaped("/components/schemas/A")], ..Dynamic::default() };
+        assert_eq!(
+            dynamic.resource_of(&Pointer::from_escaped("/components/schemas/A/items")),
+            Pointer::from_escaped("/components/schemas/A")
+        );
+        assert_eq!(dynamic.resource_of(&Pointer::from_escaped("/components/schemas/Ab")), Pointer::from_escaped(""));
     }
 
     /// Two schemas of one resource may both declare a `$dynamicAnchor`: each site of a generic picks one.
