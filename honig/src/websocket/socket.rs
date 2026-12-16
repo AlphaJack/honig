@@ -83,7 +83,7 @@ pub struct Sender {
 
 impl Sender {
     /// Returns a sender into `out`. `masked`: it sends as a client, each frame masked.
-    fn new(out: Writer, masked: bool) -> Self {
+    pub(crate) fn new(out: Writer, masked: bool) -> Self {
         Self { out, masks: masked.then(Masks::default) }
     }
 
@@ -99,6 +99,23 @@ impl Sender {
         };
         self.out.frame(true, opcode, payload, mask).await
     }
+
+    /// Starts the closing handshake with `frame`: the socket then receives until the peer answers, and every send
+    /// fails. A socket that already sent its close frame sends no other.
+    ///
+    /// # Errors
+    /// The connection is gone.
+    pub async fn close(&mut self, frame: CloseFrame) -> Result<(), SocketError> {
+        let mask = self.masks.as_mut().map(Masks::next).transpose()?;
+        self.out.frame(true, Opcode::Close, &close_payload(&frame), mask).await
+    }
+}
+
+/// Returns the payload of a close frame: its code, then its reason (section 5.5.1).
+fn close_payload(frame: &CloseFrame) -> Vec<u8> {
+    let mut payload = frame.code().as_u16().to_be_bytes().to_vec();
+    payload.extend_from_slice(frame.reason().as_bytes());
+    payload
 }
 
 impl Clone for Sender {
@@ -122,7 +139,6 @@ pub struct Socket {
     decoder: Decoder,
     out: Writer,
     masks: Option<Masks>,
-    close_sent: bool,
     done: bool,
     /// The close frame of the peer.
     closed: Option<CloseFrame>,
@@ -130,7 +146,7 @@ pub struct Socket {
 
 impl fmt::Debug for Socket {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("Socket").field("close_sent", &self.close_sent).field("done", &self.done).finish_non_exhaustive()
+        f.debug_struct("Socket").field("done", &self.done).finish_non_exhaustive()
     }
 }
 
@@ -145,7 +161,7 @@ impl Socket {
                 Ok(Some(Event::Text(text))) => return Some(Ok(Message::Text(text))),
                 Ok(Some(Event::Binary(data))) => return Some(Ok(Message::Binary(data))),
                 Ok(Some(Event::Ping(payload))) => {
-                    if !self.close_sent && self.write(true, Opcode::Pong, &payload).await.is_err() {
+                    if !self.out.close_sent() && self.write(true, Opcode::Pong, &payload).await.is_err() {
                         return None;
                     }
                     continue;
@@ -153,10 +169,9 @@ impl Socket {
                 Ok(Some(Event::Pong)) => continue,
                 Ok(Some(Event::Close(frame))) => {
                     // Section 5.5.1: answer with the code received, then the connection ends.
-                    if !self.close_sent {
+                    if !self.out.close_sent() {
                         let code = frame.as_ref().map(|f| f.code().as_u16().to_be_bytes());
                         let _ignored = self.write(true, Opcode::Close, code.as_ref().map_or(&[], |c| c)).await;
-                        self.close_sent = true;
                     }
                     self.closed = frame;
                     self.finish();
@@ -195,9 +210,6 @@ impl Socket {
     /// # Errors
     /// The socket is closed or the connection is gone.
     pub async fn send(&mut self, message: Message) -> Result<(), SocketError> {
-        if self.close_sent {
-            return Err(SocketError::Closed);
-        }
         match message {
             Message::Text(text) => self.write(true, Opcode::Text, text.as_bytes()).await,
             Message::Binary(data) => self.write(true, Opcode::Binary, &data).await,
@@ -211,13 +223,7 @@ impl Socket {
 
     /// Starts the closing handshake. [`Socket::recv`] then returns `None` once the peer answers.
     pub async fn close(&mut self, frame: CloseFrame) {
-        if self.close_sent {
-            return;
-        }
-        let mut payload = frame.code().as_u16().to_be_bytes().to_vec();
-        payload.extend_from_slice(frame.reason().as_bytes());
-        let _ignored = self.write(true, Opcode::Close, &payload).await;
-        self.close_sent = true;
+        let _ignored = self.write(true, Opcode::Close, &close_payload(&frame)).await;
     }
 
     async fn write(&mut self, fin: bool, opcode: Opcode, payload: &[u8]) -> Result<(), SocketError> {
@@ -247,6 +253,8 @@ struct Queue {
     body: Option<Waker>,
     /// The writer, waiting for room.
     socket: Option<Waker>,
+    /// A close frame went out: no frame follows it (section 5.5.1).
+    close_sent: bool,
 }
 
 /// Stores `cx`'s waker in `slot` unless it is there already.
@@ -289,12 +297,21 @@ impl Writer {
     ) -> Result<(), SocketError> {
         std::future::poll_fn(|cx| self.poll_room(cx)).await?;
         let mut queue = locked(&self.0);
+        if queue.close_sent {
+            return if opcode == Opcode::Close { Ok(()) } else { Err(SocketError::Closed) };
+        }
+        queue.close_sent = opcode == Opcode::Close;
         queue.frames.reserve(encoded_len(payload.len(), mask.is_some()));
         encode(&mut queue.frames, fin, opcode, payload, mask);
         if let Some(body) = queue.body.take() {
             body.wake();
         }
         Ok(())
+    }
+
+    /// Whether a close frame went out.
+    fn close_sent(&self) -> bool {
+        locked(&self.0).close_sent
     }
 
     /// Appends `bytes` and wakes the reader.
@@ -394,17 +411,23 @@ impl BodySource for SessionBody {
 pub(crate) fn socket(inbound: ByteStream, out: Writer, role: Role, max_message: usize) -> Socket {
     let masks = (role == Role::Client).then(Masks::default);
     let decoder = Decoder::new(role, max_message);
-    Socket { inbound, decoder, out, masks, close_sent: false, done: false, closed: None }
+    Socket { inbound, decoder, out, masks, done: false, closed: None }
 }
 
-/// Returns the body that runs `session` on a socket over `inbound` and carries its frames out.
+/// Returns the body that runs `session` on a server's socket over `inbound` and carries the frames of `out`, read from
+/// `frames`, out. Frames queued before the body is polled leave first.
 #[cfg(feature = "server")]
-pub(crate) fn session<F, Fut>(inbound: ByteStream, role: Role, max_message: usize, session: F) -> crate::Body
+pub(crate) fn session<F, Fut>(
+    inbound: ByteStream,
+    (out, frames): (Writer, Reader),
+    max_message: usize,
+    session: F,
+) -> crate::Body
 where
     F: FnOnce(Socket) -> Fut,
     Fut: Future<Output = ()> + MaybeSend + 'static,
 {
-    let (out, frames) = queue();
+    let role = Role::Server;
     let run: Pending<'static, ()> = Box::pin(session(socket(inbound, out, role, max_message)));
     crate::Body::stream(ByteStream::new(SessionBody { run: Some(run), frames }))
 }

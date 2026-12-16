@@ -475,7 +475,7 @@ impl<C, Id: Operation> Collected<'_, C, Id> {
         };
         let incoming = DecoderInput { request, captures, raw_query, query: &query, body, stream, media };
         match P::decode_request(incoming) {
-            Ok(params) => Ok(Decoded { params, security, context, media, exit }),
+            Ok(params) => Ok(Decoded { params, security, context, media, exit, sender: () }),
             Err(rejection) => Err(exit.fail(rejection)),
         }
     }
@@ -483,15 +483,25 @@ impl<C, Id: Operation> Collected<'_, C, Id> {
 
 /// A request with its parameters and body decoded and checked.
 #[derive(Debug)]
-pub struct Decoded<P, C, Id> {
+pub struct Decoded<P, C, Id, Sender = ()> {
     params: P,
     security: C,
     context: Context<Id>,
     media: usize,
     exit: Exit<Id>,
+    sender: Sender,
 }
 
-impl<P, C, Id: Operation> Decoded<P, C, Id> {
+impl<P, C, Id> Decoded<P, C, Id> {
+    /// Returns the request with `sender`, which sends to the client of the WebSocket that the handshake opens.
+    #[doc(hidden)]
+    pub fn sending<Sender>(self, sender: Sender) -> Decoded<P, C, Id, Sender> {
+        let Self { params, security, context, media, exit, .. } = self;
+        Decoded { params, security, context, media, exit, sender }
+    }
+}
+
+impl<P, C, Id: Operation, Sender> Decoded<P, C, Id, Sender> {
     /// Returns the response of `handle`, the method of your server `api` for the operation.
     ///
     /// # Errors
@@ -499,13 +509,13 @@ impl<P, C, Id: Operation> Decoded<P, C, Id> {
     pub async fn call<'a, A, R, F>(
         self,
         api: &'a A,
-        handle: impl FnOnce(&'a A, HandlerRequest<P, C, Id>) -> F,
+        handle: impl FnOnce(&'a A, HandlerRequest<P, C, Id, Sender>) -> F,
     ) -> Result<Handled<R, Id>, Box<RejectedRequest<Id>>>
     where
         F: Future<Output = Result<R, ApiError>>,
     {
-        let Self { params, security, context, media, exit } = self;
-        match handle(api, HandlerRequest { params, security, context }).await {
+        let Self { params, security, context, media, exit, sender } = self;
+        match handle(api, HandlerRequest { params, security, context, sender }).await {
             Ok(response) => Ok(Handled { response, media, exit }),
             Err(e) => Err(exit.fail(Rejection::Handler(e))),
         }
@@ -542,13 +552,16 @@ impl<R: EncodeResponse, Id: Operation> Handled<R, Id> {
 /// What a handler receives: the decoded parameters, who sent the request and the rest of the request.
 #[derive(Debug)]
 #[non_exhaustive]
-pub struct HandlerRequest<P, S, Id> {
+pub struct HandlerRequest<P, S, Id, Sender = ()> {
     /// The parameters and the body, decoded and checked.
     pub params: P,
     /// What your `verify_` methods returned for the sender: `()` for an operation without `security`.
     pub security: S,
     /// The method, the headers and the rest of the request.
     pub context: Context<Id>,
+    /// What sends to the client of the WebSocket that a handshake opens, also before the handshake method returns: `()`
+    /// for any other request.
+    pub sender: Sender,
 }
 
 /// Adds the `WWW-Authenticate` challenge of a 401 (RFC 9110 section 11.6.1). There is one per HTTP scheme that

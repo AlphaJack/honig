@@ -145,7 +145,7 @@ where
     let head = accept(&req)?;
     let (parts, body) = req.into_parts();
     let inbound = crate::request_body::unread(body, &parts.headers, usize::MAX, None);
-    let body = super::socket::session(inbound, super::decoder::Role::Server, max_message, session);
+    let body = super::socket::session(inbound, super::socket::queue(), max_message, session);
     head.body(body).map_err(|_invalid_head| HandshakeError::NotWebSocket)
 }
 
@@ -156,6 +156,8 @@ where
 pub struct Accepted {
     head: http::response::Builder,
     inbound: crate::ByteStream,
+    out: super::socket::Writer,
+    frames: super::socket::Reader,
 }
 
 /// Returns the handshake `req` checked, its frames taken out of its body: the rest of `req` goes to the handshake
@@ -167,11 +169,18 @@ pub struct Accepted {
 #[doc(hidden)]
 pub fn accept_socket(req: &mut crate::Request) -> Result<Accepted, crate::Response> {
     let head = accept(req).map_err(|e| e.response())?;
-    Ok(Accepted { head, inbound: std::mem::take(req.body_mut()).into_stream() })
+    let (out, frames) = super::socket::queue();
+    Ok(Accepted { head, inbound: std::mem::take(req.body_mut()).into_stream(), out, frames })
 }
 
 #[cfg(feature = "server")]
 impl Accepted {
+    /// Returns what sends to the client: a message sent before the socket opens waits for it.
+    #[must_use]
+    pub fn sender(&self) -> super::Sender {
+        super::Sender::new(self.out.clone(), false)
+    }
+
     /// Returns the answer that opens the WebSocket: its body runs `session` on the socket.
     #[must_use]
     pub fn open<F, Fut>(self, max_message: usize, session: F) -> crate::Response
@@ -179,7 +188,7 @@ impl Accepted {
         F: FnOnce(super::Socket) -> Fut,
         Fut: Future<Output = ()> + crate::transport::MaybeSend + 'static,
     {
-        let body = super::socket::session(self.inbound, super::decoder::Role::Server, max_message, session);
+        let body = super::socket::session(self.inbound, (self.out, self.frames), max_message, session);
         self.head.body(body).unwrap_or_else(|_invalid_head| HandshakeError::NotWebSocket.response())
     }
 }
