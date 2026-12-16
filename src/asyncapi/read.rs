@@ -340,7 +340,16 @@ impl Reader<'_, '_> {
             }
         }
         let parameters = crate::json::members(&channel, "parameters")
-            .filter_map(|(name, p)| Some((name.clone(), self.resolve(p, &join(&join(&at, "parameters"), name))?.0)))
+            .filter_map(|(name, p)| {
+                let (parameter, parameter_at) = self.resolve(p, &join(&join(&at, "parameters"), name))?;
+                if parameter.get("location").is_some() {
+                    self.diags.warning(
+                        join(&parameter_at, "location"),
+                        "the caller fills in an address parameter: the value at its `location` is left out",
+                    );
+                }
+                Some((name.clone(), parameter))
+            })
             .collect();
         let mut read = Channel {
             key: key.to_owned(),
@@ -390,6 +399,12 @@ impl Reader<'_, '_> {
         let answers = match op.get("reply") {
             Some(reply) => match self.resolve(reply, &join(at, "reply")) {
                 Some((reply, reply_at)) => {
+                    if reply.get("address").is_some() {
+                        self.diags.warning(
+                            join(&reply_at, "address"),
+                            "a reply goes back over the connection of its request: its `address` is left out",
+                        );
+                    }
                     let over = reply.pointer("/channel/$ref").and_then(Value::as_str).and_then(|r| r.strip_prefix('#'));
                     let over = over.unwrap_or(&channel.pointer).to_owned();
                     self.messages(reply.get("messages"), &join(&reply_at, "messages"), &over)
@@ -732,6 +747,33 @@ operations:
         let reply = Reply { request: "quoteRequest".into(), answers: vec!["quote".into()], asks: false };
         assert_eq!(channels[0].replies, [reply]);
         assert_eq!(channels[0].sends[0].schema, "quote");
+    }
+
+    /// The value at a parameter's `location` and a reply's `address` are left out with a warning: the caller fills in
+    /// the address, and a reply goes back over the connection of its request.
+    #[test]
+    fn a_parameter_location_and_a_reply_address_warn() {
+        let text = r"
+asyncapi: 3.1.0
+info: {title: Quotes, version: 1.0.0}
+channels:
+  ask:
+    address: /quotes/{region}
+    parameters: {region: {location: '$message.payload#/region'}}
+    messages: {quoteRequest: {payload: {type: object}}}
+operations:
+  receiveQuoteRequest:
+    action: receive
+    channel: {$ref: '#/channels/ask'}
+    reply: {address: {location: '$message.header#/replyTo'}, channel: {$ref: '#/channels/ask'}}
+";
+        let mut diags = Diagnostics::default();
+        read(&doc(text), &mut diags).unwrap();
+        let warned: Vec<&str> = diags.iter().map(|d| d.pointer.as_str()).collect();
+        assert_eq!(
+            warned,
+            ["/channels/ask/parameters/region/location", "/operations/receiveQuoteRequest/reply/address"]
+        );
     }
 
     /// Traits merge in order, and the message's own fields win over them (AsyncAPI 3.1 "Traits Merge Mechanism").
