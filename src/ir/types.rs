@@ -381,18 +381,25 @@ pub(crate) struct XmlHint {
     pub namespace: Option<String>,
     /// Namespace prefix.
     pub prefix: Option<String>,
-    /// An attribute and not an element (`attribute: true` or 3.2 `nodeType: attribute`).
-    pub attribute: bool,
-    /// The element's text content (3.2 `nodeType: text`).
-    pub text: bool,
-    /// Arrays: one wrapping element around the items.
-    pub wrapped: bool,
+    /// What the value becomes in XML. `None` is the default of its type: an element for a value, no wrapper for an array.
+    pub node: Option<NodeType>,
     /// Arrays: element name of each item (`items.xml.name`).
     pub item: Option<String>,
-    /// 3.2 `nodeType: cdata`: the text of the parent written as a CDATA section.
-    pub cdata: bool,
-    /// 3.2 `nodeType: none`: no element of its own; an object's fields sit in the parent.
-    pub inline: bool,
+}
+
+/// The `nodeType` of an `xml` object, or the `attribute: true` or `wrapped: true` that it replaces.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum NodeType {
+    /// `element`: an element of its own. An array gets one element that wraps its items (`wrapped: true`).
+    Element,
+    /// `attribute`: an attribute of the parent element (`attribute: true`).
+    Attribute,
+    /// `text`: the text of the parent element.
+    Text,
+    /// `cdata`: the text of the parent element, written as a CDATA section.
+    Cdata,
+    /// `none`: no element of its own. An object's fields sit in the parent.
+    None,
 }
 
 impl XmlHint {
@@ -401,18 +408,25 @@ impl XmlHint {
         let x = schema.get("xml");
         let s = |k: &str| x.and_then(|x| x.get(k)).and_then(Value::as_str).map(String::from);
         let b = |k: &str| x.and_then(|x| x.get(k)).and_then(Value::as_bool).unwrap_or(false);
-        let node = s("nodeType");
+        // The validator refuses `nodeType` beside `attribute` or `wrapped`. Without it, `attribute` wins, as in the
+        // upgrade from 3.1.
+        let node = match s("nodeType").as_deref() {
+            Some("element") => Some(NodeType::Element),
+            Some("attribute") => Some(NodeType::Attribute),
+            Some("text") => Some(NodeType::Text),
+            Some("cdata") => Some(NodeType::Cdata),
+            Some("none") => Some(NodeType::None),
+            Some(_) | None if b("attribute") => Some(NodeType::Attribute),
+            Some(_) | None if b("wrapped") => Some(NodeType::Element),
+            Some(_) | None => None,
+        };
         Self {
             name: s("name"),
             namespace: s("namespace"),
             prefix: s("prefix"),
-            attribute: b("attribute") || node.as_deref() == Some("attribute"),
-            text: matches!(node.as_deref(), Some("text" | "cdata")),
-            cdata: node.as_deref() == Some("cdata"),
-            inline: node.as_deref() == Some("none"),
             // `nodeType: element` on an array is its wrapper (3.2). The array may be reached through `allOf` or
-            // `$ref` and have no `items` here: only lists use `wrapped`.
-            wrapped: b("wrapped") || node.as_deref() == Some("element"),
+            // `$ref` and have no `items` here: only lists use the wrapper.
+            node,
             item: schema
                 .get("items")
                 .and_then(|i| i.get("xml"))
@@ -1036,7 +1050,7 @@ mod tests {
     fn an_element_node_type_wraps_an_array_reached_through_a_reference() {
         // An upgraded `wrapped: true` beside `allOf: [{$ref: ...}]`: no `items` of its own.
         let hint = super::XmlHint::of(&serde_json::json!({"allOf": [{"$ref": "#/x"}], "xml": {"nodeType": "element"}}));
-        assert!(hint.wrapped);
+        assert_eq!(hint.node, Some(super::NodeType::Element));
     }
 
     /// The subschemas of checks are those that they decode a value as, the schema of the unevaluated names too.

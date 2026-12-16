@@ -7,7 +7,8 @@ use serde_json::Value;
 
 use super::super::rewrite::FALLBACK;
 use super::super::{
-    Access, Constraints, EnumValue, Field, Int, JsonKind, Kind, Leaf, Struct, Ty, TypeDef, Union, UnionMode, Variant,
+    Access, Constraints, EnumValue, Field, Int, JsonKind, Kind, Leaf, NodeType, Struct, Ty, TypeDef, Union, UnionMode,
+    Variant,
 };
 use super::Builder;
 use super::keywords::{
@@ -1188,7 +1189,7 @@ impl Builder<'_> {
     fn warn_xml_item_collisions(&mut self, fields: &[Field], ptr: &str) {
         let mut items: BTreeMap<String, Vec<&str>> = BTreeMap::new();
         let lists = fields.iter().filter(|f| matches!(self.unaliased(f.ty.non_null()), Ty::Vec(_)));
-        for f in lists.filter(|f| !f.xml.wrapped && !f.xml.attribute) {
+        for f in lists.filter(|f| !matches!(f.xml.node, Some(NodeType::Element | NodeType::Attribute))) {
             let item = f.xml.item.clone().or_else(|| f.xml.name.clone()).unwrap_or_else(|| f.wire.clone());
             items.entry(item).or_default().push(&f.wire);
         }
