@@ -1285,7 +1285,8 @@ pub(crate) const PATHS: &[Path] = &[
         prepare: |size| {
             let members = (0..size.div_ceil(18)).map(|i| (format!("x-{i:08}").into(), __private::Content::U64(1)));
             let content = __private::Content::Map(members.collect());
-            let fields: &[(&str, bool, &[__private::Kind])] = &[("id", false, &[__private::Kind::Integer])];
+            let fields: &[(&str, __private::Presence, &[__private::Kind])] =
+                &[("id", __private::Presence::Optional, &[__private::Kind::Integer])];
             (size, on(content, move |c| __private::fits_fields(c, fields)))
         },
     },

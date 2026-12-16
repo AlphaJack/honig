@@ -222,16 +222,25 @@ pub fn no_branch<E: de::Error>(keyword: crate::Keyword, v: &Content<'_>, first: 
     }
 }
 
-/// Whether an object can be a struct whose fields are `(name, present, kinds)`.
+/// Whether a struct branch fits only when a member is there.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Presence {
+    /// The member must be there.
+    Required,
+    /// The member may be absent.
+    Optional,
+}
+
+/// Whether an object can be a struct whose fields are `(name, presence, kinds)`.
 ///
 /// Each field that must be present is, and each one present has one of its kinds (any kind when empty). An untagged
 /// union checks a branch with it before decoding the branch. A branch that cannot fit is skipped, and its nested values
 /// are not decoded only to fail at a field after them. A value that is not an object (raw text) is left to the decoder.
 #[must_use]
-pub fn fits_fields(v: &Content<'_>, fields: &[(&str, bool, &[Kind])]) -> bool {
+pub fn fits_fields(v: &Content<'_>, fields: &[(&str, Presence, &[Kind])]) -> bool {
     let Content::Map(_) = v else { return true };
-    fields.iter().all(|(name, present, kinds)| match v.get(name) {
-        None => !present,
+    fields.iter().all(|(name, presence, kinds)| match v.get(name) {
+        None => *presence == Presence::Optional,
         Some(x) => kinds.is_empty() || kinds.contains(&x.kind()),
     })
 }
@@ -974,8 +983,8 @@ mod tests {
     #[test]
     fn a_missing_field_does_not_fit() {
         let v = Content::Map(vec![("a".into(), Content::U64(1))]);
-        assert!(!fits_fields(&v, &[("b", true, &[])]));
-        assert!(fits_fields(&v, &[("a", true, &[])]));
+        assert!(!fits_fields(&v, &[("b", Presence::Required, &[])]));
+        assert!(fits_fields(&v, &[("a", Presence::Required, &[])]));
         assert_eq!(NoMatch.to_string(), "does not match");
     }
 }
