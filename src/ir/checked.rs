@@ -63,7 +63,7 @@ pub(crate) fn wrap(types: &mut TypeSpace, http: &mut Http) {
         let ty = space.wrap(&ty, &c, &name);
         space.types.subschemas[n] = (ty, Constraints::default());
     }
-    for op in &mut http.operations {
+    for op in http.all_mut() {
         for p in &mut op.params {
             p.ty = space.wrap(&p.ty, &p.constraints, &op.name.and(&p.name));
         }

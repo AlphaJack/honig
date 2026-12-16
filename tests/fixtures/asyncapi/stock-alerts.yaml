@@ -13,7 +13,10 @@ servers:
       - $ref: '#/components/securitySchemes/warehouse'
 channels:
   alerts:
-    address: /alerts
+    address: /alerts/{feed}
+    parameters:
+      feed:
+        description: The feed of alerts, such as `north@restock`.
     messages:
       alert: {$ref: '#/components/messages/Alert'}
 operations:

@@ -16,6 +16,8 @@ use crate::json::pointer;
 use crate::json::{escape_token, join};
 use crate::requirement::Requirement;
 
+mod encoding;
+use encoding::{positional_encoding, property_encoding};
 mod header_name;
 pub(crate) use header_name::HeaderName;
 mod links;
@@ -389,17 +391,30 @@ pub(crate) enum OpKind {
 pub(crate) struct Http {
     /// Every operation in document order.
     pub operations: Vec<Operation>,
+    /// The `GET` of each WebSocket handshake: the path items of `components/pathItems` that
+    /// [`HANDSHAKE`](crate::asyncapi::ws::HANDSHAKE) marks.
+    pub handshakes: Vec<Operation>,
 }
 
 impl Http {
     /// Builds every operation; `schemes` are the ones its `security` may refer to.
     pub(crate) fn build(b: &mut Builder<'_>, schemes: &[SecurityScheme]) -> Self {
-        Self { operations: operations(b, schemes) }
+        Self { operations: operations(b, schemes), handshakes: handshakes(b) }
+    }
+
+    /// Returns every operation and every handshake.
+    pub(crate) fn all(&self) -> impl Iterator<Item = &Operation> {
+        self.operations.iter().chain(&self.handshakes)
+    }
+
+    /// Returns every operation and every handshake, to change.
+    pub(crate) fn all_mut(&mut self) -> impl Iterator<Item = &mut Operation> {
+        self.operations.iter_mut().chain(&mut self.handshakes)
     }
 
     /// Writes each named type that has a type in `targets` as that type.
     pub(crate) fn inline(&mut self, targets: &[Option<Ty>]) {
-        for op in &mut self.operations {
+        for op in self.all_mut() {
             let bodies = op.body.iter_mut().flat_map(|b| b.contents.iter_mut()).map(|c| &mut c.ty);
             let responses = op
                 .responses
@@ -413,14 +428,14 @@ impl Http {
 
     /// Returns the types that requests carry: each parameter and each body.
     pub(crate) fn request_types(&self) -> impl Iterator<Item = &Ty> {
-        let params = self.operations.iter().flat_map(|op| &op.params).map(|p| &p.ty);
+        let params = self.all().flat_map(|op| &op.params).map(|p| &p.ty);
         params.chain(self.operations.iter().flat_map(|op| op.body.iter().flat_map(|b| &b.contents)).map(|c| &c.ty))
     }
 
     /// Requests carry the request types of `readOnly` / `writeOnly` schemas. `request_of` maps each type to its
     /// request type if it has one.
     pub(crate) fn use_request_types(&mut self, request_of: &[Option<TypeId>]) {
-        for op in &mut self.operations {
+        for op in self.all_mut() {
             for p in &mut op.params {
                 p.ty = TypeSpace::request_ty(&p.ty, request_of);
             }
@@ -465,6 +480,39 @@ fn operations(b: &mut Builder<'_>, schemes: &[SecurityScheme]) -> Vec<Operation>
     one_operation_per_hook(b, &ops);
     links::links_name_parameters(b, &ops);
     ops
+}
+
+/// Returns the `GET` of each path item of `components/pathItems` that [`HANDSHAKE`](crate::asyncapi::ws::HANDSHAKE)
+/// marks, named after its key and `socket`. An address parameter keeps the `default` of its schema.
+fn handshakes(b: &mut Builder<'_>) -> Vec<Operation> {
+    let root = b.doc.root.clone();
+    let items = root.pointer("/components/pathItems").and_then(Value::as_object).into_iter().flatten();
+    items
+        .filter_map(|(key, item)| {
+            let path = item.get(crate::asyncapi::ws::HANDSHAKE)?.as_str()?;
+            let (op, name) = (item.get("get")?, Name::new(key).and(&Name::new("socket")));
+            let item_ptr = join(&Pointer::from_escaped("/components/pathItems"), key);
+            let op_ptr = join(&item_ptr, "get");
+            let site = Site {
+                name: &name,
+                method: &Method::GET,
+                path,
+                op,
+                op_ptr: &op_ptr,
+                shared: None,
+                item_ptr: &item_ptr,
+            };
+            let mut handshake = operation(b, &site, None, &[]);
+            // A client may leave out an address parameter with a `default`: the address carries the default then.
+            for p in handshake.params.iter_mut().filter(|p| p.location == Location::Path) {
+                let (wire, path) = (Value::from(p.wire.as_str()), Value::from("path"));
+                let declared =
+                    json::array(op, "parameters").find(|d| d.get("name") == Some(&wire) && d.get("in") == Some(&path));
+                p.default = declared.and_then(|d| d.get("schema")).and_then(crate::ir::types::literal_default);
+            }
+            Some(handshake)
+        })
+        .collect()
 }
 
 /// An operation found in the description, before it gets its Rust name.
@@ -624,9 +672,6 @@ fn callback_items(b: &Builder<'_>, root: &Value, ops: &[Operation]) -> Vec<(Poin
     }
     callbacks
 }
-
-/// Multipart parts nested inside multipart parts that get their own encoding.
-const MAX_ENCODING_DEPTH: usize = 3;
 
 fn resolve_obj(b: &Builder<'_>, ptr: &Pointer) -> Option<(Value, Pointer)> {
     let v = pointer(&b.doc.root, ptr)?.clone();
@@ -1216,39 +1261,6 @@ fn schema_part_types(
     out
 }
 
-/// Returns `encoding.<property>.contentType` of a form or multipart media type. Inside a
-/// `multipart/*` part also its own `encoding` (`meta/inner`),
-/// `prefixEncoding` (`files/0`) and `itemEncoding` (`files/*`).
-fn property_encoding(media_obj: &Value) -> Vec<(String, String)> {
-    let mut out = vec![];
-    for (prop, enc) in media_obj.get("encoding").and_then(Value::as_object).into_iter().flatten() {
-        nested_encoding(prop, enc, &mut out, 0);
-    }
-    out
-}
-
-fn nested_encoding(path: &str, enc: &Value, out: &mut Vec<(String, String)>, depth: usize) {
-    let ct = enc.get("contentType").and_then(Value::as_str);
-    if let Some(ct) = ct {
-        out.push((path.to_owned(), ct.to_owned()));
-    }
-    // Nested encodings apply to a part that is itself multipart.
-    if depth >= MAX_ENCODING_DEPTH
-        || !ct.is_some_and(|ct| ct.trim_start().to_ascii_lowercase().starts_with("multipart/"))
-    {
-        return;
-    }
-    for (k, e) in enc.get("encoding").and_then(Value::as_object).into_iter().flatten() {
-        nested_encoding(&format!("{path}/{k}"), e, out, depth + 1);
-    }
-    for (i, e) in json::items(enc.get("prefixEncoding")) {
-        nested_encoding(&format!("{path}/{i}"), e, out, depth + 1);
-    }
-    if let Some(e) = enc.get("itemEncoding") {
-        nested_encoding(&format!("{path}/*"), e, out, depth + 1);
-    }
-}
-
 /// Returns the variant name of each media type of `content`. They are numbered in the sorted order of the media types: a
 /// reorder of `content` changes no name.
 fn media_variants(content: &serde_json::Map<String, Value>) -> BTreeMap<&str, Name> {
@@ -1446,23 +1458,6 @@ fn mixed_ty(b: &mut Builder<'_>, media_obj: &Value, mptr: &Pointer, hint: &Name)
     }
     let ty = b.ty(s, &join(mptr, "schema"), hint);
     (matches!(ty, Ty::Vec(_) | Ty::Tuple(_)).then_some(ty), None)
-}
-
-/// Returns `prefixEncoding` / `itemEncoding` content types keyed by position or `*`.
-fn positional_encoding(media_obj: &Value, open_prefix: Option<usize>) -> Vec<(String, String)> {
-    let ct = |e: &Value| e.get("contentType").and_then(Value::as_str).map(String::from);
-    let mut out: Vec<(String, String)> = media_obj
-        .get("prefixEncoding")
-        .and_then(Value::as_array)
-        .map(|es| es.iter().enumerate().filter_map(|(i, e)| Some((i.to_string(), ct(e)?))).collect())
-        .unwrap_or_default();
-    if let Some(c) = media_obj.get("itemEncoding").and_then(ct) {
-        out.push(("*".to_owned(), c));
-    }
-    if let Some(n) = open_prefix {
-        out.push(("prefix".to_owned(), n.to_string()));
-    }
-    out
 }
 
 fn media_variant(media: &str) -> String {

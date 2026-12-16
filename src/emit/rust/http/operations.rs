@@ -89,11 +89,7 @@ pub(crate) fn operations(api: &Api, space: &Space<'_>, opts: &crate::emit::Optio
         let name = snake_ident(&op.name).to_string();
         parts.push((Some(Entry { name, kind: ItemKind::Operation, pointer: Some(op.pointer.clone()) }), module));
     }
-    if serves {
-        parts.extend(super::server::handshake_modules(api, space).map(|(name, pointer, module)| {
-            (Some(Entry { name, kind: ItemKind::Operation, pointer: Some(pointer) }), module)
-        }));
-    }
+    parts.extend(handshake_mods(api, space, opts));
     parts.push((None, quote!(#responses)));
     if let Some(tags) = tags {
         parts.push((Some(Entry { name: "tags".to_owned(), kind: ItemKind::Tags, pointer: None }), tags));
@@ -213,8 +209,8 @@ pub(crate) fn operation_mod(api: &Api, space: &Space<'_>, op: &Operation, opts: 
     let bx = boxing(space, op);
     let codec = client.then(|| super::client::client_codec(space, api, op)).flatten();
     let server_codec = serves.then(|| super::server::server_codec(space, api, op));
-    let params = params_struct(space, op, conveniences, serves);
-    let mut items = vec![params];
+    let consts = (conveniences || serves).then(|| op_consts(op));
+    let mut items = vec![quote!(#consts), params_struct(space, op, conveniences)];
     if let Some(body) = &op.body
         && body.contents.len() > 1
     {
@@ -317,6 +313,36 @@ pub(crate) fn callbacks_mod(api: &Api, op: &Operation) -> Option<TokenStream> {
             }
         }
     })
+}
+
+/// Returns the module of each socket's handshake: its `Params` as those of an operation, what a client call accepts
+/// for them and, when serving, the items of [`handshake_items`](super::server::handshake_items).
+fn handshake_mods(api: &Api, space: &Space<'_>, opts: &crate::emit::Options) -> Vec<Part> {
+    let (conveniences, serves, client) = (conveniences(opts), opts.server.is_some(), opts.client.is_some());
+    let sockets = api.messaging.sockets.iter();
+    let with_ops = sockets.filter_map(|s| Some((s, crate::emit::rust::asyncapi::ws::channels::handshake(api, s)?)));
+    with_ops
+        .map(|(channel, op)| {
+            let mut items = vec![params_struct(space, op, conveniences)];
+            if client {
+                items.extend(one_value_arg(space, op));
+                items.extend(built_arg(space, op));
+            }
+            items.extend(serves.then(|| super::server::handshake_items(api, space, channel, op)));
+            let types = crate::emit::rust::syntax::nested_types_import(op.params.iter().any(|p| mentions(&p.ty).0));
+            let (module, doc) = (snake_ident(&op.name), format!(" The handshake of a connection to `{}`.", op.path));
+            let item = quote! {
+                #[doc = #doc]
+                pub mod #module {
+                    #types
+                    #(#items)*
+                }
+            };
+            let entry =
+                Entry { name: module.to_string(), kind: ItemKind::Operation, pointer: Some(channel.pointer.clone()) };
+            (Some(entry), item)
+        })
+        .collect()
 }
 
 /// A value that generated code passes by its field name: a parameter or a response header.
@@ -617,9 +643,15 @@ fn const_default(space: &Space<'_>, p: &Param) -> bool {
     }
 }
 
-/// Returns `METHOD`, `PATH` and `Params`.
-pub(crate) fn params_struct(space: &Space<'_>, op: &Operation, conveniences: bool, serves: bool) -> TokenStream {
-    let (method, path) = (lit(op.method.as_str()), lit(&op.path));
+/// Returns `NAME`, `METHOD` and `PATH` of `op`, for code that calls it and for the server, which builds its
+/// `OperationSpec` of a path operation from them.
+fn op_consts(op: &Operation) -> TokenStream {
+    let (name, method, path) = (lit(&snake(&op.name)), lit(op.method.as_str()), lit(&op.path));
+    quote!(pub const NAME: &str = #name; pub const METHOD: &str = #method; pub const PATH: &str = #path;)
+}
+
+/// Returns `Params` with its `SERVERS`.
+pub(crate) fn params_struct(space: &Space<'_>, op: &Operation, conveniences: bool) -> TokenStream {
     let servers = (!op.servers.is_empty()).then(|| {
         let urls = op.servers.iter().map(server_url);
         quote! {
@@ -663,15 +695,10 @@ pub(crate) fn params_struct(space: &Space<'_>, op: &Operation, conveniences: boo
     let (media_field, media_enum) = (media_field(op), media_enum(op));
     let new = conveniences.then(|| params_new(space, op)).filter(|_| params_new_is_safe(space, op));
     let builder = conveniences.then(|| params_builder(space, op)).flatten();
-    // The server builds its `OperationSpec` of a path operation from them.
-    let name = lit(&snake(&op.name));
-    let consts = (conveniences || serves)
-        .then(|| quote!(pub const NAME: &str = #name; pub const METHOD: &str = #method; pub const PATH: &str = #path;));
     if op.params.is_empty() && op.body.is_none() && part_types_field.is_none() && media_field.is_none() {
-        return quote!(#consts #servers #server_enum);
+        return quote!(#servers #server_enum);
     }
     quote! {
-        #consts
         #servers
         #server_enum
         #[derive(Debug, Clone, PartialEq, #eq)]

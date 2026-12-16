@@ -64,8 +64,17 @@ pub(crate) fn client(api: &Api, space: &Space<'_>, opts: &crate::emit::Options) 
     let types_import = types_import(uses_types || !api.messaging.sockets.is_empty());
     let ops_import = ops_import(api);
     let call = api.http.operations.iter().filter(called).any(calls).then(call_method);
+    let requests: Vec<_> = api
+        .messaging
+        .sockets
+        .iter()
+        .map(|s| {
+            let op = crate::emit::rust::asyncapi::ws::channels::handshake(api, s)?;
+            Some((params_arg(op), build_request(space, op, false, false).1))
+        })
+        .collect();
     let (sockets, handles) = (
-        crate::emit::rust::asyncapi::ws::client::open_methods(api, &sec.handshakes(api)),
+        crate::emit::rust::asyncapi::ws::client::open_methods(api, &sec.handshakes(api), &requests),
         crate::emit::rust::asyncapi::ws::client::handles(api, space),
     );
     quote! {
@@ -372,8 +381,9 @@ fn params_arg(op: &Operation) -> Option<TokenStream> {
 }
 
 /// Returns the statements that build `req` for `op` without its credentials, and the argument of a webhook's URL.
-/// `in_ops`: they are in the module of the operation, which imports `types` itself.
-fn build_request(space: &Space<'_>, op: &Operation, in_ops: bool) -> (Option<TokenStream>, TokenStream) {
+/// `in_ops`: they are in the module of the operation, which imports `types` itself. `signed`: the credentials go
+/// into `req` after them.
+fn build_request(space: &Space<'_>, op: &Operation, in_ops: bool, signed: bool) -> (Option<TokenStream>, TokenStream) {
     let m = if in_ops { quote!(self) } else { op_path(op) };
     let bx = boxing(space, op);
     let chooses = chooses_media(op);
@@ -431,12 +441,14 @@ fn build_request(space: &Space<'_>, op: &Operation, in_ops: bool) -> (Option<Tok
     let keyed =
         op.params.iter().any(|p| p.location == Location::Header && p.location.same_name(&p.wire, "Idempotency-Key"));
     let keyed = keyed.then(|| quote!(req.extensions_mut().insert(::honig::__private::DeclaresIdempotencyKey);));
+    let changed = signed || keyed.is_some() || accept.is_some() || !headers_and_body.is_empty();
+    let req = if changed { quote!(mut req) } else { quote!(req) };
     let build = quote! {
         #take
         #path
         #query_decl
         #(#query)*
-        let mut req = ::honig::__private::new_request(#method, path, query)?;
+        let #req = ::honig::__private::new_request(#method, path, query)?;
         #keyed
         #accept
         #headers_and_body
@@ -470,7 +482,7 @@ pub(crate) fn client_codec(space: &Space<'_>, api: &Api, op: &Operation) -> Opti
     let arg = (!op.params.is_empty() || op.body.is_some() || chooses_media(op))
         .then(|| quote!(p: impl ::honig::__private::IntoArg<'p, #m::Params>,));
     let lifetime = arg.is_some().then(|| quote!(<'p>));
-    let (_, build) = build_request(space, op, true);
+    let (_, build) = build_request(space, op, true, true);
     let at_base = at_base(op);
     let response = client_response(space, op, &m, &bx, &[], false);
     let decode = (!only_sequence(op)).then(|| {
@@ -513,7 +525,7 @@ pub(crate) fn client_op(space: &Space<'_>, api: &Api, sec: &Securities, op: &Ope
     let (enum_name, variant) = (if hook { quote!(WebhookOperation) } else { quote!(Operation) }, operation_variant(op));
     let operation = quote!(ops::#enum_name::#variant);
     let codec = !hook && has_codec(op);
-    let (url_arg, build) = build_request(space, op, false);
+    let (url_arg, build) = build_request(space, op, false, true);
     let conditional = sent_condition(op);
     let prelude = if codec {
         let server = (op.servers.len() > 1).then(|| quote!(server,));

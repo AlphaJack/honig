@@ -383,7 +383,8 @@ mod tests {
                     while socket.recv().await.is_some() {}
                 }))
             });
-            let signer = Signer::unsigned("http://shop.example.com/orders".parse().unwrap());
+            let request = http::Request::get("http://shop.example.com/orders").body(crate::Body::default()).unwrap();
+            let signer = Signer::unsigned(request);
             let mut session = Session::open(BoxTransport::new(server), signer, LIMIT).await.unwrap();
             session.set_reconnect(Reconnect::never());
             let order = serde_json::json!({"id": 1});

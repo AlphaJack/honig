@@ -7,12 +7,11 @@ use quote::quote;
 use crate::asyncapi::read::Message;
 use crate::asyncapi::ws::{Role, Socket};
 use crate::emit::rust::asyncapi::ws::channels::{
-    argument, client_asks, decode_path, encode_path, json, json_type, message_type, method, operation, schema_type,
-    sides, wrap,
+    argument, client_asks, decode_path, encode_path, json, json_type, message_type, method, operation, sides, wrap,
 };
 use crate::emit::rust::names::{pascal_with, snake_with};
 use crate::emit::rust::space::Space;
-use crate::emit::rust::syntax::{doc_opt, ident, lit, pascal_ident, snake_ident, type_ident};
+use crate::emit::rust::syntax::{ident, lit, pascal_ident, type_ident};
 use crate::ir::Api;
 use crate::ir::names::Name;
 use crate::ir::types::{Kind as TypeKind, Ty};
@@ -34,45 +33,6 @@ fn request_ty(channel: &Socket, operations: &TokenStream) -> TokenStream {
     } else {
         quote!(#operations::#module::Request<Self>)
     }
-}
-
-/// Returns the type of the parameters of the address of `channel` and, when it has any, their `Params` with its
-/// decoder.
-pub(crate) fn handshake_params(channel: &Socket, space: &Space<'_>) -> (TokenStream, Option<TokenStream>) {
-    if channel.parameters.is_empty() {
-        return (quote!(()), None);
-    }
-    let (fields, decodes): (Vec<TokenStream>, Vec<TokenStream>) = channel
-        .parameters
-        .iter()
-        .enumerate()
-        .map(|(i, p)| {
-            let name = snake_ident(&Name::new(&p.name));
-            let types = quote!(super::super::types);
-            let ty = p.schema.as_deref().and_then(|s| schema_type(s, &types, space)).unwrap_or_else(|| quote!(String));
-            let (doc, at) = (doc_opt(p.doc.as_deref()), lit(&format!("/path/{}", p.name)));
-            let i = proc_macro2::Literal::usize_unsuffixed(i);
-            let field = quote!(#doc pub #name: #ty,);
-            let decode =
-                quote!(#name: ::honig::__private::path_param(captures, #i, ::honig::__private::Style::Simple, #at)?,);
-            (field, decode)
-        })
-        .unzip();
-    let decode = quote! {
-        /// The parameters of the address.
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub struct Params {
-            #(#fields)*
-        }
-
-        impl ::honig::__private::DecodeRequest for Params {
-            fn decode_request(incoming: ::honig::__private::DecoderInput<'_>) -> Result<Self, ::honig::Rejection> {
-                let ::honig::__private::DecoderInput { captures, .. } = incoming;
-                Ok(Self { #(#decodes)* })
-            }
-        }
-    };
-    (quote!(Params), Some(decode))
 }
 
 /// Returns the items of `Api` for the channels: the type of each channel's connections and its handshake method.

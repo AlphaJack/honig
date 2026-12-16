@@ -11,7 +11,20 @@ channels:
   orders:
     address: /v1/{region}/orders
     parameters:
-      region: {enum: [eu, us], description: The region whose orders the connection follows.}
+      region: {enum: [eu, us], default: eu, description: The region whose orders the connection follows.}
+    bindings:
+      ws:
+        query:
+          type: object
+          required: [locale]
+          properties:
+            locale: {type: string, description: The language of the order statuses.}
+            pageSize: {type: integer, description: How many orders each update lists.}
+            include: {type: array, items: {type: string, enum: [items, totals, shipping]}}
+        headers:
+          type: object
+          properties:
+            X-Client-Version: {type: string, description: The version of the shop app.}
     messages:
       subscribe: {$ref: '#/components/messages/Subscribe'}
       subscribed: {$ref: '#/components/messages/Subscribed'}

@@ -20,7 +20,7 @@ use serde_json::Value;
 use tokio::io::{AsyncReadExt, AsyncWriteExt, DuplexStream};
 use tower::Service;
 
-const HANDSHAKE: &[u8] = b"GET /v1/eu/orders HTTP/1.1\r\nHost: shop.example.com\r\nUpgrade: websocket\r\n\
+const HANDSHAKE: &[u8] = b"GET /v1/eu/orders?locale=en HTTP/1.1\r\nHost: shop.example.com\r\nUpgrade: websocket\r\n\
 Connection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n";
 const SUBSCRIBE: &[u8] = br#"{"type":"subscribe","orderId":"A-17"}"#;
 /// The length of the reply to [`SUBSCRIBE`]: `{"type":"subscribed","orderId":"A-17","status":"packed"}`.

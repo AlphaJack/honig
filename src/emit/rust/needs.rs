@@ -75,7 +75,7 @@ fn format_checks(api: &Api, libs: &FormatLibs) -> Vec<&'static str> {
 /// Returns the types of every definition, parameter, body and response header.
 fn every_ty(api: &Api) -> impl Iterator<Item = &Ty> {
     let in_types = api.types.defs.iter().flat_map(|d| def_types(&d.kind));
-    let in_ops = api.http.operations.iter().flat_map(|o| {
+    let in_ops = api.http.all().flat_map(|o| {
         let headers = o.responses.iter().flat_map(|r| r.headers.iter().map(|h| &h.ty));
         o.params.iter().map(|p| &p.ty).chain(o.contents().map(|c| &c.ty)).chain(headers)
     });

@@ -5,8 +5,10 @@ use std::collections::BTreeSet;
 use proc_macro2::TokenStream;
 use quote::quote;
 
+use crate::asyncapi::ws::Socket;
 use crate::emit::rust::http::security::scope_enum;
-use crate::emit::rust::names::{pascal, snake_with};
+use crate::emit::rust::http::shared::boxing;
+use crate::emit::rust::names::pascal;
 use crate::emit::rust::space::Space;
 use crate::emit::rust::syntax::{doc_opt, ident, lit};
 use crate::ir::Api;
@@ -14,7 +16,6 @@ use crate::ir::http::Operation;
 use crate::ir::http::declared as requirements;
 use crate::ir::names::Name;
 use crate::ir::security::{SchemeKind, SecurityScheme as Scheme};
-use crate::json::Pointer;
 use crate::requirement::Requirement;
 
 /// Returns the requirements of `ops`, and with `sockets` those of the WebSocket handshakes, which the same `Api`
@@ -475,41 +476,30 @@ pub(crate) fn credential_enum(api: &Api) -> Option<TokenStream> {
     })
 }
 
-/// Returns the module of `operations` of each socket's handshake: its `Params`, the `Request` that its handshake method
-/// receives and, when it asks for `security`, its `Security`. Each with the name of the module and the socket's
-/// pointer.
-pub(crate) fn handshake_modules<'a>(
-    api: &'a Api,
-    space: &'a Space<'_>,
-) -> impl Iterator<Item = (String, Pointer, TokenStream)> + 'a {
-    api.messaging.sockets.iter().map(move |channel| {
-        let module = ident(&snake_with(&Name::new(&channel.key), "socket"));
-        let (params, decode) = crate::emit::rust::asyncapi::ws::server::handshake_params(channel, space);
-        let sender_type = crate::emit::rust::asyncapi::ws::server::handshake_sender(channel, space);
-        let sender = sender_type.is_some().then(|| quote!(, Sender));
-        let request = if channel.security.is_empty() {
-            quote!(pub type Request = ::honig::HandlerRequest<#params, (), super::Operation #sender>;)
-        } else {
-            let (tr, value) = (quote!(Schemes), quote!(SchemeValue));
-            let security = security_type(api, &channel.security, &tr);
-            let of = security_fn(api, &channel.security, &tr, &value);
-            quote! {
-                #security
-                #of
-                pub type Request<A> = ::honig::HandlerRequest<#params, Security<A>, super::Operation #sender>;
-            }
-        };
-        let doc = format!(" The handshake of a connection to `{}`.", channel.address);
-        let item = quote! {
-            #[doc = #doc]
-            pub mod #module {
-                #decode
-                #sender_type
-                #request
-            }
-        };
-        (module.to_string(), channel.pointer.clone(), item)
-    })
+/// Returns the items of the handshake module of `channel` that the server needs: the decoder of `Params`, the
+/// sender, `Request` that its handshake method receives and, when it asks for `security`, its `Security`. `op` is the
+/// `GET` of its handshake.
+pub(crate) fn handshake_items(api: &Api, space: &Space<'_>, channel: &Socket, op: &Operation) -> TokenStream {
+    let nothing = super::params::takes_nothing(op);
+    let params = if nothing { quote!(()) } else { quote!(Params) };
+    let decode = (!nothing).then(|| {
+        super::params::server_params(space, op, &quote!(self), &super::params::param_inputs(op), &boxing(space, op))
+    });
+    let sender_type = crate::emit::rust::asyncapi::ws::server::handshake_sender(channel, space);
+    let sender = sender_type.is_some().then(|| quote!(, Sender));
+    let request = if channel.security.is_empty() {
+        quote!(pub type Request = ::honig::HandlerRequest<#params, (), super::Operation #sender>;)
+    } else {
+        let (tr, value) = (quote!(Schemes), quote!(SchemeValue));
+        let security = security_type(api, &channel.security, &tr);
+        let of = security_fn(api, &channel.security, &tr, &value);
+        quote! {
+            #security
+            #of
+            pub type Request<A> = ::honig::HandlerRequest<#params, Security<A>, super::Operation #sender>;
+        }
+    };
+    quote!(#decode #sender_type #request)
 }
 
 #[cfg(test)]

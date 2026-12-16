@@ -29,14 +29,11 @@ pub(crate) struct Socket {
     pub pointer: Pointer,
     /// The path the handshake goes to, after the base URL: the address, with `{parameter}` templates.
     pub address: String,
-    /// The `{parameter}`s of the address, in order.
-    pub parameters: Vec<Parameter>,
+    /// Where the `GET` of its handshake is in the `OpenAPI` document: the parameters of its address, query and
+    /// headers.
+    pub handshake: Pointer,
     /// The side the application is.
     pub role: Role,
-    /// The schema of the handshake's query, under `components/schemas`.
-    pub query: Option<String>,
-    /// The schema of the handshake's headers, under `components/schemas`.
-    pub headers: Option<String>,
     /// The messages the application sends.
     pub sends: Vec<Message>,
     /// The messages the application receives.
@@ -50,38 +47,34 @@ pub(crate) struct Socket {
     pub security: Vec<Vec<crate::requirement::Requirement>>,
 }
 
-/// A `{parameter}` of an address.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct Parameter {
-    /// Its name in the address.
-    pub name: String,
-    /// Its `description`.
-    pub doc: Option<String>,
-    /// The schema of its `enum` under `components/schemas`. `None` when any text goes.
-    pub schema: Option<String>,
-}
+/// Marks a path item of `components/pathItems` as the handshake of a WebSocket. Its value is the address.
+pub(crate) const HANDSHAKE: &str = "x-honig-handshake";
 
-/// Returns the sockets of `channels`, their handshake schemas and message unions added to `schemas`.
-pub(crate) fn read(channels: &[Channel], schemas: &mut Map<String, Value>, diags: &mut Diagnostics) -> Vec<Socket> {
+/// Returns the sockets of the channels of `openapi`, their message unions added to its schemas and the `GET` of their
+/// handshakes to its path items.
+pub(crate) fn read(channels: &[Channel], openapi: &mut Value, diags: &mut Diagnostics) -> Vec<Socket> {
+    let Some(schemas) = openapi.pointer_mut("/components/schemas").and_then(Value::as_object_mut) else {
+        return vec![];
+    };
     let role = role(channels, diags);
     let mut sockets: Vec<Socket> = vec![];
-    // The channels of each socket.
+    // The channels of each socket and the parameters of its handshake.
     let mut members: Vec<Vec<&Channel>> = vec![];
+    let mut handshakes: Vec<Vec<Value>> = vec![];
     for channel in channels {
-        let Some((address, query, headers)) = handshake(channel, schemas, diags) else { continue };
-        let parameters = parameters(channel, &address, schemas);
+        let Some((address, mut parameters)) = handshake(channel, schemas, diags) else { continue };
         let at = match sockets.iter().position(|s| s.address == address) {
             Some(at) => at,
             None => {
                 members.push(vec![]);
+                parameters.splice(0..0, path_parameters(channel, &address, schemas, diags));
+                handshakes.push(parameters);
                 sockets.push(Socket {
                     key: channel.key.clone(),
                     pointer: channel.pointer.clone(),
                     address,
-                    parameters,
+                    handshake: Pointer::root(),
                     role,
-                    query,
-                    headers,
                     sends: vec![],
                     receives: vec![],
                     replies: vec![],
@@ -131,6 +124,15 @@ pub(crate) fn read(channels: &[Channel], schemas: &mut Map<String, Value>, diags
         }
         unions(socket, schemas);
     }
+    let mut items = Map::new();
+    for (socket, parameters) in sockets.iter_mut().zip(handshakes) {
+        let item = json!({ HANDSHAKE: socket.address, "get": { "parameters": parameters } });
+        socket.handshake = join(&join(&Pointer::from_escaped("/components/pathItems"), &socket.key), "get");
+        items.insert(socket.key.clone(), item);
+    }
+    if !items.is_empty() {
+        openapi["components"]["pathItems"] = Value::Object(items);
+    }
     sockets
 }
 
@@ -172,13 +174,10 @@ pub(crate) fn on_websocket(channel: &Channel) -> bool {
     channel.servers.iter().any(Server::is_websocket)
 }
 
-/// Returns the path of the handshake of `channel` and the schemas of its query and headers, added to `schemas`.
-/// `None` when it opens no WebSocket connection Honig generates, with a warning when it runs on a WebSocket server.
-fn handshake(
-    channel: &Channel,
-    schemas: &mut Map<String, Value>,
-    diags: &mut Diagnostics,
-) -> Option<(String, Option<String>, Option<String>)> {
+/// Returns the path of the handshake of `channel` and the parameters of its query and headers, one per property of
+/// their schemas. `None` when it opens no WebSocket connection Honig generates, with a warning when it runs on a
+/// WebSocket server.
+fn handshake(channel: &Channel, schemas: &Map<String, Value>, diags: &mut Diagnostics) -> Option<(String, Vec<Value>)> {
     channel.servers.iter().any(Server::is_websocket).then_some(())?;
     let (key, at) = (&channel.key, &channel.pointer);
     let Some(address) = &channel.address else {
@@ -196,33 +195,101 @@ fn handshake(
         );
         return None;
     }
-    let mut schema = |field: &str, suffix: &str| {
-        let upgraded =
-            crate::asyncapi::read::schema_2020(ws.get(field)?, &join(&join(&join(at, "bindings"), "ws"), field), diags);
-        let name = format!("{key}{suffix}");
-        schemas.insert(name.clone(), upgraded);
-        Some(name)
-    };
-    let (query, headers) = (schema("query", "Query"), schema("headers", "Headers"));
-    Some((address.clone(), query, headers))
+    let mut parameters = vec![];
+    for (field, location) in [("query", "query"), ("headers", "header")] {
+        let Some(schema) = ws.get(field) else { continue };
+        let at = join(&join(&join(at, "bindings"), "ws"), field);
+        let upgraded = crate::asyncapi::read::schema_2020(schema, &at, diags);
+        parameters.extend(properties(&upgraded, location, schemas, &at, diags));
+    }
+    Some((address.clone(), parameters))
 }
 
-/// Returns the `{parameter}`s of `address`, the address of `channel`, each `enum` added to `schemas` as a string
-/// schema named after the channel and the parameter.
-fn parameters(channel: &Channel, address: &str, schemas: &mut Map<String, Value>) -> Vec<Parameter> {
+/// Returns a parameter in `location` per property of the object schema `schema` at `at`, required as it lists them. A
+/// schema with any other keyword fails: a parameter carries one property.
+fn properties(
+    schema: &Value,
+    location: &str,
+    schemas: &Map<String, Value>,
+    at: &Pointer,
+    diags: &mut Diagnostics,
+) -> Vec<Value> {
+    let referred = schema
+        .get("$ref")
+        .and_then(Value::as_str)
+        .and_then(|r| r.strip_prefix("#/components/schemas/"))
+        .and_then(|name| schemas.get(&crate::json::unescape_token(name)));
+    let schema = referred.unwrap_or(schema);
+    let known = ["type", "properties", "required", "title", "description", "$comment"];
+    let other = schema.as_object().into_iter().flatten().map(|(k, _)| k.as_str()).find(|k| !known.contains(k));
+    let properties = schema.get("properties").and_then(Value::as_object);
+    let object = schema.get("type").is_none_or(|t| t == "object");
+    let (Some(properties), true, None) = (properties, object, other) else {
+        diags.error(
+            at,
+            "Honig reads each `properties` member of an object schema as one parameter of the handshake: write the \
+             schema as `type: object` with `properties` and `required` only",
+        );
+        return vec![];
+    };
+    let required: Vec<&str> =
+        schema.get("required").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str).collect();
+    properties
+        .iter()
+        .map(|(name, property)| {
+            let mut parameter = json!({ "name": name, "in": location, "schema": property });
+            if required.contains(&name.as_str()) {
+                parameter["required"] = Value::Bool(true);
+            }
+            if let Some(doc) = property.get("description") {
+                parameter["description"] = doc.clone();
+            }
+            parameter
+        })
+        .collect()
+}
+
+/// Returns the path parameter of each `{parameter}` of `address`, the address of `channel`, with the `default` that a
+/// client may leave it at. An `enum` is added to `schemas` as a string schema named after the channel and the
+/// parameter. A `default` outside the `enum` fails at its pointer.
+fn path_parameters(
+    channel: &Channel,
+    address: &str,
+    schemas: &mut Map<String, Value>,
+    diags: &mut Diagnostics,
+) -> Vec<Value> {
     let names = address.split('{').skip(1).filter_map(|p| p.split_once('}')).map(|(name, _)| name);
     names
         .map(|name| {
             let declared = channel.parameters.get(name);
-            let doc = declared.and_then(|p| p.get("description")).and_then(Value::as_str).map(str::to_owned);
-            let schema = declared.and_then(|p| p.get("enum")).map(|values| {
-                let mut chars = name.chars();
-                let first = chars.next().map(|c| c.to_uppercase().collect::<String>()).unwrap_or_default();
-                let schema = format!("{}{first}{}", channel.key, chars.as_str());
-                schemas.insert(schema.clone(), json!({"type": "string", "enum": values}));
-                schema
-            });
-            Parameter { name: name.to_owned(), doc, schema }
+            let default = declared.and_then(|p| p.get("default"));
+            let mut schema = match declared.and_then(|p| p.get("enum")) {
+                Some(values) => {
+                    if let Some(default) = default.filter(|d| values.as_array().is_some_and(|v| !v.contains(d))) {
+                        diags.error(
+                            join(&join(&join(&channel.pointer, "parameters"), name), "default"),
+                            format!("the default `{default}` is none of the `enum` of parameter `{name}`"),
+                        );
+                    }
+                    let mut chars = name.chars();
+                    let first = chars.next().map(|c| c.to_uppercase().collect::<String>()).unwrap_or_default();
+                    let schema = format!("{}{first}{}", channel.key, chars.as_str());
+                    schemas.insert(schema.clone(), json!({"type": "string", "enum": values}));
+                    json!({ "$ref": format!("#/components/schemas/{}", escape_token(&schema)) })
+                }
+                None => json!({"type": "string"}),
+            };
+            if let Some(default) = default {
+                schema["default"] = default.clone();
+            }
+            // A value keeps the characters that a path segment allows (RFC 3986 `pchar`): `btcusdt@aggTrade` goes out as
+            // written, `/`, `?` and `#` are percent-encoded.
+            let mut parameter =
+                json!({ "name": name, "in": "path", "required": true, "allowReserved": true, "schema": schema });
+            if let Some(doc) = declared.and_then(|p| p.get("description")) {
+                parameter["description"] = doc.clone();
+            }
+            parameter
         })
         .collect()
 }
@@ -402,7 +469,8 @@ components:
         let [socket] = messaging.sockets.as_slice() else { panic!("{:?}", messaging.sockets) };
         assert_eq!((socket.key.as_str(), socket.address.as_str()), ("live", "/v1/orders"));
         assert_eq!(socket.role, Role::Server);
-        assert_eq!(socket.query.as_deref(), Some("ordersQuery"));
+        let locale = openapi.pointer("/components/pathItems/live/get/parameters/0").unwrap();
+        assert_eq!(locale, &json!({"name": "locale", "in": "query", "schema": {"type": "string"}}));
         let schemas = openapi.pointer("/components/schemas").unwrap();
         let sent: Vec<&str> = schemas["liveServerMessage"]["oneOf"]
             .as_array()
@@ -568,6 +636,67 @@ components:
         let warned: Vec<&str> = diags.iter().map(|d| d.pointer.as_str()).collect();
         assert_eq!(warned, ["/operations/receiveSubscribe/security", "/operations/sendQuote/security"]);
         assert!(messaging.sockets[0].security.is_empty());
+    }
+
+    /// Returns the IR of `text` and its diagnostics.
+    fn ir(text: &str) -> (crate::ir::Api, Diagnostics) {
+        let read = |_: &std::path::Path| Ok(text.to_owned());
+        let loaded = crate::load::load_paths_with(&[std::path::PathBuf::from("orders.yaml")], &[], &read);
+        let mut diags = loaded.diagnostics.clone();
+        let opts = crate::emit::Options::default();
+        let api = crate::generate::build_ir(&loaded.doc().unwrap(), false, &opts, &mut diags);
+        (api, diags)
+    }
+
+    /// The handshake has a parameter per address parameter and per property of its query and headers. One that has
+    /// the name of another gets a number, as the parameters of an operation do: the shortest wire name, then the first
+    /// in text order, keeps it.
+    #[test]
+    fn a_parameter_with_the_name_of_another_is_numbered() {
+        let text = ORDERS.replace("address: /v1/orders", "address: /v1/{locale}/orders").replace(
+            "query: {type: object,",
+            "headers: {type: object, properties: {Locale: {type: string}}}, query: {type: object,",
+        );
+        let (api, diags) = ir(&text);
+        assert!(diags.iter().all(|d| !d.pointer.as_str().starts_with("/components/pathItems")), "{diags:?}");
+        let [handshake] = api.http.handshakes.as_slice() else { panic!("{:?}", api.http.handshakes) };
+        let names: Vec<(String, &str)> = handshake.params.iter().map(|p| (p.name.snake(), p.wire.as_str())).collect();
+        let expected = [("locale2", "locale"), ("locale3", "locale"), ("locale", "Locale")];
+        assert_eq!(names, expected.map(|(n, w)| (n.to_owned(), w)));
+    }
+
+    /// Returns `ORDERS` with the address parameter `{region}` of `parameter` on both channels.
+    fn regional(parameter: &str) -> String {
+        let declared = format!("address: /v1/{{region}}/orders\n    parameters: {{region: {parameter}}}");
+        ORDERS
+            .replacen("address: /v1/orders", &declared, 1)
+            .replace("address: /v1/orders", "address: /v1/{region}/orders")
+    }
+
+    /// An address parameter keeps its `default`, which a client may leave it at.
+    #[test]
+    fn an_address_parameter_keeps_its_default() {
+        let (api, _) = ir(&regional("{enum: [eu, us], default: eu}"));
+        let region = api.http.handshakes[0].params.iter().find(|p| p.wire == "region").unwrap();
+        assert_eq!(region.default, Some(json!("eu")));
+    }
+
+    /// A `default` outside the `enum` of its parameter fails at its pointer.
+    #[test]
+    fn a_default_outside_the_enum_fails() {
+        let (_, _, diags) = read(&regional("{enum: [eu, us], default: apac}"));
+        let failed: Vec<(&str, Level)> = diags.iter().map(|d| (d.pointer.as_str(), d.level)).collect();
+        assert_eq!(failed, [("/channels/orders/parameters/region/default", Level::Error)]);
+    }
+
+    /// A query that is no object schema with properties fails at its pointer: no parameter would carry it.
+    #[test]
+    fn a_query_without_properties_fails() {
+        let (_, _, diags) = read(
+            &ORDERS.replace("query: {type: object, properties: {locale: {type: string}}}", "query: {type: string}"),
+        );
+        let failed: Vec<(&str, Level)> = diags.iter().map(|d| (d.pointer.as_str(), d.level)).collect();
+        assert_eq!(failed, [("/channels/orders/bindings/ws/query", Level::Error)]);
     }
 
     /// A channel on a protocol that generates nothing warns once at the channel, when its code is generated.

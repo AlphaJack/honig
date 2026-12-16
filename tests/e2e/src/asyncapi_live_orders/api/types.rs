@@ -139,6 +139,19 @@ impl TrackType {
     pub const VALUE: &'static str = "track";
 }
 ::honig::const_impls!(TrackType, VALUE);
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum OrdersSocketIncludeItem {
+    Items,
+    Totals,
+    Shipping,
+}
+::honig::str_enum_impls!(
+    OrdersSocketIncludeItem {
+        Items => "items",
+        Shipping => "shipping",
+        Totals => "totals",
+    }
+);
 pub mod builders {
     use ::honig::__private::set_value;
     use super::super::types;

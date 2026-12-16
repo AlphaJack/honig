@@ -6,20 +6,150 @@ pub enum Operation {
 }
 /// The handshake of a connection to `/v1/{region}/orders`.
 pub mod orders_socket {
-    use ::honig::__private::{DecodeRequest, DecoderInput, Style, path_param};
-    /// The parameters of the address.
+    use ::honig::__private::{
+        DecodeRequest, DecoderInput, Explode, Shape, Style, decode_path, from_list,
+        from_param, from_text, joined_header, query_list, query_text, trimmed_header,
+    };
+    use super::super::types;
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub struct Params {
         /// The region whose orders the connection follows.
-        pub region: super::super::types::OrdersRegion,
+        pub region: types::OrdersRegion,
+        /// The language of the order statuses.
+        pub locale: String,
+        /// How many orders each update lists.
+        pub page_size: Option<i64>,
+        pub include: Option<Vec<types::OrdersSocketIncludeItem>>,
+        /// The version of the shop app.
+        pub x_client_version: Option<String>,
     }
+    pub mod builders {
+        use ::honig::__private::set_value;
+        use super::types;
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<Locale = ::honig::Unset> {
+            locale: Option<String>,
+            region: Option<types::OrdersRegion>,
+            page_size: Option<i64>,
+            include: Option<Vec<types::OrdersSocketIncludeItem>>,
+            x_client_version: Option<String>,
+            __state: ::core::marker::PhantomData<(Locale,)>,
+        }
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    locale: None,
+                    region: None,
+                    page_size: None,
+                    include: None,
+                    x_client_version: None,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
+            }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl<Locale> Params<Locale> {
+            fn with_state<LocaleNext>(self) -> Params<LocaleNext> {
+                Params {
+                    locale: self.locale,
+                    region: self.region,
+                    page_size: self.page_size,
+                    include: self.include,
+                    x_client_version: self.x_client_version,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Params<::honig::Unset> {
+            pub fn locale(
+                mut self,
+                value: impl Into<String>,
+            ) -> Params<::honig::Set<String>> {
+                self.locale = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl<Locale> Params<Locale> {
+            pub fn region(mut self, value: impl Into<types::OrdersRegion>) -> Self {
+                self.region = Some(value.into());
+                self
+            }
+            pub fn page_size(mut self, value: impl Into<i64>) -> Self {
+                self.page_size = Some(value.into());
+                self
+            }
+            pub fn include(
+                mut self,
+                value: impl Into<Vec<types::OrdersSocketIncludeItem>>,
+            ) -> Self {
+                self.include = Some(value.into());
+                self
+            }
+            pub fn x_client_version(mut self, value: impl Into<String>) -> Self {
+                self.x_client_version = Some(value.into());
+                self
+            }
+        }
+        impl Params<::honig::Set<String>> {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    locale: set_value(self.locale),
+                    region: self.region.unwrap_or(types::OrdersRegion::Eu),
+                    page_size: self.page_size,
+                    include: self.include,
+                    x_client_version: self.x_client_version,
+                }
+            }
+        }
+    }
+    ::honig::built_arg!(String);
     impl DecodeRequest for Params {
         fn decode_request(
             incoming: DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let DecoderInput { captures, .. } = incoming;
+            let DecoderInput { request: req, captures, query, .. } = incoming;
             Ok(Self {
-                region: path_param(captures, 0, Style::Simple, "/path/region")?,
+                region: from_param(
+                    captures
+                        .first()
+                        .map(|c| decode_path(
+                            c,
+                            "/path/region",
+                            Style::Simple,
+                            Shape::Primitive,
+                            Explode(false),
+                        ))
+                        .transpose()?
+                        .or_else(|| Some(serde_json::Value::String("eu".to_owned()))),
+                    "/path/region",
+                )?,
+                locale: query_text(query, "locale", "/query/locale")
+                    .and_then(|text| from_text(text, "/query/locale"))?,
+                page_size: query_text(query, "pageSize", "/query/pageSize")
+                    .and_then(|text| from_text(text, "/query/pageSize"))?,
+                include: query_list(
+                        query,
+                        "include",
+                        "/query/include",
+                        Style::Form,
+                        Explode(true),
+                    )
+                    .and_then(|items| from_list(items, "/query/include"))?,
+                x_client_version: from_text(
+                    joined_header(req.headers(), "X-Client-Version").map(trimmed_header),
+                    "/header/X-Client-Version",
+                )?,
             })
         }
     }
