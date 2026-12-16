@@ -85,62 +85,63 @@ impl Reconnect {
 }
 
 /// Signs a request of a handshake.
-type Sign = Box<dyn Fn(http::Uri) -> Pending<'static, Result<crate::Request, ClientError>> + Send + Sync>;
+type Sign = Box<dyn Fn(crate::Request) -> Pending<'static, Result<crate::Request, ClientError>> + Send + Sync>;
 
-/// The request of each handshake of a [`Session`]: its URI, and the credentials of the socket's `security` when it has
-/// one. A token source gives them afresh for each handshake, also when the socket opens again.
+/// The request of each handshake of a [`Session`]: its URI and headers, and the credentials of the socket's `security`
+/// when it has one. A token source gives them afresh for each handshake, also when the socket opens again.
 #[doc(hidden)]
 pub struct Signer {
     uri: http::Uri,
+    headers: http::HeaderMap,
     sign: Option<Sign>,
 }
 
 impl fmt::Debug for Signer {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("Signer").field("uri", &self.uri).field("signs", &self.sign.is_some()).finish()
+        let signs = self.sign.is_some();
+        f.debug_struct("Signer").field("uri", &self.uri).field("headers", &self.headers).field("signs", &signs).finish()
     }
 }
 
 impl Signer {
-    /// Returns the signer of a socket that asks for no credentials.
+    /// Returns the signer of a socket that asks for no credentials: each handshake has the URI and headers of
+    /// `request`.
     #[must_use]
-    pub const fn unsigned(uri: http::Uri) -> Self {
-        Self { uri, sign: None }
+    pub fn unsigned(request: crate::Request) -> Self {
+        let (http::request::Parts { uri, headers, .. }, _) = request.into_parts();
+        Self { uri, headers, sign: None }
     }
 
-    /// Returns the signer of a socket whose `security` is `requirements`: it asks a token source of `credentials` for
-    /// `operation`, the handshake of the socket.
+    /// Returns the signer of a socket whose `security` is `requirements`: each handshake has the URI and headers of
+    /// `request`, and a token source of `credentials` gives the credentials of `operation`, the handshake of the socket.
     #[must_use]
     pub fn signed<Op: Copy + Send + Sync + 'static>(
-        uri: http::Uri,
+        request: crate::Request,
         credentials: Credentials<Op>,
         requirements: &'static [&'static [Requirement]],
         with: &'static [(&'static str, &'static str)],
         operation: Op,
     ) -> Self {
         let credentials = Arc::new(credentials);
-        let sign: Sign = Box::new(move |uri| {
+        let sign: Sign = Box::new(move |mut request| {
             let credentials = Arc::clone(&credentials);
             Box::pin(async move {
                 let resolved = resolve_auth(&credentials, requirements, with, operation).await?;
-                let mut signed = crate::Request::default();
-                *signed.uri_mut() = uri;
-                apply_auth(&mut signed, &resolved, requirements, with)?;
-                Ok(signed)
+                apply_auth(&mut request, &resolved, requirements, with)?;
+                Ok(request)
             })
         });
-        Self { uri, sign: Some(sign) }
+        Self { sign: Some(sign), ..Self::unsigned(request) }
     }
 
     /// Returns the request of the next handshake.
     async fn request(&self) -> Result<crate::Request, ClientError> {
+        let mut request = crate::Request::default();
+        *request.uri_mut() = self.uri.clone();
+        *request.headers_mut() = self.headers.clone();
         match &self.sign {
-            Some(sign) => sign(self.uri.clone()).await,
-            None => {
-                let mut request = crate::Request::default();
-                *request.uri_mut() = self.uri.clone();
-                Ok(request)
-            }
+            Some(sign) => sign(request).await,
+            None => Ok(request),
         }
     }
 }
