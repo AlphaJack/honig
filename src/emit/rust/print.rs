@@ -9,9 +9,8 @@ use quote::ToTokens;
 /// in the generator. `binary`: the crate has no library. So every `pub` becomes `pub(crate)` (`unreachable_pub` of
 /// rustc).
 ///
-/// Each item is parsed and printed before the next: the tokens and the syntax trees of two items are alive at a time,
-/// not those of a file of hundreds of megabytes. An item ends at a `;` or at a braced group that no `;` follows. An
-/// inherent impl that follows one of the same type joins it ([`merge_impls`]).
+/// Each item is parsed once ([`split`]) and printed alone. An inherent impl that follows one of the same type joins it
+/// ([`merge_impls`]).
 pub(super) fn print(file: &str, tokens: TokenStream, binary: bool) -> Result<String, crate::error::Error> {
     print_parts(file, vec![(None, tokens)], binary).map(|(out, _)| out)
 }
@@ -24,22 +23,25 @@ pub(super) fn print_parts(
     binary: bool,
 ) -> Result<super::Text, crate::error::Error> {
     let mut taken = Taken { out: BTreeSet::new(), generics: vec![] };
-    for (_, tokens) in &parts {
-        let mut part: syn::File = syn::parse2(tokens.clone())
-            .map_err(|source| crate::error::Error::Unparsable { file: file.to_owned(), source })?;
-        syn::visit_mut::VisitMut::visit_file_mut(&mut taken, &mut part);
+    let mut parsed = Vec::with_capacity(parts.len());
+    for (entry, tokens) in parts {
+        let mut items = split(file, tokens)?;
+        for item in &mut items {
+            syn::visit_mut::VisitMut::visit_file_mut(&mut taken, item);
+        }
+        parsed.push((entry, items));
     }
     let private = Private { taken: &taken.out, names: BTreeSet::new(), whole: false, generics: vec![] };
     let mut printer = Printer { file, binary, out: String::new(), private, import_at: 0, pending: None };
     let mut ranges = vec![];
     let mut open: Option<(usize, super::Entry)> = None;
-    for (entry, tokens) in parts {
+    for (entry, items) in parsed {
         printer.flush();
         if let Some((start, entry)) = open.take() {
             ranges.push((start..printer.out.len(), entry));
         }
         open = entry.map(|entry| (printer.out.len(), entry));
-        printer.items(tokens)?;
+        printer.items(items)?;
     }
     printer.flush();
     ranges.extend(open.map(|(start, entry)| (start..printer.out.len(), entry)));
@@ -71,44 +73,30 @@ struct Printer<'a> {
 }
 
 impl Printer<'_> {
-    /// Prints the items of `tokens`, but the last, which stays pending.
-    fn items(&mut self, tokens: TokenStream) -> Result<(), crate::error::Error> {
+    /// Prints `items`, but the last, which stays pending.
+    fn items(&mut self, items: Vec<syn::File>) -> Result<(), crate::error::Error> {
         let unparsable = |source| crate::error::Error::Unparsable { file: self.file.to_owned(), source };
-        let mut item = TokenStream::new();
-        let mut tokens = tokens.into_iter().peekable();
-        while let Some(token) = tokens.next() {
-            let ends = match &token {
-                TokenTree::Punct(p) => p.as_char() == ';',
-                TokenTree::Group(g) => {
-                    g.delimiter() == Delimiter::Brace
-                        && !matches!(tokens.peek(), Some(TokenTree::Punct(p)) if p.as_char() == ';')
+        for mut parsed in items {
+            if !parsed.attrs.is_empty() {
+                let attrs = std::mem::take(&mut parsed.attrs);
+                let head = syn::parse2(quote::quote!(#(#attrs)*)).map_err(unparsable)?;
+                self.out.push_str(&rewritten(head, self.binary, &mut self.private));
+                // `prettyplease` ends a file of inner attributes alone with no newline when the last fits a line.
+                if !self.out.ends_with('\n') {
+                    self.out.push('\n');
                 }
-                TokenTree::Ident(_) | TokenTree::Literal(_) => false,
-            };
-            item.extend([token]);
-            if ends || tokens.peek().is_none() {
-                let mut parsed: syn::File = syn::parse2(std::mem::take(&mut item)).map_err(unparsable)?;
-                if !parsed.attrs.is_empty() {
-                    let attrs = std::mem::take(&mut parsed.attrs);
-                    let head = syn::parse2(quote::quote!(#(#attrs)*)).map_err(unparsable)?;
-                    self.out.push_str(&rewritten(head, self.binary, &mut self.private));
-                    // `prettyplease` ends a file of inner attributes alone with no newline when the last fits a line.
-                    if !self.out.ends_with('\n') {
-                        self.out.push('\n');
-                    }
-                    self.import_at = self.out.len();
-                }
-                if let Some(last) = self.pending.as_mut()
-                    && let ([syn::Item::Impl(before)], [syn::Item::Impl(next)]) =
-                        (last.items.as_mut_slice(), parsed.items.as_mut_slice())
-                    && same_impl(before, next)
-                {
-                    before.items.append(&mut next.items);
-                    continue;
-                }
-                if let Some(last) = self.pending.replace(parsed) {
-                    self.out.push_str(&rewritten(last, self.binary, &mut self.private));
-                }
+                self.import_at = self.out.len();
+            }
+            if let Some(last) = self.pending.as_mut()
+                && let ([syn::Item::Impl(before)], [syn::Item::Impl(next)]) =
+                    (last.items.as_mut_slice(), parsed.items.as_mut_slice())
+                && same_impl(before, next)
+            {
+                before.items.append(&mut next.items);
+                continue;
+            }
+            if let Some(last) = self.pending.replace(parsed) {
+                self.out.push_str(&rewritten(last, self.binary, &mut self.private));
             }
         }
         Ok(())
@@ -120,6 +108,29 @@ impl Printer<'_> {
             self.out.push_str(&rewritten(last, self.binary, &mut self.private));
         }
     }
+}
+
+/// Returns the items of `tokens`, each parsed alone. An item ends at a `;` or at a braced group that no `;` follows.
+fn split(file: &str, tokens: TokenStream) -> Result<Vec<syn::File>, crate::error::Error> {
+    let unparsable = |source| crate::error::Error::Unparsable { file: file.to_owned(), source };
+    let mut out = vec![];
+    let mut item = TokenStream::new();
+    let mut tokens = tokens.into_iter().peekable();
+    while let Some(token) = tokens.next() {
+        let ends = match &token {
+            TokenTree::Punct(p) => p.as_char() == ';',
+            TokenTree::Group(g) => {
+                g.delimiter() == Delimiter::Brace
+                    && !matches!(tokens.peek(), Some(TokenTree::Punct(p)) if p.as_char() == ';')
+            }
+            TokenTree::Ident(_) | TokenTree::Literal(_) => false,
+        };
+        item.extend([token]);
+        if ends || tokens.peek().is_none() {
+            out.push(syn::parse2(std::mem::take(&mut item)).map_err(unparsable)?);
+        }
+    }
+    Ok(out)
 }
 
 /// Returns `file` printed, with the rewrites that clippy asks for. Adds the items of `__private` it refers to to
