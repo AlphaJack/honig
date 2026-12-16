@@ -4,7 +4,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use axum::body::Bytes;
 
-use e2e::v32_sse_items as sse;
+use e2e::v32_sse_items;
 
 /// The payload of every path in bytes, set before the routers serve.
 pub static SIZE: AtomicUsize = AtomicUsize::new(0);
@@ -28,8 +28,8 @@ pub(crate) fn chunks() -> impl Iterator<Item = Vec<u8>> + Send {
     (0..n.div_ceil(FRAME)).map(move |i| vec![7; FRAME.min(n - i * FRAME)])
 }
 
-pub(crate) fn hive(i: usize) -> sse::api::types::HiveEvent {
-    sse::api::types::HiveEvent::new(format!("t{i}"), i64::try_from(i).unwrap_or_default())
+pub(crate) fn hive(i: usize) -> v32_sse_items::api::types::HiveEvent {
+    v32_sse_items::api::types::HiveEvent::new(format!("t{i}"), i64::try_from(i).unwrap_or_default())
 }
 
 pub(crate) fn items() -> usize {

@@ -12,8 +12,8 @@ use honig::http::StatusCode;
 use std::collections::BTreeMap;
 use std::hint::black_box;
 
-use honig::__private as runtime;
-use runtime::{Placement, XmlField, XmlNode, XmlShape};
+use __private::{Placement, XmlField, XmlNode, XmlShape};
+use honig::__private;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -101,18 +101,18 @@ const UNKNOWN_BYTES: usize = 13;
 fn order(size: usize) -> Order {
     let line = |i: usize| Line { sku: format!("SKU-{i:08}"), qty: 3, price: 19.99, note: MIXED.to_owned() };
     let per_line =
-        runtime::xml_encode(&Order { id: 7, customer: "ACME".into(), line: vec![line(0)] }).map_or(1, |b| b.len());
+        __private::xml_encode(&Order { id: 7, customer: "ACME".into(), line: vec![line(0)] }).map_or(1, |b| b.len());
     Order { id: 7, customer: "ACME & sons".into(), line: (0..size / per_line).map(line).collect() }
 }
 
 #[derive(Serialize, Deserialize)]
 struct Upload {
-    file: runtime::Binary,
+    file: __private::Binary,
     note: String,
 }
 
 fn upload(size: usize) -> Upload {
-    let mut file = runtime::Binary::from(raw(size));
+    let mut file = __private::Binary::from(raw(size));
     file.filename = Some("f.bin".into());
     file.media = Some("application/octet-stream".into());
     Upload { file, note: MIXED.to_owned() }
@@ -134,7 +134,7 @@ fn foreign_form(size: usize) -> (String, Vec<u8>) {
 #[derive(Deserialize)]
 struct Attachment {
     #[expect(dead_code, reason = "decoded to be measured")]
-    file: runtime::Binary,
+    file: __private::Binary,
 }
 
 #[derive(Deserialize)]
@@ -153,8 +153,8 @@ fn one_part(headers: &str, body: &[u8]) -> (String, Bytes) {
 
 /// Decodes `form` as a `T` once, so a form that fails is a bench bug and not a timed error, then times decoding it.
 fn decode_form<T: serde::de::DeserializeOwned + 'static>((content_type, body): (String, Bytes)) -> (usize, Work) {
-    built(runtime::multipart_decode::<T, _>(None, &content_type, body.clone()));
-    (body.len(), on((content_type, body), |(ct, b)| runtime::multipart_decode::<T, _>(None, ct, b.clone())))
+    built(__private::multipart_decode::<T, _>(None, &content_type, body.clone()));
+    (body.len(), on((content_type, body), |(ct, b)| __private::multipart_decode::<T, _>(None, ct, b.clone())))
 }
 
 /// `text` in quoted-printable: non-ASCII and `=` escaped, lines of at most 76 with soft breaks.
@@ -208,14 +208,14 @@ fn links(size: usize) -> Value {
 const ROUTE_BYTES: usize = 10;
 
 /// A trie of `count` literal routes from `/r00000000` up and the path of its last one.
-fn routes(count: usize) -> (Vec<runtime::Node>, String) {
+fn routes(count: usize) -> (Vec<__private::Node>, String) {
     let names: Vec<&'static str> =
         (0..count).map(|i| &*Box::leak(format!("r{i:08}").into_boxed_str())).collect::<Vec<_>>();
     let children: Vec<(&'static str, u32)> =
         names.iter().enumerate().map(|(i, n)| (*n, u32::try_from(i + 1).unwrap_or(u32::MAX))).collect();
-    let none = runtime::Node::NONE;
-    let mut nodes = vec![runtime::node(Box::leak(children.into_boxed_slice()), &[], none, none)];
-    nodes.extend((0..count).map(|i| runtime::node(&[], &[], none, u32::try_from(i).unwrap_or(none))));
+    let none = __private::Node::NONE;
+    let mut nodes = vec![__private::node(Box::leak(children.into_boxed_slice()), &[], none, none)];
+    nodes.extend((0..count).map(|i| __private::node(&[], &[], none, u32::try_from(i).unwrap_or(none))));
     (nodes, format!("/{}", names.last().copied().unwrap_or_default()))
 }
 
@@ -227,12 +227,12 @@ struct Item {
 }
 
 /// Reads every item of `body` as a stream.
-fn stream(body: &[u8], framing: runtime::Framing) -> usize {
+fn stream(body: &[u8], framing: __private::Framing) -> usize {
     let pieces: Vec<_> = body.chunks(PIECE).map(|p| Ok(Bytes::copy_from_slice(p))).collect();
     let pieces = ByteStream::chunks(futures_util::stream::iter(pieces), None);
-    let mut items = runtime::ItemStream::<Value>::new(None, pieces, framing);
+    let mut items = __private::ItemStream::<Value>::new(None, pieces, framing);
     let mut n = 0;
-    while let Some(Ok(_)) = runtime::block_on(futures_util::StreamExt::next(&mut items)) {
+    while let Some(Ok(_)) = __private::block_on(futures_util::StreamExt::next(&mut items)) {
         n += 1;
     }
     n
@@ -263,13 +263,13 @@ impl Wide {
 
     fn encode(&self) -> Result<Vec<u8>, honig::ClientError> {
         WIDE.set(Some(self.node));
-        runtime::xml_encode(self)
+        __private::xml_encode(self)
     }
 
     /// Decodes `body` in the shape of this struct.
     fn decode(&self, body: &[u8]) -> Result<WideRead, honig::ClientError> {
         WIDE.set(Some(self.node));
-        runtime::xml_decode(None, body)
+        __private::xml_decode(None, body)
     }
 }
 
@@ -348,7 +348,7 @@ fn long_media(size: usize) -> String {
 
 /// A `{}` response whose `Content-Type` has about `size` bytes of parameters.
 fn long_media_response(size: usize) -> honig::Response {
-    let mut resp = runtime::new_response(StatusCode::OK);
+    let mut resp = __private::new_response(StatusCode::OK);
     let media = built(http::HeaderValue::from_str(&long_media(size)));
     resp.headers_mut().insert(http::header::CONTENT_TYPE, media);
     *resp.body_mut() = Body::from(b"{}".to_vec());
@@ -385,27 +385,27 @@ fn violations() -> Vec<Violation> {
 }
 
 #[cfg(feature = "pattern")]
-static LETTERS: runtime::Pattern = runtime::Pattern::new("^a+$");
+static LETTERS: __private::Pattern = __private::Pattern::new("^a+$");
 
 /// An API key in the query: what `check_auth` looks for among the pairs.
-static KEY_IN_QUERY: &[&[runtime::Requirement]] =
-    &[&[(runtime::Scheme::ApiKey("key", runtime::KeyIn::Query, "key"), &[])]];
+static KEY_IN_QUERY: &[&[__private::Requirement]] =
+    &[&[(__private::Scheme::ApiKey("key", __private::KeyIn::Query, "key"), &[])]];
 
 pub(crate) const PATHS: &[Path] = &[
     Path {
         name: "json_decode",
         prepare: |size| {
-            let body = built(runtime::json_encode(&order(size)));
-            (body.len(), on(body, |b| runtime::json_decode::<Order, _>(None, b)))
+            let body = built(__private::json_encode(&order(size)));
+            (body.len(), on(body, |b| __private::json_decode::<Order, _>(None, b)))
         },
     },
     Path {
         name: "decode_str",
         prepare: |size| {
             // A string enum or a date-time decoded from a long string: the text is lent to its parser.
-            let body = built(runtime::json_encode(&mixed(size)));
+            let body = built(__private::json_encode(&mixed(size)));
             let decode = |b: &Vec<u8>| {
-                runtime::decode_str(&mut serde_json::Deserializer::from_slice(b), |s| Ok::<_, String>(s.len()))
+                __private::decode_str(&mut serde_json::Deserializer::from_slice(b), |s| Ok::<_, String>(s.len()))
             };
             (body.len(), on(body, decode))
         },
@@ -417,7 +417,7 @@ pub(crate) const PATHS: &[Path] = &[
             let extra: BTreeMap<String, u32> = (0..size / UNKNOWN_BYTES).map(|i| (format!("k{i:08}"), 1)).collect();
             let encode = |m: &BTreeMap<String, u32>| {
                 let mut out = Vec::new();
-                m.serialize(runtime::UniqueKeys(&mut serde_json::Serializer::new(&mut out))).ok();
+                m.serialize(__private::UniqueKeys(&mut serde_json::Serializer::new(&mut out))).ok();
                 out
             };
             (size, on(extra, encode))
@@ -427,21 +427,21 @@ pub(crate) const PATHS: &[Path] = &[
         name: "json_encode",
         prepare: |size| {
             let order = order(size);
-            (built(runtime::json_encode(&order)).len(), on(order, runtime::json_encode))
+            (built(__private::json_encode(&order)).len(), on(order, __private::json_encode))
         },
     },
     Path {
         name: "xml_decode",
         prepare: |size| {
-            let body = built(runtime::xml_encode(&order(size)));
-            (body.len(), on(body, |b| runtime::xml_decode::<Order, _>(None, b)))
+            let body = built(__private::xml_encode(&order(size)));
+            (body.len(), on(body, |b| __private::xml_decode::<Order, _>(None, b)))
         },
     },
     Path {
         name: "xml_decode_root",
         prepare: |size| {
-            let body = built(runtime::xml_encode_root(&order(size).line, &LINES));
-            (body.len(), on(body, |b| runtime::xml_decode_root::<Vec<Line>, _>(None, b, &LINES)))
+            let body = built(__private::xml_encode_root(&order(size).line, &LINES));
+            (body.len(), on(body, |b| __private::xml_decode_root::<Vec<Line>, _>(None, b, &LINES)))
         },
     },
     Path {
@@ -451,7 +451,7 @@ pub(crate) const PATHS: &[Path] = &[
             // the children so far is quadratic.
             let half = size / UNKNOWN_BYTES / 2;
             let body = ["<order>", &"<u/>".repeat(half), &"<id>1</id>".repeat(half), "</order>"].concat().into_bytes();
-            (body.len(), on(body, |b| runtime::xml_decode::<Order, _>(None, b)))
+            (body.len(), on(body, |b| __private::xml_decode::<Order, _>(None, b)))
         },
     },
     Path {
@@ -459,10 +459,10 @@ pub(crate) const PATHS: &[Path] = &[
         prepare: |size| {
             // Elements that the shape does not list, each of its own name: a decoder that compares each with the
             // ones before it is quadratic.
-            let order = String::from_utf8(built(runtime::xml_encode(&order(0)))).unwrap_or_default();
+            let order = String::from_utf8(built(__private::xml_encode(&order(0)))).unwrap_or_default();
             let unknown: String = (0..size / UNKNOWN_BYTES).map(|i| format!("<u{i:08}/>")).collect();
             let body = order.replacen("</order>", &format!("{unknown}</order>"), 1).into_bytes();
-            (body.len(), on(body, |b| runtime::xml_decode::<Order, _>(None, b)))
+            (body.len(), on(body, |b| __private::xml_decode::<Order, _>(None, b)))
         },
     },
     Path {
@@ -490,7 +490,7 @@ pub(crate) const PATHS: &[Path] = &[
         name: "xml_encode",
         prepare: |size| {
             let order = order(size);
-            (built(runtime::xml_encode(&order)).len(), on(order, runtime::xml_encode))
+            (built(__private::xml_encode(&order)).len(), on(order, __private::xml_encode))
         },
     },
     Path {
@@ -514,11 +514,11 @@ pub(crate) const PATHS: &[Path] = &[
     Path {
         name: "multipart_decode",
         prepare: |size| {
-            let (content_type, body) = built(runtime::multipart_encode(&upload(size), &[]));
+            let (content_type, body) = built(__private::multipart_encode(&upload(size), &[]));
             let body = Bytes::from(body);
             (
                 body.len(),
-                on((content_type, body), |(ct, b)| runtime::multipart_decode::<Upload, _>(None, ct, b.clone())),
+                on((content_type, body), |(ct, b)| __private::multipart_decode::<Upload, _>(None, ct, b.clone())),
             )
         },
     },
@@ -529,7 +529,7 @@ pub(crate) const PATHS: &[Path] = &[
             let body = Bytes::from(body);
             (
                 body.len(),
-                on((content_type, body), |(ct, b)| runtime::multipart_decode::<Upload, _>(None, ct, b.clone())),
+                on((content_type, body), |(ct, b)| __private::multipart_decode::<Upload, _>(None, ct, b.clone())),
             )
         },
     },
@@ -543,7 +543,7 @@ pub(crate) const PATHS: &[Path] = &[
     Path {
         name: "multipart_base64_decode",
         prepare: |size| {
-            let text = runtime::base64(&raw(size));
+            let text = __private::base64(&raw(size));
             let lines: Vec<_> = text.as_bytes().chunks(76).collect();
             let headers = "Content-Disposition: form-data; name=\"file\"; filename=\"f.bin\"\r\n\
                            Content-Type: application/octet-stream\r\nContent-Transfer-Encoding: base64";
@@ -558,34 +558,37 @@ pub(crate) const PATHS: &[Path] = &[
             decode_form::<Note>(one_part(headers, &quoted_printable(&mixed(size))))
         },
     },
-    Path { name: "multipart_encode", prepare: |size| (size, on(upload(size), |u| runtime::multipart_encode(u, &[]))) },
+    Path {
+        name: "multipart_encode",
+        prepare: |size| (size, on(upload(size), |u| __private::multipart_encode(u, &[]))),
+    },
     Path {
         name: "form_decode",
         prepare: |size| {
-            let body = built(runtime::form_encode(&fields(size)));
-            (body.len(), on(body, |b| runtime::form_decode::<Value, _>(None, b)))
+            let body = built(__private::form_encode(&fields(size)));
+            (body.len(), on(body, |b| __private::form_decode::<Value, _>(None, b)))
         },
     },
-    Path { name: "form_encode", prepare: |size| (size, on(fields(size), runtime::form_encode)) },
+    Path { name: "form_encode", prepare: |size| (size, on(fields(size), __private::form_encode)) },
     Path {
         name: "pct_encode",
         prepare: |size| {
             let text = mixed(size);
-            (text.len(), on(text, |t| runtime::percent_encode(t, false)))
+            (text.len(), on(text, |t| __private::percent_encode(t, false)))
         },
     },
     Path {
         name: "pct_decode",
         prepare: |size| {
-            let text = runtime::percent_encode(&mixed(size), false);
-            (text.len(), on(text, |t| runtime::pct_decode(t)))
+            let text = __private::percent_encode(&mixed(size), false);
+            (text.len(), on(text, |t| __private::pct_decode(t)))
         },
     },
     Path {
         name: "cookie_parse",
         prepare: |size| {
             let (header, _) = cookies(size);
-            (header.len(), on(header, |h| runtime::parse_cookies(h)))
+            (header.len(), on(header, |h| __private::parse_cookies(h)))
         },
     },
     Path {
@@ -595,7 +598,7 @@ pub(crate) const PATHS: &[Path] = &[
             (
                 header.len(),
                 on((header, last), |(h, last)| {
-                    runtime::cookie_text(Some(h.as_str()), last, "/cookie/c", runtime::Style::Form)
+                    __private::cookie_text(Some(h.as_str()), last, "/cookie/c", __private::Style::Form)
                         .map(|c| c.map(|c| c.len()))
                 }),
             )
@@ -604,37 +607,37 @@ pub(crate) const PATHS: &[Path] = &[
     Path {
         name: "jsonl_decode",
         prepare: |size| {
-            let body = built(runtime::jsonl_encode(&items(size)));
-            (body.len(), on(body, |b| runtime::jsonl_decode::<Value, _>(None, b)))
+            let body = built(__private::jsonl_encode(&items(size)));
+            (body.len(), on(body, |b| __private::jsonl_decode::<Value, _>(None, b)))
         },
     },
     Path {
         name: "jsonl_decode_typed",
         prepare: |size| {
-            let body = built(runtime::jsonl_encode(&items(size)));
-            (body.len(), on(body, |b| runtime::jsonl_decode::<Item, _>(None, b)))
+            let body = built(__private::jsonl_encode(&items(size)));
+            (body.len(), on(body, |b| __private::jsonl_decode::<Item, _>(None, b)))
         },
     },
-    Path { name: "sse_encode", prepare: |size| (size, on(items(size), |i| runtime::sse_encode(i))) },
+    Path { name: "sse_encode", prepare: |size| (size, on(items(size), |i| __private::sse_encode(i))) },
     Path {
         name: "sse_decode",
         prepare: |size| {
-            let body = built(runtime::sse_encode(&items(size)));
-            (body.len(), on(body, |b| runtime::sse_decode::<Value, _>(None, b)))
+            let body = built(__private::sse_encode(&items(size)));
+            (body.len(), on(body, |b| __private::sse_decode::<Value, _>(None, b)))
         },
     },
     Path {
         name: "sse_decode_typed",
         prepare: |size| {
-            let body = built(runtime::sse_encode(&items(size)));
-            (body.len(), on(body, |b| runtime::sse_decode::<Item, _>(None, b)))
+            let body = built(__private::sse_encode(&items(size)));
+            (body.len(), on(body, |b| __private::sse_decode::<Item, _>(None, b)))
         },
     },
     Path {
         name: "jsonl_stream",
         prepare: |size| {
-            let body = built(runtime::jsonl_encode(&items(size)));
-            (body.len(), on(body, |b| stream(b, runtime::Framing::JsonLines)))
+            let body = built(__private::jsonl_encode(&items(size)));
+            (body.len(), on(body, |b| stream(b, __private::Framing::JsonLines)))
         },
     },
     Path {
@@ -645,8 +648,8 @@ pub(crate) const PATHS: &[Path] = &[
             let decode = |b: &String| {
                 let pieces: Vec<_> = b.as_bytes().chunks(PIECE).map(|p| Ok(Bytes::copy_from_slice(p))).collect();
                 let pieces = ByteStream::chunks(futures_util::stream::iter(pieces), None);
-                let mut parts = runtime::ItemStream::<Value>::multipart(None, pieces, "multipart/mixed; boundary=b");
-                runtime::block_on(futures_util::StreamExt::next(&mut parts)).is_some()
+                let mut parts = __private::ItemStream::<Value>::multipart(None, pieces, "multipart/mixed; boundary=b");
+                __private::block_on(futures_util::StreamExt::next(&mut parts)).is_some()
             };
             (body.len(), on(body, decode))
         },
@@ -654,28 +657,33 @@ pub(crate) const PATHS: &[Path] = &[
     Path {
         name: "sse_stream",
         prepare: |size| {
-            let body = built(runtime::sse_encode(&items(size)));
-            (body.len(), on(body, |b| stream(b, runtime::Framing::Sse)))
+            let body = built(__private::sse_encode(&items(size)));
+            (body.len(), on(body, |b| stream(b, __private::Framing::Sse)))
         },
     },
     Path {
         name: "route_mixed",
         prepare: |size| {
             // `/{a}-{b}.git` on a segment of dashes: every split of it ends in a dash.
-            static NODES: [runtime::Node; 2] = [
-                runtime::node(
+            static NODES: [__private::Node; 2] = [
+                __private::node(
                     &[],
                     &[(
-                        &[runtime::Part::Var, runtime::Part::Lit("-"), runtime::Part::Var, runtime::Part::Lit(".git")],
+                        &[
+                            __private::Part::Var,
+                            __private::Part::Lit("-"),
+                            __private::Part::Var,
+                            __private::Part::Lit(".git"),
+                        ],
                         1,
                     )],
-                    runtime::Node::NONE,
-                    runtime::Node::NONE,
+                    __private::Node::NONE,
+                    __private::Node::NONE,
                 ),
-                runtime::node(&[], &[], runtime::Node::NONE, 0),
+                __private::node(&[], &[], __private::Node::NONE, 0),
             ];
             let path = ["/", &"-".repeat(size / 16)].concat();
-            (path.len(), on(path, |p| runtime::route(&NODES, p).is_some()))
+            (path.len(), on(path, |p| __private::route(&NODES, p).is_some()))
         },
     },
     Path {
@@ -685,7 +693,7 @@ pub(crate) const PATHS: &[Path] = &[
                 (0..size.div_ceil(MIXED.len())).map(|i| serde_json::json!({"i": i, "note": MIXED})).collect::<Vec<_>>();
             let check = |v: &Vec<Value>| {
                 let mut out = vec![];
-                runtime::check_unique(&mut out, &InstanceLocation::Root, v);
+                __private::check_unique(&mut out, &InstanceLocation::Root, v);
                 out
             };
             (size, on(items, check))
@@ -696,11 +704,11 @@ pub(crate) const PATHS: &[Path] = &[
         prepare: |size| {
             let values = vec![MIXED.to_owned(); size.div_ceil(MIXED.len())];
             let mut out = vec![];
-            built(runtime::encode_query(&mut out, "q", &values, runtime::Serialization::FORM));
+            built(__private::encode_query(&mut out, "q", &values, __private::Serialization::FORM));
             let query = out.join("&");
             let decode = |q: &String| {
-                let pairs = runtime::parse_query(q);
-                runtime::decode_query(&pairs, "q", "/query/q", runtime::Style::Form, runtime::Shape::Array, true)
+                let pairs = __private::parse_query(q);
+                __private::decode_query(&pairs, "q", "/query/q", __private::Style::Form, __private::Shape::Array, true)
                     .ok()
                     .flatten()
             };
@@ -712,8 +720,8 @@ pub(crate) const PATHS: &[Path] = &[
         prepare: |size| {
             let query = format!("q={}", long_list(size));
             let decode = |q: &String| {
-                let pairs = runtime::parse_query(q);
-                let items = runtime::query_list(&pairs, "q", "/query/q", runtime::Style::Form, false);
+                let pairs = __private::parse_query(q);
+                let items = __private::query_list(&pairs, "q", "/query/q", __private::Style::Form, false);
                 items.ok().flatten().map(|l| l.len())
             };
             (query.len(), on(query, decode))
@@ -722,56 +730,56 @@ pub(crate) const PATHS: &[Path] = &[
     Path {
         name: "mixed_decode",
         prepare: |size| {
-            let (content_type, body) = built(runtime::mixed_encode(&items(size), "multipart/mixed", &[]));
+            let (content_type, body) = built(__private::mixed_encode(&items(size), "multipart/mixed", &[]));
             let body = Bytes::from(body);
             (
                 body.len(),
-                on((content_type, body), |(ct, b)| runtime::mixed_decode::<Value, _>(None, ct, b.clone(), None)),
+                on((content_type, body), |(ct, b)| __private::mixed_decode::<Value, _>(None, ct, b.clone(), None)),
             )
         },
     },
     Path {
         name: "json_seq_decode",
         prepare: |size| {
-            let body = built(runtime::json_seq_encode(&items(size)));
-            (body.len(), on(body, |b| runtime::json_seq_decode::<Value, _>(None, b)))
+            let body = built(__private::json_seq_encode(&items(size)));
+            (body.len(), on(body, |b| __private::json_seq_decode::<Value, _>(None, b)))
         },
     },
-    Path { name: "json_seq_encode", prepare: |size| (size, on(items(size), |i| runtime::json_seq_encode(i))) },
+    Path { name: "json_seq_encode", prepare: |size| (size, on(items(size), |i| __private::json_seq_encode(i))) },
     Path {
         name: "text_decode",
         prepare: |size| {
             let body = mixed(size).into_bytes();
-            (body.len(), on(body, |b| runtime::text_decode(None, b)))
+            (body.len(), on(body, |b| __private::text_decode(None, b)))
         },
     },
     Path {
         name: "char_count",
         prepare: |size| {
             let text = mixed(size);
-            (text.len(), on(text, |t| runtime::char_count(t)))
+            (text.len(), on(text, |t| __private::char_count(t)))
         },
     },
     Path {
         name: "text_encode",
         prepare: |size| {
             let text = mixed(size);
-            (text.len(), on(text, |t| runtime::text_encode(t)))
+            (text.len(), on(text, |t| __private::text_encode(t)))
         },
     },
     Path {
         name: "linkset_decode",
         prepare: |size| {
-            let header = built(runtime::linkset_encode(&links(size)));
-            (header.len(), on(header, |h| runtime::linkset_decode::<Value, _>(None, h)))
+            let header = built(__private::linkset_encode(&links(size)));
+            (header.len(), on(header, |h| __private::linkset_decode::<Value, _>(None, h)))
         },
     },
-    Path { name: "linkset_encode", prepare: |size| (size, on(links(size), runtime::linkset_encode)) },
+    Path { name: "linkset_encode", prepare: |size| (size, on(links(size), __private::linkset_encode)) },
     Path {
         name: "path_encode",
         prepare: |size| {
             let values = vec![MIXED.to_owned(); size.div_ceil(MIXED.len())];
-            (size, on(values, |v| runtime::encode_path("ids", v, runtime::Serialization::SIMPLE)))
+            (size, on(values, |v| __private::encode_path("ids", v, __private::Serialization::SIMPLE)))
         },
     },
     Path {
@@ -780,7 +788,7 @@ pub(crate) const PATHS: &[Path] = &[
             let values = vec![MIXED.to_owned(); size.div_ceil(MIXED.len())];
             let encode = |v: &Vec<String>| {
                 let mut out = vec![];
-                runtime::encode_query(&mut out, "q", v, runtime::Serialization::FORM).map(|()| out)
+                __private::encode_query(&mut out, "q", v, __private::Serialization::FORM).map(|()| out)
             };
             (size, on(values, encode))
         },
@@ -789,7 +797,7 @@ pub(crate) const PATHS: &[Path] = &[
         name: "header_encode",
         prepare: |size| {
             let values = vec![MIXED.to_owned(); size.div_ceil(MIXED.len())];
-            (size, on(values, |v| runtime::encode_header(v, runtime::Serialization::SIMPLE)))
+            (size, on(values, |v| __private::encode_header(v, __private::Serialization::SIMPLE)))
         },
     },
     Path {
@@ -798,57 +806,57 @@ pub(crate) const PATHS: &[Path] = &[
             let values = vec![MIXED.to_owned(); size.div_ceil(MIXED.len())];
             let encode = |v: &Vec<String>| {
                 let mut out = vec![];
-                runtime::encode_cookie(&mut out, "c", v, runtime::Serialization::FORM).map(|()| out)
+                __private::encode_cookie(&mut out, "c", v, __private::Serialization::FORM).map(|()| out)
             };
             (size, on(values, encode))
         },
     },
-    Path { name: "base64_encode", prepare: |size| (size, on(raw(size), |b| runtime::base64(b))) },
+    Path { name: "base64_encode", prepare: |size| (size, on(raw(size), |b| __private::base64(b))) },
     Path {
         name: "base64_decode",
         prepare: |size| {
-            let text = runtime::base64(&raw(size));
-            (text.len(), on(text, |t| runtime::unbase64(t)))
+            let text = __private::base64(&raw(size));
+            (text.len(), on(text, |t| __private::unbase64(t)))
         },
     },
-    Path { name: "base64url_encode", prepare: |size| (size, on(runtime::Base64Url(raw(size)), serde_json::to_vec)) },
+    Path { name: "base64url_encode", prepare: |size| (size, on(__private::Base64Url(raw(size)), serde_json::to_vec)) },
     Path {
         name: "base64url_decode",
         prepare: |size| {
-            let body = built(serde_json::to_vec(&runtime::Base64Url(raw(size))));
-            (body.len(), on(body, |b| serde_json::from_slice::<runtime::Base64Url>(b)))
+            let body = built(serde_json::to_vec(&__private::Base64Url(raw(size))));
+            (body.len(), on(body, |b| serde_json::from_slice::<__private::Base64Url>(b)))
         },
     },
     Path {
         name: "route",
         prepare: |size| {
             let (nodes, path) = routes(size.div_ceil(ROUTE_BYTES));
-            (size, on((nodes, path), |(n, p)| runtime::route(n, p).map(|(leaf, _)| leaf)))
+            (size, on((nodes, path), |(n, p)| __private::route(n, p).map(|(leaf, _)| leaf)))
         },
     },
     Path {
         name: "first_header",
-        prepare: |size| (size, on(tag_lines(size), |h| runtime::first_header(h, "x-tag").map(|v| v.len()))),
+        prepare: |size| (size, on(tag_lines(size), |h| __private::first_header(h, "x-tag").map(|v| v.len()))),
     },
     Path {
         name: "joined_header",
-        prepare: |size| (size, on(tag_lines(size), |h| runtime::joined_header(h, "x-tag").map(|v| v.len()))),
+        prepare: |size| (size, on(tag_lines(size), |h| __private::joined_header(h, "x-tag").map(|v| v.len()))),
     },
     Path {
         name: "header_lines",
-        prepare: |size| (size, on(tag_lines(size), |h| runtime::header_lines(h, "x-tag", true))),
+        prepare: |size| (size, on(tag_lines(size), |h| __private::header_lines(h, "x-tag", true))),
     },
     Path {
         name: "check_body_media",
         prepare: |size| {
-            (size, on(long_media_response(size), |r| runtime::check_body_media(r, &["application/json"]).is_ok()))
+            (size, on(long_media_response(size), |r| __private::check_body_media(r, &["application/json"]).is_ok()))
         },
     },
     Path {
         name: "check_media_of",
         prepare: |size| {
             let (head, body) = long_media_response(size).into_parts();
-            (size, on((head, body), |(h, b)| runtime::check_media_of(h, b.bytes(), &["application/json"]).is_ok()))
+            (size, on((head, body), |(h, b)| __private::check_media_of(h, b.bytes(), &["application/json"]).is_ok()))
         },
     },
     Path {
@@ -858,24 +866,24 @@ pub(crate) const PATHS: &[Path] = &[
             (
                 size,
                 on(media, |m| {
-                    runtime::check_response_media(StatusCode::OK, m, Some(b"{}"), &["application/json"]).is_ok()
+                    __private::check_response_media(StatusCode::OK, m, Some(b"{}"), &["application/json"]).is_ok()
                 }),
             )
         },
     },
     Path {
         name: "media_matches",
-        prepare: |size| (size, on(long_media(size), |m| runtime::media_matches(m, "application/json"))),
+        prepare: |size| (size, on(long_media(size), |m| __private::media_matches(m, "application/json"))),
     },
     Path {
         name: "check_media",
-        prepare: |size| (size, on(long_media(size), |m| runtime::check_media(m, &["application/json"]).is_ok())),
+        prepare: |size| (size, on(long_media(size), |m| __private::check_media(m, &["application/json"]).is_ok())),
     },
     Path {
         name: "negotiate",
         prepare: |size| {
             let accept: String = (0..size.div_ceil(24)).map(|i| format!("text/x{i:08};q=0.5, ")).collect();
-            (size, on(accept, |a| runtime::negotiate(Some(a), &["application/json", "application/xml"])))
+            (size, on(accept, |a| __private::negotiate(Some(a), &["application/json", "application/xml"])))
         },
     },
     Path {
@@ -883,26 +891,26 @@ pub(crate) const PATHS: &[Path] = &[
         prepare: |size| {
             // `http::Uri` refuses a longer target, so no request carries one.
             let uri: http::Uri = built(format!("/r?{}", long_query(size.min(URI_MAX))).parse());
-            (size.min(URI_MAX), on(uri, |u| runtime::target("https://shop.example.com/v1", u)))
+            (size.min(URI_MAX), on(uri, |u| __private::target("https://shop.example.com/v1", u)))
         },
     },
     Path {
         name: "normalize_path",
         prepare: |size| {
             let path = "/a/./b/../c//".repeat(size.div_ceil(13));
-            (path.len(), on(path, |p| runtime::normalize_path(p).len()))
+            (path.len(), on(path, |p| __private::normalize_path(p).len()))
         },
     },
     Path {
         name: "split_target",
         prepare: |size| {
             let target = format!("/products?{}", long_query(size));
-            (target.len(), on(target, |t| runtime::split_target(t).1.len()))
+            (target.len(), on(target, |t| __private::split_target(t).1.len()))
         },
     },
     Path {
         name: "parse_query_strict",
-        prepare: |size| (size, on(long_query(size), |q| runtime::parse_query_strict(q).is_ok())),
+        prepare: |size| (size, on(long_query(size), |q| __private::parse_query_strict(q).is_ok())),
     },
     Path {
         name: "find_method",
@@ -910,7 +918,7 @@ pub(crate) const PATHS: &[Path] = &[
             // The method of a request is any token a client sends.
             let method = "X".repeat(size);
             let methods: &[(&str, u8)] = &[("GET", 0), ("PUT", 1), ("DELETE", 2)];
-            (size, on(method, move |m| runtime::find_method(methods, m).is_some()))
+            (size, on(method, move |m| __private::find_method(methods, m).is_some()))
         },
     },
     Path {
@@ -919,14 +927,14 @@ pub(crate) const PATHS: &[Path] = &[
             // A method that no operation declares is compared with every method of every path.
             let method = "X".repeat(size);
             let paths: &[&[(&str, u8)]] = &[&[("GET", 0), ("PUT", 1)], &[("POST", 2), ("DELETE", 3)]];
-            (size, on(method, move |m| runtime::refuse(paths, m, runtime::Rejection::NotFound)))
+            (size, on(method, move |m| __private::refuse(paths, m, __private::Rejection::NotFound)))
         },
     },
     Path {
         name: "check_auth",
         prepare: |size| {
             let query = format!("{}&key=secret", long_query(size));
-            let auth = |q: &String| runtime::check_auth(&http::HeaderMap::new(), q, KEY_IN_QUERY).is_some();
+            let auth = |q: &String| __private::check_auth(&http::HeaderMap::new(), q, KEY_IN_QUERY).is_some();
             (query.len(), on(query, auth))
         },
     },
@@ -935,8 +943,8 @@ pub(crate) const PATHS: &[Path] = &[
         prepare: |size| {
             let query = format!("{}&last=1", long_query(size));
             let text = |q: &String| {
-                let pairs = runtime::parse_query(q);
-                runtime::query_text(&pairs, "last", "/query/last").ok().flatten().map(|v| v.len())
+                let pairs = __private::parse_query(q);
+                __private::query_text(&pairs, "last", "/query/last").ok().flatten().map(|v| v.len())
             };
             (query.len(), on(query, text))
         },
@@ -946,7 +954,9 @@ pub(crate) const PATHS: &[Path] = &[
         prepare: |size| {
             (
                 size,
-                on(long_query(size), |q| runtime::decode_querystring(q, "/query", runtime::QueryMedia::Form).is_ok()),
+                on(long_query(size), |q| {
+                    __private::decode_querystring(q, "/query", __private::QueryMedia::Form).is_ok()
+                }),
             )
         },
     },
@@ -956,7 +966,7 @@ pub(crate) const PATHS: &[Path] = &[
             let text = Value::from(long_query(size).replace('=', "[0]="));
             let encode = |v: &Value| {
                 let mut out = vec![];
-                runtime::encode_querystring(&mut out, v, runtime::QueryMedia::Text);
+                __private::encode_querystring(&mut out, v, __private::QueryMedia::Text);
                 out.len()
             };
             (size, on(text, encode))
@@ -966,8 +976,9 @@ pub(crate) const PATHS: &[Path] = &[
         name: "decode_path",
         prepare: |size| {
             let raw = format!(".{}", long_list(size));
-            let decode =
-                |r: &String| runtime::decode_path(r, "/path/p", runtime::Style::Label, runtime::Shape::Array, false);
+            let decode = |r: &String| {
+                __private::decode_path(r, "/path/p", __private::Style::Label, __private::Shape::Array, false)
+            };
             (raw.len(), on(raw, move |r| decode(r).is_ok()))
         },
     },
@@ -975,7 +986,7 @@ pub(crate) const PATHS: &[Path] = &[
         name: "path_text",
         prepare: |size| {
             let raw = "%C3%BC".repeat(size.div_ceil(6));
-            (raw.len(), on(raw, |r| runtime::path_text(r, runtime::Style::Simple).map(|v| v.len())))
+            (raw.len(), on(raw, |r| __private::path_text(r, __private::Style::Simple).map(|v| v.len())))
         },
     },
     Path {
@@ -983,7 +994,8 @@ pub(crate) const PATHS: &[Path] = &[
         prepare: |size| {
             let raw = long_list(size);
             let param = |r: &String| {
-                runtime::path_param::<Vec<String>>(&[r.as_str()], 0, runtime::Style::Simple, "/path/p").map(|v| v.len())
+                __private::path_param::<Vec<String>>(&[r.as_str()], 0, __private::Style::Simple, "/path/p")
+                    .map(|v| v.len())
             };
             (raw.len(), on(raw, param))
         },
@@ -993,20 +1005,20 @@ pub(crate) const PATHS: &[Path] = &[
         prepare: |size| {
             let raw = long_list(size);
             let decode = |r: &String| {
-                runtime::decode_header(Some(r), "/header/x", runtime::Style::Simple, runtime::Shape::Array, false)
+                __private::decode_header(Some(r), "/header/x", __private::Style::Simple, __private::Shape::Array, false)
                     .is_ok()
             };
             (raw.len(), on(raw, decode))
         },
     },
-    Path { name: "json_header", prepare: |size| (size, on(named_object(size), |r| runtime::json_header(r))) },
+    Path { name: "json_header", prepare: |size| (size, on(named_object(size), |r| __private::json_header(r))) },
     Path {
         name: "decode_cookie",
         prepare: |size| {
             let (header, _) = cookies(size);
             let decode = |h: &String| {
-                let (style, shape) = (runtime::Style::Form, runtime::Shape::Object);
-                runtime::decode_cookie(Some(h), "c", "/cookie/c", style, shape, true).is_ok()
+                let (style, shape) = (__private::Style::Form, __private::Shape::Object);
+                __private::decode_cookie(Some(h), "c", "/cookie/c", style, shape, true).is_ok()
             };
             (header.len(), on(header, decode))
         },
@@ -1015,21 +1027,21 @@ pub(crate) const PATHS: &[Path] = &[
         name: "without_keys",
         prepare: |size| {
             let object: Value = built(serde_json::from_str(&named_object(size)));
-            (size, on(object, |o| runtime::without_keys(Some(o.clone()), &["page", "limit"]).is_some()))
+            (size, on(object, |o| __private::without_keys(Some(o.clone()), &["page", "limit"]).is_some()))
         },
     },
     Path {
         name: "from_text",
         prepare: |size| {
             let text = mixed(size);
-            (text.len(), on(text, |t| runtime::from_text::<String>(Some(t.as_str().into()), "/query/q").is_ok()))
+            (text.len(), on(text, |t| __private::from_text::<String>(Some(t.as_str().into()), "/query/q").is_ok()))
         },
     },
     Path {
         name: "from_param",
         prepare: |size| {
             let items: Value = long_list(size).split(',').map(|i| Value::String(i.to_owned())).collect();
-            (size, on(items, |v| runtime::from_param::<Vec<String>>(Some(v.clone()), "/query/q").is_ok()))
+            (size, on(items, |v| __private::from_param::<Vec<String>>(Some(v.clone()), "/query/q").is_ok()))
         },
     },
     Path {
@@ -1037,30 +1049,32 @@ pub(crate) const PATHS: &[Path] = &[
         prepare: |size| {
             let items: Vec<std::borrow::Cow<'static, str>> =
                 long_list(size).split(',').map(|i| i.to_owned().into()).collect();
-            (size, on(items, |v| runtime::from_list::<Vec<String>>(Some(v.clone()), "/query/q").is_ok()))
+            (size, on(items, |v| __private::from_list::<Vec<String>>(Some(v.clone()), "/query/q").is_ok()))
         },
     },
     Path {
         name: "from_json_param",
         prepare: |size| {
             let text = Value::String(named_object(size));
-            (size, on(text, |v| runtime::from_json_param::<Value>(Some(v.clone()), "/header/x").is_ok()))
+            (size, on(text, |v| __private::from_json_param::<Value>(Some(v.clone()), "/header/x").is_ok()))
         },
     },
     Path {
         name: "text_decode_as",
-        prepare: |size| (size, on(mixed(size).into_bytes(), |b| runtime::text_decode_as::<String, _>(None, b).is_ok())),
+        prepare: |size| {
+            (size, on(mixed(size).into_bytes(), |b| __private::text_decode_as::<String, _>(None, b).is_ok()))
+        },
     },
     Path {
         name: "utf8_text",
-        prepare: |size| (size, on(mixed(size).into_bytes(), |b| runtime::utf8_text(None, b).map(str::len).ok())),
+        prepare: |size| (size, on(mixed(size).into_bytes(), |b| __private::utf8_text(None, b).map(str::len).ok())),
     },
-    Path { name: "header_text", prepare: |size| (size, on(raw(size), |b| runtime::header_text(b).len())) },
+    Path { name: "header_text", prepare: |size| (size, on(raw(size), |b| __private::header_text(b).len())) },
     Path {
         name: "browser_refuses",
         prepare: |size| {
             let value = built(http::HeaderValue::from_str(&"v".repeat(size)));
-            (size, on(value, |v| runtime::browser_refuses("x-tag", v).is_some()))
+            (size, on(value, |v| __private::browser_refuses("x-tag", v).is_some()))
         },
     },
     Path {
@@ -1070,14 +1084,14 @@ pub(crate) const PATHS: &[Path] = &[
                 .map(|i| format!("</products?page={i}>; rel=\"next\""))
                 .collect::<Vec<_>>()
                 .join(", ");
-            (link.len(), on(link, |l| runtime::linkset_header(Some(l)).is_some()))
+            (link.len(), on(link, |l| __private::linkset_header(Some(l)).is_some()))
         },
     },
     Path {
         name: "part_header",
         prepare: |size| {
             let (content_type, body) = foreign_form(size);
-            let header = |(ct, b): &(String, Vec<u8>)| runtime::part_header(ct, b, "note", "content-disposition");
+            let header = |(ct, b): &(String, Vec<u8>)| __private::part_header(ct, b, "note", "content-disposition");
             (body.len(), on((content_type, body), header))
         },
     },
@@ -1085,24 +1099,24 @@ pub(crate) const PATHS: &[Path] = &[
         name: "multipart_encode_with",
         prepare: |size| {
             let headers = [("note", "x-note", "1".to_owned())];
-            (size, on(upload(size), move |u| runtime::multipart_encode_with(u, &[], &headers).is_ok()))
+            (size, on(upload(size), move |u| __private::multipart_encode_with(u, &[], &headers).is_ok()))
         },
     },
     Path {
         name: "form_encode_styled",
         prepare: |size| {
-            let styles = [("f000000", runtime::Serialization::FORM)];
-            (size, on(fields(size), move |f| runtime::form_encode_styled(f, &styles).is_ok()))
+            let styles = [("f000000", __private::Serialization::FORM)];
+            (size, on(fields(size), move |f| __private::form_encode_styled(f, &styles).is_ok()))
         },
     },
     Path {
         name: "form_encode_with",
         prepare: |size| {
-            let styles = [("f000000", runtime::Serialization::FORM)];
+            let styles = [("f000000", __private::Serialization::FORM)];
             (
                 size,
                 on(fields(size), move |f| {
-                    runtime::form_encode_with(f, &styles, &[("f000001", "application/json")]).is_ok()
+                    __private::form_encode_with(f, &styles, &[("f000001", "application/json")]).is_ok()
                 }),
             )
         },
@@ -1110,30 +1124,30 @@ pub(crate) const PATHS: &[Path] = &[
     Path {
         name: "form_decode_styled",
         prepare: |size| {
-            let body = built(runtime::form_encode(&fields(size)));
-            let styles = [("f000000", runtime::Style::Form, runtime::Shape::Primitive, true)];
-            (body.len(), on(body, move |b| runtime::form_decode_styled::<Value, _>(None, b, &styles).is_ok()))
+            let body = built(__private::form_encode(&fields(size)));
+            let styles = [("f000000", __private::Style::Form, __private::Shape::Primitive, true)];
+            (body.len(), on(body, move |b| __private::form_decode_styled::<Value, _>(None, b, &styles).is_ok()))
         },
     },
     Path {
         name: "form_decode_with",
         prepare: |size| {
-            let body = built(runtime::form_encode(&fields(size)));
-            let styles = [("f000000", runtime::Style::Form, runtime::Shape::Primitive, true)];
-            (body.len(), on(body, move |b| runtime::form_decode_with::<Value, _>(None, b, &styles, &[]).is_ok()))
+            let body = built(__private::form_encode(&fields(size)));
+            let styles = [("f000000", __private::Style::Form, __private::Shape::Primitive, true)];
+            (body.len(), on(body, move |b| __private::form_decode_with::<Value, _>(None, b, &styles, &[]).is_ok()))
         },
     },
     Path {
         name: "json_text",
-        prepare: |size| (size, on(named_object(size), |t| runtime::json_text::<Value>(t).is_ok())),
+        prepare: |size| (size, on(named_object(size), |t| __private::json_text::<Value>(t).is_ok())),
     },
     Path {
         name: "set_blob_in",
         prepare: |size| {
             let blob = |b: &Vec<u8>| {
-                let mut resp = runtime::new_response(StatusCode::OK);
+                let mut resp = __private::new_response(StatusCode::OK);
                 let blob = Blob::from(Bytes::copy_from_slice(b)).with_media("image/png");
-                runtime::set_blob_in(&mut resp, "image/*", blob);
+                __private::set_blob_in(&mut resp, "image/*", blob);
                 resp
             };
             (size, on(raw(size), blob))
@@ -1144,7 +1158,7 @@ pub(crate) const PATHS: &[Path] = &[
         prepare: |size| {
             let tagged = |o: &Order| {
                 let mut out = Vec::new();
-                runtime::serialize_tagged(o, "kind", "order", &mut serde_json::Serializer::new(&mut out)).ok();
+                __private::serialize_tagged(o, "kind", "order", &mut serde_json::Serializer::new(&mut out)).ok();
                 out
             };
             (size, on(order(size), tagged))
@@ -1153,7 +1167,7 @@ pub(crate) const PATHS: &[Path] = &[
     Path {
         name: "not_one_of",
         prepare: |size| {
-            let allowed = |v: &String| runtime::not_one_of(&v.split(' ').collect::<Vec<_>>()).to_string().len();
+            let allowed = |v: &String| __private::not_one_of(&v.split(' ').collect::<Vec<_>>()).to_string().len();
             (size, on(mixed(size), allowed))
         },
     },
@@ -1162,7 +1176,7 @@ pub(crate) const PATHS: &[Path] = &[
         prepare: |size| {
             let check = |v: &String| {
                 let mut out = violations();
-                runtime::check_format(&mut out, &InstanceLocation::Root, v, "date-time");
+                __private::check_format(&mut out, &InstanceLocation::Root, v, "date-time");
                 out
             };
             (size, on(mixed(size), check))
@@ -1173,7 +1187,7 @@ pub(crate) const PATHS: &[Path] = &[
         prepare: |size| {
             let check = |v: &String| {
                 let mut out = violations();
-                runtime::check_decimal128(&mut out, &InstanceLocation::Root, v);
+                __private::check_decimal128(&mut out, &InstanceLocation::Root, v);
                 out
             };
             (size, on(long_decimal(size), check))
@@ -1184,8 +1198,8 @@ pub(crate) const PATHS: &[Path] = &[
         prepare: |size| {
             let check = |v: &String| {
                 let mut out = violations();
-                let bounds = runtime::Bounds { max: Some("100.5"), ..runtime::Bounds::NONE };
-                runtime::check_decimal_range(&mut out, &InstanceLocation::Root, v, bounds);
+                let bounds = __private::Bounds { max: Some("100.5"), ..__private::Bounds::NONE };
+                __private::check_decimal_range(&mut out, &InstanceLocation::Root, v, bounds);
                 out
             };
             (size, on(long_decimal(size), check))
@@ -1196,21 +1210,21 @@ pub(crate) const PATHS: &[Path] = &[
         prepare: |size| {
             let check = |v: &String| {
                 let mut out = violations();
-                runtime::check_multiple_text(&mut out, &InstanceLocation::Root, v, "0.25");
+                __private::check_multiple_text(&mut out, &InstanceLocation::Root, v, "0.25");
                 out
             };
             (size, on(long_decimal(size), check))
         },
     },
-    Path { name: "is_multiple", prepare: |size| (size, on(long_decimal(size), |v| runtime::is_multiple(v, "0.25"))) },
-    Path { name: "compare", prepare: |size| (size, on(long_decimal(size), |v| runtime::compare(v, "0.25"))) },
+    Path { name: "is_multiple", prepare: |size| (size, on(long_decimal(size), |v| __private::is_multiple(v, "0.25"))) },
+    Path { name: "compare", prepare: |size| (size, on(long_decimal(size), |v| __private::compare(v, "0.25"))) },
     Path {
         name: "check_multiple",
         prepare: |size| {
             // One number, whatever the size of the body: its text is in exponent form.
             let check = |v: &f64| {
                 let mut out = violations();
-                runtime::check_multiple(&mut out, &InstanceLocation::Root, *v, "0.25");
+                __private::check_multiple(&mut out, &InstanceLocation::Root, *v, "0.25");
                 out
             };
             (size, on(f64::from(u32::try_from(size).unwrap_or(u32::MAX)), check))
@@ -1221,13 +1235,13 @@ pub(crate) const PATHS: &[Path] = &[
         prepare: |size| {
             let check = |v: &String| {
                 let mut out = violations();
-                runtime::check_len(
+                __private::check_len(
                     &mut out,
                     &InstanceLocation::Root,
                     v.len(),
                     Some(1),
                     Some(10),
-                    runtime::Counted::Characters,
+                    __private::Counted::Characters,
                 );
                 out
             };
@@ -1240,7 +1254,7 @@ pub(crate) const PATHS: &[Path] = &[
             let object: serde_json::Map<String, Value> = built(serde_json::from_str(&named_object(size)));
             let check = |o: &serde_json::Map<String, Value>| {
                 let mut out = violations();
-                runtime::check_required(&mut out, &InstanceLocation::Root, |n| o.contains_key(n), &["id", "name"]);
+                __private::check_required(&mut out, &InstanceLocation::Root, |n| o.contains_key(n), &["id", "name"]);
                 out
             };
             (size, on(object, check))
@@ -1249,18 +1263,18 @@ pub(crate) const PATHS: &[Path] = &[
     Path {
         name: "fits",
         prepare: |size| {
-            let members = (0..size.div_ceil(18)).map(|i| (format!("x-{i:08}").into(), runtime::Content::U64(1)));
-            let content = runtime::Content::Map(members.collect());
-            let fields: &[(&str, bool, &[runtime::Kind])] = &[("id", false, &[runtime::Kind::Integer])];
-            (size, on(content, move |c| runtime::fits_fields(c, fields)))
+            let members = (0..size.div_ceil(18)).map(|i| (format!("x-{i:08}").into(), __private::Content::U64(1)));
+            let content = __private::Content::Map(members.collect());
+            let fields: &[(&str, bool, &[__private::Kind])] = &[("id", false, &[__private::Kind::Integer])];
+            (size, on(content, move |c| __private::fits_fields(c, fields)))
         },
     },
     Path {
         name: "kept",
         prepare: |size| {
-            let members = (0..size.div_ceil(18)).map(|i| (format!("x-{i:08}").into(), runtime::Content::U64(1)));
-            let content = runtime::Content::Map(members.collect());
-            (size, on(content, |c| runtime::kept_members(c, &["id", "name"], false)))
+            let members = (0..size.div_ceil(18)).map(|i| (format!("x-{i:08}").into(), __private::Content::U64(1)));
+            let content = __private::Content::Map(members.collect());
+            (size, on(content, |c| __private::kept_members(c, &["id", "name"], false)))
         },
     },
     #[cfg(feature = "pattern")]
@@ -1270,7 +1284,7 @@ pub(crate) const PATHS: &[Path] = &[
             (
                 size,
                 on("a".repeat(size), |s| {
-                    runtime::pattern_matches(&mut violations(), &InstanceLocation::Root, &LETTERS, s)
+                    __private::pattern_matches(&mut violations(), &InstanceLocation::Root, &LETTERS, s)
                 }),
             )
         },
@@ -1278,7 +1292,7 @@ pub(crate) const PATHS: &[Path] = &[
     #[cfg(feature = "pattern")]
     Path {
         name: "pattern_matches_dyn",
-        prepare: |size| (size, on("a".repeat(size), |s| runtime::pattern_matches_dyn("^a+$", s).ok())),
+        prepare: |size| (size, on("a".repeat(size), |s| __private::pattern_matches_dyn("^a+$", s).ok())),
     },
     #[cfg(feature = "pattern")]
     Path {
@@ -1286,7 +1300,7 @@ pub(crate) const PATHS: &[Path] = &[
         prepare: |size| {
             let check = |s: &String| {
                 let mut out = violations();
-                runtime::check_pattern(&mut out, &InstanceLocation::Root, &LETTERS, s);
+                __private::check_pattern(&mut out, &InstanceLocation::Root, &LETTERS, s);
                 out
             };
             (size, on("a".repeat(size), check))
@@ -1298,7 +1312,7 @@ pub(crate) const PATHS: &[Path] = &[
         prepare: |size| {
             let check = |s: &String| {
                 let mut out = violations();
-                runtime::check_closed_name(&mut out, &InstanceLocation::Root, &LETTERS, s);
+                __private::check_closed_name(&mut out, &InstanceLocation::Root, &LETTERS, s);
                 out
             };
             (size, on("a".repeat(size), check))
@@ -1309,7 +1323,7 @@ pub(crate) const PATHS: &[Path] = &[
         prepare: |size| {
             let record = |e: &String| {
                 let mut out = violations();
-                runtime::violation_of(&mut out, &InstanceLocation::Root, "", e);
+                __private::violation_of(&mut out, &InstanceLocation::Root, "", e);
                 out
             };
             (size, on("x".repeat(size), record))
@@ -1321,7 +1335,7 @@ pub(crate) const PATHS: &[Path] = &[
         prepare: |size| {
             let read = |t: &String| {
                 let mut d = serde_json::Deserializer::from_str(t);
-                runtime::pattern_entries::<_, String>(&mut d, &["^x-", "^y-"], 0).map(|m| m.len()).ok()
+                __private::pattern_entries::<_, String>(&mut d, &["^x-", "^y-"], 0).map(|m| m.len()).ok()
             };
             (size, on(named_object(size), read))
         },
@@ -1332,7 +1346,7 @@ pub(crate) const PATHS: &[Path] = &[
         prepare: |size| {
             let read = |t: &String| {
                 let mut d = serde_json::Deserializer::from_str(t);
-                runtime::other_entries::<_, String>(&mut d, &["^y-"]).map(|m| m.len()).ok()
+                __private::other_entries::<_, String>(&mut d, &["^y-"]).map(|m| m.len()).ok()
             };
             (size, on(named_object(size), read))
         },
@@ -1343,7 +1357,7 @@ pub(crate) const PATHS: &[Path] = &[
         prepare: |size| {
             let read = |t: &String| {
                 let mut d = serde_json::Deserializer::from_str(t);
-                runtime::no_other_entries(&mut d, &["^x-"]).is_ok()
+                __private::no_other_entries(&mut d, &["^x-"]).is_ok()
             };
             (size, on(named_object(size), read))
         },
