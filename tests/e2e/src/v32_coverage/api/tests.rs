@@ -149,6 +149,11 @@ fn documented_examples_decode() {
             value::<types::ProductName>,
         ),
         (
+            "/paths/~1blobs~1{id}/put/responses/200/headers/X-Quota/example",
+            r#"{"limit":5,"scope":"blobs"}"#,
+            value::<types::PutBlobOkXQuota>,
+        ),
+        (
             "/paths/~1products/get/parameters/0/example",
             "10",
             param::<types::ListProductsLimit>,

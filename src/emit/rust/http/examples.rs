@@ -122,13 +122,13 @@ pub(crate) fn documented_examples<'a>(
                 out.push((at, t.clone(), v, p.content.is_none()));
             }
         }
-        // Response headers: a header value decoded like a parameter.
-        for h in op.responses.iter().flat_map(|r| &r.headers).filter(|h| !h.json && !h.linkset) {
+        // Response headers: a header value decoded like a parameter, a JSON one like a parameter with `content`.
+        for h in op.responses.iter().flat_map(|r| &r.headers).filter(|h| !h.linkset) {
             let inner = h.ty.non_null();
             let t =
                 if super::shared::set_cookie(space, h) { quote!(::honig::SetCookie) } else { ty(space, inner, true) };
             for (at, v) in &h.examples {
-                out.push((at, t.clone(), v, true));
+                out.push((at, t.clone(), v, !h.json));
             }
         }
         let contents = op.body.iter().flat_map(|b| &b.contents).chain(op.responses.iter().flat_map(|r| &r.contents));
