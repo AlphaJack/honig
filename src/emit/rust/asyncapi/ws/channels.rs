@@ -218,9 +218,12 @@ pub(crate) fn method(channel: &Socket, message: &Message, from_client: bool) -> 
     }
 }
 
-/// Returns `message`, the argument of a method of `msg`, as a value of `ty`: the type of `messages`, the side's.
+/// Returns `message`, the argument of a method of `msg`, as a value of `ty`: the type of `messages`, the side's. One
+/// JSON message encodes as itself.
 pub(crate) fn wrap(ty: &TokenStream, messages: &[Message], msg: &Message) -> TokenStream {
-    if json(messages) {
+    if json(messages) && messages.len() == 1 {
+        quote!(message)
+    } else if json(messages) {
         quote!(#ty::from(message))
     } else {
         let variant = pascal_ident(&Name::new(&msg.schema));
