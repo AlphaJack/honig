@@ -44,9 +44,9 @@ mod socket;
 pub use address::fill;
 #[doc(hidden)]
 pub use correlation::{decode_correlated, decode_json, encode_correlated, encode_json};
-pub use handshake::{HandshakeError, Opening, RefusedError, accept_key, is_upgrade, open};
 #[cfg(feature = "server")]
-pub use handshake::{open_socket, refused_socket, serve};
+pub use handshake::{Accepted, accept_socket, serve};
+pub use handshake::{HandshakeError, Opening, RefusedError, accept_key, is_upgrade, open};
 #[cfg(feature = "hyper")]
 pub use hyper::{Connection, HyperUpgrades, HyperUpgradesLayer, Inbound, Upgrade, hyper_upgrades, upgraded};
 #[cfg(feature = "client")]

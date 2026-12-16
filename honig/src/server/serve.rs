@@ -520,6 +520,14 @@ pub struct Handled<R, Id> {
     exit: Exit<Id>,
 }
 
+impl<R, Id> Handled<R, Id> {
+    /// Returns what the handler answered: the connection of a WebSocket handshake, which encodes to no response.
+    #[doc(hidden)]
+    pub fn into_inner(self) -> R {
+        self.response
+    }
+}
+
 impl<R: EncodeResponse, Id: Operation> Handled<R, Id> {
     /// Returns the HTTP response in the media type that `Accept` chose.
     ///

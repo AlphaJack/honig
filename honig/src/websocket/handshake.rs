@@ -149,38 +149,39 @@ where
     head.body(body).map_err(|_invalid_head| HandshakeError::NotWebSocket)
 }
 
-/// Returns the answer to the handshake `req` that a generated channel accepted: its body runs `session` on the
-/// socket. A request that opens no WebSocket gets [`HandshakeError::response`].
+/// A handshake that a generated channel checked: the answer that opens the WebSocket and the frames the client sends.
 #[cfg(feature = "server")]
 #[doc(hidden)]
-pub fn open_socket<F, Fut>(req: crate::Request, max_message: usize, session: F) -> crate::Response
-where
-    F: FnOnce(super::Socket) -> Fut,
-    Fut: Future<Output = ()> + crate::transport::MaybeSend + 'static,
-{
-    let head = match accept(&req) {
-        Ok(head) => head,
-        Err(e) => return e.response(),
-    };
-    let inbound = req.into_body().into_stream();
-    let body = super::socket::session(inbound, super::decoder::Role::Server, max_message, session);
-    head.body(body).unwrap_or_else(|_| HandshakeError::NotWebSocket.response())
+#[derive(Debug)]
+pub struct Accepted {
+    head: http::response::Builder,
+    inbound: crate::ByteStream,
 }
 
-/// Returns the answer to a handshake that the `Api` refused with `error`: its status, headers and JSON body.
+/// Returns the handshake `req` checked, its frames taken out of its body: the rest of `req` goes to the handshake
+/// method. A request that opens no WebSocket gets the answer of its [`HandshakeError`].
+///
+/// # Errors
+/// The answer to a request that opens no WebSocket.
 #[cfg(feature = "server")]
 #[doc(hidden)]
-#[must_use]
-pub fn refused_socket(error: crate::ApiError) -> crate::Response {
-    let crate::ApiError { status, headers, body, .. } = error;
-    let json = body.is_some();
-    let mut resp = http::Response::new(body.map(crate::Body::new).unwrap_or_default());
-    *resp.status_mut() = status;
-    *resp.headers_mut() = *headers;
-    if json {
-        resp.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
+pub fn accept_socket(req: &mut crate::Request) -> Result<Accepted, crate::Response> {
+    let head = accept(req).map_err(|e| e.response())?;
+    Ok(Accepted { head, inbound: std::mem::take(req.body_mut()).into_stream() })
+}
+
+#[cfg(feature = "server")]
+impl Accepted {
+    /// Returns the answer that opens the WebSocket: its body runs `session` on the socket.
+    #[must_use]
+    pub fn open<F, Fut>(self, max_message: usize, session: F) -> crate::Response
+    where
+        F: FnOnce(super::Socket) -> Fut,
+        Fut: Future<Output = ()> + crate::transport::MaybeSend + 'static,
+    {
+        let body = super::socket::session(self.inbound, super::decoder::Role::Server, max_message, session);
+        self.head.body(body).unwrap_or_else(|_invalid_head| HandshakeError::NotWebSocket.response())
     }
-    resp
 }
 
 /// The client's half of a handshake in progress: what checks the answer and then becomes the socket.
