@@ -193,8 +193,9 @@ async fn multipart_parts_get_the_default_content_types_in_schema_order() {
     )
     .unwrap()
     .with_bearer("t");
-    let body = serde_json::from_value(serde_json::json!({"name": "n", "count": 3, "meta": {"x": 1}})).expect("body");
-    client.upload(ops::upload::Params { body }).await.expect("204");
+    let body: api::types::UploadBody =
+        serde_json::from_value(serde_json::json!({"name": "n", "count": 3, "meta": {"x": 1}})).expect("body");
+    client.upload(body).await.expect("204");
     let sent = BODY.lock().unwrap().clone();
     let part = |name: &str| {
         let at = sent.find(&format!("name=\"{name}\"")).unwrap_or_else(|| panic!("no {name} part in {sent}"));

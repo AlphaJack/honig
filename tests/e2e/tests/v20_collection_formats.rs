@@ -69,18 +69,16 @@ fn served(seen: &Arc<Seen>) -> api::Client {
 #[tokio::test]
 async fn each_collection_format_round_trips() {
     let seen = Arc::new(Seen::default());
-    let words = || Some(vec!["a".to_owned(), "b c".to_owned()]);
-    let sent = ops::list_items::Params {
-        ids: vec![1, 2, 3],
-        csv: words(),
-        ssv: Some(vec!["a".to_owned(), "b".to_owned()]),
-        tsv: words(),
-        pipes: words(),
-        multi: Some(vec![4, 5]),
-        x_tags: Some(vec!["x".to_owned(), "y".to_owned()]),
-        flag: Some(true),
-        page: Some(2),
-    };
+    let words = || vec!["a".to_owned(), "b c".to_owned()];
+    let sent = ops::list_items::Params::new(vec![1, 2, 3])
+        .csv(words())
+        .ssv(vec!["a".to_owned(), "b".to_owned()])
+        .tsv(words())
+        .pipes(words())
+        .multi(vec![4, 5])
+        .x_tags(vec!["x".to_owned(), "y".to_owned()])
+        .flag(true)
+        .page(2);
     let got = served(&seen).list_items(sent.clone()).await;
     assert_eq!(got.ok(), Some(ops::list_items::Response::Ok(vec![])));
     assert_eq!(seen.items.lock().ok().and_then(|mut s| s.take()), Some(sent));
@@ -128,7 +126,7 @@ async fn allow_empty_value_reads_a_bare_flag() {
 #[tokio::test]
 async fn a_form_array_keeps_its_collection_format() {
     let body = api::types::TagBody::builder().ids(vec![1, 2]).pipes(vec!["a".to_owned(), "b".to_owned()]).build();
-    let sent = ops::tag::Params { body: Some(body) };
+    let sent = ops::tag::Params::new().body(body);
     let seen = Arc::new(Seen::default());
     let got = served(&seen).tag(sent.clone()).await;
     assert_eq!(got.ok(), Some(ops::tag::Response::NoContent));
@@ -149,14 +147,14 @@ async fn a_form_array_keeps_its_collection_format() {
 #[tokio::test]
 async fn a_header_or_path_array_keeps_its_collection_format() {
     let two = || vec!["a".to_owned(), "b".to_owned()];
-    let sent = ops::rows::Params {
-        ssv: two(),
-        pipes: two(),
-        tsv: two(),
-        x_ssv: Some(two()),
-        x_pipes: Some(two()),
-        x_tsv: Some(two()),
-    };
+    let sent = ops::rows::Params::builder()
+        .ssv(two())
+        .pipes(two())
+        .tsv(two())
+        .x_ssv(two())
+        .x_pipes(two())
+        .x_tsv(two())
+        .build();
     let seen = Arc::new(Seen::default());
     let got = served(&seen).rows(sent.clone()).await;
     assert_eq!(got.ok(), Some(ops::rows::Response::NoContent));

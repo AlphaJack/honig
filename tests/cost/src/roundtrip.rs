@@ -213,10 +213,8 @@ pub fn at(size: usize, server: Server) -> (Head, Base) {
         val: val::api::Client::new("/val", over()).unwrap(),
         put_file: up::api::operations::put_file::Params::new("a".to_owned(), raw.clone()),
         upload_scan: mp::api::operations::upload_scan::Params::new(mp::api::types::UploadScanBody::new(raw.clone())),
-        create_shipment: xml::api::operations::create_shipment::Params {
-            body: shipment,
-            media: xml::api::operations::create_shipment::Media::Xml,
-        },
+        create_shipment: xml::api::operations::create_shipment::Params::new(shipment)
+            .media(xml::api::operations::create_shipment::Media::Xml),
         replace_manifest: dl::api::operations::replace_manifest::Params::new("x".to_owned(), cost::payload::manifest()),
         add_customer: val::api::operations::add_customer::Params::new(
             val::api::operations::add_customer::Body::XWwwFormUrlencoded(customer),
@@ -255,7 +253,7 @@ pub async fn head(c: &Head, trip: Kind) -> Result<Seen, String> {
             mp::api::operations::upload_scan::Response::NoContent => Seen::Done,
         },
         Kind::Download => {
-            let params = dl::api::operations::get_export::Params { id: "x".to_owned() };
+            let params = dl::api::operations::get_export::Params::new("x");
             match c.dl.get_export(params).await.map_err(failed)? {
                 dl::api::operations::get_export::Response::Ok(blob) => {
                     Seen::Bytes(blob.collect().await.map_err(failed)?)

@@ -38,7 +38,7 @@ fn json(status: StatusCode, body: &serde_json::Value) -> api::Response {
 
 /// The catalog as CSV from an operation that answers in JSON unless asked otherwise.
 async fn export_as_csv(client: &api::Client) -> Result<ops::export_products::Response, api::ClientError> {
-    let params = ops::export_products::Params { media: ops::export_products::Media::Csv };
+    let params = ops::export_products::Params::new().media(ops::export_products::Media::Csv);
     client.export_products(params).await
 }
 

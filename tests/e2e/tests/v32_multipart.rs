@@ -87,7 +87,7 @@ async fn a_schemaless_form_reaches_the_handler_as_a_map() {
     let store = Arc::new(Store::default());
     let fields: std::collections::BTreeMap<String, serde_json::Value> =
         [("env".to_owned(), serde_json::json!("prod")), ("note".to_owned(), serde_json::json!("a b"))].into();
-    let sent = ops::deploy::Params { body: Some(fields) };
+    let sent = ops::deploy::Params::new().body(fields);
     served(&store).deploy(sent.clone()).await.unwrap();
     assert_eq!(store.deploy.lock().unwrap().take(), Some(sent));
     served(&store).deploy(ops::deploy::Params::new()).await.unwrap();
@@ -121,16 +121,18 @@ async fn a_part_goes_out_as_the_listed_type_the_caller_picks() {
 }
 
 fn params() -> ops::upload::Params {
-    ops::upload::Params {
-        image_x_checksum: "sha1-abcd".try_into().expect("4 characters or more"),
-        meta_x_revision: Some(7),
-        body: types::UploadBody::builder()
-            .image(vec![0x89, b'P', b'N', b'G'])
-            .meta(types::UploadBodyMeta::new("gadget"))
-            .bundle(types::UploadBodyBundle::builder().note("# scan").scan(vec![0x89, b'P']).build())
-            .pages(vec!["one".to_owned(), "two".to_owned()])
-            .build(),
-    }
+    let body = types::UploadBody::builder()
+        .image(vec![0x89, b'P', b'N', b'G'])
+        .meta(types::UploadBodyMeta::new("gadget"))
+        .bundle(types::UploadBodyBundle::builder().note("# scan").scan(vec![0x89, b'P']).build())
+        .pages(vec!["one".to_owned(), "two".to_owned()])
+        .build();
+    ops::upload::Params::builder()
+        .image_x_checksum("sha1-abcd")
+        .meta_x_revision(7)
+        .body(body)
+        .build()
+        .expect("4 characters or more")
 }
 
 /// One part of a raw multipart body. Its head is found by `name="<part>"`.

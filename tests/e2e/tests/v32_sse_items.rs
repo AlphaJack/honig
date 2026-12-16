@@ -119,9 +119,7 @@ impl api::Api for Hives {
 async fn a_sequence_is_held_to_its_item_limits_on_both_sides() {
     let service = api::Server::new(Hives::default()).into_service();
     let client = api::Client::new("", service).unwrap();
-    let batch = async |hives: Vec<types::HiveEvent>| {
-        client.hive_batch(ops::hive_batch::Params { body: api::Items::from(hives) }).await
-    };
+    let batch = async |hives: Vec<types::HiveEvent>| client.hive_batch(api::Items::from(hives)).await;
     assert!(matches!(batch(vec![hive("a", 1), hive("b", 2)]).await, Ok(ops::hive_batch::Response::NoContent)));
     for (hives, why) in [
         (vec![hive("a", 1)], "at least 2 items required"),
@@ -244,7 +242,7 @@ fn endless(media: &'static str, sent: &Arc<AtomicUsize>) -> api::Client {
 #[tokio::test]
 async fn a_response_past_the_limit_of_the_client_fails_the_call() {
     let sent = Arc::new(AtomicUsize::new(0));
-    let batch = ops::hive_batch::Params { body: api::Items::from(vec![hive("a", 1)]) };
+    let batch = api::Items::from(vec![hive("a", 1)]);
     let answer = endless("application/json", &sent).hive_batch(batch).await;
     assert!(matches!(answer, Err(api::ClientError::TooLarge(4096))), "{answer:?}");
     assert!(sent.load(Ordering::Relaxed) <= 5, "the limit and one chunk more were read");

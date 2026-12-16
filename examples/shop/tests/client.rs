@@ -83,7 +83,7 @@ async fn the_csv_export_has_the_id_of_each_product() {
     create_and_read(&client, jar).await.unwrap();
     let course = types::ProductRequest::Course(types::CourseRequest::new("Beekeeping, day 1"));
     create_and_read(&client, course).await.unwrap();
-    let params = ops::export_products::Params { media: ops::export_products::Media::Csv };
+    let params = ops::export_products::Params::new().media(ops::export_products::Media::Csv);
     let csv = "id,kind,name\n0,jar,\"Acacia \"\"raw\"\" honey\"\n1,course,\"Beekeeping, day 1\"\n";
     let expected = ops::export_products::Response::Ok(ops::export_products::OkBody::Csv(csv.to_owned()));
     assert_eq!(client.export_products(params).await.unwrap(), expected);

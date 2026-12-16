@@ -61,7 +61,7 @@ async fn form_fields_follow_their_encoding_style() {
         .priority(types::SubmitFormBodyPriority::N2)
         .blob(vec![0xde, 0xad])
         .build();
-    client.submit_form(ops::submit_form::Params { body }).await.unwrap_or_else(|e| panic!("{e}"));
+    client.submit_form(body).await.unwrap_or_else(|e| panic!("{e}"));
     let wire = seen.lock().map_or_default(|s| s.clone());
     assert!(wire.contains("tags=a|b") || wire.contains("tags=a%7Cb"), "pipeDelimited: {wire}");
     assert!(wire.contains("filter%5Ba%5D=x") || wire.contains("filter[a]=x"), "deepObject: {wire}");
@@ -72,7 +72,7 @@ async fn form_fields_follow_their_encoding_style() {
 
 fn form(priority: types::SubmitFormBodyPriority) -> ops::submit_form::Params {
     let body = types::SubmitFormBody::new(vec!["a".to_owned()], priority);
-    ops::submit_form::Params { body }
+    ops::submit_form::Params::new(body)
 }
 
 #[test]
@@ -577,7 +577,7 @@ async fn the_server_decodes_the_form_the_client_encodes() {
         .priority(types::SubmitFormBodyPriority::N3)
         .blob(vec![0xde, 0xad])
         .build();
-    let sent = ops::submit_form::Params { body };
+    let sent = ops::submit_form::Params::new(body);
     let got = served(&products).submit_form(sent.clone()).await;
     assert_eq!(got.ok(), Some(ops::submit_form::Response::NoContent));
     assert_eq!(products.last(), Some(sent));
@@ -589,41 +589,23 @@ async fn each_method_reaches_its_operation() {
     let products = Arc::new(Products::default());
     let client = served(&products);
     assert_eq!(
-        client.get_product(ops::get_product::Params { product_id: 9 }).await.ok(),
+        client.get_product(9).await.ok(),
         Some(ops::get_product::Response::Ok(lamp_numbered(9).unwrap_or_else(|e| panic!("{e}"))))
     );
-    assert_eq!(products.last(), Some(ops::get_product::Params { product_id: 9 }));
-    assert_eq!(
-        client.put_product(ops::put_product::Params { product_id: 9 }).await.ok(),
-        Some(ops::put_product::Response::Ok(types::PutProductOk::new()))
-    );
-    assert_eq!(products.last(), Some(ops::put_product::Params { product_id: 9 }));
-    assert_eq!(
-        client.delete_product(ops::delete_product::Params { product_id: 9 }).await.ok(),
-        Some(ops::delete_product::Response::NoContent)
-    );
-    assert_eq!(products.last(), Some(ops::delete_product::Params { product_id: 9 }));
-    assert_eq!(
-        client.options_product(ops::options_product::Params { product_id: 9 }).await.ok(),
-        Some(ops::options_product::Response::Ok)
-    );
-    assert_eq!(products.last(), Some(ops::options_product::Params { product_id: 9 }));
-    assert_eq!(
-        client.head_product(ops::head_product::Params { product_id: 9 }).await.ok(),
-        Some(ops::head_product::Response::Ok)
-    );
-    assert_eq!(products.last(), Some(ops::head_product::Params { product_id: 9 }));
-    assert_eq!(
-        client.patch_product(ops::patch_product::Params { product_id: 9 }).await.ok(),
-        Some(ops::patch_product::Response::Ok)
-    );
-    assert_eq!(products.last(), Some(ops::patch_product::Params { product_id: 9 }));
-    assert_eq!(
-        client.trace_product(ops::trace_product::Params { product_id: 9 }).await.ok(),
-        Some(ops::trace_product::Response::Ok)
-    );
-    assert_eq!(products.last(), Some(ops::trace_product::Params { product_id: 9 }));
-    let copy = ops::copy_products::Params { x_trace: Some("01234567-89ab-4def-8123-456789abcdef".parse().unwrap()) };
+    assert_eq!(products.last(), Some(ops::get_product::Params::new(9)));
+    assert_eq!(client.put_product(9).await.ok(), Some(ops::put_product::Response::Ok(types::PutProductOk::new())));
+    assert_eq!(products.last(), Some(ops::put_product::Params::new(9)));
+    assert_eq!(client.delete_product(9).await.ok(), Some(ops::delete_product::Response::NoContent));
+    assert_eq!(products.last(), Some(ops::delete_product::Params::new(9)));
+    assert_eq!(client.options_product(9).await.ok(), Some(ops::options_product::Response::Ok));
+    assert_eq!(products.last(), Some(ops::options_product::Params::new(9)));
+    assert_eq!(client.head_product(9).await.ok(), Some(ops::head_product::Response::Ok));
+    assert_eq!(products.last(), Some(ops::head_product::Params::new(9)));
+    assert_eq!(client.patch_product(9).await.ok(), Some(ops::patch_product::Response::Ok));
+    assert_eq!(products.last(), Some(ops::patch_product::Params::new(9)));
+    assert_eq!(client.trace_product(9).await.ok(), Some(ops::trace_product::Response::Ok));
+    assert_eq!(products.last(), Some(ops::trace_product::Params::new(9)));
+    let copy = ops::copy_products::Params::new().x_trace("01234567-89ab-4def-8123-456789abcdef".parse().unwrap());
     assert_eq!(client.copy_products(copy.clone()).await.ok(), Some(ops::copy_products::Response::NoContent));
     assert_eq!(products.last(), Some(copy));
 }
@@ -674,7 +656,7 @@ async fn a_declared_head_sends_no_content_length() {
 async fn the_span_names_an_additional_method() {
     let service = api::Server::new(Products::default()).into_service();
     let client = api::Client::new("", service).unwrap().with_oauth2("t");
-    let copy = ops::copy_products::Params { x_trace: None };
+    let copy = ops::copy_products::Params::new();
     let (answer, records) = wide_events::recorded(async move { client.copy_products(copy).await.ok() }).await;
     assert_eq!(answer, Some(ops::copy_products::Response::NoContent));
     assert_eq!(records.len(), 1);
@@ -740,7 +722,7 @@ async fn query_and_event_stream_operations_round_trip() {
     );
     assert_eq!(products.last(), Some(sent));
     let q = types::SearchQ::builder().term("honey").page(2).build();
-    let sent = ops::search::Params { q: Some(q) };
+    let sent = ops::search::Params::new().q(q);
     let want = vec![types::SearchOkItem::new(types::SearchOkItemData(honey()))];
     let found = (async {
         use futures_util::TryStreamExt as _;
@@ -1306,7 +1288,7 @@ fn an_any_of_of_overlapping_objects_keeps_every_branch() {
 #[test]
 fn links_read_pointers_requests_and_constants() {
     let limit = types::ListProductsLimit::try_from(25).unwrap();
-    let request = ops::list_products::Params { limit: Some(limit), ..Default::default() };
+    let request = ops::list_products::Params::new().limit(limit);
     let body = json!([{"id": 3}]);
     assert_eq!(ops::list_products::links::first(&body).map(|p| p.product_id), Some(3));
     let again = ops::list_products::links::again(&request);
