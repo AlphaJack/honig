@@ -6,6 +6,7 @@ pub(crate) mod ws;
 use serde_json::Value;
 
 use crate::diag::Diagnostics;
+use crate::json::Pointer;
 
 /// The channels of a description.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -23,10 +24,10 @@ impl Messaging {
         self.sockets.extend(other.sockets);
     }
 
-    /// Prefixes where each moved payload is written with `file`, one of several descriptions.
+    /// Records `file`, one of several descriptions, as the one each message is written in.
     pub(crate) fn written_in(&mut self, file: &std::path::Path) {
         for message in self.channels.iter_mut().flat_map(|c| c.sends.iter_mut().chain(&mut c.receives)) {
-            message.payload = message.payload.take().map(|at| format!("{}#{at}", file.display()));
+            message.file = Some(file.display().to_string().into());
         }
     }
 
@@ -34,16 +35,19 @@ impl Messaging {
     /// written.
     pub(crate) fn locate(&self, diags: &mut Diagnostics) {
         let messages = self.channels.iter().flat_map(|c| c.sends.iter().chain(&c.receives));
-        let moved: Vec<(String, &str)> = messages
-            .filter_map(|m| Some((crate::json::join("/components/schemas", &m.schema), m.payload.as_deref()?)))
+        let moved: Vec<(Pointer, &read::Message)> = messages
+            .filter(|m| m.payload.is_some())
+            .map(|m| (crate::json::join(&Pointer::from_escaped("/components/schemas"), &m.schema), m))
             .collect();
         for d in &mut diags.0 {
-            let inside = moved.iter().find_map(|(at, written)| {
-                let rest = d.pointer.strip_prefix(at.as_str())?;
-                (rest.is_empty() || rest.starts_with('/')).then(|| format!("{written}{rest}"))
+            let inside = moved.iter().find_map(|(at, m)| {
+                let rest = d.pointer.as_str().strip_prefix(at.as_str())?;
+                let written = m.payload.as_ref()?;
+                (rest.is_empty() || rest.starts_with('/')).then(|| (written.concat(&Pointer::from_escaped(rest)), m))
             });
-            if let Some(pointer) = inside {
+            if let Some((pointer, m)) = inside {
                 d.pointer = pointer;
+                d.file.clone_from(&m.file);
             }
         }
     }

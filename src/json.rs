@@ -116,6 +116,11 @@ impl Pointer {
         self.0.split('/').skip(1).map(unescape_token)
     }
 
+    /// Returns the last token of the pointer, unescaped. Empty for the whole document.
+    pub(crate) fn last_token(&self) -> String {
+        self.tokens().last().unwrap_or_default()
+    }
+
     /// Returns the pointer without its last token. `None` for the whole document.
     pub(crate) fn parent(&self) -> Option<Self> {
         self.0.rsplit_once('/').map(|(parent, _)| Self(parent.to_owned()))

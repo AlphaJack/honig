@@ -7,7 +7,7 @@ use super::refs::resolve_value;
 use super::types::Builder;
 use crate::ir::names::Name;
 use crate::json;
-use crate::json::{Pointer, escape_token, join};
+use crate::json::{Pointer, join};
 use crate::requirement::Requirement;
 
 /// A security scheme.

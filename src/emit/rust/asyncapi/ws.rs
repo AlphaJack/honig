@@ -5,7 +5,7 @@ pub(crate) mod client;
 pub(crate) mod server;
 
 /// Returns a warning for each channel at a protocol that generates no code, at the channel.
-pub(crate) fn ungenerated(api: &crate::ir::Api) -> Vec<(String, String)> {
+pub(crate) fn ungenerated(api: &crate::ir::Api) -> Vec<(crate::json::Pointer, String)> {
     let mut warnings = vec![];
     for channel in &api.messaging.channels {
         let mut others: Vec<&str> = channel

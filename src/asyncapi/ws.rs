@@ -7,7 +7,7 @@ use serde_json::{Map, Value, json};
 
 use crate::asyncapi::read::{Channel, Kind, Message, Operation, Reply, Security, Server};
 use crate::diag::Diagnostics;
-use crate::json::{escape_token, join};
+use crate::json::{Pointer, escape_token, join};
 
 /// The side of a WebSocket connection an application is. `send` and `receive` are the application's.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -26,7 +26,7 @@ pub(crate) struct Socket {
     /// channels and more than one, else the key of its first channel.
     pub key: String,
     /// Where its first channel is in the document.
-    pub pointer: String,
+    pub pointer: Pointer,
     /// The path the handshake goes to, after the base URL: the address, with `{parameter}` templates.
     pub address: String,
     /// The `{parameter}`s of the address, in order.
@@ -159,7 +159,7 @@ fn role(channels: &[Channel], diags: &mut Diagnostics) -> Role {
     }
     if websocket.iter().any(|c| !c.sends.is_empty() || !c.receives.is_empty()) {
         diags.warning(
-            "/operations",
+            Pointer::from_escaped("/operations"),
             "no operation has a `reply`, so nothing shows whether this document describes the server or the client: \
              Honig reads it as the server's, `receive` for what clients send",
         );
@@ -188,7 +188,7 @@ fn handshake(
     let ws = channel.bindings.get("ws").unwrap_or(&Value::Null);
     if let Some(method) = ws.get("method").and_then(Value::as_str).filter(|m| !m.eq_ignore_ascii_case("GET")) {
         diags.warning(
-            format!("{at}/bindings/ws/method"),
+            join(&join(&join(at, "bindings"), "ws"), "method"),
             format!(
                 "a WebSocket handshake is a GET (RFC 6455 section 4.1), not a {method}: Honig generates nothing for \
                  channel `{key}`"
@@ -197,7 +197,8 @@ fn handshake(
         return None;
     }
     let mut schema = |field: &str, suffix: &str| {
-        let upgraded = crate::asyncapi::read::schema_2020(ws.get(field)?, &format!("{at}/bindings/ws/{field}"), diags);
+        let upgraded =
+            crate::asyncapi::read::schema_2020(ws.get(field)?, &join(&join(&join(at, "bindings"), "ws"), field), diags);
         let name = format!("{key}{suffix}");
         schemas.insert(name.clone(), upgraded);
         Some(name)
@@ -408,7 +409,7 @@ components:
     fn a_post_handshake_warns() {
         let (_, messaging, diags) =
             read(&ORDERS.replace("bindings: {ws: {query:", "bindings: {ws: {method: POST, query:"));
-        let method = diags.iter().find(|d| d.pointer == "/channels/orders/bindings/ws/method").unwrap();
+        let method = diags.iter().find(|d| d.pointer.as_str() == "/channels/orders/bindings/ws/method").unwrap();
         assert_eq!(method.level, Level::Warning);
         assert_eq!(messaging.sockets[0].key, "quotes");
     }
@@ -419,7 +420,9 @@ components:
         let (_, messaging, diags) =
             read(&ORDERS.replace("quote: {payload:", "quote: {contentType: text/plain, payload:"));
         assert!(messaging.sockets[0].sends.iter().all(|m| m.schema != "quote"));
-        assert!(diags.iter().any(|d| d.pointer == "/channels/quotes/messages/quote" && d.level == Level::Warning));
+        assert!(
+            diags.iter().any(|d| d.pointer.as_str() == "/channels/quotes/messages/quote" && d.level == Level::Warning)
+        );
     }
 
     /// Message headers cannot be carried: they warn.

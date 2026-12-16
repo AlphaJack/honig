@@ -16,7 +16,6 @@ use crate::emit::rust::syntax::{doc_opt, ident, lit, pascal_ident, snake_ident, 
 use crate::ir::Api;
 use crate::ir::names::Name;
 use crate::ir::types::{Kind as TypeKind, Ty};
-use crate::json::escape_token;
 
 /// Returns the pointers of the correlation IDs of `messages`, each once.
 fn correlations(messages: &[Message]) -> Vec<&str> {
@@ -214,8 +213,9 @@ fn patterns(channel: &Socket, space: &Space<'_>) -> Option<(TokenStream, Vec<(St
         return Some((quote!(message), arms.collect()));
     }
     let defs = &space.types.defs;
-    let at = format!("/components/schemas/{}", escape_token(&format!("{}ClientMessage", channel.key)));
-    let def = defs.iter().find(|d| d.pointer.as_deref() == Some(at.as_str()))?;
+    let name = format!("{}ClientMessage", channel.key);
+    let def =
+        defs.iter().find(|d| d.pointer.as_ref().and_then(|p| p.component_key("schemas")) == Some(name.clone()))?;
     let (scrutinee, union_def) = if let TypeKind::Checked(checked) = &def.kind {
         let Ty::Named(id) = &checked.base else { return None };
         (quote!(message.into_inner()), defs.get(id.0)?)
@@ -226,8 +226,7 @@ fn patterns(channel: &Socket, space: &Space<'_>) -> Option<(TokenStream, Vec<(St
     let ty = type_ident(&union_def.name);
     let arms = union.variants.iter().filter_map(|v| {
         let Ty::Named(id) = &v.ty else { return None };
-        let schema = defs.get(id.0)?.pointer.as_deref()?.strip_prefix("/components/schemas/")?;
-        let schema = schema.replace("~1", "/").replace("~0", "~");
+        let schema = defs.get(id.0)?.pointer.as_ref()?.component_key("schemas")?;
         let variant = pascal_ident(&v.name);
         Some((schema, quote!(super::types::#ty::#variant(message))))
     });

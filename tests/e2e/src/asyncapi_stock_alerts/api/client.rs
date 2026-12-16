@@ -22,7 +22,7 @@ impl Client {
         transport: impl ::honig::Transport,
     ) -> Result<Self, ::honig::ClientError> {
         Ok(Self {
-            base_url: __private::base_url(base_url, true)?,
+            base_url: __private::base_url(base_url)?,
             transport: BoxTransport::new(transport),
             max_pattern_time: None,
             max_body_bytes: BODY_LIMIT,

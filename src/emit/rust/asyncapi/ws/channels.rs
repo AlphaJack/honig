@@ -34,8 +34,11 @@ pub(crate) fn json(messages: &[Message]) -> bool {
 /// Returns the type of the schema `name` of `types.rs`, as `#types::Name`: `types` is how the file refers to
 /// `types.rs`.
 pub(crate) fn schema_type(name: &str, types: &TokenStream, space: &Space<'_>) -> Option<TokenStream> {
-    let pointer = format!("/components/schemas/{}", crate::json::escape_token(name));
-    let def = space.types.defs.iter().find(|d| d.pointer.as_deref() == Some(pointer.as_str()))?;
+    let def = space
+        .types
+        .defs
+        .iter()
+        .find(|d| d.pointer.as_ref().and_then(|p| p.component_key("schemas")).as_deref() == Some(name))?;
     let name = type_ident(&def.name);
     Some(quote!(#types::#name))
 }

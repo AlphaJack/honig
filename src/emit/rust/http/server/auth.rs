@@ -14,6 +14,7 @@ use crate::ir::http::Operation;
 use crate::ir::http::declared as requirements;
 use crate::ir::names::Name;
 use crate::ir::security::{SchemeKind, SecurityScheme as Scheme};
+use crate::json::Pointer;
 use crate::requirement::Requirement;
 
 /// Returns the requirements of `ops`, and with `sockets` those of the WebSocket handshakes, which the same `Api`
@@ -480,7 +481,7 @@ pub(crate) fn credential_enum(api: &Api) -> Option<TokenStream> {
 pub(crate) fn handshake_modules<'a>(
     api: &'a Api,
     space: &'a Space<'_>,
-) -> impl Iterator<Item = (String, String, TokenStream)> + 'a {
+) -> impl Iterator<Item = (String, Pointer, TokenStream)> + 'a {
     api.messaging.sockets.iter().map(move |channel| {
         let module = ident(&snake_with(&Name::new(&channel.key), "socket"));
         let (params, decode) = crate::emit::rust::asyncapi::ws::server::handshake_params(channel, space);

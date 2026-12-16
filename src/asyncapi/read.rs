@@ -8,7 +8,7 @@
 use serde_json::{Map, Value, json};
 
 use crate::diag::Diagnostics;
-use crate::json::{join, unescape_token};
+use crate::json::{Pointer, join, unescape_token};
 
 /// A channel: the messages that go over one address.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -16,7 +16,7 @@ pub(crate) struct Channel {
     /// The key of the channel under `channels`.
     pub key: String,
     /// Where the channel is in the document.
-    pub pointer: String,
+    pub pointer: Pointer,
     /// Its address with `{parameter}` templates. `None` when it is unknown or dynamic.
     pub address: Option<String>,
     /// The servers it runs on: those it lists, or every server when it lists none.
@@ -41,7 +41,7 @@ pub(crate) struct Channel {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Security {
     /// Where it is.
-    pub pointer: String,
+    pub pointer: Pointer,
     /// Each scheme that a handshake can carry, by its key under `components/securitySchemes`, with the scopes that
     /// it asks for. A scheme that no HTTP request carries is left out, with a warning.
     pub schemes: Vec<(String, Vec<String>)>,
@@ -93,11 +93,13 @@ pub(crate) struct Message {
     /// The pointer into the payload that its correlation ID is at.
     pub correlation: Option<String>,
     /// Where the message is in the document.
-    pub pointer: String,
+    pub pointer: Pointer,
     /// Where its `headers` are, when it has them.
-    pub headers: Option<String>,
+    pub headers: Option<Pointer>,
     /// Where its payload is written, when Honig moved it under `components/schemas`.
-    pub payload: Option<String>,
+    pub payload: Option<Pointer>,
+    /// The description it is written in, when it is one of several.
+    pub file: Option<Box<str>>,
 }
 
 /// How a payload is encoded.
@@ -131,20 +133,23 @@ pub(crate) fn is_asyncapi(doc: &Value) -> bool {
 pub(crate) fn read(doc: &Value, diags: &mut Diagnostics) -> Option<(Value, Vec<Channel>)> {
     if cfg!(not(feature = "asyncapi")) {
         diags.error(
-            "/asyncapi",
+            Pointer::from_escaped("/asyncapi"),
             "this build cannot read AsyncAPI: it was installed without the default `asyncapi` feature",
         );
         return None;
     }
     let version = doc.get("asyncapi").and_then(Value::as_str).unwrap_or_default();
     if !(version.starts_with("3.0.") || version.starts_with("3.1.")) {
-        diags.error("/asyncapi", format!("unsupported AsyncAPI version `{version}`: Honig reads 3.0 and 3.1"));
+        diags.error(
+            Pointer::from_escaped("/asyncapi"),
+            format!("unsupported AsyncAPI version `{version}`: Honig reads 3.0 and 3.1"),
+        );
         return None;
     }
     let mut reader =
         Reader { doc, schemas: Map::new(), schemes: Map::new(), servers: std::collections::BTreeMap::new(), diags };
     for (name, schema) in crate::json::members(doc.pointer("/components").unwrap_or(&Value::Null), "schemas") {
-        let at = join("/components/schemas", name);
+        let at = join(&Pointer::from_escaped("/components/schemas"), name);
         let schema = schema_2020(schema, &at, reader.diags);
         reader.schemas.insert(name.clone(), schema);
     }
@@ -218,14 +223,14 @@ struct Reader<'d, 'g> {
     /// The security schemes the `OpenAPI` document gets: those a `security` list refers to.
     schemes: Map<String, Value>,
     /// Each server read so far, by its pointer: channels share them.
-    servers: std::collections::BTreeMap<String, Server>,
+    servers: std::collections::BTreeMap<Pointer, Server>,
     diags: &'g mut Diagnostics,
 }
 
 impl Reader<'_, '_> {
     /// Returns the `security` list `list` at `at`, `None` when it lists none. Each scheme is one of
     /// `components/securitySchemes`, which the `OpenAPI` document gets as the scheme of the same HTTP credential.
-    fn security(&mut self, list: &Value, at: &str) -> Option<Security> {
+    fn security(&mut self, list: &Value, at: &Pointer) -> Option<Security> {
         let list = list.as_array().filter(|l| !l.is_empty())?;
         let mut schemes = vec![];
         for (i, item) in list.iter().enumerate() {
@@ -259,12 +264,12 @@ impl Reader<'_, '_> {
             self.schemes.insert(name.clone(), openapi);
             schemes.push((name, scopes));
         }
-        Some(Security { pointer: at.to_owned(), schemes })
+        Some(Security { pointer: at.clone(), schemes })
     }
 
     /// Returns the value `value` refers to, followed through every `$ref`, with its pointer.
-    fn resolve(&mut self, value: &Value, at: &str) -> Option<(Value, String)> {
-        let (mut value, mut at) = (value.clone(), at.to_owned());
+    fn resolve(&mut self, value: &Value, at: &Pointer) -> Option<(Value, Pointer)> {
+        let (mut value, mut at) = (value.clone(), at.clone());
         for _ in 0..MAX_REF_HOPS {
             let Some(reference) = value.get("$ref").and_then(Value::as_str) else { return Some((value, at)) };
             let Some(pointer) = reference.strip_prefix('#') else {
@@ -280,7 +285,7 @@ impl Reader<'_, '_> {
                 self.diags.error(join(&at, "$ref"), format!("`{reference}` does not resolve"));
                 return None;
             };
-            (value, at) = (target.clone(), pointer.to_owned());
+            (value, at) = (target.clone(), Pointer::from_escaped(pointer));
         }
         self.diags.error(at, "the references go round in a loop");
         None
@@ -288,7 +293,7 @@ impl Reader<'_, '_> {
 
     /// Returns `object` at `at` with its `traits` merged in (AsyncAPI 3.1 "Traits Merge Mechanism"): each trait in
     /// order by JSON Merge Patch (RFC 7386), and no trait over a field of the object itself.
-    fn with_traits(&mut self, object: Value, at: &str) -> Value {
+    fn with_traits(&mut self, object: Value, at: &Pointer) -> Value {
         let Some(Value::Array(traits)) = object.get("traits") else { return object };
         let mut merged = json!({});
         for (i, t) in traits.iter().enumerate() {
@@ -305,14 +310,16 @@ impl Reader<'_, '_> {
     }
 
     /// Returns the servers `channel` at `at` runs on: those it lists, or every server when it lists none.
-    fn servers(&mut self, channel: &Value, at: &str) -> Vec<Server> {
-        let listed: Vec<(Value, String)> = match channel.get("servers").and_then(Value::as_array) {
+    fn servers(&mut self, channel: &Value, at: &Pointer) -> Vec<Server> {
+        let listed: Vec<(Value, Pointer)> = match channel.get("servers").and_then(Value::as_array) {
             Some(listed) => listed
                 .iter()
                 .enumerate()
                 .map(|(i, s)| (s.clone(), join(&join(at, "servers"), &i.to_string())))
                 .collect(),
-            None => crate::json::members(self.doc, "servers").map(|(k, s)| (s.clone(), join("/servers", k))).collect(),
+            None => crate::json::members(self.doc, "servers")
+                .map(|(k, s)| (s.clone(), join(&Pointer::from_escaped("/servers"), k)))
+                .collect(),
         };
         let mut servers = vec![];
         for (s, s_at) in listed {
@@ -321,7 +328,7 @@ impl Reader<'_, '_> {
                 servers.push(read.clone());
                 continue;
             }
-            let key = s_at.strip_prefix("/servers/").map(unescape_token).unwrap_or_default();
+            let key = s_at.as_str().strip_prefix("/servers/").map(unescape_token).unwrap_or_default();
             let protocol = s.get("protocol").and_then(Value::as_str).unwrap_or_default().to_ascii_lowercase();
             let security = s
                 .get("security")
@@ -337,7 +344,7 @@ impl Reader<'_, '_> {
 
     /// Returns the channel `key`.
     fn channel(&mut self, key: &str, channel: &Value) -> Option<Channel> {
-        let at = join("/channels", key);
+        let at = join(&Pointer::from_escaped("/channels"), key);
         let (channel, at) = self.resolve(channel, &at)?;
         let mut bindings = channel.get("bindings").cloned().unwrap_or(Value::Null);
         if let Some((resolved, _)) = self.resolve(&bindings, &join(&at, "bindings")) {
@@ -345,7 +352,7 @@ impl Reader<'_, '_> {
         }
         if let Some(each) = bindings.as_object_mut() {
             for (protocol, binding) in each.iter_mut() {
-                if let Some((resolved, _)) = self.resolve(binding, &format!("{at}/bindings/{protocol}")) {
+                if let Some((resolved, _)) = self.resolve(binding, &join(&join(&at, "bindings"), protocol)) {
                     *binding = resolved;
                 }
             }
@@ -382,19 +389,21 @@ impl Reader<'_, '_> {
     }
 
     /// Returns the operations whose channel is at `at`, each with its pointer and its traits merged in.
-    fn operations_of(&mut self, at: &str) -> Vec<(String, Value)> {
+    fn operations_of(&mut self, at: &Pointer) -> Vec<(Pointer, Value)> {
         let doc = self.doc;
-        let ops: Vec<(Value, String)> = crate::json::members(doc, "operations")
-            .filter_map(|(k, op)| self.resolve(op, &join("/operations", k)))
+        let ops: Vec<(Value, Pointer)> = crate::json::members(doc, "operations")
+            .filter_map(|(k, op)| self.resolve(op, &join(&Pointer::from_escaped("/operations"), k)))
             .filter(|(op, _)| {
-                op.pointer("/channel/$ref").and_then(Value::as_str).is_some_and(|r| r.strip_prefix('#') == Some(at))
+                op.pointer("/channel/$ref")
+                    .and_then(Value::as_str)
+                    .is_some_and(|r| r.strip_prefix('#') == Some(at.as_str()))
             })
             .collect();
         ops.into_iter().map(|(op, op_at)| (op_at.clone(), self.with_traits(op, &op_at))).collect()
     }
 
     /// Adds the messages of the operation `op` at `at` to `channel`.
-    fn operation(&mut self, channel: &mut Channel, op: &Value, at: &str) {
+    fn operation(&mut self, channel: &mut Channel, op: &Value, at: &Pointer) {
         let receives = match op.get("action").and_then(Value::as_str) {
             Some("receive") => true,
             Some("send") => false,
@@ -418,7 +427,7 @@ impl Reader<'_, '_> {
                         );
                     }
                     let over = reply.pointer("/channel/$ref").and_then(Value::as_str).and_then(|r| r.strip_prefix('#'));
-                    let over = over.unwrap_or(&channel.pointer).to_owned();
+                    let over = over.map_or_else(|| channel.pointer.clone(), Pointer::from_escaped);
                     self.messages(reply.get("messages"), &join(&reply_at, "messages"), &over)
                 }
                 None => vec![],
@@ -441,7 +450,7 @@ impl Reader<'_, '_> {
             }
         }
         channel.operations.push(Operation {
-            key: at.rsplit('/').next().unwrap_or(at).replace("~1", "/").replace("~0", "~"),
+            key: at.last_token(),
             doc: ["summary", "description"].iter().find_map(|k| op.get(*k).and_then(Value::as_str)).map(str::to_owned),
             receives,
             messages: messages.iter().map(|m| m.schema.clone()).collect(),
@@ -458,10 +467,10 @@ impl Reader<'_, '_> {
     }
 
     /// Returns the messages `refs` lists, or every message of the channel at `channel` when it lists none.
-    fn messages(&mut self, refs: Option<&Value>, at: &str, channel: &str) -> Vec<Message> {
-        let listed: Vec<(Value, String)> = match refs.and_then(Value::as_array) {
+    fn messages(&mut self, refs: Option<&Value>, at: &Pointer, channel: &Pointer) -> Vec<Message> {
+        let listed: Vec<(Value, Pointer)> = match refs.and_then(Value::as_array) {
             Some(refs) => refs.iter().enumerate().map(|(i, r)| (r.clone(), join(at, &i.to_string()))).collect(),
-            None => crate::json::members(self.doc.pointer(channel).unwrap_or(&Value::Null), "messages")
+            None => crate::json::members(self.doc.pointer(channel.as_str()).unwrap_or(&Value::Null), "messages")
                 .map(|(k, m)| (m.clone(), join(&join(channel, "messages"), k)))
                 .collect(),
         };
@@ -469,7 +478,7 @@ impl Reader<'_, '_> {
     }
 
     /// Returns the message at `at`, its traits merged in and its JSON payload added to the schemas.
-    fn message(&mut self, message: &Value, at: &str) -> Option<Message> {
+    fn message(&mut self, message: &Value, at: &Pointer) -> Option<Message> {
         let (message, at) = self.resolve(message, at)?;
         let message = self.with_traits(message, &at);
         let name = message_name(&at);
@@ -481,7 +490,8 @@ impl Reader<'_, '_> {
         let kind = kind_of(content);
         let headers = message.get("headers").map(|_| join(&at, "headers"));
         let correlation = self.correlation(&message, &at);
-        let read = |schema, payload| Message { schema, kind, correlation, pointer: at.clone(), headers, payload };
+        let read =
+            |schema, payload| Message { schema, kind, correlation, pointer: at.clone(), headers, payload, file: None };
         if kind != Kind::Json {
             return Some(read(name, None));
         }
@@ -507,7 +517,7 @@ impl Reader<'_, '_> {
 
     /// Returns the payload at `at` as a JSON Schema 2020-12 schema. A schema format Honig does not read warns, and its
     /// payload is any JSON value.
-    fn payload(&mut self, payload: &Value, at: &str) -> Value {
+    fn payload(&mut self, payload: &Value, at: &Pointer) -> Value {
         let Some(format) = payload.get("schemaFormat").and_then(Value::as_str) else {
             return schema_2020(payload, at, self.diags);
         };
@@ -526,7 +536,7 @@ impl Reader<'_, '_> {
     }
 
     /// Returns the pointer into the payload of `message`'s correlation ID.
-    fn correlation(&mut self, message: &Value, at: &str) -> Option<String> {
+    fn correlation(&mut self, message: &Value, at: &Pointer) -> Option<String> {
         let id = message.get("correlationId")?;
         let (id, id_at) = self.resolve(id, &join(at, "correlationId"))?;
         let location = id.get("location").and_then(Value::as_str)?;
@@ -594,9 +604,8 @@ fn merge_patch(target: &mut Value, patch: &Value) {
 }
 
 /// Returns the name of the message at `at`: its key under `components/messages` or under its channel's `messages`.
-fn message_name(at: &str) -> String {
-    let last = at.rsplit('/').next().unwrap_or(at);
-    unescape_token(last)
+fn message_name(at: &Pointer) -> String {
+    at.last_token()
 }
 
 /// Returns how a payload of the media type `media` is encoded.
@@ -613,7 +622,7 @@ fn kind_of(media: &str) -> Kind {
 
 /// Returns the AsyncAPI schema `schema` at `at` as a JSON Schema 2020-12 schema, its references moved to
 /// `components/schemas`.
-pub(crate) fn schema_2020(schema: &Value, at: &str, diags: &mut Diagnostics) -> Value {
+pub(crate) fn schema_2020(schema: &Value, at: &Pointer, diags: &mut Diagnostics) -> Value {
     let mut out = schema.clone();
     upgrade_schema(&mut out, at, "", diags);
     out
@@ -621,7 +630,7 @@ pub(crate) fn schema_2020(schema: &Value, at: &str, diags: &mut Diagnostics) -> 
 
 /// Rewrites `schema` from the AsyncAPI schema format (a JSON Schema draft-07 superset) to JSON Schema 2020-12.
 /// `parent` is the key `schema` is under.
-fn upgrade_schema(schema: &mut Value, at: &str, parent: &str, diags: &mut Diagnostics) {
+fn upgrade_schema(schema: &mut Value, at: &Pointer, parent: &str, diags: &mut Diagnostics) {
     match schema {
         Value::Object(obj) => {
             if let Some(Value::String(reference)) = obj.get_mut("$ref") {

@@ -458,13 +458,13 @@ pub(crate) fn inline_externals(mut root: Value, base: Base<'_>, merged: &[PathBu
     let merged = merged.iter().map(|p| crate::disk::canonical(p.clone())).collect();
     let mut inliner =
         Inliner { base, cache: BTreeMap::new(), diags, merged, named: BTreeMap::new(), taken, stack: vec![] };
-    inliner.inline(&mut root, "");
+    inliner.inline(&mut root, &Pointer::root());
     let mut done = BTreeSet::new();
     while let Some((key, name)) =
         inliner.named.iter().find(|(k, _)| !done.contains(*k)).map(|(k, n)| (k.clone(), n.clone()))
     {
         done.insert(key.clone());
-        let at = format!("/components/schemas/{}", escape_token(&name));
+        let at = join(&Pointer::from_escaped("/components/schemas"), &name);
         let Some(mut target) = fetch(&key, base, &mut inliner.cache, inliner.diags, &at) else { continue };
         inliner.stack.push(key);
         inliner.inline(&mut target, &at);
@@ -493,7 +493,7 @@ struct Inliner<'a, 'd> {
 
 impl Inliner<'_, '_> {
     /// Inlines the external refs inside `v`, which is at `at`.
-    fn inline(&mut self, v: &mut Value, at: &str) {
+    fn inline(&mut self, v: &mut Value, at: &Pointer) {
         match v {
             Value::Object(o) => {
                 let external =

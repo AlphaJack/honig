@@ -100,7 +100,7 @@ pub(crate) struct Route {
 fn routes(api: &Api, path_ops: &[&Operation]) -> Vec<Route> {
     let ops = path_ops.iter().map(|op| Route {
         segs: template_segs(op),
-        method: op.method.clone(),
+        method: op.method.as_str().to_owned(),
         variant: operation_variant(op),
     });
     // A handshake over HTTP/1.1 is a `GET`, over HTTP/2 and HTTP/3 a `CONNECT` (RFC 8441, RFC 9220).

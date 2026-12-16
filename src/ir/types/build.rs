@@ -1196,7 +1196,7 @@ impl<'a> Builder<'a> {
             return Ty::Leaf(Leaf::Any);
         }
         let schema = pointer(&self.doc.root, &target).cloned().unwrap_or(Value::Bool(true));
-        let hint = target.tokens().last().unwrap_or_default();
+        let hint = target.last_token();
         let ty = self.ty(&schema, &target, &Name::new(&hint));
         self.in_progress.remove(&target);
         self.ptr_cache.insert(target, ty.clone());

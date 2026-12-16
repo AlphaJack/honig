@@ -214,9 +214,8 @@ impl<'d> Binder<'d> {
             return None;
         }
         // Named after the site and the generic: `SiteTree`. The type of the copy gets that name.
-        let last = |p: &Pointer| p.tokens().last().unwrap_or_default();
-        let site = last(&self.defs.parent().unwrap_or_default());
-        let mut name = format!("{site}{}", last(&p));
+        let site = self.defs.parent().unwrap_or_default().last_token();
+        let mut name = format!("{site}{}", p.last_token());
         let taken = |n: &str| pointer(&self.doc.root, &join(&self.defs, n)).is_some();
         while self.made.iter().any(|(n, _)| *n == name) || taken(&name) {
             name.push('_');

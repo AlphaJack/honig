@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 
 use serde_json::{Map, Value};
 
-use crate::diag::Diagnostics;
+use crate::diag::{Diagnostic, Diagnostics};
 use crate::json::{Pointer, join};
 use crate::{json, resolve, upgrade};
 
@@ -112,10 +112,12 @@ pub(crate) fn addresses_clash(
         doc.get("paths").and_then(Value::as_object).into_iter().flatten().map(|(p, _)| shape(p)).collect();
     for (socket, file) in messaging.sockets.iter().zip(socket_files) {
         if paths.contains(&shape(&socket.address)) {
-            diags.error(
-                format!("{}#{}/address", file.display(), socket.pointer),
-                format!("`{}` is also a path of an OpenAPI file: one path serves one of them", socket.address),
-            );
+            let message =
+                format!("`{}` is also a path of an OpenAPI file: one path serves one of them", socket.address);
+            diags.push(Diagnostic {
+                file: Some(file.display().to_string().into()),
+                ..Diagnostic::error(join(&socket.pointer, "address"), message)
+            });
         }
     }
 }
