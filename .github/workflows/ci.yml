@@ -63,7 +63,7 @@ jobs:
           components: clippy
           targets: wasm32-unknown-unknown
       - name: Cache cargo registry and target
-        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # master
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Clippy
@@ -95,7 +95,7 @@ jobs:
           # `cargo acyclic` indexes the code with rust-analyzer.
           components: rust-analyzer
       - name: Cache cargo registry and target
-        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # master
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Install cargo-acyclic
@@ -119,7 +119,7 @@ jobs:
         with:
           toolchain: "stable"
       - name: Cache cargo registry and target
-        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # master
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Rustdoc
@@ -162,7 +162,7 @@ jobs:
           toolchain: "stable"
           targets: wasm32-unknown-unknown
       - name: Cache cargo registry and target
-        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # master
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Install wasm-bindgen
@@ -221,7 +221,7 @@ jobs:
           components: clippy
       # One cache each: rust-cache keys on the job and not on the shard.
       - name: Cache cargo registry and target
-        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # master
         with:
           key: ${{ matrix.partition }}
           save-if: ${{ github.ref == 'refs/heads/main' }}
@@ -255,7 +255,7 @@ jobs:
         with:
           toolchain: "stable"
       - name: Cache cargo registry and target
-        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # master
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Install cargo-nextest
@@ -297,7 +297,7 @@ jobs:
           rustup toolchain install "$version" --profile minimal
           echo "MSRV=$version" >> "$GITHUB_ENV"
       - name: Cache cargo registry and target
-        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # master
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Check
@@ -318,7 +318,7 @@ jobs:
         with:
           toolchain: "stable"
       - name: Cache cargo registry and target
-        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # master
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Install cargo-nextest
@@ -394,7 +394,7 @@ jobs:
       # that the runner's libc needs.
       - name: Cache cargo registry and target
         if: steps.changed.outputs.run == 'true'
-        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # master
         with:
           key: ${{ matrix.bench }}
           save-if: ${{ github.ref == 'refs/heads/main' }}
