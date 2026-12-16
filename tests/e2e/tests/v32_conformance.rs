@@ -39,8 +39,11 @@ impl api::Api for Server {
     async fn ping(&self, _: ops::ping::Request) -> Result<ops::ping::Response, api::ApiError> {
         Ok(ops::ping::Response::Successful { status: ops::ping::SuccessfulStatus::ACCEPTED })
     }
-    async fn get_item(&self, _: ops::get_item::Request<Self>) -> Result<ops::get_item::Response, api::ApiError> {
-        Ok(ops::get_item::Response::Successful { status: ops::get_item::SuccessfulStatus::CREATED, body: "x".into() })
+    async fn get_item(&self, req: ops::get_item::Request<Self>) -> Result<ops::get_item::Response, api::ApiError> {
+        Ok(ops::get_item::Response::Successful {
+            status: ops::get_item::SuccessfulStatus::CREATED,
+            body: req.params.id,
+        })
     }
     async fn post_closed(
         &self,
@@ -220,7 +223,7 @@ async fn the_client_reads_a_status_range_with_its_actual_status() {
         got.ok(),
         Some(ops::get_item::Response::Successful {
             status: ops::get_item::SuccessfulStatus::CREATED,
-            body: "x".to_owned()
+            body: "1".to_owned()
         })
     );
     let missing = api::Client::new(

@@ -255,8 +255,8 @@ impl api::Api for Products {
         Ok(ops::submit_form::Response::NoContent)
     }
 
-    async fn get_blob(&self, _: ops::get_blob::Request<Self>) -> Result<ops::get_blob::Response, api::ApiError> {
-        Ok(ops::get_blob::Response::Ok { body: vec![1, 2, 3].into(), etag: Some("\"1\"".to_owned()) })
+    async fn get_blob(&self, req: ops::get_blob::Request<Self>) -> Result<ops::get_blob::Response, api::ApiError> {
+        Ok(ops::get_blob::Response::Ok { body: vec![1, 2, 3].into(), etag: Some(format!("\"{}\"", req.params.id)) })
     }
 
     async fn put_blob(&self, req: ops::put_blob::Request<Self>) -> Result<ops::put_blob::Response, api::ApiError> {
