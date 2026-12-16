@@ -18,6 +18,12 @@ use crate::{ByteStream, ClientError};
 #[cfg(feature = "server")]
 use crate::{MaybeSend, Pending};
 
+/// The bytes after an upgrade, which [`hyper_upgrades`](super::hyper_upgrades) puts beside the body of the request:
+/// the body stays the HTTP body, so a route that opens no socket reads and answers it as usual.
+#[cfg(feature = "hyper")]
+#[derive(Debug, Clone)]
+pub(crate) struct AfterUpgrade(pub(crate) ByteStream);
+
 /// How many bytes of frames wait for the peer before [`Socket::send`] waits too.
 const BACKLOG: usize = 64 * 1024;
 

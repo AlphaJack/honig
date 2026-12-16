@@ -125,8 +125,8 @@ fn check_version(headers: &HeaderMap) -> Result<(), HandshakeError> {
 
 /// Accepts `req` and returns the answer whose body runs `session` on the socket.
 ///
-/// The body of `req` brings the client's frames: over HTTP/1.1 a host such as [`hyper_upgrades`](super::hyper_upgrades)
-/// puts the bytes after `101` there. A message longer than `max_message` bytes closes the socket with `1009`.
+/// The client's frames are the bytes after `101` that a host such as [`hyper_upgrades`](super::hyper_upgrades) adds to
+/// `req`, else its body. A message longer than `max_message` bytes closes the socket with `1009`.
 ///
 /// # Errors
 /// The request does not open a WebSocket. [`HandshakeError::response`] is the answer to send.
@@ -143,8 +143,11 @@ where
     Fut: Future<Output = ()> + crate::transport::MaybeSend + 'static,
 {
     let head = accept(&req)?;
-    let (parts, body) = req.into_parts();
-    let inbound = crate::request_body::unread(body, &parts.headers, usize::MAX, None);
+    let (mut parts, body) = req.into_parts();
+    let inbound = match after_upgrade(&mut parts.extensions) {
+        Some(bytes) => bytes,
+        None => crate::request_body::unread(body, &parts.headers, usize::MAX, None),
+    };
     let body = super::socket::session(inbound, super::socket::queue(), max_message, session);
     head.body(body).map_err(|_invalid_head| HandshakeError::NotWebSocket)
 }
@@ -170,7 +173,23 @@ pub struct Accepted {
 pub fn accept_socket(req: &mut crate::Request) -> Result<Accepted, crate::Response> {
     let head = accept(req).map_err(|e| e.response())?;
     let (out, frames) = super::socket::queue();
-    Ok(Accepted { head, inbound: std::mem::take(req.body_mut()).into_stream(), out, frames })
+    let inbound = match after_upgrade(req.extensions_mut()) {
+        Some(bytes) => bytes,
+        None => std::mem::take(req.body_mut()).into_stream(),
+    };
+    Ok(Accepted { head, inbound, out, frames })
+}
+
+/// Takes the bytes after the upgrade that [`hyper_upgrades`](super::hyper_upgrades) put beside the body.
+#[cfg(feature = "hyper")]
+fn after_upgrade(extensions: &mut http::Extensions) -> Option<crate::ByteStream> {
+    extensions.remove::<super::socket::AfterUpgrade>().map(|super::socket::AfterUpgrade(bytes)| bytes)
+}
+
+/// Returns `None`: without the `hyper` feature no host puts the bytes after an upgrade beside the body.
+#[cfg(all(feature = "server", not(feature = "hyper")))]
+const fn after_upgrade(_: &mut http::Extensions) -> Option<crate::ByteStream> {
+    None
 }
 
 #[cfg(feature = "server")]

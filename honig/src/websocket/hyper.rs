@@ -4,13 +4,12 @@ use std::pin::Pin;
 use std::task::{Context, Poll, ready};
 
 use bytes::Bytes;
-use futures_util::StreamExt;
 use hyper::rt::{Executor, Read, ReadBuf, Write};
 use hyper::upgrade::{OnUpgrade, Upgraded};
 use tower_service::Service;
 
 use super::handshake::is_upgrade;
-use super::socket::{Writer, queue};
+use super::socket::{AfterUpgrade, Writer, queue};
 use crate::{Body, ClientError};
 
 /// How many bytes one read from the connection takes at most.
@@ -20,8 +19,8 @@ const READ: usize = 16 * 1024;
 ///
 /// hyper hands over the bytes after `101 Switching Protocols`, and the stream of an extended `CONNECT` over HTTP/2
 /// (with `http2::Builder::enable_connect_protocol`), as an upgrade and not as bodies. Such a request reaches the
-/// service with a body that brings those bytes. When the service accepts, the body of its answer is written to the
-/// connection by a task on `executor`. Other requests pass as they are.
+/// service with those bytes beside its body, which a socket takes and any other route leaves. When the service
+/// accepts, the body of its answer is written to the connection by a task on `executor`.
 pub const fn hyper_upgrades<E>(executor: E) -> HyperUpgradesLayer<E> {
     HyperUpgradesLayer { executor }
 }
@@ -56,14 +55,9 @@ impl<S, E> HyperUpgrades<S, E> {
     }
 }
 
-/// The body of a request: the client's own, or the bytes of an upgraded connection.
+/// The body of a request under hyper, with the errors of a client.
 #[derive(Debug)]
-pub enum Inbound<B> {
-    /// Not an upgrade.
-    Http(B),
-    /// The bytes after `101`.
-    Upgraded(crate::ByteStream),
-}
+pub struct Inbound<B>(B);
 
 impl<B> http_body::Body for Inbound<B>
 where
@@ -77,12 +71,9 @@ where
         self: Pin<&mut Self>,
         cx: &mut Context<'_>,
     ) -> Poll<Option<Result<http_body::Frame<Bytes>, ClientError>>> {
-        match self.get_mut() {
-            Self::Http(body) => {
-                Pin::new(body).poll_frame(cx).map(|f| f.map(|f| f.map_err(|e| ClientError::Transport(e.to_string()))))
-            }
-            Self::Upgraded(bytes) => bytes.poll_next_unpin(cx).map(|chunk| chunk.map(crate::source::data_frame)),
-        }
+        Pin::new(&mut self.get_mut().0)
+            .poll_frame(cx)
+            .map(|f| f.map(|f| f.map_err(|e| ClientError::Transport(e.to_string()))))
     }
 }
 
@@ -103,14 +94,13 @@ where
 
     fn call(&mut self, mut req: http::Request<B>) -> Self::Future {
         if !is_upgrade(&req) {
-            let req = req.map(Inbound::Http);
-            return Box::pin(self.inner.call(req));
+            return Box::pin(self.inner.call(req.map(Inbound)));
         }
         let version = req.version();
         let on_upgrade = hyper::upgrade::on(&mut req);
         let (to_session, from_peer) = queue();
-        let req = req.map(|_| Inbound::Upgraded(crate::ByteStream::new(from_peer)));
-        let pending = self.inner.call(req);
+        req.extensions_mut().insert(AfterUpgrade(crate::ByteStream::new(from_peer)));
+        let pending = self.inner.call(req.map(Inbound));
         let executor = self.executor.clone();
         Box::pin(async move {
             let resp = pending.await?;
