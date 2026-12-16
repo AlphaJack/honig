@@ -416,7 +416,7 @@ mod tests {
     /// A channel at the address of an OpenAPI path would take that path's requests: generation stops at the channel,
     /// unless an overlay removes the path.
     #[test]
-    #[cfg(all(feature = "asyncapi", feature = "overlays"))]
+    #[cfg(feature = "overlays")]
     fn a_channel_at_a_path_of_an_openapi_file_is_an_error() {
         let dir = Files::default();
         let openapi = json!({
@@ -449,7 +449,6 @@ mod tests {
     /// An AsyncAPI file split across files reads as one: a message in another file and a payload schema of a third that
     /// contains itself, which gets a name of its own.
     #[test]
-    #[cfg(feature = "asyncapi")]
     fn an_asyncapi_file_reads_its_external_references() {
         let dir = Files::default();
         let category = json!({"type": "object", "properties": {
@@ -477,7 +476,6 @@ mod tests {
     /// An AsyncAPI file beside the OpenAPI file of its module: a payload that refers to a schema of that file is that
     /// schema, not a copy, and the OpenAPI servers stay those of the whole document.
     #[test]
-    #[cfg(feature = "asyncapi")]
     fn an_asyncapi_file_shares_the_schemas_and_servers_of_its_openapi_file() {
         let dir = Files::default();
         let product = json!({"type": "object", "properties": {"name": {"type": "string"}}});

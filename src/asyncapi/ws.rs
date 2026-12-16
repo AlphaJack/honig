@@ -329,7 +329,6 @@ fn unions(socket: &Socket, schemas: &mut Map<String, Value>) {
 }
 
 #[cfg(test)]
-#[cfg(feature = "asyncapi")]
 mod tests {
     use serde_json::json;
 

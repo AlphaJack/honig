@@ -131,13 +131,6 @@ pub(crate) fn is_asyncapi(doc: &Value) -> bool {
 
 /// Returns `doc` as an `OpenAPI` 3.2 document and its channels. `None` when its version is not 3.
 pub(crate) fn read(doc: &Value, diags: &mut Diagnostics) -> Option<(Value, Vec<Channel>)> {
-    if cfg!(not(feature = "asyncapi")) {
-        diags.error(
-            Pointer::from_escaped("/asyncapi"),
-            "this build cannot read AsyncAPI: it was installed without the default `asyncapi` feature",
-        );
-        return None;
-    }
     let version = doc.get("asyncapi").and_then(Value::as_str).unwrap_or_default();
     if !(version.starts_with("3.0.") || version.starts_with("3.1.")) {
         diags.error(
@@ -685,7 +678,6 @@ fn upgrade_schema(schema: &mut Value, at: &Pointer, parent: &str, diags: &mut Di
 }
 
 #[cfg(test)]
-#[cfg(feature = "asyncapi")]
 mod tests {
     use serde_json::{Map, Value, json};
 

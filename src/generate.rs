@@ -324,7 +324,6 @@ mod tests {
 
     /// A warning inside a payload that Honig moved under `components/schemas` points at the payload in the message.
     #[test]
-    #[cfg(feature = "asyncapi")]
     fn a_warning_in_a_moved_payload_points_at_its_message() {
         let doc = serde_json::json!({"asyncapi": "3.1.0", "info": {"title": "Live", "version": "1"},
             "servers": {"shop": {"host": "shop.example.com", "protocol": "wss"}},
