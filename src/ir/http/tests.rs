@@ -36,7 +36,7 @@ use crate::json::Doc;
 fn api_with(paths: &Value, components: &Value, reserved: Reserved<'_>) -> (Api, Diagnostics) {
     let doc = Doc::new(json!({"openapi": "3.2.0", "paths": paths, "components": components}));
     let mut d = Diagnostics::default();
-    let api = crate::ir::build_with(&doc, &mut d, false, false, reserved, &[], false);
+    let api = crate::ir::build_with(&doc, &mut d, &crate::ir::BuildOptions { reserved, ..Default::default() });
     (api, d)
 }
 

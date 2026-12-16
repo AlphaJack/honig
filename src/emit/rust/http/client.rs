@@ -36,7 +36,7 @@ pub(crate) fn client(api: &Api, space: &Space<'_>, opts: &crate::emit::Options) 
     let binary = opts.rust.binary;
     let called = |op: &&Operation| is_path(op);
     let sec = Securities::new(api);
-    let ops = api.http.operations.iter().filter(called).map(|op| client_op(space, api, &sec, op, false));
+    let ops = api.http.operations.iter().filter(called).map(|op| client_op(space, api, &sec, op));
     let op_enum = quote!(ops::Operation);
     let own_setters = credential_setters(api, &op_enum, &quote!(self.values));
     let oauth = oauth_module(api);
@@ -243,7 +243,7 @@ fn debug_without_credentials(name: &str, base: bool) -> TokenStream {
 /// Emits `WebhookClient`, which sends webhooks and callbacks if the API declares any.
 pub(crate) fn webhook_client(space: &Space<'_>, api: &Api, sec: &Securities) -> Option<TokenStream> {
     let hooks: Vec<TokenStream> =
-        api.http.operations.iter().filter(|o| !is_path(o)).map(|op| client_op(space, api, sec, op, true)).collect();
+        api.http.operations.iter().filter(|o| !is_path(o)).map(|op| client_op(space, api, sec, op)).collect();
     let setters = credential_setters(api, &quote!(ops::WebhookOperation), &quote!(self.credentials));
     let with = setter_table(api, "WebhookClient");
     let debug = debug_without_credentials("WebhookClient", false);
@@ -288,7 +288,8 @@ fn server_arg(op: &Operation, m: &TokenStream) -> Option<TokenStream> {
     (op.servers.len() > 1).then(|| quote!(server: #m::Server,))
 }
 
-pub(crate) fn client_path(op: &Operation, m: &TokenStream, hook: bool) -> (Option<TokenStream>, TokenStream) {
+pub(crate) fn client_path(op: &Operation, m: &TokenStream) -> (Option<TokenStream>, TokenStream) {
+    let hook = !is_path(op);
     let mut pieces = template(&op.path).into_iter().peekable();
     // Without servers of its own the operation goes to `base_url`: the path starts with it, so `new_request` parses
     // the whole target once. A leading literal otherwise starts the string, and not an empty `String` plus `push_str`.
@@ -360,11 +361,11 @@ fn params_arg(op: &Operation) -> Option<TokenStream> {
 
 /// Returns the statements that build `req` for `op` without its credentials, and the argument of a webhook's URL.
 /// `in_ops`: they are in the module of the operation, which imports `types` itself.
-fn build_request(space: &Space<'_>, op: &Operation, hook: bool, in_ops: bool) -> (Option<TokenStream>, TokenStream) {
+fn build_request(space: &Space<'_>, op: &Operation, in_ops: bool) -> (Option<TokenStream>, TokenStream) {
     let m = if in_ops { quote!(self) } else { op_path(op) };
     let bx = boxing(space, op);
     let chooses = chooses_media(op);
-    let (url_arg, path) = client_path(op, &m, hook);
+    let (url_arg, path) = client_path(op, &m);
     let query_decl = if op.params.iter().any(|p| matches!(p.location, Location::Query | Location::QueryString)) {
         quote!(let mut query: Vec<String> = Vec::new();)
     } else {
@@ -457,7 +458,7 @@ pub(crate) fn client_codec(space: &Space<'_>, api: &Api, op: &Operation) -> Opti
     let arg = (!op.params.is_empty() || op.body.is_some() || chooses_media(op))
         .then(|| quote!(p: impl ::honig::__private::IntoArg<'p, #m::Params>,));
     let lifetime = arg.is_some().then(|| quote!(<'p>));
-    let (_, build) = build_request(space, op, false, true);
+    let (_, build) = build_request(space, op, true);
     let at_base = at_base(op);
     let response = client_response(space, op, &m, &bx, &[], false);
     let decode = (!only_sequence(op)).then(|| {
@@ -486,7 +487,8 @@ pub(crate) fn client_codec(space: &Space<'_>, api: &Api, op: &Operation) -> Opti
     })
 }
 
-pub(crate) fn client_op(space: &Space<'_>, api: &Api, sec: &Securities, op: &Operation, hook: bool) -> TokenStream {
+pub(crate) fn client_op(space: &Space<'_>, api: &Api, sec: &Securities, op: &Operation) -> TokenStream {
+    let hook = !is_path(op);
     let m = op_path(op);
     let response_ty = quote!(#m::Response);
     let name = snake_ident(&op.name);
@@ -499,7 +501,7 @@ pub(crate) fn client_op(space: &Space<'_>, api: &Api, sec: &Securities, op: &Ope
     let (enum_name, variant) = (if hook { quote!(WebhookOperation) } else { quote!(Operation) }, operation_variant(op));
     let operation = quote!(ops::#enum_name::#variant);
     let codec = !hook && has_codec(op);
-    let (url_arg, build) = build_request(space, op, hook, false);
+    let (url_arg, build) = build_request(space, op, false);
     let conditional = sent_condition(op);
     let prelude = if codec {
         let server = (op.servers.len() > 1).then(|| quote!(server,));

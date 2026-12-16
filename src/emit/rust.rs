@@ -600,7 +600,7 @@ mod tests {
             },
         }));
         let mut d = crate::diag::Diagnostics::default();
-        let api = crate::ir::build_with(&doc, &mut d, false, false, crate::ir::names::Reserved::default(), &[], false);
+        let api = crate::ir::build_with(&doc, &mut d, &crate::ir::BuildOptions::default());
         let opts = crate::emit::Options {
             operations: Some(crate::settings::Selection { ids: vec!["getStock".to_owned()], tags: vec![] }),
             ..crate::emit::Options::default()

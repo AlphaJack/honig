@@ -319,7 +319,7 @@ mod tests {
     /// Returns the types of the components `schemas` after the checks are wrapped.
     fn wrapped(schemas: &Value) -> TypeSpace {
         let doc = Doc::new(json!({"openapi": "3.2.0", "paths": {}, "components": {"schemas": schemas}}));
-        crate::ir::build_with(&doc, &mut Diagnostics::default(), false, false, Reserved::default(), &[], false).types
+        crate::ir::build_with(&doc, &mut Diagnostics::default(), &crate::ir::BuildOptions::default()).types
     }
 
     /// Returns the types of the components `schemas` as the builder leaves them.

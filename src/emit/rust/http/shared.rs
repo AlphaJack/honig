@@ -552,7 +552,7 @@ mod tests {
                 }}}}}},
         }));
         let mut d = crate::diag::Diagnostics::default();
-        let api = crate::ir::build_with(&doc, &mut d, false, false, crate::ir::names::Reserved::default(), &[], false);
+        let api = crate::ir::build_with(&doc, &mut d, &crate::ir::BuildOptions::default());
         let libs = FormatLibs::default();
         let space = Space::new(&api.types, &libs);
         let contents = &api.http.operations[0].responses[0].contents;
