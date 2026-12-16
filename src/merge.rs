@@ -19,13 +19,13 @@ use crate::{json, resolve, upgrade};
 /// The HTTP methods of a path item (3.2 section 4.9).
 use crate::spec::METHODS;
 
-/// Returns the files of `specs` merged into one 3.2 document and the WebSocket channels of the AsyncAPI ones. `None`
-/// when a file does not load.
-pub(crate) fn merge(
-    specs: &[PathBuf],
+/// Returns the files of `specs` merged into one 3.2 document, the WebSocket channels of the AsyncAPI ones and the file
+/// of each socket. `None` when a file does not load.
+pub(crate) fn merge<'a>(
+    specs: &'a [PathBuf],
     read: resolve::Read<'_>,
     diags: &mut Diagnostics,
-) -> Option<(Value, crate::asyncapi::Messaging)> {
+) -> Option<(Value, crate::asyncapi::Messaging, Vec<&'a PathBuf>)> {
     let mut docs = vec![];
     let mut messaging = crate::asyncapi::Messaging::default();
     let mut socket_files = vec![];
@@ -97,8 +97,19 @@ pub(crate) fn merge(
         }
         diags.extend(own.in_file(&path.display().to_string()));
     }
+    Some((Value::Object(out), messaging, socket_files))
+}
+
+/// Reports each socket of `messaging`, written in the file of `socket_files` at the same index, whose address is also
+/// a path of `doc`.
+pub(crate) fn addresses_clash(
+    doc: &Value,
+    messaging: &crate::asyncapi::Messaging,
+    socket_files: &[&PathBuf],
+    diags: &mut Diagnostics,
+) {
     let paths: Vec<String> =
-        out.get("paths").and_then(Value::as_object).into_iter().flatten().map(|(p, _)| shape(p)).collect();
+        doc.get("paths").and_then(Value::as_object).into_iter().flatten().map(|(p, _)| shape(p)).collect();
     for (socket, file) in messaging.sockets.iter().zip(socket_files) {
         if paths.contains(&shape(&socket.address)) {
             diags.error(
@@ -107,7 +118,6 @@ pub(crate) fn merge(
             );
         }
     }
-    Some((Value::Object(out), messaging))
 }
 
 /// Returns `path` with each `{parameter}` empty: two paths that differ only in the names of their parameters match the
@@ -401,14 +411,19 @@ mod tests {
         })
     }
 
-    /// A channel at the address of an OpenAPI path would take that path's requests: generation stops at the channel.
+    /// A channel at the address of an OpenAPI path would take that path's requests: generation stops at the channel,
+    /// unless an overlay removes the path.
     #[test]
-    #[cfg(feature = "asyncapi")]
+    #[cfg(all(feature = "asyncapi", feature = "overlays"))]
     fn a_channel_at_a_path_of_an_openapi_file_is_an_error() {
         let dir = Files::default();
         let openapi = json!({
             "openapi": "3.1.0", "info": {"title": "Orders", "version": "1"},
-            "paths": {"/orders/{id}": {"get": {"operationId": "order", "responses": {"204": {"description": "ok"}}}}}
+            "paths": {"/orders/{id}": {"get": {
+                "operationId": "order",
+                "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "string"}}],
+                "responses": {"204": {"description": "ok"}}
+            }}}
         });
         let asyncapi = json!({
             "asyncapi": "3.1.0", "info": {"title": "Orders", "version": "1"},
@@ -416,12 +431,17 @@ mod tests {
             "channels": {"order": {"address": "/orders/{orderId}", "messages": {"status": {"payload": {"type": "string"}}}}},
             "operations": {"sendStatus": {"action": "send", "channel": {"$ref": "#/channels/order"}}}
         });
+        let overlay = json!({
+            "overlay": "1.1.0", "info": {"title": "Live orders", "version": "1"},
+            "actions": [{"target": "$.paths['/orders/{id}']", "remove": true}]
+        });
         let files = [write(&dir, "orders.json", &openapi), write(&dir, "live.json", &asyncapi)];
-        let mut diags = Diagnostics::default();
-        merge(&files, &|p| dir.read(p), &mut diags).unwrap();
-        let errors: Vec<_> = diags.iter().filter(|d| d.level == crate::diag::Level::Error).collect();
-        assert_eq!(errors.len(), 1, "{diags:?}");
-        assert_eq!(errors[0].pointer, "/memory/live.json#/channels/order/address");
+        let removed = [write(&dir, "overlay.json", &overlay)];
+        for (overlays, clashes) in [(&[][..], 1), (&removed[..], 0)] {
+            let loaded = crate::load::load_paths_with(&files, overlays, &|p| dir.read(p));
+            let errors: Vec<_> = loaded.diagnostics.iter().filter(|d| d.level == crate::diag::Level::Error).collect();
+            assert_eq!(errors.len(), clashes, "{errors:?}");
+        }
     }
 
     /// An AsyncAPI file split across files reads as one: a message in another file and a payload schema of a third that
@@ -445,7 +465,7 @@ mod tests {
             }),
         );
         let mut diags = Diagnostics::default();
-        let (v, messaging) = merge(&[live], &|p| dir.read(p), &mut diags).unwrap();
+        let (v, messaging, _) = merge(&[live], &|p| dir.read(p), &mut diags).unwrap();
         assert!(!diags.has_errors(), "{diags:?}");
         assert_eq!(messaging.sockets.len(), 1);
         let schemas = &v["components"]["schemas"];

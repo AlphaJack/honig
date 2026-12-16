@@ -136,7 +136,7 @@ fn merged(paths: &[PathBuf], overlays: &[PathBuf], read: resolve::Read<'_>) -> L
         return load_path_with(path, resolve::Base::new(path.parent()).reading(read), overlays);
     }
     let mut diagnostics = Diagnostics::default();
-    let Some((mut v, messaging)) = crate::merge::merge(paths, read, &mut diagnostics) else {
+    let Some((mut v, messaging, socket_files)) = crate::merge::merge(paths, read, &mut diagnostics) else {
         return Loaded::failed(diagnostics);
     };
     if diagnostics.has_errors() {
@@ -149,6 +149,7 @@ fn merged(paths: &[PathBuf], overlays: &[PathBuf], read: resolve::Read<'_>) -> L
             Err(d) => diagnostics.push(d),
         }
     }
+    crate::merge::addresses_clash(&v, &messaging, &socket_files, &mut diagnostics);
     Loaded { messaging, ..process(v, base, diagnostics) }
 }
 
