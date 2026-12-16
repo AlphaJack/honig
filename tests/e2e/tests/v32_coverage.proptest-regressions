@@ -5,3 +5,4 @@
 # It is recommended to check this file in to source control so that
 # everyone who runs the test benefits from these saved cases.
 cc 3d6fcf1a37cdd0712c6ea86685b52439f2c4c9adabad0e59747d71a1a7c77d34 # shrinks to case = Case { method: "GET", target: "/products/-1", headers: [], content_type: None, body: [] }
+cc 0b1b0ea24e31b333f88c079f9b4fa8e13180f5354ed90399081ef25316e15012 # shrinks to case = Case { method: "GET", target: "/blobs/%00", headers: [], content_type: None, body: [] }

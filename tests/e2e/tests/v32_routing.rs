@@ -4,7 +4,7 @@
 use honig::__private::new_request;
 use honig::http::HeaderValue;
 use honig::http::Request;
-use honig::http::header::HOST;
+use honig::http::header::{ACCEPT, HOST};
 
 use e2e::v32_routing::api::{self, operations as ops};
 
@@ -16,9 +16,13 @@ struct Server {
 impl api::Api for Server {
     async fn receipt_in_two_media(
         &self,
-        _: ops::receipt_in_two_media::Request,
+        req: ops::receipt_in_two_media::Request,
     ) -> Result<ops::receipt_in_two_media::Response, api::ApiError> {
-        Ok(ops::receipt_in_two_media::Response::Ok(ops::responses::ReceiptBoth::Plain("r-1".to_owned())))
+        let receipt = match req.params.media {
+            ops::receipt_in_two_media::Media::Json => ops::responses::ReceiptBoth::Json(api::types::Receipt::new()),
+            ops::receipt_in_two_media::Media::Plain => ops::responses::ReceiptBoth::Plain("r-1".to_owned()),
+        };
+        Ok(ops::receipt_in_two_media::Response::Ok(receipt))
     }
     async fn receipt_in_one_media(
         &self,
@@ -337,10 +341,16 @@ async fn a_target_with_a_byte_outside_ascii_is_refused() {
 /// A crate without a client serves a shared response of two media types and one of its own.
 #[tokio::test]
 async fn a_server_without_a_client_answers_with_shared_and_own_responses() {
-    for (path, body) in
-        [("/api/v1/receipts/both", "r-1"), ("/api/v1/receipts/one", "{}"), ("/api/v1/receipts/own", "{}")]
-    {
-        let resp = send("GET", path).await;
+    let receipts = [
+        ("/api/v1/receipts/both", "text/plain", "r-1"),
+        ("/api/v1/receipts/both", "application/json", "{}"),
+        ("/api/v1/receipts/one", "application/json", "{}"),
+        ("/api/v1/receipts/own", "application/json", "{}"),
+    ];
+    for (path, accept, body) in receipts {
+        let mut req = new_request("GET", path.to_owned(), vec![]).unwrap();
+        req.headers_mut().insert(ACCEPT, HeaderValue::from_static(accept));
+        let resp = api::Server::new(Server { heavy: false }).into_service().handle(req).await;
         assert_eq!(resp.status(), 200, "{path}");
         assert_eq!(resp.body().bytes(), body.as_bytes(), "{path}");
     }

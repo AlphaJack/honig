@@ -72,8 +72,11 @@ impl api::Api for Shipments {
         Ok(ops::label_parcels::Response::Ok(i64::try_from(req.params.body.len()).expect("a few labels")))
     }
 
-    async fn get_shipment(&self, _: ops::get_shipment::Request) -> Result<ops::get_shipment::Response, api::ApiError> {
-        Ok(ops::get_shipment::Response::NotFound(types::Problem::new("no such shipment")))
+    async fn get_shipment(
+        &self,
+        req: ops::get_shipment::Request,
+    ) -> Result<ops::get_shipment::Response, api::ApiError> {
+        Ok(ops::get_shipment::Response::NotFound(types::Problem::new(format!("no shipment {}", req.params.id))))
     }
 }
 
@@ -252,6 +255,8 @@ async fn the_client_sends_and_reads_a_list_and_a_value() {
 async fn not_found(accept: &str) -> (u16, String) {
     let request = Request::get("/shipments/7").header("accept", accept).body(Body::default()).unwrap();
     let resp = api::Server::new(Shipments::default()).into_service().handle(request).await;
+    let body = String::from_utf8_lossy(resp.body().bytes());
+    assert!(body.contains("no shipment 7"), "{body}");
     (resp.status().as_u16(), resp.headers()["content-type"].to_str().unwrap().to_owned())
 }
 
