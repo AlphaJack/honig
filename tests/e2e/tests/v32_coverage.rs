@@ -1471,6 +1471,16 @@ fn keywords_without_a_type_check_values_of_their_kind() {
     }
 }
 
+/// A deprecated inline item is a deprecated type, and twin deprecated items keep a declaration each.
+#[test]
+#[expect(deprecated, reason = "the items are deprecated in the description")]
+fn deprecated_inline_items_keep_their_own_declaration() {
+    let labels = json!([{"width": 4}]);
+    let returns: types::ReturnLabels = serde_json::from_value(labels.clone()).unwrap();
+    let shipping: types::ShippingLabels = serde_json::from_value(labels).unwrap();
+    let _: (&types::ReturnLabelsItem, &types::ShippingLabelsItem) = (&returns[0], &shipping[0]);
+}
+
 fn decodes<T: serde::de::DeserializeOwned>(v: &serde_json::Value) -> bool {
     serde_json::from_value::<T>(v.clone()).is_ok()
 }

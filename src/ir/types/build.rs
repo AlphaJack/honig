@@ -983,6 +983,7 @@ impl<'a> Builder<'a> {
             match self.named_kind(s, ptr, &self.defs[id.0].name.clone()) {
                 Some(kind) => {
                     self.defs[id.0].doc = doc_of(s);
+                    self.defs[id.0].deprecated = o.get("deprecated") == Some(&Value::Bool(true));
                     self.defs[id.0].json_string = matches!(kind, Kind::Newtype(_)) && json_string_schema(o).is_some();
                     self.defs[id.0].kind = kind;
                     self.defs[id.0].own = self.constraints_at_ptr(s, ptr);
