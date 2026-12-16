@@ -1,10 +1,10 @@
 /// A template splits at each `{$..}` into one more literal than expressions. Other braces stay literal.
 #[test]
 fn a_template_splits_at_each_expression() {
-    let (literals, exprs) = super::split_template("/orders/{$request.path.id}/{lines}?at={$response.body#/at}");
+    let (literals, exprs) = super::links::split_template("/orders/{$request.path.id}/{lines}?at={$response.body#/at}");
     assert_eq!(literals, ["/orders/", "/{lines}?at=", ""]);
     assert_eq!(exprs, ["$request.path.id", "$response.body#/at"]);
-    assert_eq!(super::split_template("{$open"), (vec!["{$open".to_owned()], vec![]), "an unclosed expression");
+    assert_eq!(super::links::split_template("{$open"), (vec!["{$open".to_owned()], vec![]), "an unclosed expression");
 }
 
 /// A chain of tags nests [`super::MAX_TAG_DEPTH`] modules deep under `tags`. A deeper tag is left out, even with an

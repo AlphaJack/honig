@@ -11,7 +11,7 @@ use crate::emit::rust::space::WORD;
 use crate::emit::rust::syntax::{box_plan, has_float, ident, lit, ty};
 use crate::emit::rust::syntax::{pascal_ident, snake_ident};
 use crate::ir::Api;
-use crate::ir::http::{Content, OpKind, Operation, Param, Resp, Status, Style};
+use crate::ir::http::{Content, Location, OpKind, Operation, Param, Resp, Status, Style};
 use crate::ir::media::MediaKind;
 use crate::ir::names::Name;
 use crate::ir::types::{JsonKind, Kind, Leaf, Ty};
@@ -523,6 +523,11 @@ pub(crate) fn set_cookie(space: &Space<'_>, h: &crate::ir::http::ResponseHeader)
     h.wire.eq_ignore_ascii_case("set-cookie")
         && (matches!(t, Ty::Leaf(Leaf::String))
             || matches!(t, Ty::Vec(item) if matches!(space.types.unalias(item), Ty::Leaf(Leaf::String))))
+}
+
+/// Is `p` an argument of `Params::new` and a required value of its builder? A `const` is not: it has one value.
+pub(crate) fn is_required_param(space: &Space<'_>, p: &Param) -> bool {
+    p.location == Location::Path || (!p.ty.is_option() && spec_default(space, p).is_none() && !is_const(space, &p.ty))
 }
 
 #[cfg(test)]
