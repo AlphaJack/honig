@@ -22,3 +22,38 @@ pub(crate) fn chunks(resp: reqwest::Response) -> impl futures_core::Stream<Item 
         Some((chunk, resp))
     })
 }
+
+/// How many bytes one read from an upgraded connection takes at most.
+#[cfg(feature = "websockets")]
+const READ: usize = 16 * 1024;
+
+/// Returns the body of the answer `resp` to an HTTP/1.1 upgrade. After `101` it brings the bytes of the upgraded
+/// connection, and a task on the current tokio runtime writes `frames`, the request body, to it.
+#[cfg(feature = "websockets")]
+pub(crate) async fn upgrade(resp: reqwest::Response, frames: Body) -> Result<Body, ClientError> {
+    use futures_util::StreamExt;
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+    if resp.status() != http::StatusCode::SWITCHING_PROTOCOLS {
+        return Ok(Body::stream(crate::ByteStream::chunks(chunks(resp), None)));
+    }
+    let (read, mut write) = tokio::io::split(resp.upgrade().await.map_err(ClientError::transport)?);
+    tokio::spawn(async move {
+        let mut frames = frames.into_stream();
+        while let Some(Ok(frame)) = frames.next().await {
+            if write.write_all(&frame).await.is_err() {
+                return;
+            }
+        }
+        let _ignored = write.shutdown().await;
+    });
+    let inbound = futures_util::stream::unfold((read, bytes::BytesMut::new()), |(mut read, mut buf)| async move {
+        buf.reserve(READ);
+        match read.read_buf(&mut buf).await {
+            Ok(0) => None,
+            Ok(_) => Some((Ok(buf.split().freeze()), (read, buf))),
+            Err(e) => Some((Err(ClientError::transport(e)), (read, buf))),
+        }
+    });
+    Ok(Body::stream(crate::ByteStream::chunks(inbound, None)))
+}

@@ -29,7 +29,7 @@ use std::task::Poll;
 use tower_layer::{Identity, Layer, Stack};
 use tower_service::Service;
 
-use crate::server::adapter::{Drains, unread};
+use crate::request_body::{Drains, unread};
 use crate::server::conditional::Conditions;
 use crate::server::event::Event;
 use crate::server::operation_request::OperationRequest;
@@ -177,7 +177,7 @@ impl<O: Operations, L> Server<O, L> {
     ///
     /// | Layer | Scope | Available context | Error response | Typical uses |
     /// |---|---|---|---|---|
-    /// | `operation_layer` | Requests whose operation was found and whose credentials passed | The operation, the credentials and the [`SatisfiedSecurity`] alternative, in an [`OperationRequest`] | Through `error_response` | Limits per sender, permissions, signatures and timeouts |
+    /// | `operation_layer` | Requests whose operation was found and whose credentials passed, the handshake of a WebSocket included | The operation, the credentials and the [`SatisfiedSecurity`] alternative, in an [`OperationRequest`] | Through `error_response` | Limits per sender, permissions, signatures and timeouts |
     /// | A layer around the server | Every request, also to unknown paths | No operation yet | The body that the layer writes, unless it builds it with [`Server::errors`] | CORS, compression and request IDs |
     pub fn operation_layer<T>(self, layer: T) -> Server<O, Stack<T, L>> {
         let Self { ops, layer: outer, config } = self;
@@ -462,6 +462,11 @@ where
         };
         // The head moves into the layers. A refusal renders by `Accept` alone (a shared buffer and not a copy).
         let accept = accept_of(&head.headers);
+        // The body of a handshake is the client's frames for as long as the socket is open.
+        #[cfg(feature = "websockets")]
+        let frames = op.socket && crate::websocket::handshake::head_is_upgrade(&head);
+        #[cfg(not(feature = "websockets"))]
+        let frames = false;
         let uri = head.uri.clone();
         let conditions = Conditions::of(&head);
         let ranges = Ranges::of(&head, op.ranges);
@@ -475,7 +480,7 @@ where
         let mut satisfied = satisfied;
         satisfied.keep(alternative);
         event.security(&satisfied);
-        let body_limit = config.body_limit(operation);
+        let body_limit = if frames { usize::MAX } else { config.body_limit(operation) };
         // The body was left unread under the limit of the server, before its operation was known.
         if body_limit != config.max_body_bytes {
             req.body().limit(body_limit);

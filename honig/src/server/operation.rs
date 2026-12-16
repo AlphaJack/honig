@@ -59,6 +59,9 @@ pub struct OperationSpec {
     /// The server answers `Range` with one byte range of the success response. This is a `GET` with a binary success
     /// response that declares no `206` and no `Range` parameter of its own.
     pub ranges: bool,
+    /// The handshake of a WebSocket. A request that upgrades sends the frames of the connection as its body, which no
+    /// body limit stops.
+    pub socket: bool,
 }
 
 /// Returns the [`OperationSpec`] of the path operation of module `$m` from its `NAME`, `METHOD` and `PATH`, with the span
@@ -119,6 +122,7 @@ impl OperationSpec {
             error_media: no_error_media,
             produces: &[],
             ranges: false,
+            socket: false,
         }
     }
 

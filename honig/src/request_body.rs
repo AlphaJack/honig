@@ -1,4 +1,5 @@
-//! The server's one adapter: the `http` crate's types. hyper and axum speak them.
+//! The body of a request that a server reads, in the `http` crate's types that hyper and axum speak: for an operation
+//! and for a WebSocket.
 
 use std::pin::Pin;
 use std::sync::Arc;

@@ -1,0 +1,95 @@
+//! Correlation IDs of JSON messages: a reply carries the ID of its request (AsyncAPI `correlationId`).
+
+use serde::Serialize;
+use serde::de::DeserializeOwned;
+use serde_json::Value;
+
+use super::{CloseCode, CloseFrame, Message};
+
+/// Decodes a JSON message and returns it with its correlation ID: the value at the first pointer of `at` that it has.
+///
+/// # Errors
+/// `1007`: the message is not JSON of type `T`.
+#[doc(hidden)]
+pub fn decode_correlated<T: DeserializeOwned>(
+    message: &Message,
+    at: &[&str],
+) -> Result<(T, Option<Value>), CloseFrame> {
+    let bytes: &[u8] = match message {
+        Message::Text(text) => text.as_bytes(),
+        Message::Binary(bytes) => bytes,
+    };
+    let invalid = |e: serde_json::Error| CloseFrame::new(CloseCode::INVALID_DATA, e.to_string());
+    let value: Value = serde_json::from_slice(bytes).map_err(invalid)?;
+    let id = at.iter().find_map(|at| value.pointer(at)).cloned();
+    Ok((T::deserialize(&value).map_err(invalid)?, id))
+}
+
+/// Encodes `reply` as JSON in a text message, with `id` at the pointer `at` when the request carried one.
+///
+/// # Errors
+/// `1011`: `reply` does not encode.
+#[doc(hidden)]
+pub fn encode_correlated<T: Serialize>(reply: &T, at: &str, id: Option<Value>) -> Result<Message, CloseFrame> {
+    let internal = |e: serde_json::Error| CloseFrame::new(CloseCode::INTERNAL, e.to_string());
+    let mut value = serde_json::to_value(reply).map_err(internal)?;
+    if let Some(id) = id {
+        set(&mut value, at, id);
+    }
+    serde_json::to_string(&value).map(Message::Text).map_err(internal)
+}
+
+/// Decodes a JSON message.
+///
+/// # Errors
+/// `1007`: the message is not JSON of type `T`.
+#[doc(hidden)]
+#[expect(clippy::needless_pass_by_value, reason = "the shape of the functions that decode text and binary messages")]
+pub fn decode_json<T: DeserializeOwned>(message: Message) -> Result<T, CloseFrame> {
+    let bytes = match &message {
+        Message::Text(text) => text.as_bytes(),
+        Message::Binary(bytes) => bytes,
+    };
+    let decoded = serde_json::from_slice(bytes);
+    decoded.map_err(|e| CloseFrame::new(CloseCode::INVALID_DATA, e.to_string()))
+}
+
+/// Encodes a message as JSON in a text message.
+///
+/// # Errors
+/// `1011`: `message` does not encode.
+#[doc(hidden)]
+pub fn encode_json<T: Serialize>(message: T) -> Result<Message, CloseFrame> {
+    serde_json::to_string(&message).map(Message::Text).map_err(|e| CloseFrame::new(CloseCode::INTERNAL, e.to_string()))
+}
+
+/// Puts `id` at the pointer `at` of `value`, when the object the pointer ends in is there.
+fn set(value: &mut Value, at: &str, id: Value) {
+    if let Some(slot) = value.pointer_mut(at) {
+        *slot = id;
+        return;
+    }
+    let Some((parent, key)) = at.rsplit_once('/') else { return };
+    if let Some(Value::Object(object)) = value.pointer_mut(parent) {
+        object.insert(key.replace("~1", "/").replace("~0", "~"), id);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::{Value, json};
+
+    use super::{Message, decode_correlated, encode_correlated};
+
+    /// The ID of a request lands on its reply, whose own value it replaces or which lacked one.
+    #[test]
+    fn a_reply_gets_the_id_of_its_request() {
+        let request = Message::Text(r#"{"type":"subscribe","id":7}"#.to_owned());
+        let (_, id) = decode_correlated::<Value>(&request, &["/requestId", "/id"]).unwrap();
+        assert_eq!(id, Some(json!(7)));
+        for reply in [json!({"type": "result", "id": 0}), json!({"type": "result"})] {
+            let Message::Text(text) = encode_correlated(&reply, "/id", id.clone()).unwrap() else { panic!("binary") };
+            assert_eq!(serde_json::from_str::<Value>(&text).unwrap(), json!({"type": "result", "id": 7}));
+        }
+    }
+}

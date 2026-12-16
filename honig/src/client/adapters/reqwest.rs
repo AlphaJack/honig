@@ -104,6 +104,17 @@ impl<C: Execute> tower_service::Service<Request> for ReqwestTransport<C> {
 
     /// Returns once the head has arrived. The body arrives a chunk at a time.
     fn call(&mut self, req: Request) -> Self::Future {
+        #[cfg(feature = "websockets")]
+        if req.headers().contains_key(http::header::UPGRADE) && req.version() == http::Version::HTTP_11 {
+            let (head, frames) = req.into_parts();
+            let started = self.start(Request::from_parts(head, Body::default()));
+            return Box::pin(async move {
+                let resp = started.await?;
+                let head = response(&resp, Body::default());
+                let body = imp::upgrade(resp, frames).await?;
+                Ok(head.map(|_| body))
+            });
+        }
         let started = self.start(req);
         Box::pin(async move {
             let resp = started.await?;

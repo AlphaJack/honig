@@ -399,6 +399,7 @@ fn features_page(manifest: &str, when: impl Fn(&str) -> String) -> Result<String
             let deps = doc["features"][name].as_array().context(name.to_owned())?;
             let dep = deps.iter().find_map(|d| d.as_str()?.strip_prefix("dep:")).unwrap_or_default();
             anyhow::ensure!(!docs.is_empty(), "feature `{name}` has no `##` comment");
+            let dep = if dep.is_empty() { String::new() } else { format!("`{dep}`") };
             page.push_str(&format!("| `{name}` | {dep} | {} | {} |\n", docs.join(" "), when(name)));
             docs.clear();
         }
@@ -460,7 +461,7 @@ fn features_page_has_one_row_per_feature() {
     let page = features_page(manifest, |name| format!("{name} on")).unwrap();
     assert_eq!(
         page,
-        "| Feature | Crate | Provides | Requirement |\n|---|---|---|---|\n| `x` | x | Adds x. | x on |\n| `none` |  | Adds nothing. | none on |\n"
+        "| Feature | Crate | Provides | Requirement |\n|---|---|---|---|\n| `x` | `x` | Adds x. | x on |\n| `none` |  | Adds nothing. | none on |\n"
     );
 }
 

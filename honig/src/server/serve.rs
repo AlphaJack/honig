@@ -170,6 +170,13 @@ pub struct Call<C, Id> {
 }
 
 impl<C, Id> Call<C, Id> {
+    /// Returns what the server verified, and the call without it.
+    #[doc(hidden)]
+    pub fn split(self) -> (C, Call<(), Id>) {
+        let Self { config, operation, security, event, matched } = self;
+        (security, Call { config, operation, security: (), event, matched })
+    }
+
     /// Returns the call with `f` of what the server verified: the generated code makes the `Security` of the operation
     /// of it, or `()` for an operation without `security`.
     pub fn map<D>(self, f: impl FnOnce(C) -> D) -> Call<D, Id> {
@@ -183,6 +190,37 @@ impl<C, Id> Call<C, Id> {
     #[must_use]
     pub fn error_renderer(&self) -> fn(RejectedRequest<Id>) -> Response {
         self.config.errors
+    }
+}
+
+impl<C, Id: Operation> Call<C, Id> {
+    /// Returns the answer to `request` that its operation refuses itself: `rejection`, as the error renderer of the
+    /// server gives it.
+    /// Returns the path variables of the routed request, percent-decoded, in the order of its template.
+    ///
+    /// # Errors
+    /// [`Rejection::Decode`] for a variable that is not UTF-8 once percent-decoded.
+    #[doc(hidden)]
+    pub fn path_values(&self) -> Result<Vec<String>, Rejection> {
+        let path = crate::server::route::normalize_path(self.uri().path());
+        let decode = |capture: &&str| {
+            crate::params::pct_decode(capture)
+                .ok_or_else(|| Rejection::Decode(format!("the path variable `{capture}` is not percent-encoded UTF-8")))
+        };
+        self.captures(&path).iter().map(decode).collect()
+    }
+
+    /// Returns the most bytes that one message of a WebSocket of the operation may have: its body limit.
+    #[doc(hidden)]
+    #[must_use]
+    pub fn max_message(&self) -> usize {
+        self.config.body_limit(self.operation)
+    }
+
+    #[doc(hidden)]
+    #[must_use]
+    pub fn refuse(&self, request: &Request, rejection: Rejection) -> Response {
+        self.config.reject(Some(self.operation), rejection, accept_of(request.headers()))
     }
 }
 
@@ -437,7 +475,7 @@ impl<C, Id: Operation> Collected<'_, C, Id> {
         };
         let incoming = DecoderInput { request, captures, raw_query, query: &query, body, stream, media };
         match P::decode_request(incoming) {
-            Ok(params) => Ok(Decoded { params, security, context, media, exit }),
+            Ok(params) => Ok(Decoded { params, security, context, media, exit, sender: () }),
             Err(rejection) => Err(exit.fail(rejection)),
         }
     }
@@ -445,15 +483,25 @@ impl<C, Id: Operation> Collected<'_, C, Id> {
 
 /// A request with its parameters and body decoded and checked.
 #[derive(Debug)]
-pub struct Decoded<P, C, Id> {
+pub struct Decoded<P, C, Id, Sender = ()> {
     params: P,
     security: C,
     context: Context<Id>,
     media: usize,
     exit: Exit<Id>,
+    sender: Sender,
 }
 
-impl<P, C, Id: Operation> Decoded<P, C, Id> {
+impl<P, C, Id> Decoded<P, C, Id> {
+    /// Returns the request with `sender`, which sends to the client of the WebSocket that the handshake opens.
+    #[doc(hidden)]
+    pub fn sending<Sender>(self, sender: Sender) -> Decoded<P, C, Id, Sender> {
+        let Self { params, security, context, media, exit, .. } = self;
+        Decoded { params, security, context, media, exit, sender }
+    }
+}
+
+impl<P, C, Id: Operation, Sender> Decoded<P, C, Id, Sender> {
     /// Returns the response of `handle`, the method of your server `api` for the operation.
     ///
     /// # Errors
@@ -461,13 +509,13 @@ impl<P, C, Id: Operation> Decoded<P, C, Id> {
     pub async fn call<'a, A, R, F>(
         self,
         api: &'a A,
-        handle: impl FnOnce(&'a A, HandlerRequest<P, C, Id>) -> F,
+        handle: impl FnOnce(&'a A, HandlerRequest<P, C, Id, Sender>) -> F,
     ) -> Result<Handled<R, Id>, Box<RejectedRequest<Id>>>
     where
         F: Future<Output = Result<R, ApiError>>,
     {
-        let Self { params, security, context, media, exit } = self;
-        match handle(api, HandlerRequest { params, security, context }).await {
+        let Self { params, security, context, media, exit, sender } = self;
+        match handle(api, HandlerRequest { params, security, context, sender }).await {
             Ok(response) => Ok(Handled { response, media, exit }),
             Err(e) => Err(exit.fail(Rejection::Handler(e))),
         }
@@ -480,6 +528,14 @@ pub struct Handled<R, Id> {
     response: R,
     media: usize,
     exit: Exit<Id>,
+}
+
+impl<R, Id> Handled<R, Id> {
+    /// Returns what the handler answered: the connection of a WebSocket handshake, which encodes to no response.
+    #[doc(hidden)]
+    pub fn into_inner(self) -> R {
+        self.response
+    }
 }
 
 impl<R: EncodeResponse, Id: Operation> Handled<R, Id> {
@@ -496,13 +552,16 @@ impl<R: EncodeResponse, Id: Operation> Handled<R, Id> {
 /// What a handler receives: the decoded parameters, who sent the request and the rest of the request.
 #[derive(Debug)]
 #[non_exhaustive]
-pub struct HandlerRequest<P, S, Id> {
+pub struct HandlerRequest<P, S, Id, Sender = ()> {
     /// The parameters and the body, decoded and checked.
     pub params: P,
     /// What your `verify_` methods returned for the sender: `()` for an operation without `security`.
     pub security: S,
     /// The method, the headers and the rest of the request.
     pub context: Context<Id>,
+    /// What sends to the client of the WebSocket that a handshake opens, also before the handshake method returns: `()`
+    /// for any other request.
+    pub sender: Sender,
 }
 
 /// Adds the `WWW-Authenticate` challenge of a 401 (RFC 9110 section 11.6.1). There is one per HTTP scheme that
@@ -576,6 +635,7 @@ impl Operation for TestOp {
             error_media: |_| &[],
             produces: &[],
             ranges: false,
+            socket: false,
         };
         &OP
     }

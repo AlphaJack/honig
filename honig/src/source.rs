@@ -11,6 +11,20 @@ use crate::{ClientError, transport::MaybeSend};
 use std::sync::Arc;
 use std::sync::Mutex;
 
+/// Polls the future in `running` and drops it once it is done. Returns whether it is done, also when it was before.
+pub(crate) fn drive<F: Future<Output = ()> + ?Sized>(running: &mut Option<Pin<Box<F>>>, cx: &mut Context<'_>) -> bool {
+    let done = running.as_mut().is_none_or(|future| future.as_mut().poll(cx).is_ready());
+    if done {
+        *running = None;
+    }
+    done
+}
+
+/// Returns a chunk of a stream as a data frame of an `http_body::Body`.
+pub(crate) fn data_frame<E>(chunk: Result<bytes::Bytes, E>) -> Result<http_body::Frame<bytes::Bytes>, E> {
+    chunk.map(http_body::Frame::data)
+}
+
 /// A body produced piece by piece. It is polled in place as an `http_body::Body` is: a piece costs no allocation of
 /// its own.
 pub trait BodySource: MaybeSend + 'static {
@@ -793,7 +807,7 @@ impl http_body::Body for Body {
         if !this.bytes.is_empty() {
             return Poll::Ready(Some(Ok(http_body::Frame::data(std::mem::take(&mut this.bytes)))));
         }
-        Pin::new(&mut this.stream).poll_next(cx).map(|chunk| chunk.map(|c| c.map(http_body::Frame::data)))
+        Pin::new(&mut this.stream).poll_next(cx).map(|chunk| chunk.map(data_frame))
     }
 
     fn is_end_stream(&self) -> bool {

@@ -19,7 +19,7 @@ flowchart TD
     operation -. "ApiError" .-> rejection
     body -. "406, 413" .-> rejection
     decoding -. "400, 415" .-> rejection
-    handler -. "ApiError, 500" .-> rejection
+    handler -. "ApiError, 426, 500" .-> rejection
 ```
 
 Your code runs in steps 3 and 7, and in the layers that you add. Everything else is Honig.

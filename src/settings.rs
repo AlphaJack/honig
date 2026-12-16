@@ -705,7 +705,7 @@ pub(crate) enum Trigger {
 /// Every `honig` feature and when the generated code needs it.
 ///
 /// The book's table of features shows this one.
-pub(crate) const FEATURES: [(&str, Trigger); 18] = [
+pub(crate) const FEATURES: [(&str, Trigger); 20] = [
     (CLIENT, Trigger::Half(Side::Client)),
     (SERVER, Trigger::Half(Side::Server)),
     ("reqwest", Trigger::Library(Side::Client)),
@@ -713,6 +713,7 @@ pub(crate) const FEATURES: [(&str, Trigger); 18] = [
     ("ureq", Trigger::Library(Side::Client)),
     ("gloo-net", Trigger::Library(Side::Client)),
     ("axum", Trigger::Library(Side::Server)),
+    ("hyper", Trigger::Library(Side::Server)),
     ("tracing-opentelemetry", Trigger::Library(Side::Both)),
     (BASE64, Trigger::Description),
     (IDN, Trigger::Description),
@@ -723,6 +724,7 @@ pub(crate) const FEATURES: [(&str, Trigger); 18] = [
     (PKCE, Trigger::Description),
     (PATTERN, Trigger::Description),
     (XML, Trigger::Description),
+    (WEBSOCKETS, Trigger::Description),
     ("simd", Trigger::Chosen),
 ];
 
@@ -748,6 +750,8 @@ pub(crate) const URL: &str = "url";
 pub(crate) const UUID: &str = "uuid";
 /// XML bodies and parts.
 pub(crate) const XML: &str = "xml";
+/// The WebSocket channels of an AsyncAPI description.
+pub(crate) const WEBSOCKETS: &str = "websockets";
 
 /// Returns the keys of the table of a module.
 fn keys() -> impl Iterator<Item = &'static str> {
