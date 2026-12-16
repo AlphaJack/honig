@@ -69,8 +69,18 @@ pub(crate) struct Server {
     pub protocol: String,
     /// Its `pathname`, empty when it has none.
     pub pathname: String,
-    /// Its `security`, when it lists any.
+    /// Its `security`, when it is a WebSocket server and lists any.
     pub security: Option<Security>,
+}
+
+/// The protocols of WebSocket servers.
+pub(crate) const PROTOCOLS: [&str; 2] = ["ws", "wss"];
+
+impl Server {
+    /// Does it carry WebSockets?
+    pub(crate) fn is_websocket(&self) -> bool {
+        PROTOCOLS.contains(&self.protocol.as_str())
+    }
 }
 
 /// A message of a channel.
@@ -312,12 +322,13 @@ impl Reader<'_, '_> {
                 continue;
             }
             let key = s_at.strip_prefix("/servers/").map(unescape_token).unwrap_or_default();
-            let server = Server {
-                key,
-                protocol: s.get("protocol").and_then(Value::as_str).unwrap_or_default().to_ascii_lowercase(),
-                pathname: s.get("pathname").and_then(Value::as_str).unwrap_or_default().to_owned(),
-                security: s.get("security").and_then(|l| self.security(l, &join(&s_at, "security"))),
-            };
+            let protocol = s.get("protocol").and_then(Value::as_str).unwrap_or_default().to_ascii_lowercase();
+            let security = s
+                .get("security")
+                .filter(|_| PROTOCOLS.contains(&protocol.as_str()))
+                .and_then(|l| self.security(l, &join(&s_at, "security")));
+            let pathname = s.get("pathname").and_then(Value::as_str).unwrap_or_default().to_owned();
+            let server = Server { key, protocol, pathname, security };
             self.servers.insert(s_at, server.clone());
             servers.push(server);
         }
@@ -392,7 +403,8 @@ impl Reader<'_, '_> {
                 return;
             }
         };
-        if let Some(security) = op.get("security").and_then(|l| self.security(l, &join(at, "security"))) {
+        let security = op.get("security").filter(|_| channel.servers.iter().any(Server::is_websocket));
+        if let Some(security) = security.and_then(|l| self.security(l, &join(at, "security"))) {
             channel.security.push(security);
         }
         let messages = self.messages(op.get("messages"), &join(at, "messages"), &channel.pointer);
@@ -666,12 +678,12 @@ fn upgrade_schema(schema: &mut Value, at: &str, parent: &str, diags: &mut Diagno
 #[cfg(test)]
 #[cfg(feature = "asyncapi")]
 mod tests {
-    use serde_json::json;
+    use serde_json::{Map, Value, json};
 
     use super::{Kind, Reply, read};
     use crate::diag::Diagnostics;
 
-    fn doc(text: &str) -> serde_json::Value {
+    fn doc(text: &str) -> Value {
         crate::parse::parse_str(text).unwrap().0
     }
 
@@ -747,6 +759,31 @@ operations:
         let reply = Reply { request: "quoteRequest".into(), answers: vec!["quote".into()], asks: false };
         assert_eq!(channels[0].replies, [reply]);
         assert_eq!(channels[0].sends[0].schema, "quote");
+    }
+
+    /// Only a WebSocket handshake carries credentials: the `security` of a broker and of its operations is not read.
+    #[test]
+    fn the_security_of_a_broker_is_not_read() {
+        let text = r"
+asyncapi: 3.1.0
+info: {title: Stock, version: 1.0.0}
+servers:
+  broker: {host: broker.example.com, protocol: mqtt, security: [{$ref: '#/components/securitySchemes/login'}]}
+channels:
+  stock: {address: stock, messages: {level: {payload: {type: integer}}}}
+operations:
+  sendLevel:
+    action: send
+    channel: {$ref: '#/channels/stock'}
+    security: [{$ref: '#/components/securitySchemes/login'}]
+components:
+  securitySchemes:
+    login: {type: userPassword}
+";
+        let mut diags = Diagnostics::default();
+        let (openapi, _) = read(&doc(text), &mut diags).unwrap();
+        assert!(diags.is_empty(), "{diags:?}");
+        assert!(openapi.pointer("/components/securitySchemes").and_then(Value::as_object).is_none_or(Map::is_empty));
     }
 
     /// The value at a parameter's `location` and a reply's `address` are left out with a warning: the caller fills in

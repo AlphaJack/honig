@@ -9,9 +9,6 @@ use crate::asyncapi::read::{Channel, Kind, Message, Operation, Reply, Security, 
 use crate::diag::Diagnostics;
 use crate::json::{escape_token, join};
 
-/// The protocols of WebSocket servers.
-pub(crate) const PROTOCOLS: [&str; 2] = ["ws", "wss"];
-
 /// The side of a WebSocket connection an application is. `send` and `receive` are the application's.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub(crate) enum Role {
@@ -141,7 +138,7 @@ pub(crate) fn read(channels: &[Channel], schemas: &mut Map<String, Value>, diags
 /// on that one WebSocket server only, and are all of its WebSocket channels: one address carries the whole server.
 fn server_key(members: &[&Channel], channels: &[Channel]) -> Option<String> {
     let [first, _, ..] = members else { return None };
-    let ws = |c: &Channel| c.servers.iter().filter(|s| is_websocket(s)).map(|s| s.key.clone()).collect::<Vec<_>>();
+    let ws = |c: &Channel| c.servers.iter().filter(|s| s.is_websocket()).map(|s| s.key.clone()).collect::<Vec<_>>();
     let [key] = ws(first).try_into().ok()?;
     let alone = members.iter().all(|c| ws(c) == [key.clone()]);
     let whole =
@@ -172,12 +169,7 @@ fn role(channels: &[Channel], diags: &mut Diagnostics) -> Role {
 
 /// Returns whether `channel` runs on a WebSocket server.
 pub(crate) fn on_websocket(channel: &Channel) -> bool {
-    channel.servers.iter().any(is_websocket)
-}
-
-/// Does `server` carry WebSockets?
-fn is_websocket(server: &Server) -> bool {
-    PROTOCOLS.contains(&server.protocol.as_str())
+    channel.servers.iter().any(Server::is_websocket)
 }
 
 /// Returns the path of the handshake of `channel` and the schemas of its query and headers, added to `schemas`.
@@ -187,7 +179,7 @@ fn handshake(
     schemas: &mut Map<String, Value>,
     diags: &mut Diagnostics,
 ) -> Option<(String, Option<String>, Option<String>)> {
-    channel.servers.iter().any(is_websocket).then_some(())?;
+    channel.servers.iter().any(Server::is_websocket).then_some(())?;
     let (key, at) = (&channel.key, &channel.pointer);
     let Some(address) = &channel.address else {
         diags.warning(join(at, "address"), format!("channel `{key}` has no address: Honig generates nothing for it"));
@@ -238,7 +230,7 @@ fn parameters(channel: &Channel, address: &str, schemas: &mut Map<String, Value>
 /// one that all their operations list. A list of schemes that none can check warns, and the handshake method checks it.
 fn security(channels: &[&Channel], diags: &mut Diagnostics) -> Vec<Vec<crate::requirement::Requirement>> {
     let mut servers: Vec<&Security> = vec![];
-    for server in channels.iter().flat_map(|c| &c.servers).filter(|s| is_websocket(s)) {
+    for server in channels.iter().flat_map(|c| &c.servers).filter(|s| s.is_websocket()) {
         if let Some(security) = &server.security
             && !servers.iter().any(|s| s.pointer == security.pointer)
         {

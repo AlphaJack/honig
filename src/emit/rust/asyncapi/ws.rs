@@ -12,7 +12,7 @@ pub(crate) fn ungenerated(api: &crate::ir::Api) -> Vec<(String, String)> {
             .servers
             .iter()
             .map(|s| s.protocol.as_str())
-            .filter(|p| !crate::asyncapi::ws::PROTOCOLS.contains(p))
+            .filter(|p| !crate::asyncapi::read::PROTOCOLS.contains(p))
             .collect();
         others.dedup();
         let message = match (others.as_slice(), crate::asyncapi::ws::on_websocket(channel)) {
