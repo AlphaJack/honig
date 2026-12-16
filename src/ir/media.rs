@@ -124,9 +124,13 @@ fn is_value(b: &Builder<'_>, ty: &Ty) -> bool {
         Ty::Named(id) => match &b.defs[id.0].kind {
             Kind::StrEnum(_) | Kind::IntEnum(_) => true,
             Kind::Checked(c) => c.base != Ty::Leaf(Leaf::String),
-            Kind::Struct(_) | Kind::Union(_) | Kind::Alias(_) | Kind::Newtype(_) | Kind::Const(_) | Kind::Pending => {
-                false
-            }
+            Kind::Struct(_)
+            | Kind::Union(_)
+            | Kind::Alias(_)
+            | Kind::Newtype(_)
+            | Kind::JsonText(_)
+            | Kind::Const(_)
+            | Kind::Pending => false,
         },
         Ty::Leaf(_) | Ty::Vec(_) | Ty::Array(..) | Ty::Tuple(_) | Ty::Map(_) | Ty::Option(_) | Ty::Indirect(_) => false,
     }

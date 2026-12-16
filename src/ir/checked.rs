@@ -48,6 +48,7 @@ pub(crate) fn wrap(types: &mut TypeSpace, http: &mut Http) {
             | Kind::IntEnum(_)
             | Kind::Alias(_)
             | Kind::Newtype(_)
+            | Kind::JsonText(_)
             | Kind::Const(_)
             | Kind::Checked(_)
             | Kind::Pending => {}
@@ -101,6 +102,7 @@ fn split_own_checks(types: &mut TypeSpace, taken: &mut BTreeSet<String>) -> BTre
             | Kind::IntEnum(_)
             | Kind::Alias(_)
             | Kind::Newtype(_)
+            | Kind::JsonText(_)
             | Kind::Const(_)
             | Kind::Checked(_)
             | Kind::Pending => continue,
@@ -146,7 +148,6 @@ fn split_own_checks(types: &mut TypeSpace, taken: &mut BTreeSet<String>) -> BTre
             rust_type: None,
             examples: vec![],
             deprecated: false,
-            json_string: false,
             component: false,
             own: Constraints::default(),
             // The shape of a lenient response type accepts what the server added, as the type did.
@@ -187,7 +188,6 @@ impl Wrapper<'_> {
             rust_type: None,
             examples: vec![],
             deprecated: false,
-            json_string: false,
             component: false,
             own: Constraints::default(),
             lenient: false,
@@ -296,6 +296,7 @@ pub(crate) fn needs_checks(types: &TypeSpace, t: &Ty, c: &Constraints, hops: usi
             | Kind::IntEnum(_)
             | Kind::Union(_)
             | Kind::Newtype(_)
+            | Kind::JsonText(_)
             | Kind::Const(_)
             | Kind::Checked(_)
             | Kind::Pending => false,

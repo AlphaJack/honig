@@ -202,9 +202,6 @@ pub(crate) struct TypeDef {
     pub examples: Vec<(String, Value)>,
     /// `deprecated: true` on the schema.
     pub deprecated: bool,
-    /// A `Newtype` carried as JSON text in a string (`contentMediaType:
-    /// application/json` with `contentSchema`).
-    pub json_string: bool,
     /// A schema of `components/schemas`: one the description declares. An identical one keeps its own type.
     pub component: bool,
     /// The keywords of the schema itself, as a value of the type meets them: with `$ref`s and `allOf` members
@@ -438,6 +435,9 @@ pub(crate) enum Kind {
     Alias(Ty),
     /// `pub struct Name(pub Ty);` (used when an alias would be recursive).
     Newtype(Ty),
+    /// A newtype of `Ty` carried as JSON text in a string (`contentMediaType: application/json` with
+    /// `contentSchema`).
+    JsonText(Ty),
     /// A single allowed value (`const` with a string, number or bool). It is a unit
     /// struct. So no other value can be built.
     Const(Value),
@@ -829,7 +829,12 @@ impl TypeSpace {
                     // A tag that matches no variant is a member that the server added. A union with a default variant
                     // decodes it already, and an untagged value that fits no branch may as well be broken.
                     Kind::Union(u) => matches!(u.mode, UnionMode::Tagged { default: None, .. }),
-                    Kind::Alias(_) | Kind::Newtype(_) | Kind::Const(_) | Kind::Checked(_) | Kind::Pending => false,
+                    Kind::Alias(_)
+                    | Kind::Newtype(_)
+                    | Kind::JsonText(_)
+                    | Kind::Const(_)
+                    | Kind::Checked(_)
+                    | Kind::Pending => false,
                 };
             split[i] = d.rust_type.is_none()
                 && (open_in_responses

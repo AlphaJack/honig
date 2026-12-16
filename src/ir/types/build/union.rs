@@ -1141,7 +1141,7 @@ impl<'d> Kinds<'d> {
                 self.unsettled = true;
                 JsonKind::Any
             }
-            Kind::Alias(t) | Kind::Newtype(t) => self.of(t),
+            Kind::Alias(t) | Kind::Newtype(t) | Kind::JsonText(t) => self.of(t),
         };
         self.found.insert(i, Found::Kind(kind));
         if !self.unsettled
@@ -1170,7 +1170,7 @@ impl Builder<'_> {
                     |f| self.pointer_reaches(&f.ty, rest),
                 ),
                 Kind::Alias(t) => self.pointer_reaches(t, tokens),
-                Kind::Union(_) | Kind::Pending | Kind::Newtype(_) => true,
+                Kind::Union(_) | Kind::Pending | Kind::Newtype(_) | Kind::JsonText(_) => true,
                 Kind::StrEnum(_) | Kind::IntEnum(_) | Kind::Const(_) | Kind::Checked(_) => false,
             },
             Ty::Vec(t) | Ty::Array(t, _) => first.parse::<usize>().is_ok() && self.pointer_reaches(t, rest),

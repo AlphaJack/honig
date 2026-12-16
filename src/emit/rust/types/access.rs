@@ -117,7 +117,12 @@ pub(crate) fn is_copy(space: &Space<'_>, t: &Ty) -> bool {
                     Kind::StrEnum(_) => !def.lenient,
                     Kind::IntEnum(_) | Kind::Const(_) => true,
                     Kind::Checked(c) => matches!(c.base, Ty::Leaf(Leaf::Int(_) | Leaf::F32 | Leaf::F64)),
-                    Kind::Struct(_) | Kind::Union(_) | Kind::Alias(_) | Kind::Newtype(_) | Kind::Pending => false,
+                    Kind::Struct(_)
+                    | Kind::Union(_)
+                    | Kind::Alias(_)
+                    | Kind::Newtype(_)
+                    | Kind::JsonText(_)
+                    | Kind::Pending => false,
                 }
         }
         Ty::Leaf(_) | Ty::Vec(_) | Ty::Array(..) | Ty::Tuple(_) | Ty::Map(_) | Ty::Indirect(_) => false,

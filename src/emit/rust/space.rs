@@ -255,7 +255,7 @@ fn def_size(kind: &Kind, named: &mut dyn FnMut(TypeId) -> usize) -> usize {
         Kind::Checked(c) => size_in(&c.base, named),
         Kind::Const(_) => 0,
         Kind::Union(u) => u.variants.iter().map(|v| size_in(&v.ty, named)).max().unwrap_or(0).max(JSON_VALUE) + WORD,
-        Kind::Alias(t) | Kind::Newtype(t) => size_in(t, named),
+        Kind::Alias(t) | Kind::Newtype(t) | Kind::JsonText(t) => size_in(t, named),
         Kind::Pending => WORD,
     }
 }

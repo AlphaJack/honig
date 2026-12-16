@@ -1009,7 +1009,13 @@ fn const_default(space: &Space<'_>, p: &Param) -> bool {
         Kind::IntEnum(_) => true,
         // A number default is the tuple of its literal. A string one is built at run time.
         Kind::Checked(c) => !matches!(c.base, Ty::Leaf(Leaf::String | Leaf::Decimal | Leaf::Decimal128)),
-        Kind::Struct(_) | Kind::Alias(_) | Kind::Union(_) | Kind::Newtype(_) | Kind::Const(_) | Kind::Pending => false,
+        Kind::Struct(_)
+        | Kind::Alias(_)
+        | Kind::Union(_)
+        | Kind::Newtype(_)
+        | Kind::JsonText(_)
+        | Kind::Const(_)
+        | Kind::Pending => false,
     }
 }
 

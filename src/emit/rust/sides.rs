@@ -74,7 +74,7 @@ pub(super) fn reach(api: &Api, mut stack: Vec<(TypeId, Sides)>, mut subschemas: 
         reached[id.0] = reached[id.0].or(new);
         let def = &api.types.defs[id.0];
         let kind = &def.kind;
-        let both = def.json_string || matches!(kind, Kind::Union(_) | Kind::Checked(_));
+        let both = matches!(kind, Kind::JsonText(_) | Kind::Union(_) | Kind::Checked(_));
         let inner = if both { Sides::BOTH } else { new };
         for t in def_types(kind) {
             push(&mut stack, t, inner);
@@ -85,6 +85,7 @@ pub(super) fn reach(api: &Api, mut stack: Vec<(TypeId, Sides)>, mut subschemas: 
             Kind::Union(u) => subschemas.extend(u.variants.iter().flat_map(|v| v.constraints.subschemas())),
             Kind::Alias(_)
             | Kind::Newtype(_)
+            | Kind::JsonText(_)
             | Kind::StrEnum(_)
             | Kind::IntEnum(_)
             | Kind::Const(_)
