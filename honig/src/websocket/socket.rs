@@ -73,6 +73,11 @@ impl Masks {
     }
 }
 
+/// Returns the key that masks the next frame of a client: `None` for a server, whose frames go unmasked.
+fn next_mask(masks: &mut Option<Masks>) -> Result<Option<[u8; MASK_LEN]>, SocketError> {
+    masks.as_mut().map(Masks::next).transpose()
+}
+
 /// Sends messages on a [`Socket`] from outside the loop that receives: from [`Socket::sender`].
 ///
 /// Each clone queues its frames behind those of the socket. Once the socket is closed every send fails.
@@ -92,7 +97,7 @@ impl Sender {
     /// # Errors
     /// The socket is closed.
     pub async fn send(&mut self, message: Message) -> Result<(), SocketError> {
-        let mask = self.masks.as_mut().map(Masks::next).transpose()?;
+        let mask = next_mask(&mut self.masks)?;
         let (opcode, payload): (Opcode, &[u8]) = match &message {
             Message::Text(text) => (Opcode::Text, text.as_bytes()),
             Message::Binary(data) => (Opcode::Binary, data),
@@ -106,7 +111,7 @@ impl Sender {
     /// # Errors
     /// The connection is gone.
     pub async fn close(&mut self, frame: CloseFrame) -> Result<(), SocketError> {
-        let mask = self.masks.as_mut().map(Masks::next).transpose()?;
+        let mask = next_mask(&mut self.masks)?;
         self.out.frame(true, Opcode::Close, &close_payload(&frame), mask).await
     }
 }
@@ -227,7 +232,7 @@ impl Socket {
     }
 
     async fn write(&mut self, fin: bool, opcode: Opcode, payload: &[u8]) -> Result<(), SocketError> {
-        let mask = self.masks.as_mut().map(Masks::next).transpose()?;
+        let mask = next_mask(&mut self.masks)?;
         self.out.frame(fin, opcode, payload, mask).await
     }
 
