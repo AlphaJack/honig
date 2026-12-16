@@ -2,11 +2,15 @@ asyncapi: 3.1.0
 info:
   title: Stock alerts
   version: 1.0.0
-  description: The shop tells a warehouse client when a product is restocked or sold out. The client sends nothing.
+  description: >-
+    The shop tells a warehouse client when a product is restocked or sold out. The client sends nothing. A
+    connection needs the key of a warehouse and a token that may read the stock.
 servers:
   shop:
     host: shop.example.com
     protocol: wss
+    security:
+      - $ref: '#/components/securitySchemes/warehouse'
 channels:
   alerts:
     address: /alerts
@@ -17,7 +21,22 @@ operations:
     action: send
     summary: Tells the client that the stock of a product changed.
     channel: {$ref: '#/channels/alerts'}
+    security:
+      - $ref: '#/components/securitySchemes/staff'
 components:
+  securitySchemes:
+    warehouse:
+      type: httpApiKey
+      name: X-Warehouse-Key
+      in: header
+    staff:
+      type: oauth2
+      scopes: ['stock:read']
+      flows:
+        clientCredentials:
+          tokenUrl: https://shop.example.com/token
+          availableScopes:
+            'stock:read': Reads the stock
   messages:
     Alert:
       payload:

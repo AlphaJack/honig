@@ -227,8 +227,10 @@ fn parameters(channel: &Channel, address: &str, schemas: &mut Map<String, Value>
         .collect()
 }
 
-/// Returns what the handshake of the socket of `channels` asks for: the `security` of their WebSocket server, else the
-/// one that all their operations list. A list of schemes that none can check warns, and the handshake method checks it.
+/// Returns what the handshake of the socket of `channels` asks for: the `security` of their WebSocket server and the
+/// one that every operation lists, each alternative of the one with each of the other. Operations that list different
+/// `security`, or not all of them any, warn, and the handshake method checks theirs. A list of schemes that none can check warns,
+/// and the handshake method checks it.
 fn security(channels: &[&Channel], diags: &mut Diagnostics) -> Vec<Vec<crate::requirement::Requirement>> {
     let mut servers: Vec<&Security> = vec![];
     for server in channels.iter().flat_map(|c| &c.servers).filter(|s| s.is_websocket()) {
@@ -238,43 +240,65 @@ fn security(channels: &[&Channel], diags: &mut Diagnostics) -> Vec<Vec<crate::re
             servers.push(security);
         }
     }
-    let operations: Vec<Security> = channels.iter().flat_map(|c| c.security.iter().cloned()).collect();
-    let chosen = match (servers.as_slice(), operations.as_slice()) {
-        ([first, rest @ ..], _) => {
-            for other in rest.iter().filter(|o| o.schemes != first.schemes) {
-                diags.warning(
-                    other.pointer.clone(),
-                    format!(
-                        "the handshake checks the `security` at {} of the first server: this one differs",
-                        first.pointer
-                    ),
-                );
-            }
-            first
+    if let [first, rest @ ..] = servers.as_slice() {
+        for other in rest.iter().filter(|o| o.schemes != first.schemes) {
+            let message = format!(
+                "the handshake checks the `security` at {} of the first server: this one differs",
+                first.pointer
+            );
+            diags.warning(other.pointer.clone(), message);
         }
-        ([], [first, rest @ ..]) if rest.iter().all(|o| o.schemes == first.schemes) => first,
-        ([], ops) => {
+    }
+    let operations: Vec<&Security> = channels.iter().flat_map(|c| &c.security).collect();
+    let every = operations.len() == channels.iter().map(|c| c.operations.len()).sum::<usize>();
+    let operation = match operations.as_slice() {
+        [] => None,
+        [first, rest @ ..] if every && rest.iter().all(|o| o.schemes == first.schemes) => Some(*first),
+        ops => {
             for op in ops {
                 diags.warning(
                     op.pointer.clone(),
                     "the operations of one connection list different `security`, and its handshake checks one: list \
-                     it on the server. Check it in the handshake method",
+                     it on the server, or the same on every operation. Check it in the handshake method",
                 );
             }
-            return vec![];
+            None
         }
     };
-    if chosen.schemes.is_empty() {
+    let sides: Vec<&Security> = servers.first().copied().into_iter().chain(operation).collect();
+    for side in sides.iter().filter(|s| s.schemes.is_empty()) {
         diags.warning(
-            chosen.pointer.clone(),
+            side.pointer.clone(),
             "the generated handshake checks none of these schemes: check them in the handshake method",
         );
     }
-    let requirement = |(scheme, scopes): &(String, Vec<String>)| crate::requirement::Requirement {
-        scheme: scheme.clone(),
-        scopes: scopes.clone(),
-    };
-    chosen.schemes.iter().map(|s| vec![requirement(s)]).collect()
+    sides
+        .iter()
+        .filter(|s| !s.schemes.is_empty())
+        .fold(vec![vec![]], |alternatives, side| {
+            let joined = alternatives.iter().flat_map(|alternative| side.schemes.iter().map(|s| with(alternative, s)));
+            joined.collect()
+        })
+        .into_iter()
+        .filter(|alternative: &Vec<_>| !alternative.is_empty())
+        .collect()
+}
+
+/// Returns `alternative` that also asks for `scheme` with its scopes: a scheme it asks for already gets the scopes
+/// it lacks.
+fn with(
+    alternative: &[crate::requirement::Requirement],
+    (scheme, scopes): &(String, Vec<String>),
+) -> Vec<crate::requirement::Requirement> {
+    let mut joined = alternative.to_vec();
+    match joined.iter_mut().find(|r| &r.scheme == scheme) {
+        Some(found) => {
+            let lacking: Vec<String> = scopes.iter().filter(|s| !found.scopes.contains(s)).cloned().collect();
+            found.scopes.extend(lacking);
+        }
+        None => joined.push(crate::requirement::Requirement { scheme: scheme.clone(), scopes: scopes.clone() }),
+    }
+    joined
 }
 
 /// Leaves out of `messages` those their frames cannot tell apart, with a warning at each: JSON and other text share
@@ -463,6 +487,51 @@ components:
         assert_eq!(schemes["key"], json!({"type": "apiKey", "name": "key", "in": "query"}));
         let flow = &schemes["staff"]["flows"]["clientCredentials"];
         assert_eq!(flow["scopes"], json!({"catalog:read": "Reads the catalog"}));
+    }
+
+    /// The schemes of a key and of staff with the scope `orders:admin`, the key on the server and staff on the
+    /// operations `on`.
+    fn secured_operations(on: &[&str]) -> String {
+        let staff = "security: [{$ref: '#/components/securitySchemes/staff'}]";
+        let mut text = secured(
+            "[{$ref: '#/components/securitySchemes/key'}]",
+            "{key: {type: httpApiKey, name: key, in: query}, staff: {type: oauth2, scopes: ['orders:admin'], \
+             flows: {clientCredentials: {tokenUrl: 'https://shop.example.com/token', \
+             availableScopes: {'orders:admin': Cancels orders}}}}}",
+        );
+        if on.contains(&"receiveSubscribe") {
+            text = text.replace("receiveSubscribe:\n", &format!("receiveSubscribe:\n    {staff}\n"));
+        }
+        if on.contains(&"sendQuote") {
+            text = text.replace("{action: send,", &format!("{{action: send, {staff},"));
+        }
+        text
+    }
+
+    /// The schemes of each alternative of `security`, with their scopes.
+    fn alternatives(security: &[Vec<crate::requirement::Requirement>]) -> Vec<Vec<(&str, Vec<&str>)>> {
+        security
+            .iter()
+            .map(|alt| alt.iter().map(|r| (r.scheme.as_str(), r.scopes.iter().map(String::as_str).collect())).collect())
+            .collect()
+    }
+
+    /// The `security` that every operation lists joins that of the server: the handshake asks for both.
+    #[test]
+    fn a_handshake_asks_for_the_security_of_its_server_and_of_every_operation() {
+        let (_, messaging, diags) = read(&secured_operations(&["receiveSubscribe", "sendQuote"]));
+        assert!(diags.is_empty(), "{diags:?}");
+        let [socket] = messaging.sockets.as_slice() else { panic!("{:?}", messaging.sockets) };
+        assert_eq!(alternatives(&socket.security), [vec![("key", vec![]), ("staff", vec!["orders:admin"])]]);
+    }
+
+    /// The `security` of only some operations warns, and the handshake asks for that of the server.
+    #[test]
+    fn the_security_of_some_operations_warns() {
+        let (_, messaging, diags) = read(&secured_operations(&["receiveSubscribe"]));
+        let warned: Vec<&str> = diags.iter().map(|d| d.pointer.as_str()).collect();
+        assert_eq!(warned, ["/operations/receiveSubscribe/security"]);
+        assert_eq!(alternatives(&messaging.sockets[0].security), [vec![("key", vec![])]]);
     }
 
     /// A credential that no HTTP request carries warns and leaves the handshake without it.
