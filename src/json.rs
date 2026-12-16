@@ -252,6 +252,11 @@ impl Doc {
         }
     }
 
+    /// Returns the pointer that the `$ref` of `v` refers to, if it is in this document.
+    pub(crate) fn ref_pointer(&self, v: &(impl Fields + ?Sized)) -> Option<String> {
+        self.local_pointer(v.field("$ref")?.as_str()?)
+    }
+
     /// Returns what `v` at `ptr` refers to through its `$ref`s, and where it is. `hop` sees each object with a `$ref`
     /// and the target that it refers to, which it may change. `None` for a reference outside this document or a chain
     /// that loops.

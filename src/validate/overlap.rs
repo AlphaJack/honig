@@ -19,16 +19,15 @@ use crate::json::{Doc, array, describes, join};
 use crate::walk::{self, Obj, Visit};
 
 /// Warns about each discriminated `oneOf` with a branch that does not pin its tag, and about each union with two
-/// object branches that nothing tells apart. Reports each `oneOf` whose every branch has a twin.
-pub(crate) fn check(doc: &Doc, diags: &mut Diagnostics) {
+/// object branches that nothing tells apart. Returns (pointer, message) for each `oneOf` whose every branch has a twin:
+/// no value meets it.
+pub(crate) fn check(doc: &Doc, diags: &mut Diagnostics) -> Vec<(String, String)> {
     let mut found = Found { doc, out: vec![], errors: vec![] };
     walk::walk(&mut doc.root.clone(), &mut found);
     for (ptr, message) in found.out {
         diags.warning(&ptr, message);
     }
-    for (ptr, message) in found.errors {
-        diags.error(&ptr, message);
-    }
+    found.errors
 }
 
 /// Are the branches of an `anyOf` all objects, two of which one value can match while neither declares what the other

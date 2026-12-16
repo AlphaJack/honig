@@ -93,7 +93,7 @@ fn references(v: &Value, parent: &str, f: &mut dyn FnMut(&str)) {
 /// Collects the `$ref`s that `s` at `at` applies to its own value into `out`.
 fn edges(doc: &Doc, s: &Value, at: &str, through: Option<&'static str>, out: &mut Vec<Edge>) {
     let Some(o) = s.as_object() else { return };
-    if let Some(to) = o.get("$ref").and_then(Value::as_str).and_then(|r| doc.local_pointer(r)) {
+    if let Some(to) = doc.ref_pointer(o) {
         out.push(Edge { to, at: join(at, "$ref"), through });
     }
     for (key, sub_at, sub) in in_place(o, at) {

@@ -12,7 +12,7 @@ A description's `default` is already a checked value in the field that starts at
 ## How keywords apply
 
 - Integers are exact. A fractional bound rounds inward. `multipleOf: 2.5` on an integer accepts the multiples of 5.
-- An impossible bound fails generation, such as `maximum: -1` on a `uint8`.
+- A schema that accepts no value fails generation, such as `maximum: -1` on a `uint8`. When only responses use it, generation warns and goes on: a response that must meet it fails to decode.
 - `format: byte`: `minLength`, `maxLength` and `pattern` apply to the base64 text.
 - A `format` with its own type, such as `uuid` or `date-time`: the same three keywords apply to the text that the value encodes to.
 - `x-rust-type`: a constraint applies to the JSON value before [your type](types-custom.md) parses it.
@@ -61,7 +61,7 @@ A type of yours (`x-rust-type`) is never wrapped. It keeps its own invariants.
 | One value can match two object branches of a `oneOf` without a discriminator | Warning | Error for such a value: `` matches 2 of `oneOf`, not exactly one `` |
 | Only the discriminator property separates the branches of a `oneOf`, and no branch pins it | Warning | Error for a value that fits both branches: `` matches 2 of `oneOf`, not exactly one `` and a `400` from a server; a value that fits one branch decodes |
 | Two branches of a `oneOf` are the same schema except for annotations such as `title` | Warning | Error for every value of that schema, with the same message; values of the other branches decode |
-| Every branch of a `oneOf` has such a twin | Error | Nothing runs |
+| Every branch of a `oneOf` has such a twin | Error, or a warning when only responses use it | Error for every value |
 
 ## Conditional schemas
 

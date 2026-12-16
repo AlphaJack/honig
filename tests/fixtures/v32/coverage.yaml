@@ -298,6 +298,8 @@ paths:
         "200": {description: The confirmation., content: {application/json: {schema: {$ref: '#/components/schemas/WarehouseInventoryReservationCancellationConfirmationSummary'}}}}
         "404": {description: No such reservation.}
         "503": {description: Try later., content: {application/json: {schema: {$ref: '#/components/schemas/WarehouseInventoryReservationCancellationServiceTemporarilyUnavailableProblem'}}}}
+        # A body that no value meets: only a response uses it, so it warns and generates.
+        4XX: {description: Refused., content: {application/json: {schema: {$ref: '#/components/schemas/CancellationRefusal'}}}}
   # Properties that are all read-only: a request sends `{}` for each judge of the map, and the two empty request
   # types keep their own names.
   /tastings:
@@ -1164,6 +1166,10 @@ components:
         - {type: number, minimum: 30, maximum: 86400}
         - {type: number, enum: [1]}
     Lease: {type: object, properties: {ttl: {$ref: '#/components/schemas/Lifetime'}}}
+    CancellationRefusal:
+      allOf:
+        - {type: object, required: [result], properties: {result: {type: 'null'}}}
+        - {type: object, properties: {result: {type: array, items: {type: string}}}}
   responses:
     Error:
       description: Error

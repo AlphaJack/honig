@@ -258,7 +258,7 @@ fn uses_any(doc: &Doc, v: &Value, bindings: &BTreeMap<String, String>, seen: &mu
             {
                 return true;
             }
-            if let Some(p) = o.get("$ref").and_then(Value::as_str).and_then(|r| doc.local_pointer(r))
+            if let Some(p) = doc.ref_pointer(o)
                 && seen.insert(p.clone())
                 && pointer(&doc.root, &p).is_some_and(|t| uses_any(doc, t, bindings, seen))
             {

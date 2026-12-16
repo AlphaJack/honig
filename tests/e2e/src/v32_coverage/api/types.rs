@@ -6473,6 +6473,13 @@ impl Lease {
         Self { ttl: None }
     }
 }
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct CancellationRefusal {
+        pub result: CancellationRefusalResultChecked,
+    }
+}
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]
 pub struct ProductCodesItem(pub(super) ::std::borrow::Cow<'static, str>);
@@ -8630,6 +8637,7 @@ impl LifetimeInteger1 {
     pub const VALUE: u64 = 1u64;
 }
 ::honig::const_impls!(LifetimeInteger1, VALUE);
+pub type CancellationRefusalResult = ();
 ::honig::object! {
     #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -13287,6 +13295,30 @@ impl AllowedNulls {
 }
 ::honig::checked_json!(AllowedNulls, ());
 ::honig::checked_impls!(AllowedNulls, ());
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct CancellationRefusalResultChecked(pub(super) CancellationRefusalResult);
+::honig::checked_deserialize!(
+    CancellationRefusalResultChecked, CancellationRefusalResult, once
+);
+impl CancellationRefusalResultChecked {
+    fn checked(
+        value: CancellationRefusalResult,
+        json: &Content<'_>,
+    ) -> Result<Self, ::honig::BuildError> {
+        collect_violations(|out| {
+                if let Err(e) = json.decode_ref::<()>() {
+                    violation_of(out, &InstanceLocation::Root, "", e);
+                }
+                if let Err(e) = json.decode_ref::<Vec<String>>() {
+                    violation_of(out, &InstanceLocation::Root, "", e);
+                }
+            })
+            .map(|()| Self(value))
+    }
+}
+::honig::checked_json!(CancellationRefusalResultChecked, CancellationRefusalResult);
+::honig::checked_impls!(CancellationRefusalResultChecked, CancellationRefusalResult);
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct TextNoteThenObjectSize(pub(super) serde_json::Value);
@@ -73097,6 +73129,79 @@ pub mod builders {
         #[must_use]
         pub fn build(self) -> super::Lease {
             super::Lease { ttl: self.ttl }
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct CancellationRefusal<R0 = ::honig::Unset> {
+        result: Option<types::CancellationRefusalResultChecked>,
+        __error: Option<::honig::BuildError>,
+        __state: ::core::marker::PhantomData<(R0,)>,
+    }
+    impl CancellationRefusal {
+        pub const fn new() -> Self {
+            Self {
+                result: None,
+                __error: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for CancellationRefusal {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::CancellationRefusal {
+        pub fn builder() -> CancellationRefusal {
+            CancellationRefusal::new()
+        }
+    }
+    impl<R0> CancellationRefusal<R0> {
+        fn with_state<R0Next>(self) -> CancellationRefusal<R0Next> {
+            CancellationRefusal {
+                result: self.result,
+                __error: self.__error,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl CancellationRefusal<::honig::Unset> {
+        pub fn result(
+            mut self,
+            value: impl TryInto<
+                types::CancellationRefusalResultChecked,
+                Error: ::core::fmt::Display,
+            >,
+        ) -> CancellationRefusal<
+            ::honig::Checked<types::CancellationRefusalResultChecked>,
+        > {
+            let (value, error) = parse_unless_failed(
+                "result",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            if let Some(value) = value {
+                self.result = Some(value);
+            }
+            self.with_state()
+        }
+    }
+    impl CancellationRefusal<::honig::Checked<types::CancellationRefusalResultChecked>> {
+        pub fn build(self) -> Result<super::CancellationRefusal, ::honig::BuildError> {
+            if let Some(e) = self.__error {
+                return Err(e);
+            }
+            let Some(result) = self.result else {
+                return Err(
+                    ::honig::BuildError::value(::honig::Keyword::Required, String::new()),
+                );
+            };
+            let value = super::CancellationRefusal {
+                result,
+            };
+            Ok(value)
         }
     }
     #[derive(Debug)]

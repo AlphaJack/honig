@@ -351,6 +351,8 @@ impl ::honig::ErrorBody
 for super::types::WarehouseInventoryReservationCancellationServiceTemporarilyUnavailableProblem {}
 impl Sealed for super::types::Error {}
 impl ::honig::ErrorBody for super::types::Error {}
+impl Sealed for super::types::CancellationRefusal {}
+impl ::honig::ErrorBody for super::types::CancellationRefusal {}
 impl Sealed for super::types::ArchiveConflict {}
 impl ::honig::ErrorBody for super::types::ArchiveConflict {}
 pub mod webhooks {
@@ -1352,7 +1354,8 @@ static GET_RESERVATION_CANCELLATION_OP: OperationSpec = OperationSpec {
     security: ops::SECURITY_0,
     produces: &["application/json"],
     error_media: |status| match status {
-        ::honig::http::StatusCode::SERVICE_UNAVAILABLE => &["application/json"],
+        s if s == ::honig::http::StatusCode::SERVICE_UNAVAILABLE
+            || s.is_client_error() => &["application/json"],
         _ => &[],
     },
     ..::honig::op!(ops::get_reservation_cancellation)

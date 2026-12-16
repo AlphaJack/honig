@@ -1854,6 +1854,37 @@ fn a_schema_that_accepts_no_value_fails_only_where_it_must_be_met() {
     }
 }
 
+/// A schema that accepts no value only warns when responses alone use it, through any chain of `$ref`s: the client
+/// author cannot change what an API answers. A request body that uses it too keeps the error.
+#[test]
+fn a_schema_that_accepts_no_value_only_warns_in_a_response() {
+    let components = json!({"schemas": {
+        "Failure": {"type": "object", "required": ["result"], "properties": {"result": {"type": "null"}}},
+        "Listing": {"allOf": [
+            {"$ref": "#/components/schemas/Failure"},
+            {"type": "object", "properties": {"result": {"type": "array"}}},
+        ]},
+        "ListingError": {"$ref": "#/components/schemas/Listing"},
+    }});
+    let body = json!({"content": {"application/json": {"schema": {"$ref": "#/components/schemas/ListingError"}}}});
+    let twins =
+        json!({"content": {"application/json": {"schema": {"oneOf": [{"type": "boolean"}, {"type": "boolean"}]}}}});
+    let listing = |request: Option<&Value>| {
+        let mut post = json!({"operationId": "listProducts", "responses": {"4XX": body.clone(), "5XX": twins.clone()}});
+        if let Some(request) = request {
+            post["requestBody"] = request.clone();
+        }
+        common::generate(&doc(&json!({"/products": {"post": post}}), &components), &[], &Options::default())
+    };
+    let made = listing(None).unwrap_or_else(|d| panic!("{:?}", d.0));
+    let warned =
+        |at: &str| made.diagnostics.iter().any(|d| d.pointer.contains(at) && d.level == crate::diag::Level::Warning);
+    assert!(warned("/components/schemas/Listing/"), "{:?}", made.diagnostics);
+    assert!(warned("/responses/5XX/"), "{:?}", made.diagnostics);
+    let Err(d) = listing(Some(&body)) else { panic!("a request body that accepts no value generates") };
+    assert!(d.0.iter().any(|d| d.pointer.starts_with("/components/schemas/Listing/")), "{:?}", d.0);
+}
+
 /// `false` accepts no value: an `allOf` with it, or a union of nothing else, accepts none either and fails generation.
 /// As the schema of a property `false` only forbids it, and under `not` it accepts every value.
 #[test]

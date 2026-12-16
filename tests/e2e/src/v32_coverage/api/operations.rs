@@ -6116,9 +6116,9 @@ pub mod create_receipt_draft {
 pub mod get_reservation_cancellation {
     use ::honig::__private::{
         ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
-        JsonText, Serialization, Style, apply_auth, body_response, check_media_of,
-        encode_path, json_decode, json_encode_unchecked, new_request, new_response,
-        path_param, response_parts, unexpected_status,
+        JsonText, Serialization, StatusSet, Style, apply_auth, body_response,
+        check_media_of, encode_path, json_decode, json_encode_unchecked, new_request,
+        new_response, path_param, response_parts, unexpected_status,
     };
     use ::honig::http;
     use super::super::types;
@@ -6197,6 +6197,8 @@ pub mod get_reservation_cancellation {
         ServiceUnavailable(
             types::WarehouseInventoryReservationCancellationServiceTemporarilyUnavailableProblem,
         ),
+        /// Refused.
+        ClientError { status: ClientErrorStatus, body: types::CancellationRefusal },
     }
     impl std::fmt::Display for Response {
         fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -6205,6 +6207,11 @@ pub mod get_reservation_cancellation {
                 Self::NotFound => f.write_str("status 404 (NotFound)"),
                 Self::ServiceUnavailable(body) => {
                     write!(f, "status 503 (ServiceUnavailable): {}", JsonText(body))
+                }
+                Self::ClientError { status, body, .. } => {
+                    write!(
+                        f, "status {} (ClientError): {}", status.as_u16(), JsonText(body)
+                    )
                 }
             }
         }
@@ -6218,6 +6225,8 @@ pub mod get_reservation_cancellation {
         ServiceUnavailable(
             types::WarehouseInventoryReservationCancellationServiceTemporarilyUnavailableProblem,
         ),
+        /// Refused.
+        ClientError { status: ClientErrorStatus, body: types::CancellationRefusal },
     }
     impl std::fmt::Display for ErrorResponse {
         fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -6225,6 +6234,11 @@ pub mod get_reservation_cancellation {
                 Self::NotFound => f.write_str("status 404 (NotFound)"),
                 Self::ServiceUnavailable(body) => {
                     write!(f, "status 503 (ServiceUnavailable): {}", JsonText(body))
+                }
+                Self::ClientError { status, body, .. } => {
+                    write!(
+                        f, "status {} (ClientError): {}", status.as_u16(), JsonText(body)
+                    )
                 }
             }
         }
@@ -6236,6 +6250,7 @@ pub mod get_reservation_cancellation {
             match self {
                 Self::NotFound => http::StatusCode::NOT_FOUND,
                 Self::ServiceUnavailable(..) => http::StatusCode::SERVICE_UNAVAILABLE,
+                Self::ClientError { status, .. } => status.status_code(),
             }
         }
     }
@@ -6260,6 +6275,12 @@ pub mod get_reservation_cancellation {
                 Self::ServiceUnavailable(body) => {
                     Err(ErrorResponse::ServiceUnavailable(body))
                 }
+                Self::ClientError { status, body } => {
+                    Err(ErrorResponse::ClientError {
+                        status,
+                        body,
+                    })
+                }
             }
         }
         #[must_use]
@@ -6274,7 +6295,21 @@ pub mod get_reservation_cancellation {
         ) -> Self {
             Self::ServiceUnavailable(body)
         }
+        #[must_use]
+        pub const fn client_error(
+            status: ClientErrorStatus,
+            body: types::CancellationRefusal,
+        ) -> Self {
+            Self::ClientError { status, body }
+        }
     }
+    #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+    pub struct ClientErrorStatusSet;
+    impl StatusSet for ClientErrorStatusSet {
+        const CLASS: Option<u16> = Some(4);
+        const DECLARED: &'static [u16] = &[404];
+    }
+    pub type ClientErrorStatus = ::honig::Undeclared<ClientErrorStatusSet>;
     pub enum Security<A: super::Schemes> {
         Anonymous,
         Bearer(A::Bearer),
@@ -6345,6 +6380,16 @@ pub mod get_reservation_cancellation {
                 check_media_of(&head, &body, &["application/json"])?;
                 json_decode(Some(status), &body).map(Response::ServiceUnavailable)
             }
+            s if s.is_client_error() => {
+                let Ok(typed) = ClientErrorStatus::try_from(status) else {
+                    return unexpected_status(head, body);
+                };
+                check_media_of(&head, &body, &["application/json"])?;
+                Ok(Response::ClientError {
+                    status: typed,
+                    body: json_decode(Some(status), &body)?,
+                })
+            }
             _ => unexpected_status(head, body),
         }
     }
@@ -6395,6 +6440,13 @@ pub mod get_reservation_cancellation {
                     Self::ServiceUnavailable(body) => {
                         body_response(
                             http::StatusCode::SERVICE_UNAVAILABLE,
+                            "application/json",
+                            json_encode_unchecked(body)?,
+                        )
+                    }
+                    Self::ClientError { status, body } => {
+                        body_response(
+                            status.status_code(),
                             "application/json",
                             json_encode_unchecked(body)?,
                         )

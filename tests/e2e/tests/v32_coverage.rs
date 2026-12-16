@@ -1816,3 +1816,12 @@ fn a_bound_at_the_end_of_the_type_leaves_one_value() {
     assert!(types::BottomRank::new(i32::MIN).is_some());
     assert!(types::BottomRank::new(0).is_none());
 }
+
+/// A response body that no value meets generates, with a warning, and refuses every value.
+#[test]
+fn a_response_body_that_accepts_no_value_refuses_every_value() {
+    use serde_json::json;
+    for body in [json!({"result": null}), json!({"result": ["ACA-0042"]}), json!({})] {
+        assert!(serde_json::from_value::<types::CancellationRefusal>(body.clone()).is_err(), "{body} decodes");
+    }
+}

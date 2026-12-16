@@ -24,7 +24,19 @@ use crate::spec::{
 pub(crate) fn validate_as(doc: &OpenApi, resolved: &Doc, version: Version, diags: &mut Diagnostics) {
     let mut v = V { diags, resolved, op_ids: BTreeMap::new(), links: vec![], version };
     v.root(doc);
-    super::overlap::check(resolved, diags);
+    let mut no_value = super::overlap::check(resolved, diags);
+    no_value.extend(super::schema_rules::no_value(&resolved.root));
+    let responses = (!no_value.is_empty()).then(|| super::response_only::ResponseOnly::new(resolved));
+    for (ptr, message) in no_value {
+        if responses.as_ref().is_some_and(|r| r.only(&ptr)) {
+            diags.warning(
+                &ptr,
+                format!("{message}. Only responses use it: generation goes on, and such a response fails to decode"),
+            );
+        } else {
+            diags.error(&ptr, message);
+        }
+    }
     for (ptr, message) in super::schema_rules::errors(&resolved.root) {
         diags.error(&ptr, message);
     }

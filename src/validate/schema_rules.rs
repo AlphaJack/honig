@@ -2,13 +2,17 @@
 
 use serde_json::Value;
 
-/// Returns (pointer, message) for each schema of `root` that cannot be what its author meant: bounds that no value
-/// meets, an `enum` or `const` value that its `type` refuses, a `pattern` that does not compile.
-pub(crate) fn errors(root: &Value) -> Vec<(String, String)> {
+/// Returns (pointer, message) for each schema of `root` that no value meets: bounds that leave no value, an `enum` or
+/// `const` value that its `type` refuses.
+pub(crate) fn no_value(root: &Value) -> Vec<(String, String)> {
     let mut out = super::unsatisfiable::found(root);
     out.extend(super::enum_type::found(root));
-    out.extend(crate::walk::findings(root, |s, ptr, out| patterns(s, ptr, out, false)));
     out
+}
+
+/// Returns (pointer, message) for each `pattern` of `root` that does not compile.
+pub(crate) fn errors(root: &Value) -> Vec<(String, String)> {
+    crate::walk::findings(root, |s, ptr, out| patterns(s, ptr, out, false))
 }
 
 /// Returns (pointer, message) for each pattern of `root` that compiles only without Unicode mode and reads another way
