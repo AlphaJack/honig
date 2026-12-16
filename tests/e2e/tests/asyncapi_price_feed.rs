@@ -26,7 +26,7 @@ struct Feed {
 impl server::Api for Feed {
     type Key = ();
     type Staff = String;
-    type PingSocket = Prices;
+    type FeedSocket = Prices;
 
     async fn verify_key(&self, credential: &str, _: &Request) -> Result<Option<()>, api::ApiError> {
         Ok((credential == KEY).then_some(()))
@@ -46,10 +46,10 @@ impl server::Api for Feed {
         Ok(Some(Granted::new(credential.to_owned(), vec![scope])))
     }
 
-    async fn ping_socket(&self, req: ops::ping_socket::Request<Self>) -> Result<Prices, api::ApiError> {
+    async fn feed_socket(&self, req: ops::feed_socket::Request<Self>) -> Result<Prices, api::ApiError> {
         let opener = match req.security {
-            ops::ping_socket::Security::Key(()) => "a service".to_owned(),
-            ops::ping_socket::Security::Staff(name) => name,
+            ops::feed_socket::Security::Key(()) => "a service".to_owned(),
+            ops::feed_socket::Security::Staff(name) => name,
         };
         self.openers.lock().unwrap().push(opener);
         Ok(Prices { going_away: self.restarting.swap(false, Ordering::SeqCst) })
@@ -67,8 +67,8 @@ fn heartbeat() -> types::Heartbeat {
     beat
 }
 
-impl server::PingSocket for Prices {
-    async fn open(&mut self, mut sender: server::PingSender) -> Result<(), CloseFrame> {
+impl server::FeedSocket for Prices {
+    async fn open(&mut self, mut sender: server::FeedSender) -> Result<(), CloseFrame> {
         let closed = |e: SocketError| CloseFrame { code: CloseCode::INTERNAL, reason: e.to_string() };
         sender.send(heartbeat()).await.map_err(closed)?;
         if self.going_away {
@@ -134,7 +134,7 @@ fn client(base: &str) -> Client {
 #[tokio::test]
 async fn a_reply_comes_back_with_the_id_of_its_request() {
     let client = client(&serve().await);
-    let mut prices = client.open_ping().await.unwrap();
+    let mut prices = client.open_feed().await.unwrap();
     let mut ping = types::Ping::new();
     ping.reqid = Some(7);
     let pong = prices.ping(&ping).await.unwrap();
@@ -147,7 +147,7 @@ async fn a_reply_comes_back_with_the_id_of_its_request() {
 #[tokio::test]
 async fn a_reply_on_another_channel_is_one_of_its_messages() {
     let client = client(&serve().await);
-    let mut prices = client.open_ping().await.unwrap();
+    let mut prices = client.open_feed().await.unwrap();
     let mut subscribe = types::Subscribe::new();
     subscribe.reqid = Some(9);
     let reply = prices.subscribe(&subscribe).await.unwrap();
@@ -160,7 +160,7 @@ async fn a_reply_on_another_channel_is_one_of_its_messages() {
 #[tokio::test]
 async fn a_branch_of_a_checked_union_is_sent_as_it() {
     let client = client(&serve().await);
-    let mut prices = client.open_ping().await.unwrap();
+    let mut prices = client.open_feed().await.unwrap();
     let status = prices.unsubscribe(&types::Unsubscribe::new()).await.unwrap();
     assert_eq!(status, types::SubscriptionStatusSuccess::new(1, "prices").into());
 }
@@ -176,9 +176,9 @@ async fn an_operation_layer_sees_the_handshake() {
         req
     });
     let base = serve_service(Server::new(Feed::default()).operation_layer(record).into_service()).await;
-    let mut prices = client(&base).open_ping().await.unwrap();
+    let mut prices = client(&base).open_feed().await.unwrap();
     prices.ping(&types::Ping::new()).await.unwrap();
-    assert_eq!(*seen.lock().unwrap(), [ops::Operation::PingSocket]);
+    assert_eq!(*seen.lock().unwrap(), [ops::Operation::FeedSocket]);
 }
 
 /// A plain request to the address of the socket is checked as the handshake is, and then asks for the upgrade: only a
@@ -216,11 +216,11 @@ async fn a_token_source_signs_each_handshake() {
     let client = Client::new(&serve_feed(feed.clone()).await, ReqwestTransport::new())
         .unwrap()
         .with_key(Credential::source(source));
-    let mut prices = client.open_ping().await.unwrap();
+    let mut prices = client.open_feed().await.unwrap();
     prices.set_reconnect(Reconnect::default().retry(Duration::from_millis(10)));
     assert_eq!(prices.recv().await.unwrap().unwrap(), heartbeat().into());
     assert_eq!(prices.recv().await.unwrap().unwrap(), heartbeat().into());
-    assert_eq!(*asked.lock().unwrap(), [ops::Operation::PingSocket, ops::Operation::PingSocket]);
+    assert_eq!(*asked.lock().unwrap(), [ops::Operation::FeedSocket, ops::Operation::FeedSocket]);
     assert_eq!(*feed.openers.lock().unwrap(), ["a service", "a service"]);
 }
 
@@ -263,9 +263,9 @@ async fn the_client_signs_the_handshake() {
     let feed = Feed::default();
     let base = serve_feed(feed.clone()).await;
     let anonymous = Client::new(&base, ReqwestTransport::new()).unwrap();
-    assert!(matches!(anonymous.open_ping().await, Err(ClientError::MissingCredentials(_))));
+    assert!(matches!(anonymous.open_feed().await, Err(ClientError::MissingCredentials(_))));
     let staff = Client::new(&base, ReqwestTransport::new()).unwrap().with_staff("reader");
-    let mut prices = staff.open_ping().await.unwrap();
+    let mut prices = staff.open_feed().await.unwrap();
     prices.ping(&types::Ping::new()).await.unwrap();
     assert_eq!(*feed.openers.lock().unwrap(), ["reader"]);
 }

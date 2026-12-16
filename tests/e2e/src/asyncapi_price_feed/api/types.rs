@@ -436,12 +436,12 @@ impl PriceInfo {
     }
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum PingClientMessage {
+pub enum FeedClientMessage {
     Ping(Ping),
     Subscribe(Subscribe),
     Unsubscribe(Unsubscribe),
 }
-impl serde::Serialize for PingClientMessage {
+impl serde::Serialize for FeedClientMessage {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
         match self {
             Self::Ping(v) => serde::Serialize::serialize(v, s),
@@ -450,12 +450,12 @@ impl serde::Serialize for PingClientMessage {
         }
     }
 }
-impl<'de> serde::Deserialize<'de> for PingClientMessage {
+impl<'de> serde::Deserialize<'de> for FeedClientMessage {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         tagged::<D, Self>(d)
     }
 }
-impl<'de> TaggedUnion<'de> for PingClientMessage {
+impl<'de> TaggedUnion<'de> for FeedClientMessage {
     const TAG: &'static str = "event";
     fn knows(tag: &str) -> bool {
         matches!(tag, "ping" | "subscribe" | "unsubscribe")
@@ -482,30 +482,30 @@ impl<'de> TaggedUnion<'de> for PingClientMessage {
         }
     }
 }
-impl From<Ping> for PingClientMessage {
+impl From<Ping> for FeedClientMessage {
     fn from(branch: Ping) -> Self {
         Self::Ping(branch)
     }
 }
-impl From<Subscribe> for PingClientMessage {
+impl From<Subscribe> for FeedClientMessage {
     fn from(branch: Subscribe) -> Self {
         Self::Subscribe(branch)
     }
 }
-impl From<Unsubscribe> for PingClientMessage {
+impl From<Unsubscribe> for FeedClientMessage {
     fn from(branch: Unsubscribe) -> Self {
         Self::Unsubscribe(branch)
     }
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum PingServerMessage {
+pub enum FeedServerMessage {
     Pong(Pong),
     Heartbeat(Heartbeat),
     StoreStatus(StoreStatus),
     SubscriptionStatus(SubscriptionStatus),
     PriceInfo(PriceInfo),
 }
-impl serde::Serialize for PingServerMessage {
+impl serde::Serialize for FeedServerMessage {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
         match self {
             Self::Pong(v) => serde::Serialize::serialize(v, s),
@@ -516,7 +516,7 @@ impl serde::Serialize for PingServerMessage {
         }
     }
 }
-impl<'de> serde::Deserialize<'de> for PingServerMessage {
+impl<'de> serde::Deserialize<'de> for FeedServerMessage {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         let v = <Content<'de> as serde::Deserialize>::deserialize(d)?;
         let fit_0 = v.kind() == Kind::Object
@@ -632,27 +632,27 @@ impl<'de> serde::Deserialize<'de> for PingServerMessage {
         Err(no_branch(Keyword::OneOf, &v, first))
     }
 }
-impl From<Pong> for PingServerMessage {
+impl From<Pong> for FeedServerMessage {
     fn from(branch: Pong) -> Self {
         Self::Pong(branch)
     }
 }
-impl From<Heartbeat> for PingServerMessage {
+impl From<Heartbeat> for FeedServerMessage {
     fn from(branch: Heartbeat) -> Self {
         Self::Heartbeat(branch)
     }
 }
-impl From<StoreStatus> for PingServerMessage {
+impl From<StoreStatus> for FeedServerMessage {
     fn from(branch: StoreStatus) -> Self {
         Self::StoreStatus(branch)
     }
 }
-impl From<SubscriptionStatus> for PingServerMessage {
+impl From<SubscriptionStatus> for FeedServerMessage {
     fn from(branch: SubscriptionStatus) -> Self {
         Self::SubscriptionStatus(branch)
     }
 }
-impl From<PriceInfo> for PingServerMessage {
+impl From<PriceInfo> for FeedServerMessage {
     fn from(branch: PriceInfo) -> Self {
         Self::PriceInfo(branch)
     }

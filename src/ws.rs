@@ -25,7 +25,8 @@ pub(crate) enum Role {
 /// A WebSocket connection: the channels at one address.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Socket {
-    /// The key of its first channel.
+    /// Its name: the key of the one WebSocket server of its channels when they are all of that server's WebSocket
+    /// channels and more than one, else the key of its first channel.
     pub key: String,
     /// Where its first channel is in the document.
     pub pointer: String,
@@ -109,7 +110,11 @@ pub(crate) fn read(channels: &[Channel], schemas: &mut Map<String, Value>, diags
         }
         socket.operations.extend(channel.operations.iter().cloned());
     }
-    for (socket, channels) in sockets.iter_mut().zip(&members) {
+    let named: Vec<Option<String>> = members.iter().map(|m| server_key(m, channels)).collect();
+    for ((socket, channels), named) in sockets.iter_mut().zip(&members).zip(named) {
+        if let Some(key) = named {
+            socket.key = key;
+        }
         socket.security = security(channels, diags);
         for m in socket.sends.iter().chain(&socket.receives) {
             if let Some(at) = &m.headers {
@@ -130,6 +135,18 @@ pub(crate) fn read(channels: &[Channel], schemas: &mut Map<String, Value>, diags
         unions(socket, schemas);
     }
     sockets
+}
+
+/// Returns the key of the WebSocket server that the channels `members` of one socket run on, when they are several, run
+/// on that one WebSocket server only, and are all of its WebSocket channels: one address carries the whole server.
+fn server_key(members: &[&Channel], channels: &[Channel]) -> Option<String> {
+    let [first, _, ..] = members else { return None };
+    let ws = |c: &Channel| c.servers.iter().filter(|s| is_websocket(s)).map(|s| s.key.clone()).collect::<Vec<_>>();
+    let [key] = ws(first).try_into().ok()?;
+    let alone = members.iter().all(|c| ws(c) == [key.clone()]);
+    let whole =
+        channels.iter().filter(|c| ws(c).contains(&key)).all(|c| members.iter().any(|m| m.pointer == c.pointer));
+    (alone && whole).then_some(key)
 }
 
 /// Returns the side the application is, as its operations with `reply` show: one that answers is the server, one that
@@ -361,22 +378,37 @@ components:
 ";
 
     /// The channels at one address share one connection: one socket at the address, one union per direction. The
-    /// server's `pathname` is part of the base URL, as the path of an OpenAPI server is.
+    /// server's `pathname` is part of the base URL, as the path of an OpenAPI server is. The socket carries every
+    /// channel of its server, so it is named after the server.
     #[test]
     fn channels_at_one_address_share_a_socket() {
         let (openapi, messaging, _) = read(ORDERS);
         let [socket] = messaging.sockets.as_slice() else { panic!("{:?}", messaging.sockets) };
-        assert_eq!((socket.key.as_str(), socket.address.as_str()), ("orders", "/v1/orders"));
+        assert_eq!((socket.key.as_str(), socket.address.as_str()), ("live", "/v1/orders"));
         assert_eq!(socket.role, Role::Server);
         assert_eq!(socket.query.as_deref(), Some("ordersQuery"));
         let schemas = openapi.pointer("/components/schemas").unwrap();
-        let sent: Vec<&str> = schemas["ordersServerMessage"]["oneOf"]
+        let sent: Vec<&str> = schemas["liveServerMessage"]["oneOf"]
             .as_array()
             .unwrap()
             .iter()
             .map(|r| r["$ref"].as_str().unwrap())
             .collect();
         assert_eq!(sent, ["#/components/schemas/subscribed", "#/components/schemas/quote"]);
+    }
+
+    /// A socket that shares its server with a channel at another address keeps the key of its first channel.
+    #[test]
+    fn a_socket_beside_another_keeps_its_channel_key() {
+        let text = ORDERS
+            .replace("components:", "  sendStock: {action: send, channel: {$ref: '#/channels/stock'}}\ncomponents:")
+            .replace(
+                "operations:",
+                "  stock: {address: /v1/stock, messages: {level: {payload: {type: object}}}}\noperations:",
+            );
+        let (_, messaging, _) = read(&text);
+        let keys: Vec<&str> = messaging.sockets.iter().map(|s| s.key.as_str()).collect();
+        assert_eq!(keys, ["orders", "stock"]);
     }
 
     /// RFC 6455 section 4.1: the handshake is a GET. Another method warns and its channel generates nothing.

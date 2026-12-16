@@ -24,20 +24,20 @@ pub trait Api: Send + Sync + Sized + 'static {
     ) -> impl Future<
         Output = Result<Option<::honig::Granted<Self::Staff, StaffScope>>, ApiError>,
     > + Send;
-    type PingSocket: PingSocket;
+    type FeedSocket: FeedSocket;
     /// Accepts or refuses a connection to `/`: `req` is its handshake.
-    fn ping_socket(
+    fn feed_socket(
         &self,
-        req: super::operations::ping_socket::Request<Self>,
-    ) -> impl Future<Output = Result<Self::PingSocket, ApiError>> + Send;
+        req: super::operations::feed_socket::Request<Self>,
+    ) -> impl Future<Output = Result<Self::FeedSocket, ApiError>> + Send;
 }
 /// A connection to `/`.
-pub trait PingSocket: Send + 'static {
+pub trait FeedSocket: Send + 'static {
     /// Starts the connection: `sender` sends messages to the client at any time, also before it asks.
     /// An error closes the connection with its code.
     fn open(
         &mut self,
-        _sender: PingSender,
+        _sender: FeedSender,
     ) -> impl Future<Output = Result<(), ::honig::websocket::CloseFrame>> + Send {
         async { Ok(()) }
     }
@@ -71,26 +71,26 @@ pub trait PingSocket: Send + 'static {
 }
 /// Sends messages to the client of a connection to `/`.
 #[derive(Debug, Clone)]
-pub struct PingSender(::honig::websocket::Sender);
-impl PingSender {
+pub struct FeedSender(::honig::websocket::Sender);
+impl FeedSender {
     /// Sends one message.
     ///
     /// # Errors
     /// The connection is closed, or the message does not encode.
     pub async fn send(
         &mut self,
-        message: impl Into<super::types::PingServerMessage>,
+        message: impl Into<super::types::FeedServerMessage>,
     ) -> Result<(), ::honig::websocket::SocketError> {
         let frame = ::honig::websocket::encode_json(message.into())
             .map_err(|close| ::honig::websocket::SocketError::Transport(close.reason))?;
         self.0.send(frame).await
     }
 }
-async fn ping_session<S: PingSocket>(
+async fn feed_session<S: FeedSocket>(
     mut connection: S,
     mut socket: ::honig::websocket::Socket,
 ) {
-    if let Err(close) = connection.open(PingSender(socket.sender())).await {
+    if let Err(close) = connection.open(FeedSender(socket.sender())).await {
         socket.close(close).await;
         return;
     }
@@ -109,7 +109,7 @@ async fn ping_session<S: PingSocket>(
             Option<::honig::websocket::Message>,
             ::honig::websocket::CloseFrame,
         > = match message {
-            super::types::PingClientMessage::Ping(message) => {
+            super::types::FeedClientMessage::Ping(message) => {
                 connection
                     .receive_ping(message)
                     .await
@@ -120,7 +120,7 @@ async fn ping_session<S: PingSocket>(
                     ))
                     .map(Some)
             }
-            super::types::PingClientMessage::Subscribe(message) => {
+            super::types::FeedClientMessage::Subscribe(message) => {
                 connection
                     .subscribe(message)
                     .await
@@ -131,7 +131,7 @@ async fn ping_session<S: PingSocket>(
                     ))
                     .map(Some)
             }
-            super::types::PingClientMessage::Unsubscribe(message) => {
+            super::types::FeedClientMessage::Unsubscribe(message) => {
                 connection
                     .unsubscribe(message)
                     .await
@@ -162,7 +162,7 @@ impl Sealed for Operation {}
 impl ::honig::Operation for Operation {
     fn op(self) -> &'static OperationSpec {
         match self {
-            Self::PingSocket => &PING_SOCKET_OP,
+            Self::FeedSocket => &FEED_SOCKET_OP,
         }
     }
 }
@@ -213,7 +213,7 @@ impl From<Problem> for ::honig::ApiError {
     }
 }
 static METHODS: &[&[(&str, Operation)]] = &[
-    &[("GET", Operation::PingSocket), ("CONNECT", Operation::PingSocket)],
+    &[("GET", Operation::FeedSocket), ("CONNECT", Operation::FeedSocket)],
 ];
 static ROUTES: &[Node] = &[
     node(&[("", 1)], &[], Node::NONE, Node::NONE),
@@ -319,12 +319,12 @@ fn dispatch<A: Api>(
     call: OpCall<A>,
 ) -> BoxFuture<'static, ::honig::Response> {
     match call.operation() {
-        Operation::PingSocket => {
-            Box::pin(call.serve(routes, Routes::api, req, ping_socket))
+        Operation::FeedSocket => {
+            Box::pin(call.serve(routes, Routes::api, req, feed_socket))
         }
     }
 }
-async fn ping_socket<A: Api>(
+async fn feed_socket<A: Api>(
     api: &A,
     routed: Routed<'_>,
     call: OpCall<A>,
@@ -338,19 +338,19 @@ async fn ping_socket<A: Api>(
     };
     let max_message = call.max_message();
     let req = Arrived::new(routed, call)
-        .signed_in(super::operations::ping_socket::security)?
+        .signed_in(super::operations::feed_socket::security)?
         .read_body()
         .await?
         .decode()?;
-    let connection = req.call(api, A::ping_socket).await?.into_inner();
-    Ok(accepted.open(max_message, move |socket| ping_session(connection, socket)))
+    let connection = req.call(api, A::feed_socket).await?.into_inner();
+    Ok(accepted.open(max_message, move |socket| feed_session(connection, socket)))
 }
 type OpCall<A> = Call<
     Option<::honig::SatisfiedSecurity<<Routes<A> as Operations>::Value>>,
     Operation,
 >;
-static PING_SOCKET_OP: OperationSpec = OperationSpec {
+static FEED_SOCKET_OP: OperationSpec = OperationSpec {
     security: super::operations::SECURITY_0,
     socket: true,
-    ..OperationSpec::new("ping_socket", "GET", "/", "GET /")
+    ..OperationSpec::new("feed_socket", "GET", "/", "GET /")
 };

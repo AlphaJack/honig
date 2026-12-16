@@ -32,7 +32,7 @@ impl StaffScope {
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Operation {
-    PingSocket,
+    FeedSocket,
 }
 #[doc(hidden)]
 pub trait Schemes {
@@ -78,7 +78,7 @@ impl<A: Schemes> SchemeValue<A> {
     }
 }
 /// The handshake of a connection to `/`.
-pub mod ping_socket {
+pub mod feed_socket {
     pub enum Security<A: super::Schemes> {
         Key(A::Key),
         Staff(A::Staff),

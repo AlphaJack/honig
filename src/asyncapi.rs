@@ -63,6 +63,8 @@ pub(crate) struct Operation {
 /// A server a channel runs on.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Server {
+    /// Its key under `servers`.
+    pub key: String,
     /// Its `protocol`, lowercase.
     pub protocol: String,
     /// Its `pathname`, empty when it has none.
@@ -307,7 +309,9 @@ impl Reader<'_, '_> {
                 servers.push(read.clone());
                 continue;
             }
+            let key = s_at.strip_prefix("/servers/").map(unescape_token).unwrap_or_default();
             let server = Server {
+                key,
                 protocol: s.get("protocol").and_then(Value::as_str).unwrap_or_default().to_ascii_lowercase(),
                 pathname: s.get("pathname").and_then(Value::as_str).unwrap_or_default().to_owned(),
                 security: s.get("security").and_then(|l| self.security(l, &join(&s_at, "security"))),

@@ -156,8 +156,8 @@ impl Client {
     ///   alternatives of its `security`.
     /// - The error of a token source, which each handshake asks again.
     /// - The transport failed or the server did not accept the WebSocket.
-    pub async fn open_ping(&self) -> Result<PingClient, ::honig::ClientError> {
-        let uri = format!("{}{}", self.base_url, super::channels::PING_ADDRESS)
+    pub async fn open_feed(&self) -> Result<FeedClient, ::honig::ClientError> {
+        let uri = format!("{}{}", self.base_url, super::channels::FEED_ADDRESS)
             .parse()
             .map_err(::honig::ClientError::transport)?;
         let session = ::honig::websocket::Session::open(
@@ -167,17 +167,17 @@ impl Client {
                 self.credentials.values.clone(),
                 super::operations::SECURITY_0,
                 Credentials::WITH,
-                ops::Operation::PingSocket,
+                ops::Operation::FeedSocket,
             ),
             self.max_body_bytes,
         );
-        session.await.map(PingClient)
+        session.await.map(FeedClient)
     }
 }
 /// A connection to `/`, from [`Client`].
 #[derive(Debug)]
-pub struct PingClient(::honig::websocket::Session);
-impl PingClient {
+pub struct FeedClient(::honig::websocket::Session);
+impl FeedClient {
     /// Sets when the connection opens again after it closed: by default up to 5 times after each close but
     /// `1000`.
     pub fn set_reconnect(&mut self, reconnect: ::honig::websocket::Reconnect) {
@@ -189,7 +189,7 @@ impl PingClient {
     /// The message does not encode, or the connection is closed and does not open again.
     pub async fn send(
         &mut self,
-        message: impl Into<types::PingClientMessage>,
+        message: impl Into<types::FeedClientMessage>,
     ) -> Result<(), ::honig::ClientError> {
         let frame = ::honig::websocket::encode_json(message.into())
             .map_err(|close| ::honig::ClientError::Encode(close.reason))?;
@@ -202,7 +202,7 @@ impl PingClient {
     /// The message is none that the channel declares, or the connection failed.
     pub async fn recv(
         &mut self,
-    ) -> Option<Result<types::PingServerMessage, ::honig::ClientError>> {
+    ) -> Option<Result<types::FeedServerMessage, ::honig::ClientError>> {
         self.0.recv_as(::honig::websocket::decode_json).await
     }
     /// Sends `ping` and returns its reply: the next message that is one of its answers and carries its correlation ID.
