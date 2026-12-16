@@ -25,6 +25,9 @@ fn main() -> std::process::ExitCode {
             }
         }
     }
+    for socket in &cost::websocket::SOCKETS {
+        rows.push(socket_row(&runtime, socket));
+    }
     cost::finish("time", &table, rows, failed, started)
 }
 
@@ -45,4 +48,17 @@ fn row(
     let micros = |d: Duration| d.as_secs_f64() * 1e6;
     let sides = [micros(timing.generated), micros(timing.baseline)];
     Ok(cost::Measured { path: path.name, size, sides, ratio: timing.ratio, max })
+}
+
+/// Times one WebSocket connection of `socket` on the generated server and on its axum baseline.
+fn socket_row(runtime: &tokio::runtime::Runtime, socket: &cost::websocket::Socket) -> cost::Measured {
+    use cost::websocket::{baseline, connection, generated};
+    let timing = runtime.block_on(async {
+        let ours = async || connection(generated(), socket, None).await;
+        let theirs = async || connection(baseline(), socket, None).await;
+        cost::times_of(&ours, &theirs, socket.max_time).await
+    });
+    let micros = |d: Duration| d.as_secs_f64() * 1e6;
+    let sides = [micros(timing.generated), micros(timing.baseline)];
+    cost::Measured { path: socket.name, size: cost::websocket::SIZE, sides, ratio: timing.ratio, max: socket.max_time }
 }

@@ -10,7 +10,7 @@ workspace = true
 
 [dependencies]
 e2e = { path = "../e2e" }
-honig = { path = "../../honig" }
+honig = { path = "../../honig", features = ["server", "websockets", "hyper"] }
 bench-support = { path = "../bench-support" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
@@ -22,5 +22,8 @@ sonic-rs = "0.5.11"
 serde_urlencoded = "0.7"
 regex = "1"
 tower = { version = "0.5", default-features = false, features = ["util"] }
-tokio = { version = "1", features = ["rt-multi-thread"] }
+tokio = { version = "1", features = ["rt-multi-thread", "io-util", "macros"] }
+# `src/websocket.rs`: both sockets under hyper's HTTP/1.1 upgrades.
+hyper = { version = "1", default-features = false, features = ["server", "http1"] }
+hyper-util = { version = "0.1", default-features = false, features = ["tokio", "service"] }
 http-body-util = "0.1"

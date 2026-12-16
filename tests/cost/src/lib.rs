@@ -27,6 +27,7 @@ use tower::{Service, ServiceExt};
 pub mod payload;
 pub mod roundtrip;
 pub mod servers;
+pub mod websocket;
 
 use payload::{FRAME, SCAN_TYPE, manifest_body, member_body, order_body, scan_body, shipment_body, size, upload_body};
 use servers::SECTIONS;
