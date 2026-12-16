@@ -328,8 +328,9 @@ fn handshake_mods(api: &Api, space: &Space<'_>, opts: &crate::emit::Options) -> 
                 items.extend(one_value_arg(space, op));
                 items.extend(built_arg(space, op));
             }
-            items.extend(serves.then(|| super::server::handshake_items(api, space, channel, op)));
-            let types = crate::emit::rust::syntax::nested_types_import(op.params.iter().any(|p| mentions(&p.ty).0));
+            let imports_types = op.params.iter().any(|p| mentions(&p.ty).0);
+            items.extend(serves.then(|| super::server::handshake_items(api, space, channel, op, imports_types)));
+            let types = crate::emit::rust::syntax::nested_types_import(imports_types);
             let (module, doc) = (snake_ident(&op.name), format!(" The handshake of a connection to `{}`.", op.path));
             let item = quote! {
                 #[doc = #doc]

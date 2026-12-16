@@ -7,12 +7,73 @@ pub enum Operation {
 /// The handshake of a connection to `/restocks/{warehouse}`.
 pub mod restocks_warehouse_socket {
     use ::honig::__private::{DecodeRequest, DecoderInput, Style, path_param};
-    /// The parameters of the address.
+    use super::super::types;
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub struct Params {
         /// The warehouse whose stock the connection follows.
-        pub warehouse: super::super::types::RestocksWarehouseWarehouse,
+        pub warehouse: types::RestocksWarehouseWarehouse,
     }
+    impl Params {
+        #[must_use]
+        pub const fn new(warehouse: types::RestocksWarehouseWarehouse) -> Self {
+            Self { warehouse }
+        }
+    }
+    pub mod builders {
+        use ::honig::__private::set_value;
+        use super::types;
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<Warehouse = ::honig::Unset> {
+            warehouse: Option<types::RestocksWarehouseWarehouse>,
+            __state: ::core::marker::PhantomData<(Warehouse,)>,
+        }
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    warehouse: None,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
+            }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl<Warehouse> Params<Warehouse> {
+            fn with_state<WarehouseNext>(self) -> Params<WarehouseNext> {
+                Params {
+                    warehouse: self.warehouse,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Params<::honig::Unset> {
+            pub fn warehouse(
+                mut self,
+                value: impl Into<types::RestocksWarehouseWarehouse>,
+            ) -> Params<::honig::Set<types::RestocksWarehouseWarehouse>> {
+                self.warehouse = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl Params<::honig::Set<types::RestocksWarehouseWarehouse>> {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    warehouse: set_value(self.warehouse),
+                }
+            }
+        }
+    }
+    ::honig::value_arg!(types::RestocksWarehouseWarehouse;);
+    ::honig::built_arg!(types::RestocksWarehouseWarehouse);
     impl DecodeRequest for Params {
         fn decode_request(
             incoming: DecoderInput<'_>,
@@ -33,7 +94,7 @@ pub mod restocks_warehouse_socket {
         /// The connection is closed, or the message does not encode.
         pub async fn send_restocked(
             &mut self,
-            message: super::super::types::Restocked,
+            message: types::Restocked,
         ) -> Result<(), ::honig::websocket::SocketError> {
             let frame = ::honig::websocket::encode_json(message)
                 .map_err(|close| ::honig::websocket::SocketError::Transport(

@@ -279,11 +279,12 @@ fn receive_loop(decoded: &TokenStream, decode: &TokenStream, dispatch: &TokenStr
 }
 
 /// Returns the `Sender` of the handshake module of `channel`, in that module: what sends the messages that the server
-/// sends on its own. `None` when it sends none.
-pub(crate) fn handshake_sender(channel: &Socket, space: &Space<'_>) -> Option<TokenStream> {
+/// sends on its own. `None` when it sends none. `imports_types` says whether that module imports `types`.
+pub(crate) fn handshake_sender(channel: &Socket, space: &Space<'_>, imports_types: bool) -> Option<TokenStream> {
     let pushes = pushes(channel);
     let (_, from_server) = sides(channel, channel.role);
-    let (types, channels) = (quote!(super::super::types), quote!(super::super::channels));
+    let types = if imports_types { quote!(types) } else { quote!(super::super::types) };
+    let channels = quote!(super::super::channels);
     let ty =
         message_type(channel, from_server, "ServerMessage", &types, &channels, space).filter(|_| !pushes.is_empty())?;
     let encode = encode_path(channel, from_server, "ServerMessage", &channels);

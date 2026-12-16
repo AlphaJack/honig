@@ -478,14 +478,20 @@ pub(crate) fn credential_enum(api: &Api) -> Option<TokenStream> {
 
 /// Returns the items of the handshake module of `channel` that the server needs: the decoder of `Params`, the
 /// sender, `Request` that its handshake method receives and, when it asks for `security`, its `Security`. `op` is the
-/// `GET` of its handshake.
-pub(crate) fn handshake_items(api: &Api, space: &Space<'_>, channel: &Socket, op: &Operation) -> TokenStream {
+/// `GET` of its handshake. `imports_types` says whether the module imports `types`.
+pub(crate) fn handshake_items(
+    api: &Api,
+    space: &Space<'_>,
+    channel: &Socket,
+    op: &Operation,
+    imports_types: bool,
+) -> TokenStream {
     let nothing = super::params::takes_nothing(op);
     let params = if nothing { quote!(()) } else { quote!(Params) };
     let decode = (!nothing).then(|| {
         super::params::server_params(space, op, &quote!(self), &super::params::param_inputs(op), &boxing(space, op))
     });
-    let sender_type = crate::emit::rust::asyncapi::ws::server::handshake_sender(channel, space);
+    let sender_type = crate::emit::rust::asyncapi::ws::server::handshake_sender(channel, space, imports_types);
     let sender = sender_type.is_some().then(|| quote!(, Sender));
     let request = if channel.security.is_empty() {
         quote!(pub type Request = ::honig::HandlerRequest<#params, (), super::Operation #sender>;)

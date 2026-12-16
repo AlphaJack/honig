@@ -19,7 +19,7 @@ impl server::Api for Shop {
         &self,
         req: ops::restocks_warehouse_socket::Request,
     ) -> Result<Restocks, api::ApiError> {
-        Ok(Restocks { sender: req.sender.clone() })
+        Ok(Restocks { sender: req.sender })
     }
 }
 
@@ -29,7 +29,7 @@ impl server::RestocksWarehouseSocket for Restocks {
         self.sender
             .send_restocked(restocked)
             .await
-            .map_err(|_| CloseFrame::new(CloseCode::GOING_AWAY, "the connection closed"))
+            .map_err(|closed| CloseFrame::new(CloseCode::GOING_AWAY, closed.to_string()))
     }
 }
 
