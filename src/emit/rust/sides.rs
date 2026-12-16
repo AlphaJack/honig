@@ -161,7 +161,7 @@ mod tests {
             }},
         }));
         let mut d = crate::diag::Diagnostics::default();
-        let api = crate::ir::build_with(&doc, &mut d, false, false, crate::ir::names::Reserved::default(), &[], false);
+        let api = crate::ir::build_with(&doc, &mut d, &crate::ir::BuildOptions::default());
         let mut opts = crate::emit::Options {
             server: Some(ServerSettings { allow_unimplemented: false }),
             client: None,
@@ -192,7 +192,7 @@ mod tests {
             }},
         }));
         let mut d = crate::diag::Diagnostics::default();
-        let api = crate::ir::build_with(&doc, &mut d, false, false, crate::ir::names::Reserved::default(), &[], false);
+        let api = crate::ir::build_with(&doc, &mut d, &crate::ir::BuildOptions::default());
         let client = Some(ClientSettings::default());
         let server = Some(ServerSettings { allow_unimplemented: false });
         let builds = |client, server| {

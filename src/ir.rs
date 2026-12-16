@@ -70,21 +70,25 @@ pub(crate) struct Server {
     pub doc: Option<String>,
 }
 
-/// Returns the IR of a bundled 3.2 document, built with the options of the generator.
-///
-/// `lenient`: response types accept an enum value or a property that the description does not list (`client = {
-/// allow_unknown_values = true }`). `keep_unknown`: objects without `additionalProperties` keep unknown keys. `from_v20` (the description
-/// was Swagger 2.0): every optional property decodes `null` as absent. `reserved`: names that the target language keeps
-/// for itself. Nothing generated uses them.
-pub(crate) fn build_with(
-    doc: &Doc,
-    diags: &mut Diagnostics,
-    keep_unknown: bool,
-    from_v20: bool,
-    reserved: Reserved<'_>,
-    crates: &[String],
-    lenient: bool,
-) -> Api {
+/// The options of the generator that change the IR.
+#[derive(Debug, Default)]
+pub(crate) struct BuildOptions<'a> {
+    /// Objects without `additionalProperties` keep unknown keys.
+    pub keep_unknown: bool,
+    /// The description was Swagger 2.0: every optional property decodes `null` as absent.
+    pub from_v20: bool,
+    /// Response types accept an enum value or a property that the description does not list (`client = {
+    /// allow_unknown_values = true }`).
+    pub lenient: bool,
+    /// Names that the target language keeps for itself. Nothing generated uses them.
+    pub reserved: Reserved<'a>,
+    /// The crate's dependencies by name and by package name: an object-form `x-rust-type` refers to one of them.
+    pub crates: &'a [String],
+}
+
+/// Returns the IR of a bundled 3.2 document, built with `opts`.
+pub(crate) fn build_with(doc: &Doc, diags: &mut Diagnostics, opts: &BuildOptions<'_>) -> Api {
+    let BuildOptions { keep_unknown, from_v20, lenient, reserved, crates } = *opts;
     dialects(&doc.root, diags);
     // `$dynamicRef` generics become one specialized schema per binding site.
     let special = dynamic::monomorphize(doc);

@@ -143,15 +143,14 @@ pub(crate) fn build_ir(
     opts: &Options,
     diagnostics: &mut Diagnostics,
 ) -> crate::ir::Api {
-    crate::ir::build_with(
-        doc,
-        diagnostics,
-        opts.keep_unknown,
+    let build = crate::ir::BuildOptions {
+        keep_unknown: opts.keep_unknown,
         from_v20,
-        rust::names::RESERVED,
-        &opts.rust.crates,
-        opts.client.is_some_and(|c| c.allow_unknown_values),
-    )
+        lenient: opts.client.is_some_and(|c| c.allow_unknown_values),
+        reserved: rust::names::RESERVED,
+        crates: &opts.rust.crates,
+    };
+    crate::ir::build_with(doc, diagnostics, &build)
 }
 
 /// Returns the files of the module of `built` as syntax trees.

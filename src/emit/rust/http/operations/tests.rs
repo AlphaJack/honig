@@ -25,7 +25,7 @@ fn tags_nest_to_the_depth_bound() {
             "responses": {"204": {"description": "Ok."}}}}},
     }));
     let mut d = crate::diag::Diagnostics::default();
-    let api = crate::ir::build_with(&doc, &mut d, false, false, crate::ir::names::Reserved::default(), &[], false);
+    let api = crate::ir::build_with(&doc, &mut d, &crate::ir::BuildOptions::default());
     let tags: syn::ItemMod = syn::parse2(super::tags_mod(&api).expect("a tags module")).unwrap();
     let mut nested = 0;
     let mut items = tags.content.expect("inline").1;
@@ -46,7 +46,7 @@ fn a_tag_under_an_unknown_parent_is_a_root() {
             "responses": {"204": {"description": "Ok."}}}}},
     }));
     let mut d = crate::diag::Diagnostics::default();
-    let api = crate::ir::build_with(&doc, &mut d, false, false, crate::ir::names::Reserved::default(), &[], false);
+    let api = crate::ir::build_with(&doc, &mut d, &crate::ir::BuildOptions::default());
     let tags: syn::ItemMod = syn::parse2(super::tags_mod(&api).expect("a tags module")).unwrap();
     assert!(matches!(&tags.content.expect("inline").1[..], [syn::Item::Mod(m)] if m.ident == "orders"));
 }

@@ -121,14 +121,21 @@ fn format_range(format: &str) -> Option<(i128, i128)> {
     })
 }
 
+/// The end of a range that a bound closes.
+#[derive(Clone, Copy)]
+enum End {
+    Low,
+    High,
+}
+
 /// Returns an integer bound of `s` as the least or greatest value that it lets through: an exclusive one is one past it.
-fn whole(s: &Obj, key: &str, exclusive: bool, up: bool) -> Option<i128> {
+fn whole(s: &Obj, key: &str, exclusive: bool, end: End) -> Option<i128> {
     let n = number(s, key)?;
     let v = n.as_i128()?;
-    Some(match (exclusive, up) {
+    Some(match (exclusive, end) {
         (false, _) => v,
-        (true, true) => v.checked_add(1)?,
-        (true, false) => v.checked_sub(1)?,
+        (true, End::Low) => v.checked_add(1)?,
+        (true, End::High) => v.checked_sub(1)?,
     })
 }
 
@@ -176,8 +183,8 @@ fn rule(s: &Obj, ptr: &Pointer, out: &mut Vec<(Pointer, String)>) {
     if only(s, &["integer"]) {
         // The least and the greatest integer that the bounds let through, within the range of the `format`.
         let range = s.get("format").and_then(Value::as_str).and_then(|f| format_range(f).map(|r| (f, r)));
-        let low = LOWS.into_iter().filter_map(|(key, exclusive)| whole(s, key, exclusive, true)).max();
-        let high = HIGHS.into_iter().filter_map(|(key, exclusive)| whole(s, key, exclusive, false)).min();
+        let low = LOWS.into_iter().filter_map(|(key, exclusive)| whole(s, key, exclusive, End::Low)).max();
+        let high = HIGHS.into_iter().filter_map(|(key, exclusive)| whole(s, key, exclusive, End::High)).min();
         if let Some((format, (lo, hi))) = range
             && (low.is_some_and(|l| l > hi) || high.is_some_and(|h| h < lo))
         {
