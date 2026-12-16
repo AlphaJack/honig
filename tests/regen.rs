@@ -45,24 +45,33 @@ impl Drop for Restore {
 }
 
 /// `tests/e2e` contains what the fixtures generate: every description as a module. A stale file is rewritten. The
-/// module of a fixture that is gone is removed.
+/// module of a fixture that is gone is removed, and so is a file of a module that its fixture no longer generates.
 #[test]
 fn e2e_is_fresh() {
     let dir = root().join("tests").join("e2e");
     let files = e2e_files(&dir, &fixtures_dir()).unwrap();
+    let generated: Vec<PathBuf> = files.iter().map(|(path, _)| dir.join(path)).collect();
     let modules: Vec<PathBuf> =
         fixtures(&fixtures_dir()).unwrap().into_iter().map(|(module, _)| dir.join("src").join(module)).collect();
-    let mut stale: Vec<String> = std::fs::read_dir(dir.join("src"))
-        .unwrap()
-        .map(|entry| entry.unwrap().path())
-        .filter(|path| path.is_dir() && !modules.contains(path))
-        .map(|path| {
+    let mut stale = vec![];
+    for path in std::fs::read_dir(dir.join("src")).unwrap().map(|entry| entry.unwrap().path()) {
+        if !path.is_dir() {
+            continue;
+        }
+        if !modules.contains(&path) {
             if !check_only() {
                 std::fs::remove_dir_all(&path).unwrap();
             }
-            path.display().to_string()
-        })
-        .collect();
+            stale.push(path.display().to_string());
+            continue;
+        }
+        for (file, _) in snapshot(&path).into_iter().filter(|(file, _)| !generated.contains(file)) {
+            if !check_only() {
+                std::fs::remove_file(&file).unwrap();
+            }
+            stale.push(file.display().to_string());
+        }
+    }
     for (path, text) in files {
         let path = dir.join(path);
         if std::fs::read_to_string(&path).ok().as_ref() != Some(&text) {
