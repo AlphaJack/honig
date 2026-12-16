@@ -16,9 +16,6 @@ use crate::Shop;
 use crate::api::internal::{self as api, operations as ops, server::Credential, types};
 use axum::extract::ConnectInfo;
 
-/// A request inside the server of the internal API.
-type Request = api::OperationRequest<Shop>;
-
 /// The catalog under its base path. A request passes the layers inside the server top to bottom. Of the layers
 /// outside, the last one added runs first.
 pub fn router(catalog: Arc<Shop>, settings: Settings) -> axum::Router {
@@ -77,8 +74,10 @@ impl Default for Settings {
 pub fn rate_limit(
     store: Arc<dyn Store>,
     per_minute: u32,
-) -> tower::filter::FilterLayer<impl Fn(Request) -> Result<Request, api::ApiError> + Clone> {
-    tower::filter::FilterLayer::new(move |req: Request| {
+) -> tower::filter::FilterLayer<
+    impl Fn(api::OperationRequest<Shop>) -> Result<api::OperationRequest<Shop>, api::ApiError> + Clone,
+> {
+    tower::filter::FilterLayer::new(move |req: api::OperationRequest<Shop>| {
         if store.add(&sender(&req), cost(req.operation())) <= per_minute {
             return Ok(req);
         }
@@ -96,7 +95,7 @@ pub enum Sender {
     Address(Option<IpAddr>),
 }
 
-fn sender(req: &Request) -> Sender {
+fn sender(req: &api::OperationRequest<Shop>) -> Sender {
     let key = api::server::credentials(req).into_iter().find_map(|credential| match credential {
         Credential::Bearer(key) | Credential::Staff(key) => Some(key),
         Credential::Warehouse => None,

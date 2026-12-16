@@ -14,12 +14,7 @@ use honig::TowerTransport;
 use http_body_util::BodyExt;
 use tower::ServiceExt;
 
-use e2e::{
-    v32_download as dl, v32_multipart as mp, v32_sse_items as sse, v32_uploads as up, v32_validation as val,
-    v32_xml as xml,
-};
-
-use crate as cost;
+use e2e::{v32_download, v32_multipart, v32_sse_items, v32_uploads, v32_validation, v32_xml};
 
 /// What a client ends with, the same for both sides. Only [`same_answer`] compares it.
 #[derive(Debug, PartialEq, Eq)]
@@ -38,7 +33,7 @@ pub enum Seen {
     Shipment(i64, String, Vec<(String, Option<i64>)>),
 }
 
-/// A kind of roundtrip: a kind of path of `cost::paths`.
+/// A kind of roundtrip: a kind of path of `crate::paths`.
 #[derive(Clone, Copy, Debug)]
 pub enum Kind {
     /// A file streamed up.
@@ -62,7 +57,7 @@ pub enum Kind {
 }
 
 impl Kind {
-    /// The name of its path in `cost::paths`.
+    /// The name of its path in `crate::paths`.
     pub const fn name(self) -> &'static str {
         match self {
             Self::Upload => "upload",
@@ -78,14 +73,14 @@ impl Kind {
     }
 }
 
-/// One kind of roundtrip and its budgets against its baseline, set as `cost::Path` sets them.
+/// One kind of roundtrip and its budgets against its baseline, set as `crate::Path` sets them.
 #[derive(Debug)]
 pub struct Trip {
     /// The kind of roundtrip.
     pub kind: Kind,
-    /// At most how many times the allocations of the baseline, at each of `cost::BENCH_SIZES`.
+    /// At most how many times the allocations of the baseline, at each of `crate::BENCH_SIZES`.
     pub max_allocs: [f64; crate::BENCH_SIZES.len()],
-    /// At most how many times the time of the baseline in a release build, at each of `cost::BENCH_SIZES`, set as
+    /// At most how many times the time of the baseline in a release build, at each of `crate::BENCH_SIZES`, set as
     /// `crate::Path::max_time` is.
     pub max_time: [f64; crate::BENCH_SIZES.len()],
 }
@@ -97,7 +92,7 @@ const fn trip(
     Trip { kind, max_allocs, max_time }
 }
 
-/// Every kind of roundtrip: the kinds of path of `cost::paths`.
+/// Every kind of roundtrip: the kinds of path of `crate::paths`.
 pub const TRIPS: [Trip; 9] = [
     trip(Kind::Upload, ([1.05, 1.05, 1.05, 1.05], [1.75, 1.75, 1.75, 1.75])),
     trip(Kind::MultipartB64, ([1.65, 1.65, 1.65, 1.65], [2.1, 1.9, 1.4, 1.1])),
@@ -121,17 +116,17 @@ pub enum Server {
 
 /// The generated clients, each over a router under the prefix of its fixture.
 pub struct Head {
-    up: up::api::Client,
-    mp: mp::api::Client,
-    dl: dl::api::Client,
-    sse: sse::api::Client,
-    xml: xml::api::Client,
-    val: val::api::Client,
-    put_file: up::api::operations::put_file::Params,
-    upload_scan: mp::api::operations::upload_scan::Params,
-    create_shipment: xml::api::operations::create_shipment::Params,
-    add_customer: val::api::operations::add_customer::Params,
-    replace_manifest: dl::api::operations::replace_manifest::Params,
+    up: v32_uploads::api::Client,
+    mp: v32_multipart::api::Client,
+    dl: v32_download::api::Client,
+    sse: v32_sse_items::api::Client,
+    xml: v32_xml::api::Client,
+    val: v32_validation::api::Client,
+    put_file: v32_uploads::api::operations::put_file::Params,
+    upload_scan: v32_multipart::api::operations::upload_scan::Params,
+    create_shipment: v32_xml::api::operations::create_shipment::Params,
+    add_customer: v32_validation::api::operations::add_customer::Params,
+    replace_manifest: v32_download::api::operations::replace_manifest::Params,
 }
 
 impl std::fmt::Debug for Head {
@@ -145,7 +140,7 @@ pub struct Base {
     router: Router,
     upload: Bytes,
     scan: Vec<u8>,
-    shipment: cost::servers::Shipment,
+    shipment: crate::servers::Shipment,
     member: Member,
     manifest: Vec<String>,
 }
@@ -176,64 +171,73 @@ struct Hive {
 }
 
 fn parcels(size: usize) -> impl Iterator<Item = (String, i64)> {
-    (0..(size / cost::payload::PARCEL).max(1))
+    (0..(size / crate::payload::PARCEL).max(1))
         .map(|i| (format!("Parcel {i}"), 1900 + i64::try_from(i % 100).unwrap_or(0)))
 }
 
-/// Both clients with [`cost::payload::SIZE`] set to `size`, the generated one sending to `server`.
+/// Both clients with [`crate::payload::SIZE`] set to `size`, the generated one sending to `server`.
 ///
 /// # Panics
 ///
 /// When a client or a value that it sends cannot be built.
 pub fn at(size: usize, server: Server) -> (Head, Base) {
-    let (generated, baseline) = cost::servers::at(size);
+    let (generated, baseline) = crate::servers::at(size);
     let router = match server {
         Server::Generated => generated,
         Server::Baseline => baseline.clone(),
     };
     let over = || TowerTransport::new(router.clone());
-    let raw = cost::payload::upload_body(size);
-    let shipment = xml::api::types::Shipment::new(
+    let raw = crate::payload::upload_body(size);
+    let shipment = v32_xml::api::types::Shipment::new(
         1,
         "Anne".to_owned(),
-        parcels(size).map(|(name, grams)| xml::api::types::Parcel::builder().name(name).grams(grams).build()).collect(),
+        parcels(size)
+            .map(|(name, grams)| v32_xml::api::types::Parcel::builder().name(name).grams(grams).build())
+            .collect(),
     );
-    let customer = val::api::types::Customer::builder()
+    let customer = v32_validation::api::types::Customer::builder()
         .name("Alice")
-        .tier(val::api::types::CustomerTier::Gold)
+        .tier(v32_validation::api::types::CustomerTier::Gold)
         .age(30)
         .build()
         .expect("a valid customer");
     let head = Head {
-        up: up::api::Client::new("/up", over()).unwrap(),
-        mp: mp::api::Client::new("/mp", over()).unwrap(),
-        dl: dl::api::Client::new("/dl", over()).unwrap(),
-        sse: sse::api::Client::new("/sse", over()).unwrap(),
-        xml: xml::api::Client::new("/xml", over()).unwrap(),
-        val: val::api::Client::new("/val", over()).unwrap(),
-        put_file: up::api::operations::put_file::Params::new("a".to_owned(), raw.clone()),
-        upload_scan: mp::api::operations::upload_scan::Params::new(mp::api::types::UploadScanBody::new(raw.clone())),
-        create_shipment: xml::api::operations::create_shipment::Params::new(shipment)
-            .media(xml::api::operations::create_shipment::Media::Xml),
-        replace_manifest: dl::api::operations::replace_manifest::Params::new("x".to_owned(), cost::payload::manifest()),
-        add_customer: val::api::operations::add_customer::Params::new(
-            val::api::operations::add_customer::Body::XWwwFormUrlencoded(customer),
+        up: v32_uploads::api::Client::new("/up", over()).unwrap(),
+        mp: v32_multipart::api::Client::new("/mp", over()).unwrap(),
+        dl: v32_download::api::Client::new("/dl", over()).unwrap(),
+        sse: v32_sse_items::api::Client::new("/sse", over()).unwrap(),
+        xml: v32_xml::api::Client::new("/xml", over()).unwrap(),
+        val: v32_validation::api::Client::new("/val", over()).unwrap(),
+        put_file: v32_uploads::api::operations::put_file::Params::new("a".to_owned(), raw.clone()),
+        upload_scan: v32_multipart::api::operations::upload_scan::Params::new(
+            v32_multipart::api::types::UploadScanBody::new(raw.clone()),
+        ),
+        create_shipment: v32_xml::api::operations::create_shipment::Params::new(shipment)
+            .media(v32_xml::api::operations::create_shipment::Media::Xml),
+        replace_manifest: v32_download::api::operations::replace_manifest::Params::new(
+            "x".to_owned(),
+            crate::payload::manifest(),
+        ),
+        add_customer: v32_validation::api::operations::add_customer::Params::new(
+            v32_validation::api::operations::add_customer::Body::XWwwFormUrlencoded(customer),
         ),
     };
     let base = Base {
         router: baseline,
         upload: raw.clone(),
         scan: raw.to_vec(),
-        shipment: cost::servers::Shipment {
+        shipment: crate::servers::Shipment {
             namespace: "https://example.com/shipments".to_owned(),
             id: 1,
             recipient: "Anne".to_owned(),
-            parcels: cost::servers::Parcels {
-                parcel: parcels(size).map(|(name, grams)| cost::servers::Parcel { name, grams: Some(grams) }).collect(),
+            parcels: crate::servers::Parcels {
+                parcel: parcels(size)
+                    .map(|(name, grams)| crate::servers::Parcel { name, grams: Some(grams) })
+                    .collect(),
             },
         },
         member: Member { name: "Alice".to_owned(), age: 30, tier: "gold" },
-        manifest: cost::payload::manifest(),
+        manifest: crate::payload::manifest(),
     };
     (head, base)
 }
@@ -247,30 +251,30 @@ pub async fn head(c: &Head, trip: Kind) -> Result<Seen, String> {
     let failed = |e: honig::ClientError| e.to_string();
     Ok(match trip {
         Kind::Upload => match c.up.put_file(&c.put_file).await.map_err(failed)? {
-            up::api::operations::put_file::Response::Ok(ok) => Seen::Counted(ok.bytes, ok.chunks),
+            v32_uploads::api::operations::put_file::Response::Ok(ok) => Seen::Counted(ok.bytes, ok.chunks),
         },
         Kind::MultipartB64 => match c.mp.upload_scan(&c.upload_scan).await.map_err(failed)? {
-            mp::api::operations::upload_scan::Response::NoContent => Seen::Done,
+            v32_multipart::api::operations::upload_scan::Response::NoContent => Seen::Done,
         },
         Kind::Download => {
-            let params = dl::api::operations::get_export::Params::new("x");
+            let params = v32_download::api::operations::get_export::Params::new("x");
             match c.dl.get_export(params).await.map_err(failed)? {
-                dl::api::operations::get_export::Response::Ok(blob) => {
+                v32_download::api::operations::get_export::Response::Ok(blob) => {
                     Seen::Bytes(blob.collect().await.map_err(failed)?)
                 }
-                dl::api::operations::get_export::Response::NotFound => return Err("not found".to_owned()),
+                v32_download::api::operations::get_export::Response::NotFound => return Err("not found".to_owned()),
             }
         }
         Kind::JsonGet => {
-            let params = dl::api::operations::get_manifest::Params::new("x".to_owned());
+            let params = v32_download::api::operations::get_manifest::Params::new("x".to_owned());
             match c.dl.get_manifest(params).await.map_err(failed)? {
-                dl::api::operations::get_manifest::Response::Ok { body, .. } => Seen::Names(body),
-                dl::api::operations::get_manifest::Response::NotFound => return Err("not found".to_owned()),
+                v32_download::api::operations::get_manifest::Response::Ok { body, .. } => Seen::Names(body),
+                v32_download::api::operations::get_manifest::Response::NotFound => return Err("not found".to_owned()),
             }
         }
         Kind::JsonPut => match c.dl.replace_manifest(&c.replace_manifest).await.map_err(failed)? {
-            dl::api::operations::replace_manifest::Response::NoContent => Seen::Done,
-            dl::api::operations::replace_manifest::Response::PreconditionFailed => {
+            v32_download::api::operations::replace_manifest::Response::NoContent => Seen::Done,
+            v32_download::api::operations::replace_manifest::Response::PreconditionFailed => {
                 return Err("precondition failed".to_owned());
             }
         },
@@ -283,12 +287,12 @@ pub async fn head(c: &Head, trip: Kind) -> Result<Seen, String> {
             Streamed::Whole(_) => return Err("a whole response".to_owned()),
         },
         Kind::Xml => match c.xml.create_shipment(&c.create_shipment).await.map_err(failed)? {
-            xml::api::operations::create_shipment::Response::Created(b) => {
+            v32_xml::api::operations::create_shipment::Response::Created(b) => {
                 shipment(b.id, b.recipient, b.parcels.into_iter().map(|a| (a.name, a.grams)))
             }
         },
         Kind::Form => match c.val.add_customer(&c.add_customer).await.map_err(failed)? {
-            val::api::operations::add_customer::Response::Created => Seen::Done,
+            v32_validation::api::operations::add_customer::Response::Created => Seen::Done,
         },
     })
 }
@@ -324,7 +328,9 @@ fn json<T: serde::de::DeserializeOwned>(body: &[u8]) -> Result<T, String> {
 }
 
 /// Each hive of `items` as it arrives: its name and its jars.
-async fn streamed_hives(items: honig::ItemStream<sse::api::types::HiveEvent>) -> Result<Vec<(String, i64)>, String> {
+async fn streamed_hives(
+    items: honig::ItemStream<v32_sse_items::api::types::HiveEvent>,
+) -> Result<Vec<(String, i64)>, String> {
     use futures_util::TryStreamExt as _;
     items.no_reconnect().map_ok(|t| (t.hive, t.jars)).try_collect().await.map_err(|e| e.to_string())
 }
@@ -349,7 +355,7 @@ pub async fn base(c: &Base, trip: Kind) -> Result<Seen, String> {
             Seen::Counted(counted.bytes, counted.chunks)
         }
         Kind::MultipartB64 => {
-            call(r, post("POST", "/mp/scans", cost::payload::SCAN_TYPE, cost::payload::scan_form(&c.scan)), 204)
+            call(r, post("POST", "/mp/scans", crate::payload::SCAN_TYPE, crate::payload::scan_form(&c.scan)), 204)
                 .await?;
             Seen::Done
         }
@@ -376,7 +382,7 @@ pub async fn base(c: &Base, trip: Kind) -> Result<Seen, String> {
             let sent = format!("<?xml version=\"1.0\" encoding=\"UTF-8\"?>{xml}");
             let body = call(r, post("POST", "/xml/shipments", "application/xml", sent), 201).await?;
             let text = std::str::from_utf8(&body).map_err(|e| e.to_string())?;
-            let b: cost::servers::Shipment = quick_xml::de::from_str(text).map_err(|e| e.to_string())?;
+            let b: crate::servers::Shipment = quick_xml::de::from_str(text).map_err(|e| e.to_string())?;
             shipment(b.id, b.recipient, b.parcels.parcel.into_iter().map(|a| (a.name, a.grams)))
         }
         Kind::Form => {
@@ -392,7 +398,7 @@ pub async fn same_answer(h: &Head, b: &Base, trip: Kind) -> Result<(), String> {
     let at = format!(
         "{} at {}",
         trip.name(),
-        bench_support::table::size(cost::payload::SIZE.load(std::sync::atomic::Ordering::Relaxed))
+        bench_support::table::size(crate::payload::SIZE.load(std::sync::atomic::Ordering::Relaxed))
     );
     let (ours, theirs) = (head(h, trip).await, base(b, trip).await);
     match (ours, theirs) {

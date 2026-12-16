@@ -17,9 +17,6 @@ use super::Shop;
 use shop::layers::{Counts, Settings, WRITE, client_addr, count_by_operation, router};
 use shop::webhooks::{TOLERANCE, sign, signature, verify};
 
-/// A request inside the catalog's server.
-type Request = api::OperationRequest<Shop>;
-
 /// The router with `settings`, over an empty catalog.
 pub(super) fn shop(settings: Settings) -> axum::Router {
     let shop = Shop::default().with_service_token("service".to_owned()).with_proxy_secret("proxy-secret".to_owned());
@@ -314,7 +311,7 @@ async fn one_tower_layer_serves_any_api() {
 async fn an_operation_layer_finds_no_extensions() {
     let seen = Arc::new(Mutex::new(None));
     let record = Arc::clone(&seen);
-    let layer = tower::filter::FilterLayer::new(move |req: Request| {
+    let layer = tower::filter::FilterLayer::new(move |req: api::OperationRequest<Shop>| {
         *record.lock().unwrap() = Some((req.operation(), req.extensions().len()));
         Ok::<_, api::ApiError>(req)
     });
