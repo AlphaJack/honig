@@ -1,0 +1,339 @@
+//! HTTP: the AsyncAPI channels that `http` and `https` servers carry, as the operations of `OpenAPI` paths.
+//!
+//! A channel becomes the path of its address. Its operations of one method become one `OpenAPI` operation: the
+//! messages the application receives are its request body, the replies to them its response, and the messages it
+//! sends a streamed response, one item per message. The `http` binding of an operation gives its method, `POST` for a
+//! receive and `GET` for a send when it gives none, and its `query`.
+
+use serde_json::{Map, Value, json};
+
+use crate::asyncapi::Placed;
+use crate::asyncapi::read::{Channel, Kind, Message, Operation, Security, Server};
+use crate::diag::Diagnostics;
+use crate::json::{Pointer, join};
+
+/// Adds the operations of each channel of `channels` on an HTTP server to the `paths` of `openapi`.
+pub(crate) fn read(channels: &[Channel], openapi: &mut Value, diags: &mut Diagnostics) -> Vec<Placed> {
+    let mut schemas = openapi["components"]["schemas"].as_object().cloned().unwrap_or_default();
+    let (mut paths, mut placed) = (Map::new(), vec![]);
+    for channel in channels.iter().filter(|c| c.servers.iter().any(Server::is_http)) {
+        let Some(address) = &channel.address else {
+            diags.warning(
+                join(&channel.pointer, "address"),
+                format!("channel `{}` has no address: Honig generates nothing for it", channel.key),
+            );
+            continue;
+        };
+        let path = format!("/{}", address.trim_start_matches('/'));
+        let item_at = join(&Pointer::from_escaped("/paths"), &path);
+        let item = paths.entry(path).or_insert_with(|| json!({}));
+        for (method, ops) in by_method(channel, diags) {
+            let at = join(&join(&Pointer::from_escaped("/operations"), &ops[0].key), "bindings");
+            let parameters = parameters(channel, address, &ops, &mut schemas, &at, diags);
+            let mut op = json!({ "operationId": ops[0].key, "parameters": parameters, "responses": {} });
+            if let Some(doc) = ops.iter().find_map(|o| o.doc.clone()) {
+                op["summary"] = Value::String(doc);
+            }
+            let received: Vec<&Message> = messages(channel, &ops, true);
+            if !received.is_empty() {
+                op["requestBody"] = json!({ "required": true, "content": content(&received, false, diags) });
+            }
+            let answers = answers(channel, &received);
+            let sent = messages(channel, &ops, false);
+            if !answers.is_empty() {
+                for op in ops.iter().filter(|o| !o.receives) {
+                    diags.warning(
+                        join(&Pointer::from_escaped("/operations"), &op.key),
+                        format!("a {method} response is the reply to its request: operation `{}` is left out", op.key),
+                    );
+                }
+            }
+            op["responses"] = match (answers.is_empty(), sent.is_empty()) {
+                (true, true) => json!({ "204": { "description": "Received." } }),
+                (false, _) => {
+                    json!({ "200": { "description": "The reply.", "content": content(&answers, false, diags) } })
+                }
+                (true, false) => {
+                    json!({ "200": { "description": "One item per message.", "content": content(&sent, true, diags) } })
+                }
+            };
+            if let Some(security) = security(channel, &ops, diags) {
+                op["security"] = security;
+            }
+            op["servers"] = servers(channel);
+            let source = join(&Pointer::from_escaped("/operations"), &ops[0].key);
+            placed.push(Placed { at: join(&item_at, &method.to_ascii_lowercase()), source, file: None });
+            item[method.to_ascii_lowercase()] = op;
+        }
+    }
+    if !paths.is_empty() {
+        openapi["paths"] = Value::Object(paths);
+        openapi["components"]["schemas"] = Value::Object(schemas);
+    }
+    placed
+}
+
+/// Returns the operations of `channel` by the method of their `http` binding, in document order.
+fn by_method<'c>(channel: &'c Channel, diags: &mut Diagnostics) -> Vec<(String, Vec<&'c Operation>)> {
+    let mut out: Vec<(String, Vec<&Operation>)> = vec![];
+    for op in &channel.operations {
+        let given = op.http.as_ref().and_then(|b| b.get("method")).and_then(Value::as_str);
+        let method = given.unwrap_or(if op.receives { "POST" } else { "GET" }).to_ascii_uppercase();
+        if !crate::spec::METHODS.contains(&method.to_ascii_lowercase().as_str()) {
+            let at = join(&join(&join(&Pointer::from_escaped("/operations"), &op.key), "bindings"), "http");
+            diags.warning(
+                join(&at, "method"),
+                format!("`{method}` is no HTTP method: operation `{}` is left out", op.key),
+            );
+            continue;
+        }
+        if !op.receives && op.reply {
+            diags.warning(
+                join(&join(&Pointer::from_escaped("/operations"), &op.key), "reply"),
+                "over HTTP the application answers requests and sends no request of its own: this `reply` is left out",
+            );
+        }
+        match out.iter_mut().find(|(m, _)| *m == method) {
+            Some((_, ops)) => ops.push(op),
+            None => out.push((method, vec![op])),
+        }
+    }
+    out
+}
+
+/// Returns the messages of `ops` that the application receives, or else sends.
+fn messages<'c>(channel: &'c Channel, ops: &[&Operation], receives: bool) -> Vec<&'c Message> {
+    let pool = if receives { &channel.receives } else { &channel.sends };
+    let names = ops.iter().filter(|o| o.receives == receives).flat_map(|o| &o.messages);
+    let mut out: Vec<&Message> = vec![];
+    for name in names {
+        if let Some(m) = pool.iter().find(|m| m.schema == *name)
+            && !out.contains(&m)
+        {
+            out.push(m);
+        }
+    }
+    out
+}
+
+/// Returns the messages that answer one of `received`.
+fn answers<'c>(channel: &'c Channel, received: &[&Message]) -> Vec<&'c Message> {
+    let names = channel.replies.iter().filter(|r| !r.asks && received.iter().any(|m| m.schema == r.request));
+    let mut out: Vec<&Message> = vec![];
+    for name in names.flat_map(|r| &r.answers) {
+        if let Some(m) = channel.sends.iter().find(|m| m.schema == *name)
+            && !out.contains(&m)
+        {
+            out.push(m);
+        }
+    }
+    out
+}
+
+/// Returns the `content` of `messages`: one media type each, their schemas a `oneOf` when several share one. A
+/// `stream` sends each message as one item: JSON lines, or the events of `text/event-stream`.
+fn content(messages: &[&Message], stream: bool, diags: &mut Diagnostics) -> Value {
+    let mut content = Map::new();
+    for m in messages {
+        if let Some(at) = &m.http {
+            diags.warning(
+                at.clone(),
+                "Honig reads no `http` binding of a message: its headers and status code are left out",
+            );
+        }
+        let schema = match m.kind {
+            Kind::Json => json!({ "$ref": format!("#/components/schemas/{}", crate::json::escape_token(&m.schema)) }),
+            Kind::Text => json!({ "type": "string" }),
+            Kind::Binary => json!({ "type": "string", "format": "binary" }),
+        };
+        let essence = m.media.split(';').next().unwrap_or_default().trim().to_ascii_lowercase();
+        let (media, schema) = match (stream, essence.as_str(), m.kind) {
+            (true, "text/event-stream", _) => {
+                (essence.clone(), json!({ "type": "object", "properties": { "data": schema } }))
+            }
+            (true, _, Kind::Json) => ("application/jsonl".to_owned(), schema),
+            (true, _, Kind::Text | Kind::Binary) => {
+                diags.warning(
+                    m.pointer.clone(),
+                    "Honig streams JSON lines or the events of `text/event-stream`: this message is left out",
+                );
+                continue;
+            }
+            (false, ..) => (essence.clone(), schema),
+        };
+        let key = if stream { "itemSchema" } else { "schema" };
+        let entry = content.entry(media).or_insert_with(|| json!({ key: { "oneOf": [] } }));
+        if let Some(branches) = entry[key]["oneOf"].as_array_mut()
+            && !branches.contains(&schema)
+        {
+            branches.push(schema);
+        }
+    }
+    for entry in content.values_mut() {
+        for key in ["schema", "itemSchema"] {
+            if let Some([one]) = entry.get(key).and_then(|s| s["oneOf"].as_array()).map(Vec::as_slice) {
+                entry[key] = one.clone();
+            }
+        }
+    }
+    Value::Object(content)
+}
+
+/// Returns the path parameters of `address` and the query parameters of the `http` binding of each of `ops`.
+fn parameters(
+    channel: &Channel,
+    address: &str,
+    ops: &[&Operation],
+    schemas: &mut Map<String, Value>,
+    at: &Pointer,
+    diags: &mut Diagnostics,
+) -> Vec<Value> {
+    let mut out = crate::asyncapi::ws::path_parameters(channel, address, schemas, diags);
+    for query in ops.iter().filter_map(|o| o.http.as_ref()?.get("query")) {
+        let at = join(&join(at, "http"), "query");
+        let upgraded = crate::asyncapi::read::schema_2020(query, &at, diags);
+        for p in crate::asyncapi::ws::properties(&upgraded, "query", schemas, &at, diags) {
+            if !out.iter().any(|o| o.get("name") == p.get("name") && o.get("in") == p.get("in")) {
+                out.push(p);
+            }
+        }
+    }
+    out
+}
+
+/// Returns the `security` of the request of `ops` on `channel`: that of its first HTTP server and the one that every
+/// operation of `ops` lists, each alternative of the one with each of the other. Operations of `ops` that list
+/// different `security` warn, and the request checks that of the server.
+fn security(channel: &Channel, ops: &[&Operation], diags: &mut Diagnostics) -> Option<Value> {
+    let server = channel.servers.iter().filter(|s| s.is_http()).find_map(|s| s.security.as_ref());
+    let first = ops.first().and_then(|o| o.security.as_ref());
+    let operation = if ops.iter().all(|o| o.security.as_ref().map(|s| &s.schemes) == first.map(|s| &s.schemes)) {
+        first
+    } else {
+        for listed in ops.iter().filter_map(|o| o.security.as_ref()) {
+            diags.warning(
+                listed.pointer.clone(),
+                "the operations of one request list different `security`, and the request checks that of the server: \
+                 list the same on each",
+            );
+        }
+        None
+    };
+    let sides: Vec<&Security> = server.into_iter().chain(operation).collect();
+    let alternatives = super::ws::joined(&sides).into_iter().map(|alternative| {
+        let schemes = alternative.into_iter().map(|r| (r.scheme, json!(r.scopes)));
+        Value::Object(schemes.collect())
+    });
+    let alternatives: Vec<Value> = alternatives.collect();
+    (!alternatives.is_empty()).then_some(Value::Array(alternatives))
+}
+
+/// Returns the `servers` of `channel` that carry HTTP, as `OpenAPI` servers.
+fn servers(channel: &Channel) -> Value {
+    let servers = channel.servers.iter().filter(|s| s.is_http()).map(|s| {
+        let mut server = json!({ "url": format!("{}://{}{}", s.protocol, s.host, s.pathname.trim_end_matches('/')) });
+        // An `OpenAPI` server variable has a `default`: the first of its `enum` when AsyncAPI gives none.
+        let mut variables = s.variables.clone();
+        for v in variables.values_mut() {
+            if v.get("default").is_none() {
+                v["default"] = v.pointer("/enum/0").cloned().unwrap_or_else(|| Value::String(String::new()));
+            }
+        }
+        if !variables.is_empty() {
+            server["variables"] = Value::Object(variables);
+        }
+        server
+    });
+    Value::Array(servers.collect())
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::{Value, json};
+
+    use crate::diag::Diagnostics;
+
+    fn read(text: &str) -> (Value, Diagnostics) {
+        let mut diags = Diagnostics::default();
+        let (openapi, _) = crate::asyncapi::read(&crate::parse::parse_str(text).unwrap().0, &mut diags).unwrap();
+        (openapi, diags)
+    }
+
+    const SHOP: &str = r"
+asyncapi: 3.1.0
+info: {title: Shop, version: 1.0.0}
+servers:
+  shop: {host: shop.example.com, pathname: /v1, protocol: https}
+channels:
+  orders:
+    address: /orders
+    messages:
+      order: {payload: {type: object}}
+      accepted: {payload: {type: object}, bindings: {http: {statusCode: 201}}}
+  stock:
+    address: /stock/{productId}
+    messages:
+      level: {payload: {type: integer}}
+operations:
+  placeOrder:
+    action: receive
+    channel: {$ref: '#/channels/orders'}
+    messages: [{$ref: '#/channels/orders/messages/order'}]
+    reply: {messages: [{$ref: '#/channels/orders/messages/accepted'}]}
+  watchStock: {action: send, channel: {$ref: '#/channels/stock'}}
+  changeStock:
+    action: receive
+    channel: {$ref: '#/channels/stock'}
+    bindings: {http: {method: PUT}}
+  purgeStock:
+    action: receive
+    channel: {$ref: '#/channels/stock'}
+    bindings: {http: {method: PURGE}}
+  askRestock:
+    action: send
+    channel: {$ref: '#/channels/stock'}
+    reply: {messages: [{$ref: '#/channels/stock/messages/level'}]}
+  confirmOrder:
+    action: send
+    channel: {$ref: '#/channels/orders'}
+    bindings: {http: {method: POST}}
+";
+
+    /// A receive is a `POST` with its message as the body and its reply as the response, a send a `GET` that streams
+    /// its messages as JSON lines, and the `http` binding gives another method. The server's `pathname` is part of
+    /// the server URL, as the path of an `OpenAPI` server is.
+    #[test]
+    fn each_operation_becomes_an_operation_of_the_path_of_its_channel() {
+        let (openapi, _) = read(SHOP);
+        let place = &openapi["paths"]["/orders"]["post"];
+        assert_eq!(place["operationId"], "placeOrder");
+        assert_eq!(place["requestBody"]["content"]["application/json"]["schema"]["$ref"], "#/components/schemas/order");
+        let reply = &place["responses"]["200"]["content"]["application/json"]["schema"];
+        assert_eq!(reply["$ref"], "#/components/schemas/accepted");
+        assert_eq!(place["servers"], json!([{"url": "https://shop.example.com/v1"}]));
+        let watch = &openapi["paths"]["/stock/{productId}"]["get"];
+        let item = &watch["responses"]["200"]["content"]["application/jsonl"]["itemSchema"];
+        assert_eq!(item["$ref"], "#/components/schemas/level");
+        assert_eq!(watch["parameters"][0]["name"], "productId");
+        let change = &openapi["paths"]["/stock/{productId}"]["put"];
+        assert_eq!(change["responses"], json!({"204": {"description": "Received."}}));
+    }
+
+    /// A method that HTTP lacks leaves its operation out, a message's `http` binding is not read, the reply to a
+    /// request that the application sends is left out, and so is a send of the method of a reply: each warns.
+    #[test]
+    fn an_unknown_method_and_a_message_binding_warn() {
+        let (openapi, diags) = read(SHOP);
+        assert!(openapi["paths"]["/stock/{productId}"].get("purge").is_none());
+        let warned: Vec<&str> = diags.iter().map(|d| d.pointer.as_str()).collect();
+        assert_eq!(
+            warned,
+            [
+                "/operations/confirmOrder",
+                "/channels/orders/messages/accepted/bindings/http",
+                "/operations/purgeStock/bindings/http/method",
+                "/operations/askRestock/reply"
+            ]
+        );
+    }
+}

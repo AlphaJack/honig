@@ -1,0 +1,34 @@
+# AsyncAPI
+
+Honig reads an AsyncAPI 3.0 or 3.1 description beside your OpenAPI description. It generates the channels of `ws` and `wss` servers as WebSockets, and those of `http` and `https` servers as OpenAPI operations:
+
+| AsyncAPI | Generated HTTP operation |
+|---|---|
+| Channel `address` | Path, its parameters path parameters |
+| Operation `bindings.http.method` | Method: `POST` for a `receive` and `GET` for a `send` when the binding gives none |
+| Operation `bindings.http.query` | One query parameter per property |
+| Message that the application receives | Request body |
+| Its `reply` | `200` response |
+| Messages that the application sends | `200` response streamed as JSON lines, or as `text/event-stream` events with the message as `data` |
+| Neither a reply nor a sent message | `204` response |
+
+## What Honig leaves out
+
+`cargo honig generate` warns about each part that it leaves out.
+
+| Part | Applies to |
+|---|---|
+| Servers of other protocols, such as `mqtt` or `kafka` | All |
+| A schema format other than JSON Schema, such as Avro: the payload is any JSON value | All |
+| A security scheme that no HTTP request carries, such as `userPassword` or `X509` | All |
+| A correlation ID outside the payload | WebSocket |
+| A handshake method other than `GET` | WebSocket |
+| Message headers | WebSocket |
+| Messages that one frame can't tell apart | WebSocket |
+| The `address` of a reply: it goes back on the connection of its request | WebSocket |
+| The `http` binding of a message: its headers and status code | HTTP |
+| The `reply` to a message that the application sends | HTTP |
+| A `send` with the method of a `receive` that replies | HTTP |
+| A streamed message that is neither JSON nor `text/event-stream` | HTTP |
+
+Next: [troubleshooting](troubleshooting.md).

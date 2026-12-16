@@ -1,0 +1,111 @@
+asyncapi: 3.1.0
+info:
+  title: Order feed
+  version: 1.0.0
+  description: >-
+    A shop takes orders over HTTP and streams what happens to them and to its stock. Each request needs the key of a
+    partner, and an order also a token that may place it.
+servers:
+  shop:
+    host: shop.example.com
+    pathname: /v1
+    protocol: https
+    security:
+      - $ref: '#/components/securitySchemes/partner'
+channels:
+  orders:
+    address: /orders
+    messages:
+      order: {$ref: '#/components/messages/Order'}
+      accepted: {$ref: '#/components/messages/Accepted'}
+  events:
+    address: /orders/{orderId}/events
+    parameters:
+      orderId:
+        description: The order to follow.
+    messages:
+      packed: {$ref: '#/components/messages/Packed'}
+      shipped: {$ref: '#/components/messages/Shipped'}
+  stock:
+    address: /stock
+    messages:
+      level:
+        contentType: text/event-stream
+        payload: {$ref: '#/components/schemas/StockLevel'}
+operations:
+  placeOrder:
+    action: receive
+    summary: Takes an order.
+    channel: {$ref: '#/channels/orders'}
+    security:
+      - $ref: '#/components/securitySchemes/clerk'
+    messages: [{$ref: '#/channels/orders/messages/order'}]
+    reply:
+      messages: [{$ref: '#/channels/orders/messages/accepted'}]
+  followOrder:
+    action: send
+    summary: Streams what happens to an order.
+    channel: {$ref: '#/channels/events'}
+    bindings:
+      http:
+        method: GET
+        query:
+          type: object
+          properties:
+            since:
+              type: integer
+              description: Leaves out the events before this one.
+  watchStock:
+    action: send
+    summary: Streams each change of the stock.
+    channel: {$ref: '#/channels/stock'}
+components:
+  securitySchemes:
+    partner:
+      type: httpApiKey
+      name: X-Partner-Key
+      in: header
+    clerk:
+      type: oauth2
+      scopes: ['orders:write']
+      flows:
+        clientCredentials:
+          tokenUrl: https://shop.example.com/token
+          availableScopes:
+            'orders:write': Places orders
+  messages:
+    Order:
+      payload:
+        type: object
+        required: [productId, quantity]
+        properties:
+          productId: {type: string}
+          quantity: {type: integer, minimum: 1}
+    Accepted:
+      payload:
+        type: object
+        required: [orderId]
+        properties:
+          orderId: {type: string}
+    Packed:
+      payload:
+        type: object
+        required: [type, orderId]
+        properties:
+          type: {const: packed}
+          orderId: {type: string}
+    Shipped:
+      payload:
+        type: object
+        required: [type, orderId, carrier]
+        properties:
+          type: {const: shipped}
+          orderId: {type: string}
+          carrier: {type: string}
+  schemas:
+    StockLevel:
+      type: object
+      required: [productId, quantity]
+      properties:
+        productId: {type: string}
+        quantity: {type: integer, minimum: 0}

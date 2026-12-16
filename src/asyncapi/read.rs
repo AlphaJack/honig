@@ -33,8 +33,6 @@ pub(crate) struct Channel {
     pub replies: Vec<Reply>,
     /// Its operations, in document order.
     pub operations: Vec<Operation>,
-    /// The `security` of each of its operations that lists any.
-    pub security: Vec<Security>,
 }
 
 /// A `security` list: any one of its schemes lets a client in.
@@ -58,6 +56,12 @@ pub(crate) struct Operation {
     pub receives: bool,
     /// The schemas of its messages.
     pub messages: Vec<String>,
+    /// Its `http` binding, its reference followed: `method` and `query`.
+    pub http: Option<Value>,
+    /// It has a `reply`.
+    pub reply: bool,
+    /// Its `security`, when its channel runs on a server that carries requests and it lists any.
+    pub security: Option<Security>,
 }
 
 /// A server a channel runs on.
@@ -67,19 +71,31 @@ pub(crate) struct Server {
     pub key: String,
     /// Its `protocol`, lowercase.
     pub protocol: String,
+    /// Its `host`, with the port when it has one.
+    pub host: String,
     /// Its `pathname`, empty when it has none.
     pub pathname: String,
-    /// Its `security`, when it is a WebSocket server and lists any.
+    /// Its `variables`, each reference followed.
+    pub variables: Map<String, Value>,
+    /// Its `security`, when it is an HTTP or WebSocket server and lists any.
     pub security: Option<Security>,
 }
 
 /// The protocols of WebSocket servers.
 pub(crate) const PROTOCOLS: [&str; 2] = ["ws", "wss"];
 
+/// The protocols of HTTP servers.
+pub(crate) const HTTP_PROTOCOLS: [&str; 2] = ["http", "https"];
+
 impl Server {
     /// Does it carry WebSockets?
     pub(crate) fn is_websocket(&self) -> bool {
         PROTOCOLS.contains(&self.protocol.as_str())
+    }
+
+    /// Does it carry HTTP requests?
+    pub(crate) fn is_http(&self) -> bool {
+        HTTP_PROTOCOLS.contains(&self.protocol.as_str())
     }
 }
 
@@ -90,12 +106,16 @@ pub(crate) struct Message {
     pub schema: String,
     /// How its payload is encoded.
     pub kind: Kind,
+    /// Its `contentType`, or the document's `defaultContentType`, or `application/json`.
+    pub media: String,
     /// The pointer into the payload that its correlation ID is at.
     pub correlation: Option<String>,
     /// Where the message is in the document.
     pub pointer: Pointer,
     /// Where its `headers` are, when it has them.
     pub headers: Option<Pointer>,
+    /// Where its `http` binding is, when it has one.
+    pub http: Option<Pointer>,
     /// Where its payload is written, when Honig moved it under `components/schemas`.
     pub payload: Option<Pointer>,
     /// The description it is written in, when it is one of several.
@@ -323,12 +343,18 @@ impl Reader<'_, '_> {
             }
             let key = s_at.as_str().strip_prefix("/servers/").map(unescape_token).unwrap_or_default();
             let protocol = s.get("protocol").and_then(Value::as_str).unwrap_or_default().to_ascii_lowercase();
-            let security = s
-                .get("security")
-                .filter(|_| PROTOCOLS.contains(&protocol.as_str()))
-                .and_then(|l| self.security(l, &join(&s_at, "security")));
-            let pathname = s.get("pathname").and_then(Value::as_str).unwrap_or_default().to_owned();
-            let server = Server { key, protocol, pathname, security };
+            let requests = PROTOCOLS.contains(&protocol.as_str()) || HTTP_PROTOCOLS.contains(&protocol.as_str());
+            let security =
+                s.get("security").filter(|_| requests).and_then(|l| self.security(l, &join(&s_at, "security")));
+            let text = |key: &str| s.get(key).and_then(Value::as_str).unwrap_or_default().to_owned();
+            let (host, pathname) = (text("host"), text("pathname"));
+            let mut variables = Map::new();
+            for (name, v) in crate::json::members(&s, "variables") {
+                if let Some((v, _)) = self.resolve(v, &join(&join(&s_at, "variables"), name)) {
+                    variables.insert(name.clone(), v);
+                }
+            }
+            let server = Server { key, protocol, host, pathname, variables, security };
             self.servers.insert(s_at, server.clone());
             servers.push(server);
         }
@@ -373,7 +399,6 @@ impl Reader<'_, '_> {
             receives: vec![],
             replies: vec![],
             operations: vec![],
-            security: vec![],
         };
         for (op_at, op) in self.operations_of(&at) {
             self.operation(&mut read, &op, &op_at);
@@ -405,10 +430,8 @@ impl Reader<'_, '_> {
                 return;
             }
         };
-        let security = op.get("security").filter(|_| channel.servers.iter().any(Server::is_websocket));
-        if let Some(security) = security.and_then(|l| self.security(l, &join(at, "security"))) {
-            channel.security.push(security);
-        }
+        let requests = channel.servers.iter().any(|s| s.is_websocket() || s.is_http());
+        let security = op.get("security").filter(|_| requests).and_then(|l| self.security(l, &join(at, "security")));
         let messages = self.messages(op.get("messages"), &join(at, "messages"), &channel.pointer);
         let answers = match op.get("reply") {
             Some(reply) => match self.resolve(reply, &join(at, "reply")) {
@@ -446,7 +469,12 @@ impl Reader<'_, '_> {
             key: at.last_token(),
             doc: ["summary", "description"].iter().find_map(|k| op.get(*k).and_then(Value::as_str)).map(str::to_owned),
             receives,
+            reply: op.get("reply").is_some(),
+            security,
             messages: messages.iter().map(|m| m.schema.clone()).collect(),
+            http: op
+                .pointer("/bindings/http")
+                .and_then(|b| Some(self.resolve(b, &join(&join(at, "bindings"), "http"))?.0)),
         });
         if !answers.is_empty() {
             for m in &messages {
@@ -480,11 +508,21 @@ impl Reader<'_, '_> {
             .or_else(|| self.doc.get("defaultContentType"))
             .and_then(Value::as_str)
             .unwrap_or("application/json");
-        let kind = kind_of(content);
+        let (kind, media) = (kind_of(content), content.to_owned());
         let headers = message.get("headers").map(|_| join(&at, "headers"));
+        let http = message.pointer("/bindings/http").map(|_| join(&join(&at, "bindings"), "http"));
         let correlation = self.correlation(&message, &at);
-        let read =
-            |schema, payload| Message { schema, kind, correlation, pointer: at.clone(), headers, payload, file: None };
+        let read = |schema, payload| Message {
+            schema,
+            kind,
+            media: media.clone(),
+            http: http.clone(),
+            correlation,
+            pointer: at.clone(),
+            headers,
+            payload,
+            file: None,
+        };
         if kind != Kind::Json {
             return Some(read(name, None));
         }
@@ -601,10 +639,11 @@ fn message_name(at: &Pointer) -> String {
     at.last_token()
 }
 
-/// Returns how a payload of the media type `media` is encoded.
+/// Returns how a payload of the media type `media` is encoded. The payload of a `text/event-stream` message is the
+/// JSON `data` of one event.
 fn kind_of(media: &str) -> Kind {
     let essence = media.split(';').next().unwrap_or(media).trim().to_ascii_lowercase();
-    if essence == "application/json" || essence.ends_with("+json") {
+    if essence == "application/json" || essence.ends_with("+json") || essence == "text/event-stream" {
         Kind::Json
     } else if essence.starts_with("text/") {
         Kind::Text
