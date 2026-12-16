@@ -1094,9 +1094,9 @@ pub mod get_order {
         pub fn reorder(
             response: &types::Order,
         ) -> Option<super::super::create_order::Params> {
-            let body = serde_json::to_value(response).unwrap_or_default();
+            let json = serde_json::to_value(response).unwrap_or_default();
             Some(super::super::create_order::Params {
-                body: (body.pointer("").cloned()).and_then(link_value)?,
+                body: (json.pointer("").cloned()).and_then(link_value)?,
             })
         }
     }

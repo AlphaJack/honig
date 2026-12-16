@@ -1924,9 +1924,9 @@ pub mod list_products {
         pub fn first(
             response: &serde_json::Value,
         ) -> Option<super::super::get_product::Params> {
-            let body = response;
+            let json = response;
             Some(super::super::get_product::Params {
-                product_id: (body.pointer("/0/id").cloned()).and_then(link_value)?,
+                product_id: (json.pointer("/0/id").cloned()).and_then(link_value)?,
             })
         }
         /// The same page size
@@ -10697,9 +10697,22 @@ pub mod get_order_summary {
         pub fn product(
             response: &types::GetOrderSummaryOk,
         ) -> Option<super::super::get_product::Params> {
-            let body = serde_json::to_value(response).unwrap_or_default();
+            let json = serde_json::to_value(response).unwrap_or_default();
             Some(super::super::get_product::Params {
-                product_id: (body.pointer("/label").cloned()).and_then(link_value)?,
+                product_id: (json.pointer("/label").cloned()).and_then(link_value)?,
+            })
+        }
+        #[must_use]
+        pub fn note(
+            response: &types::GetOrderSummaryOk,
+            channel: types::Channel,
+            body: String,
+        ) -> Option<super::super::add_order_note::Params> {
+            let json = serde_json::to_value(response).unwrap_or_default();
+            Some(super::super::add_order_note::Params {
+                order_id: (json.pointer("/label").cloned()).and_then(link_value)?,
+                channel,
+                body,
             })
         }
     }

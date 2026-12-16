@@ -291,21 +291,30 @@ pub(crate) enum LinkInput {
 /// expression and the inputs that it uses. Strings may embed runtime
 /// expressions in `{}` (`/orders/{$response.body#/id}`). A string that starts
 /// with `$` is one expression.
-pub(crate) fn link_source(op: &Operation, expr: &serde_json::Value) -> (TokenStream, BTreeSet<LinkInput>) {
+/// `json` is the response body as JSON.
+pub(crate) fn link_source(
+    op: &Operation,
+    expr: &serde_json::Value,
+    json: &proc_macro2::Ident,
+) -> (TokenStream, BTreeSet<LinkInput>) {
     let Some(text) = expr.as_str() else {
         let json = json_tokens(expr);
         return (quote!(Some(#json)), BTreeSet::from([LinkInput::Constant]));
     };
     if text.starts_with('$') {
-        let (src, input) = expression_source(op, text, true);
+        let (src, input) = expression_source(op, text, Some(json));
         return (src, BTreeSet::from([input]));
     }
-    template_source(op, text, true)
+    template_source(op, text, Some(json))
 }
 
 /// Returns `text` as a runtime expression template. `{$...}` parts are evaluated and the
-/// rest is literal. `body`: whether a response body `body` is in scope.
-pub(crate) fn template_source(op: &Operation, text: &str, body: bool) -> (TokenStream, BTreeSet<LinkInput>) {
+/// rest is literal. `json`: the response body as JSON, when in scope.
+pub(crate) fn template_source(
+    op: &Operation,
+    text: &str,
+    json: Option<&proc_macro2::Ident>,
+) -> (TokenStream, BTreeSet<LinkInput>) {
     let (literals, exprs) = split_template(text);
     if exprs.is_empty() {
         let s = lit(text);
@@ -315,7 +324,7 @@ pub(crate) fn template_source(op: &Operation, text: &str, body: bool) -> (TokenS
     let values: Vec<TokenStream> = exprs
         .iter()
         .map(|e| {
-            let (src, input) = expression_source(op, e, body);
+            let (src, input) = expression_source(op, e, json);
             inputs.insert(input);
             src
         })
@@ -344,12 +353,18 @@ pub(crate) fn split_template(text: &str) -> (Vec<String>, Vec<String>) {
 }
 
 /// Returns one runtime expression. `$request.{path,query,header,cookie}.x` comes from the
-/// `Params` of the operation. `$response.body` comes from `body` (when in scope).
+/// `Params` of the operation. `$response.body` comes from `json` (when in scope).
 /// Everything else comes from the `::honig::Exchange`.
-pub(crate) fn expression_source(op: &Operation, text: &str, body: bool) -> (TokenStream, LinkInput) {
-    if body && let Some(rest) = text.strip_prefix("$response.body") {
+pub(crate) fn expression_source(
+    op: &Operation,
+    text: &str,
+    json: Option<&proc_macro2::Ident>,
+) -> (TokenStream, LinkInput) {
+    if let Some(json) = json
+        && let Some(rest) = text.strip_prefix("$response.body")
+    {
         let ptr = lit(rest.strip_prefix('#').unwrap_or(""));
-        return (quote!(body.pointer(#ptr).cloned()), LinkInput::Body);
+        return (quote!(#json.pointer(#ptr).cloned()), LinkInput::Body);
     }
     if let Some(key) = text.strip_prefix("$request.")
         && !key.starts_with("body")
@@ -372,9 +387,10 @@ struct LinkValue {
 }
 
 /// What a link function reads.
-#[derive(Default)]
 struct LinkReads {
     inputs: BTreeSet<LinkInput>,
+    /// The local that stores the response body as JSON: a name that no argument has.
+    json: proc_macro2::Ident,
     /// The response body as JSON: an expression that no typed path reaches reads it.
     json_body: bool,
     /// The decoded response headers, by wire name in lowercase: the argument and its type.
@@ -434,7 +450,7 @@ fn link_value(
             return value;
         }
     }
-    let (src, inputs) = link_source(op, expr);
+    let (src, inputs) = link_source(op, expr, &reads.json);
     reads.json_body |= inputs.contains(&LinkInput::Body);
     reads.inputs.extend(inputs);
     LinkValue { expr: quote!((#src).and_then(::honig::__private::link_value)), optional: true }
@@ -527,13 +543,14 @@ fn link_inputs(
         }
     }
     *uses_types |= reads.header_types;
+    let json = &reads.json;
     params.extend(reads.headers.iter().map(|(_, name, typed)| quote!(#name: #typed)));
     if reads.inputs.contains(&LinkInput::Exchange) {
         params.push(quote!(exchange: &::honig::Exchange<'_>));
     }
     let json = reads.json_body.then(|| match body {
-        Some(_) => quote!(let body = serde_json::to_value(response).unwrap_or_default();),
-        None => quote!(let body = response;),
+        Some(_) => quote!(let #json = serde_json::to_value(response).unwrap_or_default();),
+        None => quote!(let #json = response;),
     });
     (params, json)
 }
@@ -557,11 +574,11 @@ fn link_fn(
     name: &proc_macro2::Ident,
 ) -> (TokenStream, bool) {
     let body = single_body(resp);
-    let mut reads = LinkReads::default();
-    for name in ["request", "response", "exchange", "body"] {
-        reads.taken.insert(name.to_owned());
-    }
-    reads.taken.extend(target.params.iter().map(|p| p.name.key()));
+    let mut taken: BTreeSet<String> = ["request", "response", "exchange", "body"].map(str::to_owned).into();
+    taken.extend(target.params.iter().map(|p| p.name.key()));
+    let json = snake_ident(&crate::ir::names::unique(Name::new("json"), &mut taken));
+    let mut reads =
+        LinkReads { inputs: BTreeSet::new(), json, json_body: false, headers: vec![], taken, header_types: false };
     let mut uses_types = false;
     let (mut inits, mut args, mut some) = (vec![], vec![], false);
     let tm = snake_ident(&target.name);
@@ -672,7 +689,7 @@ pub(crate) fn callbacks_mod(api: &Api, op: &Operation) -> Option<TokenStream> {
             continue;
         }
         let f = format_ident!("{}", snake(&crate::ir::names::unique(Name::new(&format!("{name}_url")), &mut taken)));
-        let (src, inputs) = template_source(op, expression, false);
+        let (src, inputs) = template_source(op, expression, None);
         let request = ident(if inputs.contains(&LinkInput::Request) { "request" } else { "_request" });
         // The exchange only when the expression reads more than the parameters: the response or the URL.
         let exchange = inputs.contains(&LinkInput::Exchange).then(|| quote!(, exchange: &::honig::Exchange<'_>));
