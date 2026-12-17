@@ -70,6 +70,17 @@ async fn the_shop_serves_until_it_is_stopped() {
         "{metrics}"
     );
 
+    // An address gets 10 attempts a minute at the token endpoint, and then 429.
+    let client = reqwest::Client::new();
+    let mut statuses = vec![];
+    for _ in 0..11 {
+        let attempt = (client.post(format!("http://{addr}/api/v1/oauth/token")))
+            .header("content-type", "application/x-www-form-urlencoded")
+            .body("grant_type=password");
+        statuses.push(attempt.send().await.unwrap().status().as_u16());
+    }
+    assert_eq!(statuses, [[400; 10].as_slice(), &[429]].concat());
+
     stop.send(()).unwrap();
     server.await.unwrap().unwrap();
 }
