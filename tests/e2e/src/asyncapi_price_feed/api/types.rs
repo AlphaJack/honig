@@ -486,20 +486,14 @@ impl From<Unsubscribe> for FeedClientMessage {
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum FeedServerMessage {
-    Pong(Pong),
     Heartbeat(Heartbeat),
     StoreStatus(StoreStatus),
-    SubscriptionStatus(SubscriptionStatus),
-    PriceInfo(PriceInfo),
 }
 impl serde::Serialize for FeedServerMessage {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
         match self {
-            Self::Pong(v) => serde::Serialize::serialize(v, s),
             Self::Heartbeat(v) => serde::Serialize::serialize(v, s),
             Self::StoreStatus(v) => serde::Serialize::serialize(v, s),
-            Self::SubscriptionStatus(v) => serde::Serialize::serialize(v, s),
-            Self::PriceInfo(v) => serde::Serialize::serialize(v, s),
         }
     }
 }
@@ -509,21 +503,9 @@ impl<'de> serde::Deserialize<'de> for FeedServerMessage {
         let fit_0 = v.kind() == Kind::Object
             && fits_fields(
                 &v,
-                &[
-                    ("event", Presence::Optional, &[Kind::String, Kind::Null]),
-                    (
-                        "reqid",
-                        Presence::Optional,
-                        &[Kind::Integer, Kind::Number, Kind::Null],
-                    ),
-                ],
-            );
-        let fit_1 = v.kind() == Kind::Object
-            && fits_fields(
-                &v,
                 &[("event", Presence::Optional, &[Kind::String, Kind::Null])],
             );
-        let fit_2 = v.kind() == Kind::Object
+        let fit_1 = v.kind() == Kind::Object
             && fits_fields(
                 &v,
                 &[
@@ -538,24 +520,10 @@ impl<'de> serde::Deserialize<'de> for FeedServerMessage {
                     ("batch", Presence::Optional, &[Kind::String, Kind::Null]),
                 ],
             );
-        let fit_3 = v.kind() == Kind::Object;
-        let fit_4 = v.kind() == Kind::Object
-            && fits_fields(
-                &v,
-                &[
-                    ("event", Presence::Required, &[Kind::String]),
-                    (
-                        "reqid",
-                        Presence::Optional,
-                        &[Kind::Integer, Kind::Number, Kind::Null],
-                    ),
-                    ("data", Presence::Optional, &[Kind::Object, Kind::Null]),
-                ],
-            );
         let mut first: FirstFailure = None;
         let mut matches = 0usize;
         let mut found: Option<Self> = None;
-        if fit_1 {
+        if fit_0 {
             match v.decode_ref::<Heartbeat>() {
                 Ok(x) => {
                     matches += 1;
@@ -574,41 +542,7 @@ impl<'de> serde::Deserialize<'de> for FeedServerMessage {
                 }
             }
         }
-        if fit_0 {
-            match v.decode_ref::<Pong>() {
-                Ok(x) => {
-                    matches += 1;
-                    found.get_or_insert(Self::Pong(x));
-                }
-                Err(e) => {
-                    if v.tag("event").as_deref() == Some("pong") {
-                        first = Some((e.to_string(), point_into::<Pong>));
-                    } else {
-                        first.get_or_insert_with(|| (e.to_string(), point_into::<Pong>));
-                    }
-                }
-            }
-        }
-        if fit_4 {
-            match v.decode_ref::<PriceInfo>() {
-                Ok(x) => {
-                    matches += 1;
-                    found.get_or_insert(Self::PriceInfo(x));
-                }
-                Err(e) => {
-                    if v.tag("event").as_deref() == Some("priceInfo") {
-                        first = Some((e.to_string(), point_into::<PriceInfo>));
-                    } else {
-                        first
-                            .get_or_insert_with(|| (
-                                e.to_string(),
-                                point_into::<PriceInfo>,
-                            ));
-                    }
-                }
-            }
-        }
-        if fit_2 {
+        if fit_1 {
             match v.decode_ref::<StoreStatus>() {
                 Ok(x) => {
                     matches += 1;
@@ -627,21 +561,6 @@ impl<'de> serde::Deserialize<'de> for FeedServerMessage {
                 }
             }
         }
-        if fit_3 {
-            match v.decode_ref::<SubscriptionStatus>() {
-                Ok(x) => {
-                    matches += 1;
-                    found.get_or_insert(Self::SubscriptionStatus(x));
-                }
-                Err(e) => {
-                    first
-                        .get_or_insert_with(|| (
-                            e.to_string(),
-                            point_into::<SubscriptionStatus>,
-                        ));
-                }
-            }
-        }
         match (matches, found) {
             (1, Some(one)) => return Ok(one),
             (n, Some(_)) => {
@@ -657,11 +576,6 @@ impl<'de> serde::Deserialize<'de> for FeedServerMessage {
         Err(no_branch(Keyword::OneOf, &v, first))
     }
 }
-impl From<Pong> for FeedServerMessage {
-    fn from(branch: Pong) -> Self {
-        Self::Pong(branch)
-    }
-}
 impl From<Heartbeat> for FeedServerMessage {
     fn from(branch: Heartbeat) -> Self {
         Self::Heartbeat(branch)
@@ -670,16 +584,6 @@ impl From<Heartbeat> for FeedServerMessage {
 impl From<StoreStatus> for FeedServerMessage {
     fn from(branch: StoreStatus) -> Self {
         Self::StoreStatus(branch)
-    }
-}
-impl From<SubscriptionStatus> for FeedServerMessage {
-    fn from(branch: SubscriptionStatus) -> Self {
-        Self::SubscriptionStatus(branch)
-    }
-}
-impl From<PriceInfo> for FeedServerMessage {
-    fn from(branch: PriceInfo) -> Self {
-        Self::PriceInfo(branch)
     }
 }
 #[derive(Debug, Clone, PartialEq, Eq)]

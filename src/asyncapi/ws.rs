@@ -1,7 +1,8 @@
 //! The WebSocket side of AsyncAPI channels (WebSockets Bindings 0.1.0): one [`Socket`] per address.
 //!
 //! A WebSocket connection goes to one address, so the channels at one address share it: their messages of each
-//! direction form one union, `{socket}ClientMessage` and `{socket}ServerMessage`.
+//! direction form one union: `{socket}ClientMessage`, and `{socket}ServerMessage` of those that the server sends on its
+//! own, without the messages that only reply.
 
 use serde_json::{Map, Value, json};
 
@@ -434,12 +435,22 @@ fn unions(socket: &Socket, schemas: &mut Map<String, Value>) {
         Role::Server => [&socket.receives, &socket.sends],
         Role::Client => [&socket.sends, &socket.receives],
     };
-    for (messages, side) in sides.into_iter().zip(MESSAGE_UNIONS) {
+    // An operation sends what the server sends on its own; a message that only replies is no operation's.
+    let pushed = |m: &&Message| {
+        socket
+            .operations
+            .iter()
+            .any(|op| op.receives == (socket.role == Role::Client) && op.messages.contains(&m.schema))
+    };
+    for ((messages, side), server) in sides.into_iter().zip(MESSAGE_UNIONS).zip([false, true]) {
         // Text and binary messages are told apart by the kind of their frame: their enum is not a schema.
-        if messages.is_empty() || messages.iter().any(|m| m.kind != Kind::Json) {
+        if messages.iter().any(|m| m.kind != Kind::Json) {
             continue;
         }
-        schemas.insert(format!("{}{side}", socket.key), refs(&mut messages.iter().map(|m| &m.schema)));
+        let members: Vec<&Message> = messages.iter().filter(|m| !server || pushed(m)).collect();
+        if !members.is_empty() {
+            schemas.insert(format!("{}{side}", socket.key), refs(&mut members.iter().map(|m| &m.schema)));
+        }
     }
     let json = |s: &String| socket.sends.iter().chain(&socket.receives).any(|m| &m.schema == s && m.kind == Kind::Json);
     // A request with several answers waits for any of them: their union is the reply.
@@ -489,9 +500,9 @@ components:
     Subscribe: {payload: {type: object}}
 ";
 
-    /// The channels at one address share one connection: one socket at the address, one union per direction. The
-    /// server's `pathname` is part of the base URL, as the path of an OpenAPI server is. The socket carries every
-    /// channel of its server, so it is named after the server.
+    /// The channels at one address share one connection: one socket at the address, one union per direction, the
+    /// server's without the messages that only reply. The server's `pathname` is part of the base URL, as the path of
+    /// an OpenAPI server is. The socket carries every channel of its server, so it is named after the server.
     #[test]
     fn channels_at_one_address_share_a_socket() {
         let (openapi, messaging, _) = read(ORDERS);
@@ -507,7 +518,7 @@ components:
             .iter()
             .map(|r| r["$ref"].as_str().unwrap())
             .collect();
-        assert_eq!(sent, ["#/components/schemas/subscribed", "#/components/schemas/quote"]);
+        assert_eq!(sent, ["#/components/schemas/quote"]);
     }
 
     /// A socket that shares its server with a channel at another address keeps the key of its first channel.

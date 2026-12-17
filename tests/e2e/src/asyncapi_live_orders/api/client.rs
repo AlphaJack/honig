@@ -107,16 +107,17 @@ impl OrdersClient {
     ) -> Result<(), ::honig::ClientError> {
         self.0.close(frame).await
     }
-    /// Returns the next message of the server, or `None` once the connection is closed and does not open
-    /// again.
+    /// Returns the next message that the server sends on its own, or `None` once the connection is closed
+    /// and does not open again.
     ///
     /// # Errors
-    /// The message is none that the channel declares, or the connection failed. Once each time the
-    /// connection opens again `ClientError::Reconnected`: send again what the server lost with the old one.
+    /// The message is none that the server sends on its own, such as a reply that no request waits for, or
+    /// the connection failed. Once each time the connection opens again `ClientError::Reconnected`: send
+    /// again what the server lost with the old one.
     pub async fn recv(
         &mut self,
-    ) -> Option<Result<types::OrdersServerMessage, ::honig::ClientError>> {
-        self.0.recv_as(::honig::websocket::decode_json).await
+    ) -> Option<Result<::std::convert::Infallible, ::honig::ClientError>> {
+        self.0.recv_as(::honig::websocket::decode_none).await
     }
     /// Sends `Subscribe` and returns its reply: the next message that is one of its answers.
     ///
@@ -126,14 +127,7 @@ impl OrdersClient {
         &mut self,
         message: types::Subscribe,
     ) -> Result<types::Subscribed, ::honig::ClientError> {
-        self.0
-            .request(
-                &message,
-                None,
-                None,
-                ::honig::websocket::decode_json::<types::OrdersServerMessage>,
-            )
-            .await
+        self.0.request(&message, None, None, ::honig::websocket::decode_none).await
     }
     /// Records that the client looked at an order. Nothing answers it.
     ///

@@ -1,10 +1,12 @@
 //! Hand-written checks for the `live-orders` fixture: a description with WebSocket channels and no HTTP paths.
 
+mod support;
+
 use std::sync::{Arc, Mutex};
 
 use e2e::asyncapi_live_orders::api::{self, Client, Server, operations as ops, server, types};
 use honig::ReqwestTransport;
-use honig::websocket::{Close, CloseFrame, HyperUpgrades, Message, Opening, Socket, open};
+use honig::websocket::{Close, CloseFrame, HyperUpgrades, Keepalive, Message, Opening, Socket, accept_socket, open};
 use hyper_util::rt::{TokioExecutor, TokioIo};
 use hyper_util::service::TowerToHyperService;
 
@@ -187,6 +189,25 @@ async fn the_client_takes_a_message_and_a_request_by_value() {
     orders.receive_track(types::Track::new("A-17")).await.unwrap();
     let reply = orders.receive_subscribe(types::Subscribe::new("A-17")).await.unwrap();
     assert_eq!(reply, types::Subscribed::new("A-17", types::SubscribedStatus::Shipped));
+}
+
+/// The server only replies, so `recv` returns none of its messages: a reply that no request waits for is an error.
+#[tokio::test]
+async fn a_reply_that_no_request_waits_for_is_an_error_of_recv() {
+    let shop = support::loopback(|mut req: honig::Request| async move {
+        let accepted = match accept_socket(&mut req) {
+            Ok(accepted) => accepted,
+            Err(refused) => return refused,
+        };
+        accepted.open(1 << 16, Keepalive::never(), |mut socket| async move {
+            let reply = r#"{"type": "subscribed", "orderId": "A-17", "status": "packed"}"#;
+            let _sent = socket.send(Message::Text(reply.to_owned())).await;
+            while socket.recv().await.is_some() {}
+        })
+    });
+    let mut orders = Client::new("http://shop.example.com", shop).unwrap().open_orders(german_page()).await.unwrap();
+    let stray = orders.recv().await.unwrap();
+    assert!(matches!(stray, Err(honig::ClientError::Decode { .. })), "{stray:?}");
 }
 
 /// Sends `text` and returns the next message of the server as a subscription status.

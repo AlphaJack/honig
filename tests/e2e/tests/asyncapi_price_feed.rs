@@ -189,10 +189,12 @@ async fn a_reply_goes_out_before_the_close_it_comes_with() {
     socket.send(Message::Text(serde_json::to_string(&unsubscribe).unwrap())).await.unwrap();
     let mut received = vec![];
     while let Some(Ok(Message::Text(text))) = socket.recv().await {
-        received.push(serde_json::from_str::<types::FeedServerMessage>(&text).unwrap());
+        received.push(text);
     }
+    let [beat, reply] = received.as_slice() else { panic!("{received:?}") };
+    assert_eq!(serde_json::from_str::<types::FeedServerMessage>(beat).unwrap(), heartbeat().into());
     let status = types::SubscriptionStatusError::new(format!("{RETIRED} is retired"));
-    assert_eq!(received, [heartbeat().into(), types::SubscriptionStatus::from(status).into()]);
+    assert_eq!(serde_json::from_str::<types::SubscriptionStatus>(reply).unwrap(), status.into());
     assert_eq!(socket.close_frame().map(CloseFrame::code), Some(CloseCode::POLICY));
 }
 
@@ -442,16 +444,51 @@ async fn an_undeclared_message_with_the_id_of_a_request_fails_it() {
     assert!(matches!(pong, Err(ClientError::Decode { .. })), "{pong:?}");
 }
 
-/// Another message of the channel with the request's correlation ID waits for `recv`, and the reply still comes.
+/// A message that the server sends on its own with the request's correlation ID waits for `recv`, and the reply still
+/// comes.
 #[tokio::test]
-async fn a_declared_message_with_the_id_of_a_request_waits_for_recv() {
-    let mut prices = answering(r#"{"event": "priceInfo", "reqid": 7}"#).open_feed().await.unwrap();
+async fn a_pushed_message_with_the_id_of_a_request_waits_for_recv() {
+    let mut prices = answering(r#"{"event": "storeStatus", "reqid": 7}"#).open_feed().await.unwrap();
     let mut ping = types::Ping::new();
     ping.reqid = Some(7);
     assert_eq!(prices.receive_ping(ping).await.unwrap().reqid, Some(7));
-    let mut info = types::PriceInfo::new();
-    info.reqid = Some(7);
-    assert_eq!(prices.recv().await.unwrap().unwrap(), info.into());
+    let mut status = types::StoreStatus::new();
+    status.event = Some(types::StoreStatusEvent);
+    assert_eq!(prices.recv().await.unwrap().unwrap(), status.into());
+}
+
+/// The reply to another request with the request's correlation ID fails it at once: `recv` returns no reply.
+#[tokio::test]
+async fn a_reply_to_another_request_with_the_id_of_a_request_fails_it() {
+    let mut prices = answering(r#"{"event": "priceInfo", "reqid": 7}"#).open_feed().await.unwrap();
+    let mut ping = types::Ping::new();
+    ping.reqid = Some(7);
+    let pong = tokio::time::timeout(Duration::from_secs(2), prices.receive_ping(ping)).await.unwrap();
+    assert!(matches!(pong, Err(ClientError::Decode { .. })), "{pong:?}");
+}
+
+/// `recv` returns only what the server sends on its own, so a `match` needs no arm for a reply: one that no request
+/// waits for is an error.
+#[tokio::test]
+async fn recv_returns_no_reply() {
+    let feed = support::loopback(|mut req: Request| async move {
+        let accepted = match accept_socket(&mut req) {
+            Ok(accepted) => accepted,
+            Err(refused) => return refused,
+        };
+        accepted.open(1 << 16, Keepalive::never(), |mut socket| async move {
+            let _sent = socket.send(Message::Text(r#"{"event": "pong", "reqid": 7}"#.to_owned())).await;
+            let _sent = socket.send(Message::Text(r#"{"event": "heartbeat"}"#.to_owned())).await;
+            while socket.recv().await.is_some() {}
+        })
+    });
+    let mut prices = Client::new("http://feed.example.com", feed).unwrap().with_key(KEY).open_feed().await.unwrap();
+    let stray = prices.recv().await.unwrap();
+    assert!(matches!(stray, Err(ClientError::Decode { .. })), "{stray:?}");
+    match prices.recv().await.unwrap().unwrap() {
+        types::FeedServerMessage::Heartbeat(beat) => assert_eq!(beat, heartbeat()),
+        types::FeedServerMessage::StoreStatus(status) => panic!("{status:?}"),
+    }
 }
 
 /// A pushed message decodes within the `max_pattern_time` of the client that opened its socket. Without the limit

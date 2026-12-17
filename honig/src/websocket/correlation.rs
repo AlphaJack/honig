@@ -1,5 +1,7 @@
 //! Correlation IDs of JSON messages: a reply carries the ID of its request (AsyncAPI `correlationId`).
 
+use std::convert::Infallible;
+
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
@@ -52,6 +54,15 @@ pub fn decode_json<T: DeserializeOwned>(message: Message) -> Result<T, CloseFram
     };
     let decoded = serde_json::from_slice(bytes);
     decoded.map_err(|e| CloseFrame::new(CloseCode::INVALID_DATA, e.to_string()))
+}
+
+/// Refuses every message: the decode of a server that only replies, whose replies a request waits for.
+///
+/// # Errors
+/// `1007`: always.
+#[doc(hidden)]
+pub fn decode_none(_message: Message) -> Result<Infallible, CloseFrame> {
+    Err(CloseFrame::new(CloseCode::INVALID_DATA, "the server sends this message only as the reply to a request"))
 }
 
 /// Encodes a message as JSON in a text message.
