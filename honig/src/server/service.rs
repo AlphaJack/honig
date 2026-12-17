@@ -219,7 +219,7 @@ impl<O: Operations, L> Server<O, L> {
     }
 
     /// Sets when each WebSocket pings a quiet client, in place of [`Keepalive::default`](crate::websocket::Keepalive::default).
-    #[cfg(feature = "websockets")]
+    #[cfg(feature = "websocket")]
     #[must_use]
     pub const fn keepalive(mut self, keepalive: crate::websocket::Keepalive) -> Self {
         self.config.keepalive = keepalive;
@@ -465,7 +465,7 @@ where
         let method = head.method.clone();
         let event = Event::new(Some(op), &method);
         Remote::of(&head.headers).adopt(event.span());
-        #[cfg(feature = "websockets")]
+        #[cfg(feature = "websocket")]
         if op.socket && !crate::websocket::handshake::origin_allowed(&head) {
             return refused(config, operation, &method, &event, Rejection::ForeignOrigin, accept_of(&head.headers));
         }
@@ -475,9 +475,9 @@ where
         // The head moves into the layers. A refusal renders by `Accept` alone (a shared buffer and not a copy).
         let accept = accept_of(&head.headers);
         // The body of a handshake can be the client's frames for as long as the socket is open.
-        #[cfg(feature = "websockets")]
+        #[cfg(feature = "websocket")]
         let frames = op.socket && crate::websocket::handshake::body_is_frames(&head);
-        #[cfg(not(feature = "websockets"))]
+        #[cfg(not(feature = "websocket"))]
         let frames = false;
         let uri = head.uri.clone();
         let conditions = Conditions::of(&head);

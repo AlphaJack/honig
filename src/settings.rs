@@ -18,7 +18,7 @@ use crate::ir::types::Format;
 pub(crate) mod features;
 mod manifest;
 pub(crate) use features::{
-    BASE64, CLIENT, FEATURES, IDN, IPNET, JIFF, PATTERN, PKCE, SERVER, URL, UUID, WEBSOCKETS, XML,
+    BASE64, CLIENT, FEATURES, IDN, IPNET, JIFF, PATTERN, PKCE, SERVER, URL, UUID, WEBSOCKET, XML,
 };
 pub(crate) use manifest::Manifest;
 use manifest::string_array;

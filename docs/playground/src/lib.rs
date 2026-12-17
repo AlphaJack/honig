@@ -40,7 +40,7 @@ pub fn generate(files: &str) -> String {
             let mut features = vec!["axum", "reqwest"];
             features.extend(g.runtime_features.iter().filter(|f| !["axum", "reqwest"].contains(f)));
             // The scaffold serves the WebSocket channels under axum: hyper hands over the upgraded connection.
-            if features.contains(&"websockets") {
+            if features.contains(&"websocket") {
                 features.push("hyper");
             }
             let settings = settings.and_then(|s| with_runtime(&s, RUNTIME_VERSION, &features));
@@ -457,7 +457,7 @@ client = true
     }
 
     /// The example of the public API with its support chat: an AsyncAPI channel beside the OpenAPI description. The
-    /// page turns on `websockets`, and the crate compiles.
+    /// page turns on `websocket`, and the crate compiles.
     #[test]
     fn the_scaffold_of_the_support_chat_compiles() {
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
@@ -471,7 +471,7 @@ client = true
         let errors: Vec<&serde_json::Value> =
             out["diagnostics"].as_array().unwrap().iter().filter(|d| d["level"] == "error").collect();
         assert!(errors.is_empty(), "{errors:#?}");
-        assert!(out["settings"].as_str().unwrap().contains("\"websockets\""), "{}", out["settings"]);
+        assert!(out["settings"].as_str().unwrap().contains("\"websocket\""), "{}", out["settings"]);
         scaffold_compiles("support", &out);
     }
 

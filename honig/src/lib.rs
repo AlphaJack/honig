@@ -16,7 +16,7 @@ mod canonical;
 mod checks;
 #[cfg(feature = "client")]
 mod client;
-#[cfg(feature = "websockets")]
+#[cfg(feature = "websocket")]
 mod close;
 mod codec;
 mod coerce;
@@ -70,9 +70,9 @@ mod unique_keys;
 mod uri;
 mod uri_template;
 mod violation;
-#[cfg(any(not(target_arch = "wasm32"), feature = "websockets"))]
+#[cfg(any(not(target_arch = "wasm32"), feature = "websocket"))]
 mod waker;
-#[cfg(feature = "websockets")]
+#[cfg(feature = "websocket")]
 pub mod websocket;
 #[cfg(feature = "xml")]
 mod xml;

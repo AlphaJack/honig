@@ -12,7 +12,7 @@ pub(crate) fn register(slot: &mut Option<Waker>, cx: &Context<'_>) -> bool {
 }
 
 /// Adds `cx`'s waker to `wakers` unless it is there already.
-#[cfg(all(feature = "websockets", feature = "client"))]
+#[cfg(all(feature = "websocket", feature = "client"))]
 pub(crate) fn register_among(wakers: &mut Vec<Waker>, cx: &Context<'_>) {
     if !wakers.iter().any(|w| wakes(w, cx)) {
         wakers.push(cx.waker().clone());
