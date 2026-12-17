@@ -227,7 +227,7 @@ impl Session {
             queued_bytes: 0,
             pattern_time,
             reconnect,
-            keepalive: Keepalive::never(),
+            keepalive: Keepalive::default(),
         })
     }
 
@@ -649,5 +649,25 @@ mod tests {
         let (received, handshakes) = reconnect_until_end(|handshake| handshake == 1, true).unwrap();
         assert_eq!(received, 1);
         assert_eq!(handshakes, 2 + ATTEMPTS);
+    }
+
+    /// A client pings a quiet server unless told otherwise.
+    #[test]
+    fn a_client_pings_a_quiet_server_by_default() {
+        crate::block_on(async {
+            let server = tower::service_fn(|mut req: crate::Request| async move {
+                let accepted = match crate::websocket::handshake::accept_socket(&mut req) {
+                    Ok(accepted) => accepted,
+                    Err(refused) => return Ok::<_, Infallible>(refused),
+                };
+                Ok(accepted.open(BOTH_LIMIT, Keepalive::never(), |mut socket| async move {
+                    while socket.recv().await.is_some() {}
+                }))
+            });
+            let request = http::Request::get("http://shop.example.com/stock").body(crate::Body::default()).unwrap();
+            let session =
+                Session::open(BoxTransport::new(server), Signer::unsigned(request), BOTH_LIMIT).await.unwrap();
+            assert_ne!(session.keepalive, Keepalive::never());
+        });
     }
 }

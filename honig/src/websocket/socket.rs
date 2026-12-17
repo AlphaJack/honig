@@ -68,6 +68,18 @@ pub struct Keepalive {
     pings: Option<(Duration, Duration)>,
 }
 
+/// The silence of the peer before a ping of [`Keepalive::default`]: under the idle timeout of a minute of many proxies.
+const PING_AFTER: Duration = Duration::from_secs(20);
+/// How long a peer has to answer a ping of [`Keepalive::default`].
+const PONG_WAIT: Duration = Duration::from_secs(20);
+
+impl Default for Keepalive {
+    /// Pings a peer that sent nothing for 20 seconds, and ends the socket when it then sends nothing for 20 more.
+    fn default() -> Self {
+        Self::new(PING_AFTER, PONG_WAIT)
+    }
+}
+
 impl Keepalive {
     /// Pings the peer once it sent nothing for a whole `interval`. A peer that then sends nothing for `deadline`, not
     /// even the pong, ends the socket with [`SocketError::Transport`].
@@ -533,7 +545,7 @@ impl BodySource for SessionBody {
 pub(crate) fn socket(inbound: ByteStream, out: Writer, role: Role, max_message: usize) -> Socket {
     let masks = (role == Role::Client).then(Masks::default);
     let decoder = Decoder::new(role, max_message);
-    let keepalive = Keepalive::never();
+    let keepalive = Keepalive::default();
     Socket {
         inbound,
         decoder,
