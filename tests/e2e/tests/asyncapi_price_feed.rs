@@ -264,3 +264,28 @@ async fn the_client_signs_the_handshake() {
     prices.receive_ping(&types::Ping::new()).await.unwrap();
     assert_eq!(*feed.openers.lock().unwrap(), ["reader"]);
 }
+
+/// Under hyper the HTTP body of a handshake is no frame of the socket: the server's body limit bounds it, and a body
+/// past the limit gets `413` before any `101`.
+#[tokio::test]
+async fn the_body_limit_bounds_the_http_body_of_a_handshake() {
+    use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
+    let base = serve_service(Server::new(Feed::default()).max_body_bytes(1024).into_service()).await;
+    let mut stream = tokio::net::TcpStream::connect(base.trim_start_matches("http://")).await.unwrap();
+    let head = format!(
+        "GET / HTTP/1.1\r\nHost: feed.example.com\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n\
+         Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\nX-Feed-Key: {KEY}\r\n\
+         Transfer-Encoding: chunked\r\n\r\n"
+    );
+    stream.write_all(head.as_bytes()).await.unwrap();
+    let chunk = format!("{:x}\r\n{}\r\n", 4096, "a".repeat(4096));
+    for _ in 0..16 {
+        if stream.write_all(chunk.as_bytes()).await.is_err() {
+            break;
+        }
+    }
+    let _ended = stream.write_all(b"0\r\n\r\n").await;
+    let mut answer = vec![0; 64];
+    let n = tokio::time::timeout(Duration::from_secs(5), stream.read(&mut answer)).await.unwrap().unwrap();
+    assert!(answer[..n].starts_with(b"HTTP/1.1 413"), "{}", String::from_utf8_lossy(&answer[..n]));
+}

@@ -462,9 +462,9 @@ where
         };
         // The head moves into the layers. A refusal renders by `Accept` alone (a shared buffer and not a copy).
         let accept = accept_of(&head.headers);
-        // The body of a handshake is the client's frames for as long as the socket is open.
+        // The body of a handshake can be the client's frames for as long as the socket is open.
         #[cfg(feature = "websockets")]
-        let frames = op.socket && crate::websocket::handshake::head_is_upgrade(&head);
+        let frames = op.socket && crate::websocket::handshake::body_is_frames(&head);
         #[cfg(not(feature = "websockets"))]
         let frames = false;
         let uri = head.uri.clone();

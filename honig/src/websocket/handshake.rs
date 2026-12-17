@@ -86,6 +86,26 @@ pub(crate) fn head_is_upgrade(head: &http::request::Parts) -> bool {
     extended || (head.method == Method::GET && has_token(&head.headers, header::UPGRADE, "websocket"))
 }
 
+/// Returns whether the body of `head` brings the client's frames: it is a handshake, and no host such as
+/// [`hyper_upgrades`](super::hyper_upgrades) put the bytes after the upgrade beside the body. Under such a host the body
+/// is the HTTP body of the handshake, which the limits of the server bound.
+#[cfg(feature = "server")]
+pub(crate) fn body_is_frames(head: &http::request::Parts) -> bool {
+    head_is_upgrade(head) && !upgraded_beside(&head.extensions)
+}
+
+/// Returns whether [`hyper_upgrades`](super::hyper_upgrades) put the bytes after the upgrade beside the body.
+#[cfg(feature = "hyper")]
+fn upgraded_beside(extensions: &http::Extensions) -> bool {
+    extensions.get::<super::socket::AfterUpgrade>().is_some()
+}
+
+/// Returns `false`: without the `hyper` feature no host puts the bytes after an upgrade beside the body.
+#[cfg(all(feature = "server", not(feature = "hyper")))]
+const fn upgraded_beside(_: &http::Extensions) -> bool {
+    false
+}
+
 /// Returns the head of the answer that accepts `req`: `101` with `Sec-WebSocket-Accept` over HTTP/1.1, `200` after
 /// an extended `CONNECT`.
 #[cfg(feature = "server")]
