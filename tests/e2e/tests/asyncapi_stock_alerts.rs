@@ -2,13 +2,15 @@
 //! parameter, and whose handshake asks for the key of its server and the token of its operation.
 
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use e2e::asyncapi_stock_alerts::api::{self, Client, Server, operations as ops, server, types};
 use honig::http::StatusCode;
-use honig::websocket::{HyperUpgrades, Message, Opening, open};
-use honig::{Granted, Request, ReqwestTransport, Response};
+use honig::websocket::{HyperUpgrades, Message, Opening, Reconnect, open};
+use honig::{ClientError, Granted, Request, ReqwestTransport, Response};
 use hyper_util::rt::{TokioExecutor, TokioIo};
 use hyper_util::service::TowerToHyperService;
+use tracing_subscriber::layer::SubscriberExt as _;
 
 /// The key of a warehouse.
 const KEY: &str = "warehouse-key";
@@ -122,4 +124,84 @@ async fn serve(shop: Shop, paths: Arc<Mutex<Vec<String>>>) -> String {
         }
     });
     base
+}
+
+/// The piece of hyper's upgrade that a server leaves out.
+#[derive(Clone, Copy)]
+enum Missing {
+    /// No `HyperUpgrades` wraps the service.
+    Wrapper,
+    /// hyper serves the connection without `with_upgrades()`.
+    Upgrades,
+}
+
+/// Serves the shop on a local port without `missing`, and returns its base URL.
+async fn serve_without(missing: Missing) -> String {
+    let service = Server::new(Shop::default()).into_service();
+    let listener = tokio::net::TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    tokio::spawn(async move {
+        let (stream, _) = listener.accept().await.unwrap();
+        let builder = hyper::server::conn::http1::Builder::new();
+        let io = TokioIo::new(stream);
+        let _closed: Result<(), hyper::Error> = match missing {
+            Missing::Wrapper => builder.serve_connection(io, TowerToHyperService::new(service)).with_upgrades().await,
+            Missing::Upgrades => {
+                let upgrades = HyperUpgrades::new(service, TokioExecutor::new());
+                builder.serve_connection(io, TowerToHyperService::new(upgrades)).await
+            }
+        };
+    });
+    base
+}
+
+/// Returns a client of the server at `base`.
+fn client(base: &str) -> Client {
+    Client::new(base, ReqwestTransport::new()).unwrap().with_warehouse(KEY).with_staff("reader")
+}
+
+/// How long a server that leaves out a piece of the upgrade may take to fail.
+const PATIENCE: Duration = Duration::from_secs(1);
+
+/// A server whose service no `HyperUpgrades` wraps refuses the handshake with `500`, which says what is missing.
+#[tokio::test]
+async fn a_server_without_hyper_upgrades_refuses_the_handshake() {
+    let client = client(&serve_without(Missing::Wrapper).await);
+    let opened = tokio::time::timeout(PATIENCE, client.open_alerts(ops::alerts_socket::Params::new("north")));
+    let refused = opened.await.expect("the handshake ends within a second").expect_err("the handshake is refused");
+    let ClientError::UnexpectedStatus { status, body, .. } = refused else { panic!("{refused:?}") };
+    assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
+    assert!(String::from_utf8_lossy(&body).contains("HyperUpgrades"), "{body:?}");
+}
+
+/// A server that hyper serves without `with_upgrades()` ends the connection after `101` and logs that it is missing.
+#[tokio::test]
+async fn a_server_without_with_upgrades_logs_an_error() {
+    let logged = Logged::default();
+    let _subscriber = tracing::subscriber::set_default(tracing_subscriber::registry().with(logged.clone()));
+    let base = serve_without(Missing::Upgrades).await;
+    let mut alerts = client(&base).open_alerts(ops::alerts_socket::Params::new("north")).await.unwrap();
+    alerts.set_reconnect(Reconnect::never());
+    let ended = tokio::time::timeout(PATIENCE, alerts.recv()).await.expect("the connection ends within a second");
+    assert!(ended.is_none(), "{ended:?}");
+    let error = async {
+        while !logged.0.lock().unwrap().iter().any(|e| e.contains("with_upgrades()")) {
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+    };
+    tokio::time::timeout(PATIENCE, error).await.expect("the server logs the missing `with_upgrades()`");
+}
+
+/// The field values of the events at level `ERROR`.
+#[derive(Clone, Default)]
+struct Logged(Arc<Mutex<Vec<String>>>);
+
+impl<S: tracing::Subscriber> tracing_subscriber::Layer<S> for Logged {
+    fn on_event(&self, event: &tracing::Event<'_>, _: tracing_subscriber::layer::Context<'_, S>) {
+        if *event.metadata().level() == tracing::Level::ERROR {
+            event.record(&mut |_: &tracing::field::Field, value: &dyn std::fmt::Debug| {
+                self.0.lock().unwrap().push(format!("{value:?}"));
+            });
+        }
+    }
 }

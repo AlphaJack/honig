@@ -21,6 +21,10 @@ const READ: usize = 16 * 1024;
 /// (with `http2::Builder::enable_connect_protocol`), as an upgrade and not as bodies. Such a request reaches the
 /// service with those bytes beside its body, which a socket takes and any other route leaves. When the service
 /// accepts, the body of its answer is written to the connection by a task on `executor`.
+///
+/// hyper hands over an HTTP/1.1 connection only when it serves it with `with_upgrades()`, as in
+/// `http1::Builder::new().serve_connection(io, service).with_upgrades()`. Without it the connection ends after `101`,
+/// and the task logs an error.
 pub const fn hyper_upgrades<E>(executor: E) -> HyperUpgradesLayer<E> {
     HyperUpgradesLayer { executor }
 }
@@ -230,7 +234,12 @@ impl Future for Connection {
         if let Some(on_upgrade) = this.on_upgrade.as_mut() {
             match ready!(Pin::new(on_upgrade).poll(cx)) {
                 Ok(io) => this.io = Some(io),
-                Err(_) => return Poll::Ready(()),
+                Err(e) => {
+                    if e.is_user() {
+                        tracing::error!(error = %e, "hyper serves the connection without `with_upgrades()`");
+                    }
+                    return Poll::Ready(());
+                }
             }
             this.on_upgrade = None;
         }
