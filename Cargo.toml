@@ -128,7 +128,8 @@ codegen-units = 1
 # The binaries dist builds for a release.
 [profile.dist]
 inherits = "release"
-lto = "thin"
+lto = true
+codegen-units = 1
 strip = true
 
 [lints]
