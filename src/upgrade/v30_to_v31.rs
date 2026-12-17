@@ -18,42 +18,44 @@
 use serde_json::{Value, json};
 
 use crate::diag::Diagnostics;
-use crate::json::Pointer;
+use crate::json::{Category, Fields, Keyword, Member, Pointer};
 use crate::walk::{self, Obj, Visit};
 
 pub(super) fn upgrade(mut doc: Value, diags: &mut Diagnostics) -> Value {
     walk::walk(&mut doc, &mut Schemas { diags });
     if let Some(root) = doc.as_object_mut() {
-        if let Some(Value::Object(license)) = root.get_mut("info").and_then(|i| i.get_mut("license")) {
+        if let Some(Value::Object(license)) =
+            root.get_mut(Member::Info.as_str()).and_then(|i| i.get_mut(Member::License.as_str()))
+        {
             super::extensions::promote(
                 license,
-                &[("x-oai-license-identifier", "identifier")],
+                &[("x-oai-license-identifier", Member::Identifier)],
                 &Pointer::from_escaped("/info/license"),
                 diags,
             );
         }
-        root.insert("openapi".into(), json!("3.1.1"));
+        root.insert(Member::OpenApi.as_str().into(), json!("3.1.1"));
     }
     doc
 }
 
 /// JSON Schema keywords a 3.0 schema can only carry as registered `x-jsonschema-*` extensions; 3.1 has them all.
-const JSONSCHEMA: &[(&str, &str)] = &[
-    ("x-jsonschema-$anchor", "$anchor"),
-    ("x-jsonschema-contains", "contains"),
-    ("x-jsonschema-minContains", "minContains"),
-    ("x-jsonschema-maxContains", "maxContains"),
-    ("x-jsonschema-contentEncoding", "contentEncoding"),
-    ("x-jsonschema-contentMediaType", "contentMediaType"),
-    ("x-jsonschema-contentSchema", "contentSchema"),
-    ("x-jsonschema-dependentSchemas", "dependentSchemas"),
-    ("x-jsonschema-if", "if"),
-    ("x-jsonschema-then", "then"),
-    ("x-jsonschema-else", "else"),
-    ("x-jsonschema-examples", "examples"),
-    ("x-jsonschema-patternProperties", "patternProperties"),
-    ("x-jsonschema-propertyNames", "propertyNames"),
-    ("x-jsonschema-unevaluatedProperties", "unevaluatedProperties"),
+const JSONSCHEMA: &[(&str, Keyword)] = &[
+    ("x-jsonschema-$anchor", Keyword::Anchor),
+    ("x-jsonschema-contains", Keyword::Contains),
+    ("x-jsonschema-minContains", Keyword::MinContains),
+    ("x-jsonschema-maxContains", Keyword::MaxContains),
+    ("x-jsonschema-contentEncoding", Keyword::ContentEncoding),
+    ("x-jsonschema-contentMediaType", Keyword::ContentMediaType),
+    ("x-jsonschema-contentSchema", Keyword::ContentSchema),
+    ("x-jsonschema-dependentSchemas", Keyword::DependentSchemas),
+    ("x-jsonschema-if", Keyword::If),
+    ("x-jsonschema-then", Keyword::Then),
+    ("x-jsonschema-else", Keyword::Else),
+    ("x-jsonschema-examples", Keyword::Examples),
+    ("x-jsonschema-patternProperties", Keyword::PatternProperties),
+    ("x-jsonschema-propertyNames", Keyword::PropertyNames),
+    ("x-jsonschema-unevaluatedProperties", Keyword::UnevaluatedProperties),
 ];
 
 struct Schemas<'a> {
@@ -74,22 +76,24 @@ impl Visit for Schemas<'_> {
                 ),
             );
         }
-        exclusive(s, "exclusiveMinimum", "minimum");
-        exclusive(s, "exclusiveMaximum", "maximum");
+        exclusive(s, Keyword::ExclusiveMinimum, Keyword::Minimum);
+        exclusive(s, Keyword::ExclusiveMaximum, Keyword::Maximum);
     }
 
     fn header(&mut self, h: &mut Obj, _ptr: &Pointer) {
         // A 3.0 Header Object accepts these two Parameter Object fields with no effect on a header. 3.1 has neither.
-        h.remove("allowEmptyValue");
-        h.remove("allowReserved");
+        h.remove(Member::AllowEmptyValue.as_str());
+        h.remove(Member::AllowReserved.as_str());
     }
 
     fn parameter(&mut self, p: &mut Obj, ptr: &Pointer) {
         // 3.0 applies `allowReserved` to query parameters only and lets it sit elsewhere with no effect. 3.2 would apply
         // it, so it goes.
-        if p.get("in").and_then(Value::as_str) != Some("query") && p.remove("allowReserved").is_some() {
+        if p.keyword(Member::In).and_then(Value::as_str) != Some("query")
+            && p.remove(Member::AllowReserved.as_str()).is_some()
+        {
             self.diags.warning(
-                crate::json::join(ptr, "allowReserved"),
+                crate::json::join(ptr, Member::AllowReserved.as_str()),
                 "in OpenAPI 3.0 `allowReserved` applies to query parameters only: here it does nothing, so it is left \
                  out. Remove it",
             );
@@ -98,15 +102,15 @@ impl Visit for Schemas<'_> {
 }
 
 fn nullable(s: &mut Obj) {
-    let Some(flag) = s.remove("nullable") else { return };
+    let Some(flag) = s.remove(Keyword::Nullable.as_str()) else { return };
     if flag != Value::Bool(true) {
         return;
     }
     let null = json!("null");
-    match s.get_mut("type") {
+    match s.get_mut(Keyword::Type.as_str()) {
         Some(Value::String(t)) => {
             let t = std::mem::take(t);
-            s.insert("type".into(), json!([t, "null"]));
+            s.insert(Keyword::Type.as_str().into(), json!([t, "null"]));
         }
         Some(Value::Array(ts)) => {
             if !ts.contains(&null) {
@@ -115,25 +119,28 @@ fn nullable(s: &mut Obj) {
         }
         _ => {
             // No `type`: nullability must be added as a union branch.
-            if let Some(Value::Array(branches)) = s.get_mut("oneOf") {
-                branches.push(json!({"type": "null"}));
-            } else if let Some(Value::Array(branches)) = s.get_mut("anyOf") {
-                branches.push(json!({"type": "null"}));
-            } else if s.contains_key("$ref") || s.contains_key("allOf") {
+            if let Some(Value::Array(branches)) = s.get_mut(Keyword::OneOf.as_str()) {
+                branches.push(json!({Keyword::Type.as_str(): "null"}));
+            } else if let Some(Value::Array(branches)) = s.get_mut(Keyword::AnyOf.as_str()) {
+                branches.push(json!({Keyword::Type.as_str(): "null"}));
+            } else if s.has(Keyword::Ref) || s.has(Keyword::AllOf) {
                 // `{$ref: X, nullable: true}` and `{allOf: [X], nullable: true}`
                 // are the common 3.0 idioms for "nullable X".
                 let mut inner = Obj::new();
-                for key in ["$ref", "allOf"] {
-                    if let Some(v) = s.remove(key) {
-                        inner.insert(key.into(), v);
+                for key in [Keyword::Ref, Keyword::AllOf] {
+                    if let Some(v) = s.remove(key.as_str()) {
+                        inner.insert(key.as_str().into(), v);
                     }
                 }
-                s.insert("anyOf".into(), json!([Value::Object(inner), {"type": "null"}]));
+                s.insert(
+                    Keyword::AnyOf.as_str().into(),
+                    json!([Value::Object(inner), {Keyword::Type.as_str(): "null"}]),
+                );
             }
             // Otherwise the schema has no type constraint and already accepts null.
         }
     }
-    if let Some(Value::Array(values)) = s.get_mut("enum")
+    if let Some(Value::Array(values)) = s.get_mut(Keyword::Enum.as_str())
         && !values.contains(&Value::Null)
     {
         values.push(Value::Null);
@@ -147,19 +154,20 @@ fn nullable(s: &mut Obj) {
 ///
 /// Returns the keywords that it dropped: a limit that its author may have meant.
 fn ref_siblings(s: &mut Obj) -> Vec<String> {
-    const KEEP: &[&str] =
-        &["$ref", "description", "summary", "title", "deprecated", "readOnly", "writeOnly", "examples", "default"];
-    if !s.contains_key("$ref") {
+    let keep = |k: &str| {
+        Keyword::of(k).is_some_and(|k| k == Keyword::Ref || k.is(Category::Annotation)) || k.starts_with("x-")
+    };
+    if !s.has(Keyword::Ref) {
         return vec![];
     }
-    let dropped: Vec<String> =
-        s.keys().filter(|k| !KEEP.contains(&k.as_str()) && !k.starts_with("x-")).cloned().collect();
-    s.retain(|k, _| KEEP.contains(&k.as_str()) || k.starts_with("x-"));
+    let dropped: Vec<String> = s.keys().filter(|k| !keep(k)).cloned().collect();
+    s.retain(|k, _| keep(k));
     dropped
 }
 
-pub(super) fn exclusive(s: &mut Obj, flag_key: &str, bound_key: &str) {
-    match s.get(flag_key) {
+pub(super) fn exclusive(s: &mut Obj, flag: Keyword, bound: Keyword) {
+    let (flag_key, bound_key) = (flag.as_str(), bound.as_str());
+    match s.keyword(flag) {
         Some(Value::Bool(true)) => {
             s.remove(flag_key);
             if let Some(bound) = s.remove(bound_key) {
@@ -269,6 +277,14 @@ mod tests {
             up(&json!({"$ref": "#/components/schemas/A", "type": "string", "maxLength": 3, "description": "d"})),
             json!({"$ref": "#/components/schemas/A", "description": "d"})
         );
+    }
+
+    /// Every annotation stays beside a 3.0 `$ref`: it changes no type.
+    #[test]
+    fn annotations_beside_a_ref_stay() {
+        let annotated =
+            json!({"$ref": "#/components/schemas/A", "example": 1, "$comment": "c", "externalDocs": {"url": "u"}});
+        assert_eq!(up(&annotated), annotated);
     }
 
     #[test]
