@@ -77,6 +77,69 @@ fn the_coverage_description_builds_in_a_strict_binary() {
     assert!(built.status.success(), "{}", String::from_utf8_lossy(&built.stderr));
 }
 
+/// A binary that serves a channel of text and binary messages, and has no client, uses every item of `channels.rs`
+/// and passes the lints of `tests/e2e`.
+#[test]
+#[ignore = "compiles generated crates"]
+fn a_binary_socket_server_builds_without_warnings() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let out = fresh("binary-socket-server");
+    let manifest = "[package]\nname = \"binary-socket-server\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n\
+                    [dependencies]\nserde = { version = \"1\", features = [\"derive\"] }\nserde_json = \"1\"\n";
+    let opts = crate::emit::Options {
+        client: None,
+        tests: false,
+        rust: crate::emit::rust::Options { binary: true, ..Default::default() },
+        ..crate::emit::Options::default()
+    };
+    let spec = root.join("tests").join("fixtures").join("asyncapi").join("shelf-labels.yaml");
+    let generated = crate::generate::generate(&spec, &opts).unwrap_or_else(|d| panic!("generation failed: {:?}", d.0));
+    let api = out.join("src").join("api");
+    crate::disk::write_module(&api, &api.join("mod.rs"), &generated.files).unwrap();
+    std::fs::write(out.join("Cargo.toml"), super::common::with_runtime(manifest, &generated, &opts.rust.libs, &[]))
+        .unwrap();
+    super::common::use_local_runtime(&out.join("Cargo.toml"));
+    let strict = ["warnings", "unused"].iter().chain(crate::fixtures::LINTS);
+    let lints: Vec<&str> = strict.copied().collect();
+    let main = format!("#![deny({})]\n{BINARY_SOCKET_SERVER}", lints.join(", "));
+    std::fs::write(out.join("src").join("main.rs"), main).unwrap();
+    let built = cargo("clippy", &out).output().expect("cargo runs");
+    assert!(built.status.success(), "{}", String::from_utf8_lossy(&built.stderr));
+}
+
+/// `main.rs` of the socket server: it answers each label text with no image.
+const BINARY_SOCKET_SERVER: &str = r"//! A server of the shelf labels.
+mod api;
+
+use std::future::{Future, ready};
+
+/// The shop.
+struct Printer;
+
+impl api::Api for Printer {
+    type LabelsSocket = ();
+
+    fn labels_socket(
+        &self,
+        _: api::operations::labels_socket::Request,
+    ) -> impl Future<Output = Result<(), api::ApiError>> + Send {
+        ready(Ok(()))
+    }
+
+    fn receive_label_text(
+        &self,
+        (): &mut (),
+        _: String,
+    ) -> impl Future<Output = Result<(), honig::websocket::CloseFrame>> + Send {
+        ready(Ok(()))
+    }
+}
+
+fn main() {
+    let _server = api::Server::new(Printer);
+}
+";
+
 /// `main.rs` of the strict binary: its `Api` serves no operation and refuses every credential.
 const STRICT_BINARY: &str = r"//! A server of the coverage description.
 mod api;

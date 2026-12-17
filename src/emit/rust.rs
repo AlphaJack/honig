@@ -172,7 +172,7 @@ pub(crate) const FILES: [(&str, &str); 7] = [
     ("operations.rs", "One module per operation with its `Params`, its `Response` enum and their body types."),
     (
         "channels.rs",
-        "With AsyncAPI channels: the address of each channel and the enums of its text and binary messages.",
+        "With text or binary messages on an AsyncAPI channel: their enums, and the functions that turn them into frames and back.",
     ),
     ("server.rs", "The `Api` trait with one method per operation, the router and the `Server` of this API."),
     (
@@ -374,8 +374,9 @@ pub(crate) fn trees(api: &Api, opts: &super::Options) -> Trees {
         ("types.rs", Box::new(|| types::emit(api, space, aliases, opts))),
         ("operations.rs", Box::new(|| http::operations(api, space, opts))),
     ];
-    if !api.messaging.sockets.is_empty() {
-        files.push(("channels.rs", Box::new(|| vec![(None, asyncapi::ws::channels::emit(api))])));
+    if asyncapi::ws::channels::has_items(api) {
+        let (server, client) = (opts.server.is_some(), opts.client.is_some());
+        files.push(("channels.rs", Box::new(move || vec![(None, asyncapi::ws::channels::emit(api, server, client))])));
     }
     if opts.server.is_some() {
         files.push(("server.rs", Box::new(|| vec![(None, http::server(api, space, aliases, opts))])));
@@ -550,7 +551,7 @@ fn root(api: &Api, opts: &super::Options, tests: bool) -> (TokenStream, TokenStr
         quote! { pub mod server; pub use server::#names; }
     });
     let test_mod = tests.then(|| quote! { #[cfg(test)] mod tests; });
-    let channels = (!api.messaging.sockets.is_empty()).then(|| {
+    let channels = asyncapi::ws::channels::has_items(api).then(|| {
         quote!(
             pub mod channels;
         )

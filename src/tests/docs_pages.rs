@@ -142,8 +142,10 @@ fn pages() -> Result<Vec<(&'static str, PathBuf, String)>> {
         upgrade.join("v31_to_v32.rs"),
         root.join("src").join("upgrade.rs"),
     );
-    // The shop's public module has every file: its AsyncAPI channel writes `channels.rs`.
+    // The shop's public module has every file but `channels.rs`: its chat sends JSON. The labels of the e2e crate are
+    // text and binary.
     let public = root.join("examples").join("shop").join("src").join("api").join("public");
+    let labels = root.join("tests").join("e2e").join("src").join("asyncapi_shelf_labels").join("api");
     let service = read(&service_rs)?;
     // Layers and Adapters show the methods that have a page of their own.
     let server = methods_page(
@@ -172,7 +174,7 @@ fn pages() -> Result<Vec<(&'static str, PathBuf, String)>> {
         ("upgrade-v30.md", v30.clone(), module_docs(&read(&v30)?)),
         ("upgrade-v31.md", v31.clone(), module_docs(&read(&v31)?)),
         ("upgrade-any.md", any.clone(), module_docs(&read(&any)?)),
-        ("module-files.md", root.join("src").join("emit").join("rust.rs"), module_files_page(&public)?),
+        ("module-files.md", root.join("src").join("emit").join("rust.rs"), module_files_page(&[&public, &labels])?),
     ])
 }
 
@@ -316,16 +318,21 @@ fn the_format_table_lists_every_format_by_name() {
     }
 }
 
-/// One row per file of the generated module in `dir` and its root: its name and the first line of its module docs.
-fn module_files_page(dir: &Path) -> Result<String> {
-    let mut written: Vec<String> = fs::read_dir(dir)?
-        .map(|entry| entry.map(|e| e.file_name().to_string_lossy().into_owned()))
-        .collect::<Result<_, _>>()?;
-    // The root sits next to the directory with `mod_rs = false`, as in the e2e crate.
-    if dir.with_extension("rs").is_file() {
-        written.push("mod.rs".to_owned());
+/// One row per file that the generated modules in `dirs` write, with their roots: its name and the first line of its
+/// module docs.
+fn module_files_page(dirs: &[&Path]) -> Result<String> {
+    let mut written: Vec<String> = vec![];
+    for dir in dirs {
+        for entry in fs::read_dir(dir)? {
+            written.push(entry?.file_name().to_string_lossy().into_owned());
+        }
+        // The root sits next to the directory with `mod_rs = false`, as in the e2e crate.
+        if dir.with_extension("rs").is_file() {
+            written.push("mod.rs".to_owned());
+        }
     }
     written.sort();
+    written.dedup();
     let mut listed: Vec<String> = crate::emit::rust::FILES.iter().map(|(file, _)| (*file).to_owned()).collect();
     listed.sort();
     anyhow::ensure!(written == listed, "`emit::rust::FILES` lists {listed:?} but a module contains {written:?}");
