@@ -13,7 +13,7 @@ use serde_json::{Map, Value, json};
 use crate::diag::Diagnostics;
 use crate::error::Error;
 use crate::json::Pointer;
-use crate::json::{is_data, join, pointer};
+use crate::json::{escape_token, is_data, join, pointer};
 use crate::walk::{self, Obj, Visit};
 
 /// Can the generator fetch `http(s)` refs: built with `remote-refs` for `x86_64` or `aarch64`?
@@ -445,6 +445,120 @@ impl Visit for Bundler<'_> {
         };
         s.insert(keyword.into(), json!(self.layout.reference("schemas", &name)));
         self.changed = true;
+    }
+}
+
+/// Inlines the external refs of an AsyncAPI document `root`: each `$ref` to another file or a URL is replaced by its
+/// target, whose own refs resolve against its file. AsyncAPI keeps payload schemas inside messages, so only a schema
+/// that refers back to itself across files gets a name: it moves to `components/schemas` and each of its refs points
+/// there.
+pub(crate) fn inline_externals(mut root: Value, base: Base<'_>, merged: &[PathBuf], diags: &mut Diagnostics) -> Value {
+    let taken = root.pointer("/components/schemas").and_then(Value::as_object).into_iter().flatten();
+    let taken = taken.map(|(k, _)| k.clone()).collect();
+    let merged = merged.iter().map(|p| crate::disk::canonical(p.clone())).collect();
+    let mut inliner =
+        Inliner { base, cache: BTreeMap::new(), diags, merged, named: BTreeMap::new(), taken, stack: vec![] };
+    inliner.inline(&mut root, &Pointer::root());
+    let mut done = BTreeSet::new();
+    while let Some((key, name)) =
+        inliner.named.iter().find(|(k, _)| !done.contains(*k)).map(|(k, n)| (k.clone(), n.clone()))
+    {
+        done.insert(key.clone());
+        let at = join(&Pointer::from_escaped("/components/schemas"), &name);
+        let Some(mut target) = fetch(&key, base, &mut inliner.cache, inliner.diags, &at) else { continue };
+        inliner.stack.push(key);
+        inliner.inline(&mut target, &at);
+        inliner.stack.pop();
+        if let Some(schemas) = components_mut(&mut root, "schemas") {
+            schemas.insert(name, target);
+        }
+    }
+    root
+}
+
+/// The state of [`inline_externals`].
+struct Inliner<'a, 'd> {
+    base: Base<'a>,
+    cache: BTreeMap<PathBuf, Value>,
+    diags: &'d mut Diagnostics,
+    /// The files merged into the same document: a ref to a schema of one stays a ref to it.
+    merged: Vec<PathBuf>,
+    /// The name under `components/schemas` of each target that refers back to itself, by its canonical key.
+    named: BTreeMap<String, String>,
+    /// The names under `components/schemas` the document has.
+    taken: BTreeSet<String>,
+    /// The canonical keys of the targets being inlined, outermost first.
+    stack: Vec<String>,
+}
+
+impl Inliner<'_, '_> {
+    /// Inlines the external refs inside `v`, which is at `at`.
+    fn inline(&mut self, v: &mut Value, at: &Pointer) {
+        match v {
+            Value::Object(o) => {
+                let external =
+                    o.get("$ref").and_then(Value::as_str).filter(|r| self.base.is_external(r)).map(str::to_owned);
+                let Some(r) = external else {
+                    for (k, child) in o.iter_mut().filter(|(k, _)| !k.starts_with("x-")) {
+                        self.inline(child, &join(at, k));
+                    }
+                    return;
+                };
+                let key = canonical_key(&r, self.base);
+                let (file, frag) = key.split_once('#').unwrap_or((&key, ""));
+                if frag.starts_with("/components/schemas/")
+                    && self.merged.iter().any(|m| m.as_path() == Path::new(file))
+                {
+                    o.insert("$ref".to_owned(), json!(format!("#{frag}")));
+                    return;
+                }
+                let ref_at = join(at, "$ref");
+                if self.stack.contains(&key) {
+                    let name = self.name(&key);
+                    o.insert("$ref".to_owned(), json!(format!("#/components/schemas/{}", escape_token(&name))));
+                    return;
+                }
+                let Some(mut target) = fetch(&r, self.base, &mut self.cache, self.diags, &ref_at) else {
+                    o.remove("$ref");
+                    return;
+                };
+                self.stack.push(key);
+                self.inline(&mut target, at);
+                self.stack.pop();
+                o.remove("$ref");
+                if o.is_empty() {
+                    *v = target;
+                } else {
+                    // A schema with keywords beside its `$ref`: both apply.
+                    o.insert("allOf".to_owned(), json!([target]));
+                }
+            }
+            Value::Array(items) => {
+                for (i, item) in items.iter_mut().enumerate() {
+                    self.inline(item, &join(at, &i.to_string()));
+                }
+            }
+            Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => {}
+        }
+    }
+
+    /// Returns the name under `components/schemas` of the target `key`, given once: the last part of its fragment, or
+    /// its file's name, numbered when taken.
+    fn name(&mut self, key: &str) -> String {
+        if let Some(name) = self.named.get(key) {
+            return name.clone();
+        }
+        let (file, frag) = key.split_once('#').unwrap_or((key, ""));
+        let stem = Path::new(file).file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+        let wanted = frag.rsplit('/').next().filter(|s| !s.is_empty()).map_or(stem, str::to_owned);
+        let mut name = wanted.clone();
+        let mut n = 1;
+        while self.taken.contains(&name) || self.named.values().any(|v| *v == name) {
+            n += 1;
+            name = format!("{wanted}{n}");
+        }
+        self.named.insert(key.to_owned(), name.clone());
+        name
     }
 }
 

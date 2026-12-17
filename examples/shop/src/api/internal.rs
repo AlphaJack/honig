@@ -32,10 +32,11 @@ pub use ::honig::{
     DeviceCode, ErrorBody, Framing, Granted, HandlerRequest, ItemStream, Items, Keyword,
     Nullable, OAuthClient, Operation, PartTypes, Pending, Presents, Rejection, Request,
     Response, SatisfiedSecurity, ServerUrl, Set, Streamed, Token, Transport, Undeclared,
-    Unset, UriStr, http, send,
+    Unset, UriStr, http, send, websocket,
 };
 pub mod types;
 pub mod operations;
+pub mod channels;
 pub mod server;
 pub use server::{Api, Context, OperationRequest, RejectedRequest, Server, webhooks};
 pub mod client;

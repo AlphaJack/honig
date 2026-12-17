@@ -21,9 +21,11 @@ use crate::ir::security::SchemeKind;
 pub struct Scaffold {
     /// The path of the first server, which the routes start with: `/v1` of `https://shop.example.com/v1`.
     base: String,
-    /// The items of `impl api::Api` by group: a type per scheme, the checks, `error_response` and the handlers. `None`
-    /// without a server.
-    server: Option<[Vec<TokenStream>; 4]>,
+    /// The items of `impl api::Api` by group: a type per scheme, the checks, `error_response`, the handlers and the
+    /// channels. `None` without a server.
+    server: Option<[Vec<TokenStream>; 5]>,
+    /// The type of the connections of each channel, after the `impl`.
+    connections: Vec<TokenStream>,
     /// The operation that the client calls. `None` without a client or an operation that it can call.
     client: Option<Example>,
 }
@@ -51,11 +53,12 @@ pub(crate) fn scaffold(
     client: bool,
 ) -> Scaffold {
     let ops: Vec<&Operation> = ops.iter().copied().filter(|op| is_path(op)).collect();
-    Scaffold {
-        base: base_path(api),
-        server: server.then(|| server_items(api, space, twins, &ops)),
-        client: client.then(|| example(api, space, &ops)).flatten(),
-    }
+    let (sockets, connections) = crate::emit::rust::asyncapi::ws::server::scaffold(api, space);
+    let server = server.then(|| {
+        let [types, checks, error_response, handlers] = server_items(api, space, twins, &ops);
+        [types, checks, error_response, handlers, sockets]
+    });
+    Scaffold { base: base_path(api), server, connections, client: client.then(|| example(api, space, &ops)).flatten() }
 }
 
 /// The path of the first server's URL, without a variable: empty for a relative one.
@@ -75,7 +78,7 @@ fn server_items(
     twins: &std::collections::BTreeMap<usize, usize>,
     ops: &[&Operation],
 ) -> [Vec<TokenStream>; 4] {
-    let schemes = used_schemes(api, ops);
+    let schemes = used_schemes(api, &super::server::requirements_of(api, ops, true));
     let types = schemes.iter().map(|(_, variant)| {
         let name = ident(variant);
         quote!(type #name = ();)
@@ -158,7 +161,7 @@ impl Scaffold {
     /// client sends through the blocking transport.
     #[must_use]
     pub fn files(&self, blocking: bool) -> Vec<(String, String)> {
-        let server = self.server.as_ref().map(|groups| server_code(groups, &self.base));
+        let server = self.server.as_ref().map(|groups| server_code(groups, &self.connections, &self.base));
         let client = self.client.as_ref().map(|example| client_code(example, &self.base, blocking));
         if server.is_none() && client.is_none() {
             return vec![];
@@ -173,13 +176,18 @@ impl Scaffold {
 
 /// Returns `server.rs`: `serve` serves the API, then a type for your state and its `impl api::Api` with every item
 /// that the trait requires, each group led by a one-line doc.
-fn server_code(groups: &[Vec<TokenStream>; 4], base: &str) -> String {
+fn server_code(groups: &[Vec<TokenStream>; 5], connections: &[TokenStream], base: &str) -> String {
     let docs = [
         " One type per security scheme: what its check finds in a valid credential, such as the caller.",
         " Checks a credential: `Some` lets the request in, `None` answers 401.",
         " Answers a request that the server refuses itself: no route, input that does not decode, a handler `Err`.",
         " One method per operation: it returns the operation's response.",
+        " One type per WebSocket channel: the state of a connection, which its handshake starts or refuses.",
     ];
+    // Over HTTP/1.1 a WebSocket leaves HTTP after `101`: hyper hands the connection to the socket.
+    let upgrades = (!connections.is_empty()).then(
+        || quote!(let service = ::honig::websocket::HyperUpgrades::new(service, hyper_util::rt::TokioExecutor::new());),
+    );
     let items = groups.iter().zip(docs).flat_map(|(group, doc)| {
         group.iter().enumerate().map(move |(i, item)| if i == 0 { quote!(#[doc = #doc] #item) } else { item.clone() })
     });
@@ -192,6 +200,7 @@ fn server_code(groups: &[Vec<TokenStream>; 4], base: &str) -> String {
             let listener = tokio::net::TcpListener::bind(addr).await?;
             println!(#serving);
             let service = api::Server::new(MyApi { db: Db }).into_service();
+            #upgrades
             let router = axum::Router::new().fallback_service(service);
             axum::serve(listener, router).await
         }
@@ -206,6 +215,8 @@ fn server_code(groups: &[Vec<TokenStream>; 4], base: &str) -> String {
         impl api::Api for MyApi {
             #(#items)*
         }
+
+        #(#connections)*
     };
     space_items(&unparse(file))
 }

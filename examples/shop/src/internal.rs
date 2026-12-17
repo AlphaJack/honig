@@ -2,7 +2,9 @@
 
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicI64, Ordering};
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+
+use honig::websocket::CloseFrame;
 use subtle::ConstantTimeEq as _;
 use tokio::sync::broadcast;
 
@@ -13,7 +15,8 @@ use crate::{Label, Shop, TOKEN};
 // ANCHOR: catalog
 /// The products, their photos and their stock, in memory.
 pub(crate) struct Catalog {
-    products: Mutex<Products>,
+    /// Shared with each connection to the live catalog.
+    products: Arc<Mutex<Products>>,
     photos: Mutex<BTreeMap<i64, Photo>>,
     /// Each change to the products. Every client of the feed subscribes to it.
     changes: broadcast::Sender<types::ProductEvent>,
@@ -45,7 +48,7 @@ impl Photo {
 impl Default for Catalog {
     fn default() -> Self {
         Self {
-            products: Mutex::default(),
+            products: Arc::default(),
             photos: Mutex::default(),
             // A client of the feed that falls this many changes behind skips the ones it missed.
             changes: broadcast::channel(64).0,
@@ -333,7 +336,45 @@ impl api::Api for Shop {
         lock(&self.stock)?.insert(req.params.body.sku.into_inner(), req.params.body.jars.get());
         Ok(ops::report_stock::Response::NoContent)
     }
+
+    // ANCHOR: socket
+    type CatalogSocket = Watcher;
+
+    /// `verify_bearer` checked the token of the handshake: a service or a member of the staff opened it. Each change
+    /// goes to the client in a task of its own, until the client leaves or falls behind.
+    async fn catalog_socket(&self, req: ops::catalog_socket::Request<Self>) -> Result<Watcher, api::ApiError> {
+        let (mut changes, mut sender) = (self.catalog.changes.subscribe(), req.sender);
+        tokio::spawn(async move {
+            while let Ok(event) = changes.recv().await {
+                if sender.push_change(event).await.is_err() {
+                    return;
+                }
+            }
+        });
+        Ok(Watcher { products: Arc::clone(&self.catalog.products) })
+    }
+    // ANCHOR_END: socket
 }
+
+// ANCHOR: watcher
+/// One connection to the live catalog: it answers lookups.
+pub struct Watcher {
+    products: Arc<Mutex<Products>>,
+}
+
+impl std::fmt::Debug for Watcher {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Watcher").finish_non_exhaustive()
+    }
+}
+
+impl api::server::CatalogSocket for Watcher {
+    async fn look_up_product(&mut self, lookup: types::Lookup) -> Result<types::Found, CloseFrame> {
+        let products = self.products.lock().unwrap_or_else(PoisonError::into_inner);
+        Ok(types::Found { product: products.by_id.get(&lookup.id).cloned(), ..types::Found::new(lookup.id) })
+    }
+}
+// ANCHOR_END: watcher
 
 // Only the ID, the kind and the name, to keep the example short.
 /// The products as CSV: a header, then one row per product. A name is quoted, with its quotes doubled.

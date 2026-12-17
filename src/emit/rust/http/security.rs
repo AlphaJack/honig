@@ -13,6 +13,7 @@ use crate::ir::http::Operation;
 use crate::ir::http::declared as requirements;
 use crate::ir::names::Name;
 use crate::ir::security::{SchemeKind, SecurityScheme as Scheme};
+use crate::requirement::Requirement;
 
 /// Each distinct list of security requirements that the operations declare. Each is declared once in
 /// `operations.rs` as `SECURITY_<n>` in order of first use. An operation that needs none refers to `&[]`.
@@ -21,8 +22,9 @@ pub(crate) struct Securities(BTreeMap<String, (usize, TokenStream)>);
 impl Securities {
     pub(crate) fn new(api: &Api) -> Self {
         let mut sets = BTreeMap::new();
-        for op in api.http.operations.iter().filter(|o| !o.security.is_empty()) {
-            let alts = security_alts(api, op);
+        let handshakes = api.messaging.sockets.iter().map(|s| &s.security);
+        for security in api.http.operations.iter().map(|o| &o.security).chain(handshakes).filter(|s| !s.is_empty()) {
+            let alts = security_alts(api, security);
             let n = sets.len();
             sets.entry(alts.to_string()).or_insert((n, alts));
         }
@@ -36,10 +38,20 @@ impl Securities {
 
     /// Returns [`Self::of`] as a path from `module`: `ops` from the client, `super` from an operation module.
     pub(crate) fn within(&self, api: &Api, op: &Operation, module: &TokenStream) -> TokenStream {
-        if op.security.is_empty() {
+        self.list(api, &op.security, module)
+    }
+
+    /// Returns the requirements of each WebSocket handshake of `api` as a path from a module beside `operations`.
+    pub(crate) fn handshakes(&self, api: &Api) -> Vec<TokenStream> {
+        api.messaging.sockets.iter().map(|s| self.list(api, &s.security, &quote!(super::operations))).collect()
+    }
+
+    /// Returns the requirements `security`, of an operation or a WebSocket handshake, as a path from `module`.
+    pub(crate) fn list(&self, api: &Api, security: &[Vec<Requirement>], module: &TokenStream) -> TokenStream {
+        if security.is_empty() {
             return quote!(&[]);
         }
-        let n = self.0[&security_alts(api, op).to_string()].0;
+        let n = self.0[&security_alts(api, security).to_string()].0;
         let name = format_ident!("SECURITY_{n}");
         quote!(#module::#name)
     }
@@ -59,9 +71,9 @@ impl Securities {
     }
 }
 
-/// Returns the security requirements of the operation as a `&[&[::honig::__private::Requirement]]` expression.
-fn security_alts(api: &Api, op: &Operation) -> TokenStream {
-    let alts = op.security.iter().map(|alt| {
+/// Returns the security requirements `security` as a `&[&[::honig::__private::Requirement]]` expression.
+fn security_alts(api: &Api, security: &[Vec<Requirement>]) -> TokenStream {
+    let alts = security.iter().map(|alt| {
         let schemes = alt
             .iter()
             .filter_map(|req| api.schemes.iter().find(|s| s.name == req.scheme).map(|s| (s, &req.scopes)))

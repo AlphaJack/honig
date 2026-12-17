@@ -62,7 +62,7 @@ fn implicit_names_in_a_referenced_document_resolve_from_the_entry_document() {
         .find(|o| crate::emit::rust::names::snake(&o.name) == "list_products")
         .expect("listProducts from the referenced document");
     // `key` is the API key of the entry document and not the bearer scheme of the referenced document.
-    assert_eq!(list.security, [vec![crate::ir::security::Requirement { scheme: "key".into(), scopes: vec![] }]]);
+    assert_eq!(list.security, [vec![crate::requirement::Requirement { scheme: "key".into(), scopes: vec![] }]]);
     let key = api.schemes.iter().find(|s| s.name == "key").expect("the scheme");
     assert_matches!(&key.kind, SchemeKind::ApiKey { location, param } if location == "header" && param == "X-Key");
     // `mapping: {jar: Jar}` refers to the `Jar` object of the entry document and not the string of the

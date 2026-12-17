@@ -11,9 +11,8 @@ use crate::ir::media::MediaKind;
 /// variables and 2 when it is one variable. Lower sorts first. So
 /// `/products/search` beats `/products/{id}` and `/media/{id}.{ext}` beats `/media/{id}`.
 /// Segments as the router sees them.
-pub(crate) fn specificity(op: &Operation) -> Vec<u8> {
-    template_segs(op)
-        .iter()
+pub(crate) fn specificity(segs: &[Seg]) -> Vec<u8> {
+    segs.iter()
         .map(|seg| match seg {
             Seg::Lit(_) => 0,
             Seg::Mixed(_) => 1,
@@ -70,7 +69,12 @@ pub(crate) enum Seg {
 }
 
 pub(crate) fn template_segs(op: &Operation) -> Vec<Seg> {
-    let path = op.path.strip_prefix('/').unwrap_or(&op.path);
+    segs(&op.path)
+}
+
+/// Returns the segments of the template `path`.
+pub(crate) fn segs(path: &str) -> Vec<Seg> {
+    let path = path.strip_prefix('/').unwrap_or(path);
     path.split('/')
         .map(|seg| {
             let pieces: Vec<Result<String, ()>> = template(seg).into_iter().map(|p| p.map_err(drop)).collect();

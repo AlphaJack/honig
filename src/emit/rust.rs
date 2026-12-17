@@ -6,6 +6,7 @@
 //! Text from the spec only reaches code through `lit()` (string literals) or
 //! sanitized identifiers.
 
+pub(crate) mod asyncapi;
 mod builder;
 mod checks;
 mod http;
@@ -160,13 +161,17 @@ pub(crate) fn warnings(api: &Api, opts: &super::Options) -> Vec<crate::diag::Dia
 /// Every file of a generated module and what it contains. The book lists them on its Generated module page, and its
 /// test checks the list against a generated module.
 #[cfg(test)]
-pub(crate) const FILES: [(&str, &str); 6] = [
+pub(crate) const FILES: [(&str, &str); 7] = [
     (
         "mod.rs",
         "The root of the module, or `<output>.rs` with `mod_rs = false`. It declares the other files and re-exports the items of Honig that the generated signatures refer to, the server and the client.",
     ),
     ("types.rs", "The schemas of the description as Rust types: structs, enums and newtypes."),
     ("operations.rs", "One module per operation with its `Params`, its `Response` enum and their body types."),
+    (
+        "channels.rs",
+        "With AsyncAPI channels: the address of each channel and the enums of its text and binary messages.",
+    ),
     ("server.rs", "The `Api` trait with one method per operation, the router and the `Server` of this API."),
     (
         "client.rs",
@@ -367,6 +372,9 @@ pub(crate) fn trees(api: &Api, opts: &super::Options) -> Trees {
         ("types.rs", Box::new(|| types::emit(api, space, aliases, opts))),
         ("operations.rs", Box::new(|| http::operations(api, space, opts))),
     ];
+    if !api.messaging.sockets.is_empty() {
+        files.push(("channels.rs", Box::new(|| vec![(None, asyncapi::ws::channels::emit(api))])));
+    }
     if opts.server.is_some() {
         files.push(("server.rs", Box::new(|| vec![(None, http::server(api, space, aliases, opts))])));
     }
@@ -527,7 +535,7 @@ fn root(api: &Api, opts: &super::Options, tests: bool) -> (TokenStream, TokenStr
         let mut names = vec![quote!(Api)];
         // Honig's types typed by the generated `ops::Operation`. They shadow Honig's own names that the root
         // re-exports, so `api::Context` is this API's.
-        if api.http.operations.iter().any(http::is_path) {
+        if api.http.operations.iter().any(http::is_path) || !api.messaging.sockets.is_empty() {
             names.push(quote!(Context, OperationRequest, RejectedRequest, Server));
         }
         if http::sends_problem(api) {
@@ -540,6 +548,11 @@ fn root(api: &Api, opts: &super::Options, tests: bool) -> (TokenStream, TokenStr
         quote! { pub mod server; pub use server::#names; }
     });
     let test_mod = tests.then(|| quote! { #[cfg(test)] mod tests; });
+    let channels = (!api.messaging.sockets.is_empty()).then(|| {
+        quote!(
+            pub mod channels;
+        )
+    });
     // The root re-exports the items of Honig that the generated signatures refer to (`trees`), so your code refers to
     // `api::ApiError` as it refers to `api::types`. A binary may refer to none of them there: rustc reports that as an
     // unused import.
@@ -571,6 +584,7 @@ fn root(api: &Api, opts: &super::Options, tests: bool) -> (TokenStream, TokenStr
     let modules = quote! {
         pub mod types;
         pub mod operations;
+        #channels
         #server
         #client
         #test_mod

@@ -1,0 +1,188 @@
+//! The WebSocket channels of the client: an `open_` method on `Client` per channel and the handle of the connection it
+//! opens, with one method per request that waits for its reply.
+
+use proc_macro2::TokenStream;
+use quote::quote;
+
+use crate::asyncapi::read::{Kind, Message};
+use crate::emit::rust::asyncapi::ws::channels::{
+    address, argument, client_asks, decode_path, encode_path, message_type, method, operation, parameter_args,
+    schema_type, sides, wrap,
+};
+use crate::emit::rust::names::{pascal_with, snake_with};
+use crate::emit::rust::space::Space;
+use crate::emit::rust::syntax::{ident, lit};
+use crate::ir::Api;
+use crate::ir::names::Name;
+
+/// Returns the `open_` methods of `Client`.
+/// `requirements` are the `security` of each socket's handshake, as paths of its constants.
+pub(crate) fn open_methods(api: &Api, requirements: &[TokenStream]) -> Option<TokenStream> {
+    if api.messaging.sockets.is_empty() {
+        return None;
+    }
+    let variants = crate::emit::rust::asyncapi::ws::channels::socket_variants(api);
+    let sockets = api.messaging.sockets.iter().zip(requirements).zip(variants);
+    let methods = sockets.map(|((channel, requirements), (variant, _))| {
+        let name = Name::new(&channel.key);
+        let method = ident(&snake_with(&Name::new("open"), &channel.key));
+        let handle = ident(&pascal_with(&name, "Client"));
+        let address = address(channel);
+        let args = parameter_args(channel);
+        let path = if args.is_empty() {
+            quote!(#address)
+        } else {
+            let values = &args;
+            quote!(::honig::websocket::fill(#address, &[#(#values),*]))
+        };
+        let doc = format!(" Opens a connection to `{}`.", channel.address);
+        let (signer, errors) = if channel.security.is_empty() {
+            let errors = quote! {
+                /// The transport failed or the server did not accept the WebSocket.
+            };
+            (quote!(::honig::websocket::Signer::unsigned(uri)), errors)
+        } else {
+            let signer = quote! {
+                ::honig::websocket::Signer::signed(
+                    uri,
+                    self.credentials.values.clone(),
+                    #requirements,
+                    Credentials::WITH,
+                    ops::Operation::#variant,
+                )
+            };
+            let missing = quote! {
+                /// - [`::honig::ClientError::MissingCredentials`] when the client has the credentials of none of the
+                ///   alternatives of its `security`.
+                /// - The error of a token source, which each handshake asks again.
+                /// - The transport failed or the server did not accept the WebSocket.
+            };
+            (signer, missing)
+        };
+        quote! {
+            #[doc = #doc]
+            ///
+            /// # Errors
+            #errors
+            pub async fn #method(&self #(, #args: &str)*) -> Result<#handle, ::honig::ClientError> {
+                let uri = format!("{}{}", self.base_url, #path).parse().map_err(::honig::ClientError::transport)?;
+                let session = ::honig::websocket::Session::open(self.transport.clone(), #signer, self.max_body_bytes);
+                session.await.map(#handle)
+            }
+        }
+    });
+    Some(quote!(impl Client { #(#methods)* }))
+}
+
+/// Returns the handle of each channel's connections.
+pub(crate) fn handles(api: &Api, space: &Space<'_>) -> TokenStream {
+    let items = api.messaging.sockets.iter().map(|channel| {
+        let role = channel.role;
+        let (from_client, from_server) = sides(channel, role);
+        let name = Name::new(&channel.key);
+        let handle = ident(&pascal_with(&name, "Client"));
+        let sent = message_type(channel, from_client, "ClientMessage", &quote!(types), &quote!(super::channels), space);
+        let sends = from_client.iter().filter_map(|m| {
+            let name = method(channel, m, true);
+            let asked = channel.replies.iter().find(|r| r.request == m.schema && client_asks(role, r.asks));
+            if let Some(request) = asked.and_then(|r| request_method(&name, m, from_server, &r.answers, space)) {
+                return Some(request);
+            }
+            let (ty, arg) = (sent.as_ref()?, argument(m, &quote!(types), space));
+            let (encode, value) = (
+                encode_path(channel, from_client, "ClientMessage", &quote!(super::channels)),
+                wrap(ty, from_client, m),
+            );
+            let doc = match operation(channel, m, true).and_then(|op| op.doc.as_deref()) {
+                Some(doc) => format!(" {doc}"),
+                None => format!(" Sends the message `{}`.", m.schema),
+            };
+            Some(quote! {
+                #[doc = #doc]
+                ///
+                /// # Errors
+                /// The message does not encode, or the connection is closed and does not open again.
+                pub async fn #name(&mut self, message: #arg) -> Result<(), ::honig::ClientError> {
+                    let frame = #encode(#value)
+                        .map_err(|close| ::honig::ClientError::Encode(close.reason().to_owned()))?;
+                    self.0.send(frame).await
+                }
+            })
+        });
+        let recv = message_type(channel, from_server, "ServerMessage", &quote!(types), &quote!(super::channels), space)
+            .map(|ty| {
+                let decode = decode_path(channel, from_server, "ServerMessage");
+                quote! {
+                    /// Returns the next message of the server, or `None` once the connection is closed and does not open
+                    /// again.
+                    ///
+                    /// # Errors
+                    /// The message is none that the channel declares, or the connection failed.
+                    pub async fn recv(&mut self) -> Option<Result<#ty, ::honig::ClientError>> {
+                        self.0.recv_as(#decode).await
+                    }
+                }
+            });
+        let doc = format!(" A connection to `{}`, from [`Client`].", channel.address);
+        quote! {
+            #[doc = #doc]
+            #[derive(Debug)]
+            pub struct #handle(::honig::websocket::Session);
+
+            impl #handle {
+                /// Sets when the connection opens again after it closed: by default up to 5 times after each close but
+                /// `1000`.
+                pub fn set_reconnect(&mut self, reconnect: ::honig::websocket::Reconnect) {
+                    self.0.set_reconnect(reconnect);
+                }
+
+                #recv
+                #(#sends)*
+            }
+        }
+    });
+    quote!(#(#items)*)
+}
+
+/// Returns the method `method` that sends the JSON request `asked` and waits for one of `answers`.
+fn request_method(
+    method: &proc_macro2::Ident,
+    asked: &Message,
+    from_server: &[Message],
+    answers: &[String],
+    space: &Space<'_>,
+) -> Option<TokenStream> {
+    let request = asked.schema.as_str();
+    (asked.kind == Kind::Json).then_some(())?;
+    let answered: Vec<&Message> = from_server.iter().filter(|m| answers.contains(&m.schema)).collect();
+    if answered.is_empty() || answered.iter().any(|m| m.kind != Kind::Json) {
+        return None;
+    }
+    let types = quote!(types);
+    let ty = schema_type(request, &types, space)?;
+    let reply = match answers {
+        [one] => schema_type(one, &types, space)?,
+        _ => schema_type(&format!("{request}Reply"), &types, space)?,
+    };
+    let at = |pointer: Option<&str>| match pointer {
+        Some(p) => {
+            let p = lit(p);
+            quote!(Some(#p))
+        }
+        None => quote!(None),
+    };
+    let asks_at = at(asked.correlation.as_deref());
+    let answers_at = at(answered.iter().find_map(|m| m.correlation.as_deref()));
+    let matched = if asked.correlation.is_some() { " and carries its correlation ID" } else { "" };
+    let doc =
+        format!(" Sends `{request}` and returns its reply: the next message that is one of its answers{matched}.");
+    Some(quote! {
+        #[doc = #doc]
+        ///
+        /// # Errors
+        /// The message does not encode, or the connection closed before the reply came.
+        pub async fn #method(&mut self, message: &#ty) -> Result<#reply, ::honig::ClientError> {
+            self.0.request(message, #asks_at, #answers_at).await
+        }
+    })
+}

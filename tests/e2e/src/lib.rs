@@ -20,6 +20,18 @@
 #![warn(missing_docs)]
 #![warn(missing_debug_implementations)]
 #![warn(unused_qualifications)]
+/// Generated from `tests/fixtures/asyncapi/live-orders.yaml`.
+pub mod asyncapi_live_orders {
+    pub mod api;
+}
+/// Generated from `tests/fixtures/asyncapi/price-feed.yaml`.
+pub mod asyncapi_price_feed {
+    pub mod api;
+}
+/// Generated from `tests/fixtures/asyncapi/stock-alerts.yaml`.
+pub mod asyncapi_stock_alerts {
+    pub mod api;
+}
 /// Generated from `tests/fixtures/v20/collection-formats.yaml`.
 pub mod v20_collection_formats {
     pub mod api;

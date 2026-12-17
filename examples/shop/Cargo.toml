@@ -9,7 +9,7 @@ publish = false
 workspace = true
 
 [dependencies]
-honig = { path = "../../honig", version = "=0.0.7", features = ["client", "server", "reqwest", "axum", "pattern", "xml", "simd", "base64", "idn", "pkce", "jiff", "tracing-opentelemetry"] }
+honig = { path = "../../honig", version = "=0.0.7", features = ["client", "server", "reqwest", "axum", "pattern", "xml", "simd", "base64", "idn", "pkce", "jiff", "tracing-opentelemetry", "websockets", "hyper"] }
 opentelemetry = { version = "0.33", default-features = false, features = ["trace"] }
 tracing-opentelemetry = { version = "0.34", default-features = false }
 clap = { version = "4", features = ["derive", "env"] }
@@ -72,8 +72,10 @@ tests = true
 
 # The API for the services and staff tools that the shop deploys.
 # ANCHOR: internal
+# ANCHOR: live
 [package.metadata.honig.internal]
-descriptions = ["internal.yaml"]
+descriptions = ["internal.yaml", "live.yaml"]
+# ANCHOR_END: live
 mod_rs = false
 output = "src/api/internal"
 tests = true

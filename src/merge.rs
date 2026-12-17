@@ -12,28 +12,42 @@ use std::path::{Path, PathBuf};
 
 use serde_json::{Map, Value};
 
-use crate::diag::Diagnostics;
+use crate::diag::{Diagnostic, Diagnostics};
 use crate::json::{Pointer, join};
 use crate::{json, resolve, upgrade};
 
 /// The HTTP methods of a path item (3.2 section 4.9).
 use crate::spec::METHODS;
 
-/// Returns the files of `specs` merged into one 3.2 document. `None` when a file does not load.
-pub(crate) fn merge(specs: &[PathBuf], read: resolve::Read<'_>, diags: &mut Diagnostics) -> Option<Value> {
+/// Returns the files of `specs` merged into one 3.2 document, the WebSocket channels of the AsyncAPI ones and the file
+/// of each socket. `None` when a file does not load.
+pub(crate) fn merge<'a>(
+    specs: &'a [PathBuf],
+    read: resolve::Read<'_>,
+    diags: &mut Diagnostics,
+) -> Option<(Value, crate::asyncapi::Messaging, Vec<&'a PathBuf>)> {
     let mut docs = vec![];
+    let mut messaging = crate::asyncapi::Messaging::default();
+    let mut socket_files = vec![];
+    let mut asyncapi = vec![];
     for path in specs {
         let mut own = Diagnostics::default();
-        let doc = one(path, read, &mut own);
+        let doc = one(path, specs, read, &mut own, &mut messaging);
         diags.extend(own.in_file(&path.display().to_string()));
-        docs.push((path, doc?));
+        socket_files.resize(messaging.sockets.len(), path);
+        let (doc, is_asyncapi) = doc?;
+        asyncapi.push(is_asyncapi);
+        docs.push((path, doc));
     }
-    let shared =
-        |key: &str| docs.windows(2).all(|w| w.first().map(|(_, d)| d.get(key)) == w.get(1).map(|(_, d)| d.get(key)));
+    // The servers and security of an AsyncAPI file apply to its channels alone: its document has paths of none.
+    let openapi: Vec<&Value> = docs.iter().zip(&asyncapi).filter(|(_, a)| !**a).map(|((_, d), _)| d).collect();
+    let shared = |key: &str| openapi.windows(2).all(|w| w.first().map(|d| d.get(key)) == w.get(1).map(|d| d.get(key)));
     let (servers_shared, security_shared) = (shared("servers"), shared("security"));
     let split: Vec<Option<(String, String)>> = docs.iter().map(|(_, d)| one_server(d)).collect();
-    let host = split.first().cloned().flatten().map(|(h, _)| h);
-    let fold = !servers_shared && host.is_some() && split.iter().all(|s| s.as_ref().map(|(h, _)| h) == host.as_ref());
+    let host = openapi.first().and_then(|d| one_server(d)).map(|(h, _)| h);
+    let fold = !servers_shared
+        && host.is_some()
+        && openapi.iter().all(|d| one_server(d).map(|(h, _)| h).as_ref() == host.as_ref());
     let mut out = Map::new();
     if let (true, Some(host)) = (fold, &host) {
         out.insert("servers".to_owned(), serde_json::json!([{"url": host}]));
@@ -83,7 +97,48 @@ pub(crate) fn merge(specs: &[PathBuf], read: resolve::Read<'_>, diags: &mut Diag
         }
         diags.extend(own.in_file(&path.display().to_string()));
     }
-    Some(Value::Object(out))
+    Some((Value::Object(out), messaging, socket_files))
+}
+
+/// Reports each socket of `messaging`, written in the file of `socket_files` at the same index, whose address is also
+/// a path of `doc`.
+pub(crate) fn addresses_clash(
+    doc: &Value,
+    messaging: &crate::asyncapi::Messaging,
+    socket_files: &[&PathBuf],
+    diags: &mut Diagnostics,
+) {
+    let paths: Vec<String> =
+        doc.get("paths").and_then(Value::as_object).into_iter().flatten().map(|(p, _)| shape(p)).collect();
+    for (socket, file) in messaging.sockets.iter().zip(socket_files) {
+        if paths.contains(&shape(&socket.address)) {
+            let message =
+                format!("`{}` is also a path of an OpenAPI file: one path serves one of them", socket.address);
+            diags.push(Diagnostic {
+                file: Some(file.display().to_string().into()),
+                ..Diagnostic::error(join(&socket.pointer, "address"), message)
+            });
+        }
+    }
+}
+
+/// Returns `path` with each `{parameter}` empty: two paths that differ only in the names of their parameters match the
+/// same requests.
+fn shape(path: &str) -> String {
+    let mut out = String::with_capacity(path.len());
+    let mut inside = false;
+    for c in path.chars() {
+        match c {
+            '{' => {
+                inside = true;
+                out.push_str("{}");
+            }
+            '}' => inside = false,
+            _ if !inside => out.push(c),
+            _ => {}
+        }
+    }
+    out
 }
 
 /// Returns the (host, base path) of a document with exactly one server, its variables at their defaults. `None` with
@@ -115,8 +170,15 @@ fn one_server(doc: &Value) -> Option<(String, String)> {
     Some(found)
 }
 
-/// Returns one file, read with `read`, bundled against its directory and upgraded to 3.2.
-fn one(path: &Path, read: resolve::Read<'_>, diags: &mut Diagnostics) -> Option<Value> {
+/// Returns one file of `specs`, read with `read`, bundled against its directory and upgraded to 3.2, and whether it
+/// is an AsyncAPI file.
+fn one(
+    path: &Path,
+    specs: &[PathBuf],
+    read: resolve::Read<'_>,
+    diags: &mut Diagnostics,
+    messaging: &mut crate::asyncapi::Messaging,
+) -> Option<(Value, bool)> {
     let base = resolve::Base::new(path.parent()).reading(read);
     let value = match base.load(path) {
         Ok((v, _)) => v,
@@ -125,8 +187,15 @@ fn one(path: &Path, read: resolve::Read<'_>, diags: &mut Diagnostics) -> Option<
             return None;
         }
     };
+    if crate::asyncapi::read::is_asyncapi(&value) {
+        let value = resolve::inline_externals(value, base, specs, diags);
+        let (openapi, mut read) = crate::asyncapi::read(&value, diags)?;
+        read.written_in(path);
+        messaging.extend(read);
+        return Some((openapi, true));
+    }
     let value = resolve::bundle_with(value, base, diags);
-    upgrade::to_v32(value, diags)
+    upgrade::to_v32(value, diags).map(|v| (v, false))
 }
 
 /// Runs `f` on every path item of `doc` that the root `servers` and `security` apply to: those of `paths`, `webhooks`
@@ -344,6 +413,97 @@ mod tests {
         })
     }
 
+    /// A channel at the address of an OpenAPI path would take that path's requests: generation stops at the channel,
+    /// unless an overlay removes the path.
+    #[test]
+    #[cfg(feature = "overlays")]
+    fn a_channel_at_a_path_of_an_openapi_file_is_an_error() {
+        let dir = Files::default();
+        let openapi = json!({
+            "openapi": "3.1.0", "info": {"title": "Orders", "version": "1"},
+            "paths": {"/orders/{id}": {"get": {
+                "operationId": "order",
+                "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "string"}}],
+                "responses": {"204": {"description": "ok"}}
+            }}}
+        });
+        let asyncapi = json!({
+            "asyncapi": "3.1.0", "info": {"title": "Orders", "version": "1"},
+            "servers": {"live": {"host": "shop.example.com", "protocol": "wss"}},
+            "channels": {"order": {"address": "/orders/{orderId}", "messages": {"status": {"payload": {"type": "string"}}}}},
+            "operations": {"sendStatus": {"action": "send", "channel": {"$ref": "#/channels/order"}}}
+        });
+        let overlay = json!({
+            "overlay": "1.1.0", "info": {"title": "Live orders", "version": "1"},
+            "actions": [{"target": "$.paths['/orders/{id}']", "remove": true}]
+        });
+        let files = [write(&dir, "orders.json", &openapi), write(&dir, "live.json", &asyncapi)];
+        let removed = [write(&dir, "overlay.json", &overlay)];
+        for (overlays, clashes) in [(&[][..], 1), (&removed[..], 0)] {
+            let loaded = crate::load::load_paths_with(&files, overlays, &|p| dir.read(p));
+            let errors: Vec<_> = loaded.diagnostics.iter().filter(|d| d.level == crate::diag::Level::Error).collect();
+            assert_eq!(errors.len(), clashes, "{errors:?}");
+        }
+    }
+
+    /// An AsyncAPI file split across files reads as one: a message in another file and a payload schema of a third that
+    /// contains itself, which gets a name of its own.
+    #[test]
+    fn an_asyncapi_file_reads_its_external_references() {
+        let dir = Files::default();
+        let category = json!({"type": "object", "properties": {
+            "name": {"type": "string"}, "children": {"type": "array", "items": {"$ref": "category.json"}}}});
+        write(&dir, "category.json", &category);
+        write(&dir, "messages.json", &json!({"tree": {"payload": {"$ref": "category.json"}}}));
+        let live = write(
+            &dir,
+            "live.json",
+            &json!({
+                "asyncapi": "3.1.0", "info": {"title": "Catalog", "version": "1"},
+                "servers": {"live": {"host": "shop.example.com", "protocol": "wss"}},
+                "channels": {"catalog": {"address": "/catalog", "messages": {"tree": {"$ref": "messages.json#/tree"}}}},
+                "operations": {"sendTree": {"action": "send", "channel": {"$ref": "#/channels/catalog"}}}
+            }),
+        );
+        let loaded = crate::load::load_paths_with(&[live], &[], &|p| dir.read(p));
+        assert!(!loaded.diagnostics.has_errors(), "{:?}", loaded.diagnostics);
+        assert_eq!(loaded.messaging.sockets.len(), 1);
+        let schemas = &loaded.value.unwrap()["components"]["schemas"];
+        assert_eq!(schemas["tree"]["properties"]["children"]["items"]["$ref"], "#/components/schemas/category");
+        assert_eq!(schemas["category"]["properties"]["children"]["items"]["$ref"], "#/components/schemas/category");
+    }
+
+    /// An AsyncAPI file beside the OpenAPI file of its module: a payload that refers to a schema of that file is that
+    /// schema, not a copy, and the OpenAPI servers stay those of the whole document.
+    #[test]
+    fn an_asyncapi_file_shares_the_schemas_and_servers_of_its_openapi_file() {
+        let dir = Files::default();
+        let product = json!({"type": "object", "properties": {"name": {"type": "string"}}});
+        let catalog = write(&dir, "catalog.json", &file("/products", "/api/v1", &product));
+        let live = write(
+            &dir,
+            "live.json",
+            &json!({
+                "asyncapi": "3.1.0", "info": {"title": "Catalog", "version": "1"},
+                "servers": {"live": {"host": "localhost", "protocol": "wss"}},
+                "channels": {"catalog": {"address": "/products/live", "messages": {
+                    "change": {"payload": {"$ref": "catalog.json#/components/schemas/Id"}}}}},
+                "operations": {"sendChange": {"action": "send", "channel": {"$ref": "#/channels/catalog"}}}
+            }),
+        );
+        let mut diags = Diagnostics::default();
+        let v = merge(&[catalog, live], &|p| dir.read(p), &mut diags).unwrap().0;
+        assert!(!diags.has_errors(), "{diags:?}");
+        let schemas = v["components"]["schemas"].as_object().unwrap();
+        assert_eq!(
+            v["components"]["schemas"]["catalogServerMessage"]["oneOf"],
+            json!([{"$ref": "#/components/schemas/Id"}])
+        );
+        assert!(!schemas.contains_key("Id2"), "{schemas:#?}");
+        assert_eq!(v["servers"][0]["variables"]["basePath"]["default"], "/api/v1");
+        assert!(v["paths"]["/products"].get("servers").is_none(), "{v:#}");
+    }
+
     #[test]
     fn each_file_keeps_its_servers_and_shared_components_merge() {
         let dir = Files::default();
@@ -351,7 +511,7 @@ mod tests {
         let a = write(&dir, "a.json", &file("/login", "/api/client/v3", &id));
         let b = write(&dir, "b.json", &file("/media", "/api/media/v1", &id));
         let mut d = Diagnostics::default();
-        let v = merge(&[a, b], &|p| dir.read(p), &mut d).unwrap();
+        let v = merge(&[a, b], &|p| dir.read(p), &mut d).unwrap().0;
         assert!(!d.has_errors(), "{d:?}");
         // One host and two base paths: each base path moves into its file's paths.
         assert_eq!(v["servers"], json!([{"url": "https://localhost"}]));
@@ -393,7 +553,7 @@ mod tests {
             write(&dir, "c.json", &on("c.example.com", "/login", &["COPY"])),
             write(&dir, "d.json", &on("d.example.com", "/media", &[])),
         ];
-        let v = merge(&files, &|p| dir.read(p), &mut Diagnostics::default()).unwrap();
+        let v = merge(&files, &|p| dir.read(p), &mut Diagnostics::default()).unwrap().0;
         let copy = v["paths"].as_object().unwrap().values().find_map(|item| item.pointer("/additionalOperations/COPY"));
         assert!(copy.is_some_and(|op| op.get("servers").is_some()), "{:#}", v["paths"]);
     }
@@ -411,7 +571,7 @@ mod tests {
             media["components"]["securitySchemes"] = json!({"bearer": second});
             let files = [write(&dir, "login.json", &login), write(&dir, "media.json", &media)];
             let mut diags = Diagnostics::default();
-            let v = merge(&files, &|p| dir.read(p), &mut diags).unwrap();
+            let v = merge(&files, &|p| dir.read(p), &mut diags).unwrap().0;
             (v, diags)
         };
         let (v, mut worded) = merged(json!({"type": "http", "scheme": "bearer", "description": "Your access token"}));
@@ -464,7 +624,7 @@ mod tests {
         let a = write(&dir, "a.json", &file("/login", "/v3", &json!({"type": "string"})));
         let b = write(&dir, "b.json", &b);
         let mut d = Diagnostics::default();
-        let v = merge(&[a, b], &|p| dir.read(p), &mut d).unwrap();
+        let v = merge(&[a, b], &|p| dir.read(p), &mut d).unwrap().0;
         assert_eq!(v["paths"]["/media"]["servers"][0]["url"], "https://media.example.org/v1");
         assert_eq!(v["paths"]["/login"]["servers"][0]["url"], "{scheme}://{host}{basePath}");
         assert!(v["components"]["callbacks"]["Done"]["{$request.body#/done}"].get("servers").is_none(), "{v:#}");
@@ -489,7 +649,7 @@ mod tests {
         let a = write(&dir, "a.json", &file("/login", "/v3", &id));
         let b = write(&dir, "b.json", &b);
         let mut d = Diagnostics::default();
-        let v = merge(&[a, b.clone()], &|p| dir.read(p), &mut d).unwrap();
+        let v = merge(&[a, b.clone()], &|p| dir.read(p), &mut d).unwrap().0;
         let errors: Vec<(String, String)> = d.iter().map(|x| (x.location(), x.message.clone())).collect();
         assert_eq!(
             errors,
@@ -537,7 +697,7 @@ mod tests {
         let a = write(&dir, "a.json", &a);
         let b = write(&dir, "b.json", &b);
         let mut d = Diagnostics::default();
-        let v = merge(&[a, b], &|p| dir.read(p), &mut d).unwrap();
+        let v = merge(&[a, b], &|p| dir.read(p), &mut d).unwrap().0;
         assert!(!d.has_errors(), "{d:?}");
         let item = &v["paths"]["/login"];
         let servers = |m: &str| item[m].get("servers").unwrap_or_else(|| &item["servers"]).clone();
@@ -563,7 +723,7 @@ mod tests {
         let a = write(&dir, "a.json", &a);
         let b = write(&dir, "b.json", &b);
         let mut d = Diagnostics::default();
-        let v = merge(&[a, b], &|p| dir.read(p), &mut d).unwrap();
+        let v = merge(&[a, b], &|p| dir.read(p), &mut d).unwrap().0;
         (v["paths"]["/login"].clone(), d)
     }
 
@@ -625,7 +785,7 @@ mod tests {
         let a = write(&dir, "a.json", &a);
         let b = write(&dir, "b.json", &b);
         let mut d = Diagnostics::default();
-        let v = merge(&[a, b], &|p| dir.read(p), &mut d).unwrap();
+        let v = merge(&[a, b], &|p| dir.read(p), &mut d).unwrap().0;
         assert_eq!(v["tags"], json!([{"name": "auth"}, {"name": "media"}]));
     }
 
@@ -639,7 +799,7 @@ mod tests {
         let a = write(&dir, "a.json", &a);
         let b = write(&dir, "b.json", &file("/media", "/v3", &json!({"type": "string"})));
         let mut d = Diagnostics::default();
-        let v = merge(&[a, b], &|p| dir.read(p), &mut d).unwrap();
+        let v = merge(&[a, b], &|p| dir.read(p), &mut d).unwrap().0;
         assert!(v.get("security").is_none(), "{v:#}");
         assert_eq!(v["paths"]["/login"]["get"]["security"], json!([{"key": []}]), "{:#}", v["paths"]);
         assert!(v["paths"]["/media"]["get"].get("security").is_none(), "{:#}", v["paths"]);
@@ -665,7 +825,7 @@ mod tests {
         let a = write(&dir, "a.json", &a);
         let b = write(&dir, "b.json", &file("/media", "/v3", &json!({"type": "string"})));
         let mut d = Diagnostics::default();
-        let v = merge(&[a, b], &|p| dir.read(p), &mut d).unwrap();
+        let v = merge(&[a, b], &|p| dir.read(p), &mut d).unwrap().0;
         let key = json!([{"key": []}]);
         assert_eq!(v["components"]["pathItems"]["Secret"]["get"]["security"], key, "{v:#}");
         assert_eq!(v["components"]["callbacks"]["Done"]["{$request.body#/done}"]["post"]["security"], key, "{v:#}");
@@ -697,7 +857,7 @@ mod tests {
             let a = write(&dir, "a.json", &a);
             let b = write(&dir, "b.json", &file("/media", "/v1", &id));
             let mut d = Diagnostics::default();
-            merge(&[a, b], &|p| dir.read(p), &mut d).unwrap()
+            merge(&[a, b], &|p| dir.read(p), &mut d).unwrap().0
         };
         let folded = with("scheme", json!(["https", "http"]));
         assert!(folded["paths"]["/v3/login"].is_object(), "the scheme changes only the host: {:#}", folded["paths"]);

@@ -5,25 +5,40 @@ use std::collections::{BTreeMap, BTreeSet};
 use proc_macro2::TokenStream;
 use quote::{ToTokens, format_ident, quote};
 
+use crate::emit::rust::asyncapi::ws::channels::socket_variants;
 use crate::emit::rust::http::paths::specificity;
-use crate::emit::rust::http::paths::{Seg, template_segs};
+use crate::emit::rust::http::paths::{Seg, segs, template_segs};
 use crate::emit::rust::http::shared::{DISPATCH_CHUNK, is_path, num, operation_variant};
-use crate::emit::rust::syntax::lit;
+use crate::emit::rust::names::snake_with;
 use crate::emit::rust::syntax::snake_ident;
+use crate::emit::rust::syntax::{ident, lit};
 use crate::ir::Api;
 use crate::ir::http::Operation;
+use crate::ir::names::Name;
 
 /// Returns `dispatch`: the routed operation to its handler. Past `DISPATCH_CHUNK` operations each chunk of them gets a
 /// function of its own.
-pub(crate) fn dispatch_fns(path_ops: &[&Operation]) -> TokenStream {
+pub(crate) fn dispatch_fns(
+    path_ops: &[&Operation],
+    sockets: &[(proc_macro2::Ident, proc_macro2::Ident)],
+) -> TokenStream {
     let sig = quote!(routes: std::sync::Arc<Routes<A>>, req: ::honig::Request, call: OpCall<A>);
     let ret = quote!(::honig::__private::BoxFuture<'static, ::honig::Response>);
+    let handshakes =
+        sockets.iter().map(|(v, f)| quote!(Operation::#v => Box::pin(call.serve(routes, Routes::api, req, #f)),));
     // The future of the operation is the one boxed future of the request. A future that contained every operation would
     // be as large as the largest of them.
     let serve = |op: &&Operation| {
         let name = snake_ident(&op.name);
         quote!(Box::pin(call.serve(routes, Routes::api, req, #name)))
     };
+    if path_ops.is_empty() {
+        return quote! {
+            fn dispatch<A: Api>(#sig) -> #ret {
+                match call.operation() { #(#handshakes)* }
+            }
+        };
+    }
     if path_ops.len() <= DISPATCH_CHUNK {
         let arms = path_ops.iter().map(|op| {
             let (v, serve) = (operation_variant(op), serve(op));
@@ -31,7 +46,7 @@ pub(crate) fn dispatch_fns(path_ops: &[&Operation]) -> TokenStream {
         });
         return quote! {
             fn dispatch<A: Api>(#sig) -> #ret {
-                match call.operation() { #(#arms)* }
+                match call.operation() { #(#arms)* #(#handshakes)* }
             }
         };
     }
@@ -67,10 +82,38 @@ pub(crate) fn dispatch_fns(path_ops: &[&Operation]) -> TokenStream {
     });
     quote! {
         fn dispatch<A: Api>(#sig) -> #ret {
-            match call.operation() { #(#groups)* }
+            match call.operation() { #(#groups)* #(#handshakes)* }
         }
         #(#parts)*
     }
+}
+
+/// A route of the trie: the segments of its template, its method and the variant of `Operation` that it reaches.
+pub(crate) struct Route {
+    segs: Vec<Seg>,
+    method: String,
+    variant: proc_macro2::Ident,
+}
+
+/// Returns the routes of `path_ops` and of the address of each socket, whose plain `GET` answers 426, most specific
+/// first.
+fn routes(api: &Api, path_ops: &[&Operation]) -> Vec<Route> {
+    let ops = path_ops.iter().map(|op| Route {
+        segs: template_segs(op),
+        method: op.method.as_str().to_owned(),
+        variant: operation_variant(op),
+    });
+    // A handshake over HTTP/1.1 is a `GET`, over HTTP/2 and HTTP/3 a `CONNECT` (RFC 8441, RFC 9220).
+    let sockets = api.messaging.sockets.iter().zip(socket_variants(api)).flat_map(|(channel, (variant, _))| {
+        ["GET", "CONNECT"].map(|method| Route {
+            segs: segs(&channel.address),
+            method: method.to_owned(),
+            variant: variant.clone(),
+        })
+    });
+    let mut routes: Vec<Route> = ops.chain(sockets).collect();
+    routes.sort_by_key(|route| specificity(&route.segs));
+    routes
 }
 
 /// A node of the route trie under construction.
@@ -89,12 +132,12 @@ pub(crate) struct TrieNode {
 /// node (`/a/{id}`, `/a/{name}`) their methods join one group with the first first.
 /// Group numbers follow specificity. `::honig::__private::route` picks the lowest leaf
 /// among mixed siblings that both match.
-pub(crate) fn route_trie(routes: &[&Operation]) -> (Vec<TrieNode>, Vec<Vec<TokenStream>>) {
+pub(crate) fn route_trie(routes: Vec<Route>) -> (Vec<TrieNode>, Vec<Vec<TokenStream>>) {
     let mut nodes = vec![TrieNode::default()];
     let mut groups: Vec<Vec<TokenStream>> = vec![];
-    for op in routes {
+    for route in routes {
         let mut cur = 0;
-        for seg in template_segs(op) {
+        for seg in route.segs {
             let next = nodes.len();
             cur = match seg {
                 Seg::Lit(l) => *nodes[cur].literals.entry(l).or_insert(next),
@@ -115,7 +158,7 @@ pub(crate) fn route_trie(routes: &[&Operation]) -> (Vec<TrieNode>, Vec<Vec<Token
             groups.push(vec![]);
             groups.len() - 1
         });
-        let (method, v) = (lit(op.method.as_str()), operation_variant(op));
+        let (method, v) = (lit(&route.method), route.variant);
         groups[g].push(quote!((#method, Operation::#v)));
     }
     (nodes, groups)
@@ -273,18 +316,25 @@ pub(crate) fn router(api: &Api, live: Option<&TokenStream>, renderer: &TokenStre
     });
     let path_ops: Vec<&Operation> = api.http.operations.iter().filter(|o| is_path(o)).collect();
     // Webhooks only: nothing to route by path.
-    if path_ops.is_empty() {
+    if path_ops.is_empty() && api.messaging.sockets.is_empty() {
         return TokenStream::new();
     }
-    let mut routes = path_ops.clone();
-    routes.sort_by_key(|op| specificity(op));
-    let (nodes, groups) = route_trie(&routes);
+    let (nodes, groups) = route_trie(routes(api, &path_ops));
     let nodes = trie_nodes(&nodes);
     let groups = groups.iter().map(|g| quote!(&[#(#g),*]));
     let route = route_body(&strip_base);
-    let dispatch = dispatch_fns(&path_ops);
-    let verify = super::verify_fn(api, &path_ops, &quote!(&*self.0), &quote!(SchemeValue));
-    let value = super::value_type(api, &path_ops, "SchemeValue");
+    let sockets: Vec<(proc_macro2::Ident, proc_macro2::Ident)> = api
+        .messaging
+        .sockets
+        .iter()
+        .zip(socket_variants(api))
+        .map(|(channel, (v, _))| (v, ident(&snake_with(&Name::new(&channel.key), "socket"))))
+        .collect();
+    let dispatch = dispatch_fns(&path_ops, &sockets);
+    let socket_fns = crate::emit::rust::asyncapi::ws::server::socket_fns(api);
+    let served = super::requirements_of(api, &path_ops, true);
+    let verify = super::verify_fn(api, &served, &quote!(&*self.0), &quote!(SchemeValue));
+    let value = super::value_type(api, &served, "SchemeValue");
     let route = quote! {
         fn route(
             &self,
@@ -333,6 +383,7 @@ pub(crate) fn router(api: &Api, live: Option<&TokenStream>, renderer: &TokenStre
         #operations_impl
 
         #dispatch
+        #socket_fns
     }
 }
 

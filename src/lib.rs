@@ -11,6 +11,7 @@
 //!
 //! The pipeline in order: load, bundle refs, upgrade to 3.2, typed model, validate, IR and emit.
 
+mod asyncapi;
 mod cli;
 mod diag;
 mod disk;
@@ -28,6 +29,7 @@ mod merge;
 #[cfg(feature = "overlays")]
 mod overlay;
 mod parse;
+mod requirement;
 mod resolve;
 mod schema_ids;
 mod settings;

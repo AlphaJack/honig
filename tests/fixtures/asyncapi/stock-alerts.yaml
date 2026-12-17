@@ -1,0 +1,60 @@
+asyncapi: 3.1.0
+info:
+  title: Stock alerts
+  version: 1.0.0
+  description: >-
+    The shop tells a warehouse client when a product is restocked or sold out. The client sends nothing. A
+    connection needs the key of a warehouse and a token that may read the stock.
+servers:
+  shop:
+    host: shop.example.com
+    protocol: wss
+    security:
+      - $ref: '#/components/securitySchemes/warehouse'
+channels:
+  alerts:
+    address: /alerts
+    messages:
+      alert: {$ref: '#/components/messages/Alert'}
+operations:
+  sendAlert:
+    action: send
+    summary: Tells the client that the stock of a product changed.
+    channel: {$ref: '#/channels/alerts'}
+    security:
+      - $ref: '#/components/securitySchemes/staff'
+components:
+  securitySchemes:
+    warehouse:
+      type: httpApiKey
+      name: X-Warehouse-Key
+      in: header
+    staff:
+      type: oauth2
+      scopes: ['stock:read']
+      flows:
+        clientCredentials:
+          tokenUrl: https://shop.example.com/token
+          availableScopes:
+            'stock:read': Reads the stock
+  messages:
+    Alert:
+      payload:
+        type: object
+        oneOf:
+          - $ref: '#/components/schemas/Restocked'
+          - $ref: '#/components/schemas/SoldOut'
+  schemas:
+    Restocked:
+      type: object
+      required: [type, productId, quantity]
+      properties:
+        type: {const: restocked}
+        productId: {type: string}
+        quantity: {type: integer, minimum: 1}
+    SoldOut:
+      type: object
+      required: [type, productId]
+      properties:
+        type: {const: soldOut}
+        productId: {type: string}

@@ -26,9 +26,10 @@ use crate::ir::http::{HeaderCodec, Location, Operation, Param, Resp, ResponseHea
 use crate::ir::media::MediaKind;
 use crate::ir::types::{JsonKind, Leaf, Ty};
 
-/// Returns whether `Client` keeps `Credentials`: its path operations use them and the setters write them.
+/// Returns whether `Client` keeps `Credentials`: its path operations or the handshakes of its sockets use them, and
+/// the setters write them.
 pub(crate) fn keeps_credentials(api: &Api) -> bool {
-    api.http.operations.iter().any(is_path)
+    api.http.operations.iter().any(is_path) || api.messaging.sockets.iter().any(|s| !s.security.is_empty())
 }
 
 /// Returns `client.rs` for the operations of `api`. A binary calls part of the client.
@@ -39,6 +40,7 @@ pub(crate) fn client(api: &Api, space: &Space<'_>, opts: &crate::emit::Options) 
     let ops = api.http.operations.iter().filter(called).map(|op| client_op(space, api, &sec, op));
     let op_enum = quote!(ops::Operation);
     let own_setters = credential_setters(api, &op_enum, &quote!(self.values));
+    let sends = api.http.operations.iter().any(|op| called(&op));
     let oauth = oauth_module(api);
     let webhook_client = webhook_client(space, api, &sec);
     let client_debug = debug_without_credentials("Client", true);
@@ -51,7 +53,7 @@ pub(crate) fn client(api: &Api, space: &Space<'_>, opts: &crate::emit::Options) 
             quote!(pub(super) credentials: Credentials,),
             quote!(credentials: Credentials::new(),),
             credential_setters(api, &op_enum, &quote!(self.credentials.values)),
-            Some(credentials_type(&op_enum, &setter_table(api, "Client"), &own_setters)),
+            Some(credentials_type(&op_enum, &setter_table(api, "Client"), sends, &own_setters)),
         )
     } else {
         (TokenStream::new(), TokenStream::new(), vec![], None)
@@ -59,9 +61,13 @@ pub(crate) fn client(api: &Api, space: &Space<'_>, opts: &crate::emit::Options) 
     // Methods that stream items spell out their item type.
     let uses_types =
         api.http.operations.iter().filter(called).filter_map(stream_target).any(|(_, item, _)| mentions(item).0);
-    let types_import = types_import(uses_types);
+    let types_import = types_import(uses_types || !api.messaging.sockets.is_empty());
     let ops_import = ops_import(api);
     let call = api.http.operations.iter().filter(called).any(calls).then(call_method);
+    let (sockets, handles) = (
+        crate::emit::rust::asyncapi::ws::client::open_methods(api, &sec.handshakes(api)),
+        crate::emit::rust::asyncapi::ws::client::handles(api, space),
+    );
     quote! {
         #header
         #ops_import
@@ -107,6 +113,9 @@ pub(crate) fn client(api: &Api, space: &Space<'_>, opts: &crate::emit::Options) 
         #oauth
 
         #webhook_client
+
+        #sockets
+        #handles
     }
 }
 
@@ -174,19 +183,22 @@ fn limit_setters() -> TokenStream {
 
 /// Returns `Credentials`: the credentials of a client by scheme, with a setter per scheme. `encode_request` of each
 /// operation reads them, and `Client` stores into one.
-fn credentials_type(op_enum: &TokenStream, with: &TokenStream, setters: &[TokenStream]) -> TokenStream {
-    let resolve = quote! {
-        pub(super) async fn resolve(
-            &self,
-            requirements: &[&[::honig::__private::Requirement]],
-            operation: #op_enum,
-        ) -> Result<std::borrow::Cow<'_, Self>, ::honig::ClientError> {
-            Ok(match ::honig::__private::resolve_auth(&self.values, requirements, Self::WITH, operation).await? {
-                std::borrow::Cow::Borrowed(_) => std::borrow::Cow::Borrowed(self),
-                std::borrow::Cow::Owned(values) => std::borrow::Cow::Owned(Self { values }),
-            })
+/// `sends`: the client sends operations, which ask its sources. A client of sockets alone signs each handshake itself.
+fn credentials_type(op_enum: &TokenStream, with: &TokenStream, sends: bool, setters: &[TokenStream]) -> TokenStream {
+    let resolve = sends.then(|| {
+        quote! {
+            pub(super) async fn resolve(
+                &self,
+                requirements: &[&[::honig::__private::Requirement]],
+                operation: #op_enum,
+            ) -> Result<std::borrow::Cow<'_, Self>, ::honig::ClientError> {
+                Ok(match ::honig::__private::resolve_auth(&self.values, requirements, Self::WITH, operation).await? {
+                    std::borrow::Cow::Borrowed(_) => std::borrow::Cow::Borrowed(self),
+                    std::borrow::Cow::Owned(values) => std::borrow::Cow::Owned(Self { values }),
+                })
+            }
         }
-    };
+    });
     quote! {
         #[derive(Clone, Default)]
         pub struct Credentials {

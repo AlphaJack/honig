@@ -682,3 +682,59 @@ impl WebhookClient {
             .await
     }
 }
+impl Client {
+    /// Opens a connection to `/products/live`.
+    ///
+    /// # Errors
+    /// - [`::honig::ClientError::MissingCredentials`] when the client has the credentials of none of the
+    ///   alternatives of its `security`.
+    /// - The error of a token source, which each handshake asks again.
+    /// - The transport failed or the server did not accept the WebSocket.
+    pub async fn open_catalog(&self) -> Result<CatalogClient, ::honig::ClientError> {
+        let uri = format!("{}{}", self.base_url, super::channels::CATALOG_ADDRESS)
+            .parse()
+            .map_err(::honig::ClientError::transport)?;
+        let session = ::honig::websocket::Session::open(
+            self.transport.clone(),
+            ::honig::websocket::Signer::signed(
+                uri,
+                self.credentials.values.clone(),
+                super::operations::SECURITY_0,
+                Credentials::WITH,
+                ops::Operation::CatalogSocket,
+            ),
+            self.max_body_bytes,
+        );
+        session.await.map(CatalogClient)
+    }
+}
+/// A connection to `/products/live`, from [`Client`].
+#[derive(Debug)]
+pub struct CatalogClient(::honig::websocket::Session);
+impl CatalogClient {
+    /// Sets when the connection opens again after it closed: by default up to 5 times after each close but
+    /// `1000`.
+    pub fn set_reconnect(&mut self, reconnect: ::honig::websocket::Reconnect) {
+        self.0.set_reconnect(reconnect);
+    }
+    /// Returns the next message of the server, or `None` once the connection is closed and does not open
+    /// again.
+    ///
+    /// # Errors
+    /// The message is none that the channel declares, or the connection failed.
+    pub async fn recv(
+        &mut self,
+    ) -> Option<Result<types::CatalogServerMessage, ::honig::ClientError>> {
+        self.0.recv_as(::honig::websocket::decode_json).await
+    }
+    /// Sends `Lookup` and returns its reply: the next message that is one of its answers.
+    ///
+    /// # Errors
+    /// The message does not encode, or the connection closed before the reply came.
+    pub async fn look_up_product(
+        &mut self,
+        message: &types::Lookup,
+    ) -> Result<types::Found, ::honig::ClientError> {
+        self.0.request(message, None, None).await
+    }
+}
