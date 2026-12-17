@@ -206,7 +206,7 @@ impl AlertsSocket {
     pub fn no_reconnect(self) -> Self {
         Self(self.0.no_reconnect())
     }
-    pub const fn set_keepalive(&mut self, keepalive: ::honig::websocket::Keepalive) {
+    pub fn set_keepalive(&mut self, keepalive: ::honig::websocket::Keepalive) {
         self.0.set_keepalive(keepalive);
     }
     /// Closes the connection with `frame` and waits for the server's answer.
@@ -227,7 +227,7 @@ impl AlertsSocket {
     /// the connection failed. Once each time the connection opens again `ClientError::Reconnected`: send
     /// again what the server lost with the old one.
     pub async fn recv(
-        &mut self,
+        &self,
     ) -> Option<Result<types::AlertsServerMessage, ::honig::ClientError>> {
         self.0.recv_as(::honig::websocket::decode_json).await
     }

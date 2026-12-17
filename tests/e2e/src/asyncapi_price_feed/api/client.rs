@@ -190,7 +190,7 @@ impl FeedSocket {
     pub fn no_reconnect(self) -> Self {
         Self(self.0.no_reconnect())
     }
-    pub const fn set_keepalive(&mut self, keepalive: ::honig::websocket::Keepalive) {
+    pub fn set_keepalive(&mut self, keepalive: ::honig::websocket::Keepalive) {
         self.0.set_keepalive(keepalive);
     }
     /// Closes the connection with `frame` and waits for the server's answer.
@@ -211,7 +211,7 @@ impl FeedSocket {
     /// the connection failed. Once each time the connection opens again `ClientError::Reconnected`: send
     /// again what the server lost with the old one.
     pub async fn recv(
-        &mut self,
+        &self,
     ) -> Option<Result<types::FeedServerMessage, ::honig::ClientError>> {
         self.0.recv_as(::honig::websocket::decode_json).await
     }
@@ -220,7 +220,7 @@ impl FeedSocket {
     /// # Errors
     /// The message does not encode, or the connection closed before the reply came.
     pub async fn receive_ping(
-        &mut self,
+        &self,
         message: types::Ping,
     ) -> Result<types::Pong, ::honig::ClientError> {
         self.0
@@ -237,7 +237,7 @@ impl FeedSocket {
     /// # Errors
     /// The message does not encode, or the connection closed before the reply came.
     pub async fn subscribe(
-        &mut self,
+        &self,
         message: types::Subscribe,
     ) -> Result<types::SubscribeReply, ::honig::ClientError> {
         self.0
@@ -254,7 +254,7 @@ impl FeedSocket {
     /// # Errors
     /// The message does not encode, or the connection closed before the reply came.
     pub async fn unsubscribe(
-        &mut self,
+        &self,
         message: types::Unsubscribe,
     ) -> Result<types::SubscriptionStatus, ::honig::ClientError> {
         self.0

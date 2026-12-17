@@ -145,13 +145,13 @@ async fn the_client_sends_the_default_of_an_address_parameter() {
     let client = Client::new(&serve(shop.clone()).await, ReqwestTransport::new()).unwrap();
     let params = ops::orders_socket::Params::builder().locale("en").build();
     assert_eq!(params.region, types::OrdersRegion::Eu);
-    let mut orders = client.open_orders(params.clone()).await.unwrap();
+    let orders = client.open_orders(params.clone()).await.unwrap();
     orders.receive_subscribe(types::Subscribe::new("A-17")).await.unwrap();
     assert_eq!(*shop.handshakes.lock().unwrap(), [params]);
 }
 
 /// Subscribes to `order` on the connection `orders`: the client's connection has the name of the server's.
-async fn subscribe(orders: &mut api::client::OrdersSocket, order: &str) -> types::SubscribedStatus {
+async fn subscribe(orders: &api::client::OrdersSocket, order: &str) -> types::SubscribedStatus {
     orders.receive_subscribe(types::Subscribe::new(order)).await.unwrap().status
 }
 
@@ -159,8 +159,8 @@ async fn subscribe(orders: &mut api::client::OrdersSocket, order: &str) -> types
 #[tokio::test]
 async fn the_connection_of_the_client_is_named_as_the_server_names_it() {
     let client = Client::new(&serve(Shop::default()).await, ReqwestTransport::new()).unwrap();
-    let mut orders = client.open_orders(german_page()).await.unwrap();
-    assert_eq!(subscribe(&mut orders, "A-17").await, types::SubscribedStatus::Packed);
+    let orders = client.open_orders(german_page()).await.unwrap();
+    assert_eq!(subscribe(&orders, "A-17").await, types::SubscribedStatus::Packed);
 }
 
 /// Serves `shop` on a local port and returns its base URL.
@@ -188,7 +188,7 @@ async fn serve(shop: Shop) -> String {
 async fn the_client_sends_the_parameters_of_the_handshake() {
     let shop = Shop::default();
     let client = Client::new(&serve(shop.clone()).await, ReqwestTransport::new()).unwrap();
-    let mut orders = client.open_orders(german_page()).await.unwrap();
+    let orders = client.open_orders(german_page()).await.unwrap();
     let reply = orders.receive_subscribe(types::Subscribe::new("A-17")).await.unwrap();
     assert_eq!(reply, types::Subscribed::new("A-17", types::SubscribedStatus::Packed));
     assert_eq!(*shop.handshakes.lock().unwrap(), [german_page()]);
@@ -198,7 +198,7 @@ async fn the_client_sends_the_parameters_of_the_handshake() {
 #[tokio::test]
 async fn the_client_takes_a_message_and_a_request_by_value() {
     let client = Client::new(&serve(Shop::default()).await, ReqwestTransport::new()).unwrap();
-    let mut orders = client.open_orders(german_page()).await.unwrap();
+    let orders = client.open_orders(german_page()).await.unwrap();
     orders.receive_track(types::Track::new("A-17")).await.unwrap();
     let reply = orders.receive_subscribe(types::Subscribe::new("A-17")).await.unwrap();
     assert_eq!(reply, types::Subscribed::new("A-17", types::SubscribedStatus::Shipped));
@@ -218,7 +218,7 @@ async fn a_reply_that_no_request_waits_for_is_an_error_of_recv() {
             while socket.recv().await.is_some() {}
         })
     });
-    let mut orders = Client::new("http://shop.example.com", shop).unwrap().open_orders(german_page()).await.unwrap();
+    let orders = Client::new("http://shop.example.com", shop).unwrap().open_orders(german_page()).await.unwrap();
     let stray = orders.recv().await.unwrap();
     assert!(matches!(stray, Err(honig::ClientError::Decode { .. })), "{stray:?}");
 }

@@ -144,7 +144,7 @@ fn client(base: &str) -> Client {
 #[tokio::test]
 async fn a_reply_comes_back_with_the_id_of_its_request() {
     let client = client(&serve().await);
-    let mut prices = client.open_feed().await.unwrap();
+    let prices = client.open_feed().await.unwrap();
     let mut ping = types::Ping::new();
     ping.reqid = Some(7);
     let pong = prices.receive_ping(ping).await.unwrap();
@@ -153,11 +153,23 @@ async fn a_reply_comes_back_with_the_id_of_its_request() {
     assert_eq!(pushed, heartbeat().into());
 }
 
+/// One connection runs a request and `recv` at once: the request gets its reply while `recv` gets the heartbeat.
+#[tokio::test]
+async fn a_request_and_recv_run_at_once_on_one_connection() {
+    let client = client(&serve().await);
+    let prices = client.open_feed().await.unwrap();
+    let mut ping = types::Ping::new();
+    ping.reqid = Some(7);
+    let (pong, pushed) = tokio::join!(prices.receive_ping(ping), prices.recv());
+    assert_eq!(pong.unwrap().reqid, Some(7));
+    assert_eq!(pushed.unwrap().unwrap(), heartbeat().into());
+}
+
 /// A request whose reply channel has two messages takes either as its reply.
 #[tokio::test]
 async fn a_reply_on_another_channel_is_one_of_its_messages() {
     let client = client(&serve().await);
-    let mut prices = client.open_feed().await.unwrap();
+    let prices = client.open_feed().await.unwrap();
     let mut subscribe = types::Subscribe::new();
     subscribe.reqid = Some(9);
     let reply = prices.subscribe(subscribe).await.unwrap();
@@ -170,7 +182,7 @@ async fn a_reply_on_another_channel_is_one_of_its_messages() {
 #[tokio::test]
 async fn a_branch_of_a_checked_union_is_sent_as_it() {
     let client = client(&serve().await);
-    let mut prices = client.open_feed().await.unwrap();
+    let prices = client.open_feed().await.unwrap();
     let status = prices.unsubscribe(types::Unsubscribe::new()).await.unwrap();
     assert_eq!(status, types::SubscriptionStatusSuccess::new(1, "prices").into());
 }
@@ -210,7 +222,7 @@ async fn an_operation_layer_sees_the_handshake() {
         req
     });
     let base = serve_service(Server::new(Feed::default()).operation_layer(record).into_service()).await;
-    let mut prices = client(&base).open_feed().await.unwrap();
+    let prices = client(&base).open_feed().await.unwrap();
     prices.receive_ping(types::Ping::new()).await.unwrap();
     assert_eq!(*seen.lock().unwrap(), [ops::Operation::FeedSocket]);
 }
@@ -250,7 +262,7 @@ async fn a_token_source_signs_each_handshake() {
     let client = Client::new(&serve_feed(feed.clone()).await, ReqwestTransport::new())
         .unwrap()
         .with_key(Credential::source(source));
-    let mut prices = client.open_feed().await.unwrap().max_retries(1);
+    let prices = client.open_feed().await.unwrap().max_retries(1);
     assert_eq!(prices.recv().await.unwrap().unwrap(), heartbeat().into());
     let reconnected = prices.recv().await.unwrap();
     assert!(matches!(reconnected, Err(ClientError::Reconnected(_))), "{reconnected:?}");
@@ -314,7 +326,7 @@ async fn the_client_signs_the_handshake() {
     let anonymous = Client::new(&base, ReqwestTransport::new()).unwrap();
     assert!(matches!(anonymous.open_feed().await, Err(ClientError::MissingCredentials(_))));
     let staff = Client::new(&base, ReqwestTransport::new()).unwrap().with_staff("reader");
-    let mut prices = staff.open_feed().await.unwrap();
+    let prices = staff.open_feed().await.unwrap();
     prices.receive_ping(types::Ping::new()).await.unwrap();
     assert_eq!(*feed.openers.lock().unwrap(), ["reader"]);
 }
@@ -452,7 +464,7 @@ fn answering(answer: &'static str) -> Client {
 /// A message with the request's correlation ID that is no message of the channel fails the request at once.
 #[tokio::test]
 async fn an_undeclared_message_with_the_id_of_a_request_fails_it() {
-    let mut prices = answering(r#"{"event": "refund", "reqid": 7}"#).open_feed().await.unwrap();
+    let prices = answering(r#"{"event": "refund", "reqid": 7}"#).open_feed().await.unwrap();
     let mut ping = types::Ping::new();
     ping.reqid = Some(7);
     let pong = tokio::time::timeout(Duration::from_secs(2), prices.receive_ping(ping)).await.unwrap();
@@ -463,7 +475,7 @@ async fn an_undeclared_message_with_the_id_of_a_request_fails_it() {
 /// comes.
 #[tokio::test]
 async fn a_pushed_message_with_the_id_of_a_request_waits_for_recv() {
-    let mut prices = answering(r#"{"event": "storeStatus", "reqid": 7}"#).open_feed().await.unwrap();
+    let prices = answering(r#"{"event": "storeStatus", "reqid": 7}"#).open_feed().await.unwrap();
     let mut ping = types::Ping::new();
     ping.reqid = Some(7);
     assert_eq!(prices.receive_ping(ping).await.unwrap().reqid, Some(7));
@@ -475,7 +487,7 @@ async fn a_pushed_message_with_the_id_of_a_request_waits_for_recv() {
 /// The reply to another request with the request's correlation ID fails it at once: `recv` returns no reply.
 #[tokio::test]
 async fn a_reply_to_another_request_with_the_id_of_a_request_fails_it() {
-    let mut prices = answering(r#"{"event": "priceInfo", "reqid": 7}"#).open_feed().await.unwrap();
+    let prices = answering(r#"{"event": "priceInfo", "reqid": 7}"#).open_feed().await.unwrap();
     let mut ping = types::Ping::new();
     ping.reqid = Some(7);
     let pong = tokio::time::timeout(Duration::from_secs(2), prices.receive_ping(ping)).await.unwrap();
@@ -497,7 +509,7 @@ async fn recv_returns_no_reply() {
             while socket.recv().await.is_some() {}
         })
     });
-    let mut prices = Client::new("http://feed.example.com", feed).unwrap().with_key(KEY).open_feed().await.unwrap();
+    let prices = Client::new("http://feed.example.com", feed).unwrap().with_key(KEY).open_feed().await.unwrap();
     let stray = prices.recv().await.unwrap();
     assert!(matches!(stray, Err(ClientError::Decode { .. })), "{stray:?}");
     match prices.recv().await.unwrap().unwrap() {
@@ -522,7 +534,7 @@ async fn a_pushed_message_decodes_within_max_pattern_time() {
         })
     });
     let client = Client::new("http://feed.example.com", feed).unwrap().with_key(KEY);
-    let mut prices = client.max_pattern_time(Duration::from_millis(10)).open_feed().await.unwrap();
+    let prices = client.max_pattern_time(Duration::from_millis(10)).open_feed().await.unwrap();
     let start = Instant::now();
     let pushed = prices.recv().await.unwrap();
     assert!(start.elapsed() < Duration::from_secs(1), "{:?}", start.elapsed());
