@@ -212,6 +212,32 @@ async fn streams_as_it_arrives(transport: &impl Transport, base: &str, read: std
     assert_eq!(rest, SECOND);
 }
 
+/// Starts a server that answers every request with a redirect to `/elsewhere`. Returns its base URL.
+fn redirecting_server() -> String {
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let addr = listener.local_addr().unwrap();
+    std::thread::spawn(move || {
+        for conn in listener.incoming() {
+            let conn = conn.unwrap();
+            let mut reader = BufReader::new(conn.try_clone().unwrap());
+            let target = line(&mut reader);
+            while !line(&mut reader).is_empty() {}
+            let status = if target.contains("/elsewhere") { "200 OK" } else { "307 Temporary Redirect" };
+            let mut out = conn;
+            write!(out, "HTTP/1.1 {status}\r\nLocation: /elsewhere\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
+                .unwrap();
+        }
+    });
+    format!("http://{addr}")
+}
+
+/// A transport of a default constructor hands back the redirect and sends nothing to the address that it names.
+async fn answers_a_redirect(transport: &impl Transport) {
+    let req = new_request("GET", format!("{}/hooks", redirecting_server()), vec![]).unwrap();
+    let resp = honig::send(transport, req, usize::MAX).await.unwrap();
+    assert_eq!(resp.status(), 307);
+}
+
 fn run<F: Future>(fut: F) -> F::Output {
     tokio::runtime::Runtime::new().unwrap().block_on(fut)
 }
@@ -233,6 +259,18 @@ fn reqwest_middleware_sends_and_reads_back_every_body() {
 #[test]
 fn ureq_sends_and_reads_back_every_body() {
     run(roundtrips(&UreqTransport::new(), &echo_server()));
+}
+
+#[cfg(feature = "reqwest")]
+#[test]
+fn reqwest_answers_a_redirect() {
+    run(answers_a_redirect(&ReqwestTransport::new()));
+}
+
+#[cfg(feature = "ureq")]
+#[test]
+fn ureq_answers_a_redirect() {
+    run(answers_a_redirect(&UreqTransport::new()));
 }
 
 #[cfg(feature = "reqwest")]
