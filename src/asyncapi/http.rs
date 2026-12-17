@@ -70,7 +70,6 @@ pub(crate) fn read(channels: &[Channel], openapi: &mut Value, diags: &mut Diagno
             if let Some(security) = security(channel, &ops, diags) {
                 op["security"] = security;
             }
-            op["servers"] = servers(channel);
             let source = join(&Pointer::from_escaped("/operations"), &ops[0].key);
             placed.push(Placed {
                 at: join(&item_at, &method.to_ascii_lowercase()),
@@ -272,9 +271,9 @@ fn security(channel: &Channel, ops: &[&Operation], diags: &mut Diagnostics) -> O
     (!alternatives.is_empty()).then_some(Value::Array(alternatives))
 }
 
-/// Returns the `servers` of `channel` that carry HTTP, as `OpenAPI` servers.
-fn servers(channel: &Channel) -> Value {
-    let servers = channel.servers.iter().filter(|s| s.is_http()).map(|s| {
+/// Returns `servers` as `OpenAPI` servers: the `pathname` of each is the path of its URL.
+pub(super) fn servers<'s>(servers: impl IntoIterator<Item = &'s Server>) -> Value {
+    let servers = servers.into_iter().map(|s| {
         let mut server = json!({ "url": format!("{}://{}{}", s.protocol, s.host, s.pathname.trim_end_matches('/')) });
         // An `OpenAPI` server variable has a `default`: the first of its `enum` when AsyncAPI gives none.
         let mut variables = s.variables.clone();
@@ -354,7 +353,7 @@ operations:
         assert_eq!(place["requestBody"]["content"]["application/json"]["schema"]["$ref"], "#/components/schemas/order");
         let reply = &place["responses"]["200"]["content"]["application/json"]["schema"];
         assert_eq!(reply["$ref"], "#/components/schemas/accepted");
-        assert_eq!(place["servers"], json!([{"url": "https://shop.example.com/v1"}]));
+        assert_eq!(openapi["servers"], json!([{"url": "https://shop.example.com/v1"}]));
         let watch = &openapi["paths"]["/stock/{productId}"]["get"];
         let item = &watch["responses"]["200"]["content"]["application/jsonl"]["itemSchema"];
         assert_eq!(item["$ref"], "#/components/schemas/level");

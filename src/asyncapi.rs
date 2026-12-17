@@ -88,6 +88,17 @@ impl Messaging {
 /// Returns the AsyncAPI document `doc` as an `OpenAPI` 3.2 document and its channels. `None` when it cannot be read.
 pub(crate) fn read(doc: &Value, diags: &mut Diagnostics) -> Option<(Value, Messaging)> {
     let (mut openapi, channels) = read::read(doc, diags)?;
+    // The servers of the HTTP and WebSocket channels are the servers of the API: a client adds each path to the base URL
+    // it is given, and the server answers under the `pathname` of each.
+    let mut carried: Vec<&read::Server> = vec![];
+    for s in channels.iter().flat_map(|c| &c.servers).filter(|s| s.is_http() || s.is_websocket()) {
+        if !carried.contains(&s) {
+            carried.push(s);
+        }
+    }
+    if !carried.is_empty() {
+        openapi["servers"] = http::servers(carried);
+    }
     let sockets = ws::read(&channels, &mut openapi, diags);
     let operations = http::read(&channels, &mut openapi, diags);
     Some((openapi, Messaging { channels, sockets, operations }))
