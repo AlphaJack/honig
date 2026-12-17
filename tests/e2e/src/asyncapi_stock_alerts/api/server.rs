@@ -24,9 +24,7 @@ pub trait Api: Send + Sync + Sized + 'static {
     ) -> impl Future<
         Output = Result<Option<::honig::Granted<Self::Staff, StaffScope>>, ApiError>,
     > + Send;
-    /// The state of one connection to `/alerts/{feed}`, from `alerts_socket`: `()` when it needs none.
     type AlertsSocket: Send + 'static;
-    /// Accepts or refuses a connection to `/alerts/{feed}`: `req` is its handshake.
     fn alerts_socket(
         &self,
         req: super::operations::alerts_socket::Request<Self>,

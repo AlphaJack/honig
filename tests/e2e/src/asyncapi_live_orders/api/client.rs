@@ -42,10 +42,6 @@ impl Client {
         self.max_body_bytes = limit;
         self
     }
-    /// Opens a connection to `/v1/{region}/orders`.
-    ///
-    /// # Errors
-    /// The parameters do not encode, the transport failed or the server did not accept the WebSocket.
     pub async fn open_orders(
         &self,
         p: impl IntoArg<'_, ops::orders_socket::Params>,
@@ -82,7 +78,6 @@ impl Client {
         limited(self.max_pattern_time, session).await.map(OrdersSocket)
     }
 }
-/// A connection to `/v1/{region}/orders`, from [`Client`].
 #[derive(Debug)]
 pub struct OrdersSocket(::honig::websocket::Session);
 impl OrdersSocket {
@@ -97,32 +92,17 @@ impl OrdersSocket {
     pub fn set_keepalive(&mut self, keepalive: ::honig::websocket::Keepalive) {
         self.0.set_keepalive(keepalive);
     }
-    /// Closes the connection with `frame` and waits for the server's answer.
-    ///
-    /// # Errors
-    /// The server broke the protocol or the connection failed before it answered.
     pub async fn close(
         self,
         frame: ::honig::websocket::CloseFrame,
     ) -> Result<(), ::honig::ClientError> {
         self.0.close(frame).await
     }
-    /// Returns the next message that the server sends on its own, or `None` once the connection is closed
-    /// and does not open again.
-    ///
-    /// # Errors
-    /// The message is none that the server sends on its own, such as a reply that no request waits for, or
-    /// the connection failed. Once each time the connection opens again `ClientError::Reconnected`: send
-    /// again what the server lost with the old one.
     pub async fn recv(
         &self,
     ) -> Option<Result<::std::convert::Infallible, ::honig::ClientError>> {
         self.0.recv_as(::honig::websocket::decode_none).await
     }
-    /// Sends `Subscribe` and returns its reply: the next message that is one of its answers.
-    ///
-    /// # Errors
-    /// The message does not encode, or the connection closed before the reply came.
     pub async fn receive_subscribe(
         &self,
         message: types::Subscribe,
@@ -130,9 +110,6 @@ impl OrdersSocket {
         self.0.request(&message, None, None, ::honig::websocket::decode_none).await
     }
     /// Records that the client looked at an order. Nothing answers it.
-    ///
-    /// # Errors
-    /// The message does not encode, or the connection is closed and does not open again.
     pub async fn receive_track(
         &self,
         message: types::Track,
@@ -144,7 +121,6 @@ impl OrdersSocket {
         self.0.send(frame).await
     }
 }
-/// Each item of [`Self::recv`].
 impl Stream for OrdersSocket {
     type Item = Result<::std::convert::Infallible, ::honig::ClientError>;
     fn poll_next(

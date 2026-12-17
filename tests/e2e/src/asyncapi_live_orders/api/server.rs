@@ -9,16 +9,11 @@ pub trait Api: Send + Sync + Sized + 'static {
     fn error_response(rejection: RejectedRequest) -> ::honig::Response {
         rejection.response()
     }
-    /// The state of one connection to `/v1/{region}/orders`, from `orders_socket`: `()` when it needs none.
     type OrdersSocket: Send + 'static;
-    /// Accepts or refuses a connection to `/v1/{region}/orders`: `req` is its handshake.
     fn orders_socket(
         &self,
         req: super::operations::orders_socket::Request,
     ) -> impl Future<Output = Result<Self::OrdersSocket, ApiError>> + Send;
-    /// Answers the message `Subscribe`.
-    ///
-    /// `socket` is the state of the connection. An error closes the connection with its code.
     fn receive_subscribe(
         &self,
         socket: &mut Self::OrdersSocket,
@@ -30,8 +25,6 @@ pub trait Api: Send + Sync + Sized + 'static {
         >,
     > + Send;
     /// Records that the client looked at an order. Nothing answers it.
-    ///
-    /// `socket` is the state of the connection. An error closes the connection with its code.
     fn receive_track(
         &self,
         socket: &mut Self::OrdersSocket,

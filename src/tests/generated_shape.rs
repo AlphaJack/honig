@@ -3297,13 +3297,53 @@ fn docs_come_only_from_the_description() {
             "404": {},
         },
     }}});
-    let made =
-        common::generate(&common::spec("3.2.0", &paths, &components), &[], &crate::emit::Options::default()).unwrap();
-    for (name, text) in &made.files {
-        let docs: Vec<&str> =
-            text.lines().map(str::trim).filter(|l| l.starts_with("///") || l.starts_with("#[doc =")).collect();
-        assert!(docs.is_empty(), "{name}: {docs:#?}");
-    }
+    assert_no_docs(&common::spec("3.2.0", &paths, &components));
+}
+
+/// An AsyncAPI description without prose generates no docs either: not on the socket methods of `Api`, the `Sender`
+/// or the client.
+#[test]
+fn socket_docs_come_only_from_the_description() {
+    let message = |name: &str| json!({"$ref": format!("#/components/messages/{name}")});
+    let channel = |name: &str| json!({"$ref": format!("#/channels/{name}")});
+    let id = json!({"type": "string"});
+    let payload = json!({"type": "object", "required": ["id"], "properties": {"id": id}});
+    assert_no_docs(&json!({
+        "asyncapi": "3.1.0",
+        "info": {"title": "Stock", "version": "1"},
+        "servers": {"shop": {"host": "shop.example.com", "protocol": "wss", "security": [
+            {"$ref": "#/components/securitySchemes/key"}, {"$ref": "#/components/securitySchemes/staff"}]}},
+        "channels": {
+            "watch": {"address": "/stock", "messages": {"watch": message("Watch")}},
+            "levels": {"address": "/stock", "messages": {"level": message("Level")}},
+        },
+        "operations": {
+            "watch": {"action": "receive", "channel": channel("watch"), "reply": {"channel": channel("levels")}},
+            "level": {"action": "send", "channel": channel("levels")},
+        },
+        "components": {
+            "securitySchemes": {
+                "key": {"type": "httpApiKey", "name": "X-Key", "in": "header"},
+                "staff": {"type": "oauth2", "flows": {"clientCredentials": {"tokenUrl": "/token", "availableScopes": {}}}},
+            },
+            "messages": {
+                "Watch": {"payload": payload, "correlationId": {"location": "$message.payload#/id"}},
+                "Level": {"payload": payload, "correlationId": {"location": "$message.payload#/id"}},
+            },
+        },
+    }));
+}
+
+/// Asserts that no file generated from `doc` with the default options has a doc line.
+fn assert_no_docs(doc: &serde_json::Value) {
+    let made = common::generate(doc, &[], &crate::emit::Options::default()).unwrap_or_else(|d| panic!("{:?}", d.0));
+    let docs: Vec<(&str, &str)> = made
+        .files
+        .iter()
+        .flat_map(|(name, text)| text.lines().map(move |l| (name.as_str(), l.trim())))
+        .filter(|(_, l)| l.starts_with("///") || l.starts_with("#[doc ="))
+        .collect();
+    assert!(docs.is_empty(), "{docs:#?}");
 }
 
 /// Generated code spells literals, derives and borrows as a person writes them: `0 =>`, `Clone, Copy, PartialEq` and

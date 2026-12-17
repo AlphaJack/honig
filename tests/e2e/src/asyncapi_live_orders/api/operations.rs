@@ -6,7 +6,6 @@ pub const SERVERS: &[::honig::ServerUrl] = &[
 pub enum Operation {
     OrdersSocket,
 }
-/// The handshake of a connection to `/v1/{region}/orders`.
 pub mod orders_socket {
     use ::honig::__private::{
         DecodeRequest, DecoderInput, Explode, Shape, Style, decode_path, from_list,

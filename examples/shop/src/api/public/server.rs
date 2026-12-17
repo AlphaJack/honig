@@ -84,16 +84,12 @@ pub trait Api: Send + Sync + Sized + 'static {
         &self,
         req: ops::set_gift_note::Request<Self>,
     ) -> impl Future<Output = Result<ops::set_gift_note::Response, ApiError>> + Send;
-    /// The state of one connection to `/support`, from `support_socket`: `()` when it needs none.
     type SupportSocket: Send + 'static;
-    /// Accepts or refuses a connection to `/support`: `req` is its handshake.
     fn support_socket(
         &self,
         req: super::operations::support_socket::Request<Self>,
     ) -> impl Future<Output = Result<Self::SupportSocket, ApiError>> + Send;
     /// Passes a question on to the staff.
-    ///
-    /// `socket` is the state of the connection. An error closes the connection with its code.
     fn ask_question(
         &self,
         socket: &mut Self::SupportSocket,
