@@ -41,10 +41,16 @@ pub struct ReqwestTransport<C = reqwest::Client> {
 }
 
 impl ReqwestTransport {
-    /// Creates a transport with a default client.
+    /// Creates a transport with a default client that follows no redirect: a `3xx` is the answer, as the description
+    /// declares it, and a request never reaches an address that its caller did not name. To follow redirects, pass a
+    /// client that does to [`with_client`](Self::with_client).
+    ///
+    /// # Panics
+    ///
+    /// When the TLS backend cannot start, as `reqwest::Client::new` does.
     #[must_use]
     pub fn new() -> Self {
-        Self::with_client(reqwest::Client::new())
+        Self::with_client(imp::client())
     }
 }
 

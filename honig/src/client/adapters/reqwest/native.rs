@@ -2,6 +2,16 @@
 
 use crate::{Body, ClientError};
 
+/// Returns a client that follows no redirect.
+///
+/// # Panics
+///
+/// When the TLS backend cannot start, as `reqwest::Client::new` does.
+#[expect(clippy::expect_used, reason = "as `reqwest::Client::new`")]
+pub(crate) fn client() -> reqwest::Client {
+    reqwest::Client::builder().redirect(reqwest::redirect::Policy::none()).build().expect("the TLS backend starts")
+}
+
 /// Returns the body as it is: bytes in one buffer go out with their length.
 #[expect(clippy::unused_async, reason = "the same signature as wasm32's, which collects the pieces first")]
 pub(crate) async fn body(body: Body) -> Result<reqwest::Body, ClientError> {
