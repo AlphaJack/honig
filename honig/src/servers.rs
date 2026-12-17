@@ -61,28 +61,34 @@ pub fn operation_path(servers: &[ServerUrl], path: String) -> (String, usize) {
 }
 
 /// Expands a server URL template. `values` come first and then the default of each variable.
-/// Errors: a value outside the `enum` of a variable or for an undeclared variable.
+///
+/// Errors: a value outside the `enum` of a variable, for an undeclared variable, or one of `values` that leaves the
+/// part of the URL where its variable stands: `/`, `\`, `?`, `#` or `@` in the host and port, `?` or `#` in the path.
 pub fn server_url(template: &str, vars: &[ServerVar], values: &[(&str, &str)]) -> Result<String, String> {
     if let Some((name, _)) = values.iter().find(|(n, _)| !vars.iter().any(|(v, ..)| v == n)) {
         return Err(format!("server variable `{name}` is not declared"));
     }
     let mut chosen = Vec::with_capacity(vars.len());
     for (name, default, allowed) in vars {
-        let value = values.iter().find(|(n, _)| n == name).map_or(*default, |(_, v)| *v);
+        let given = values.iter().find(|(n, _)| n == name).map(|(_, v)| *v);
+        let value = given.unwrap_or(default);
         if !allowed.is_empty() && !allowed.contains(&value) {
             return Err(format!("`{value}` is not an allowed value of server variable `{name}`"));
         }
-        chosen.push((*name, value));
+        chosen.push((*name, value, given.is_some()));
     }
     // One pass over the template: a value that contains `{name}` stays as it is.
     let mut url = String::with_capacity(template.len());
     let mut rest = template;
     while let Some((before, after)) = rest.split_once('{') {
         url.push_str(before);
-        let found =
-            after.split_once('}').and_then(|(name, next)| Some((chosen.iter().find(|(n, _)| *n == name)?.1, next)));
+        let found = after.split_once('}').and_then(|(name, next)| Some((chosen.iter().find(|c| c.0 == name)?, next)));
         match found {
-            Some((value, next)) => {
+            Some(((name, value, given), next)) => {
+                let refused = refused_in(template.strip_suffix(after).unwrap_or_default());
+                if *given && value.contains(refused) {
+                    return Err(format!("`{value}` leaves the part of the URL where server variable `{name}` stands"));
+                }
                 url.push_str(value);
                 rest = next;
             }
@@ -94,6 +100,15 @@ pub fn server_url(template: &str, vars: &[ServerVar], values: &[(&str, &str)]) -
     }
     url.push_str(rest);
     Ok(url)
+}
+
+/// Returns the characters that end the part of a URL that follows `before`. Nothing ends a scheme or a whole URL.
+fn refused_in(before: &str) -> &'static [char] {
+    match before.split_once("://") {
+        Some((_, authority)) if !authority.contains(['/', '?', '#']) => &['/', '\\', '?', '#', '@'],
+        None if !before.contains('/') => &[],
+        _ => &['?', '#'],
+    }
 }
 
 #[cfg(test)]
@@ -126,6 +141,29 @@ mod tests {
             Err("`ap` is not an allowed value of server variable `region`".to_owned())
         );
         assert_eq!(server_url(URL, VARS, &[("zone", "a")]), Err("server variable `zone` is not declared".to_owned()));
+    }
+
+    #[test]
+    fn a_value_stays_in_the_part_of_the_url_of_its_variable() {
+        let vars: &[ServerVar] = &[("tenant", "acme", &[]), ("base", "v1", &[])];
+        let url = |template, values: &[(&str, &str)]| server_url(template, vars, values);
+        assert_eq!(url("https://{tenant}.shop.example/{base}", &[]).as_deref(), Ok("https://acme.shop.example/v1"));
+        for value in ["evil.example/", "user:pw@evil.example", "evil.example?", "evil.example#", "evil.example\\"] {
+            assert!(url("https://{tenant}.shop.example", &[("tenant", value)]).is_err(), "{value}");
+        }
+        assert_eq!(
+            url("https://{tenant}.shop.example:8443", &[("tenant", "eu-acme")]).as_deref(),
+            Ok("https://eu-acme.shop.example:8443")
+        );
+        assert_eq!(
+            url("https://shop.example/{base}", &[("base", "v2/eu")]).as_deref(),
+            Ok("https://shop.example/v2/eu")
+        );
+        assert!(url("https://shop.example/{base}", &[("base", "v2?admin=1")]).is_err());
+        assert_eq!(
+            url("{base}/orders", &[("base", "https://shop.example")]).as_deref(),
+            Ok("https://shop.example/orders")
+        );
     }
 
     const fn server(template: &'static str, variables: &'static [ServerVar]) -> ServerUrl {
