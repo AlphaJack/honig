@@ -6,10 +6,23 @@ use std::collections::{BTreeMap, BTreeSet};
 use honig::__private::pct_decode;
 use serde_json::{Map, Value};
 
+mod keyword;
+pub(crate) use keyword::{Category, Keyword};
+
 /// A JSON object stored as a value or as its map.
 pub(crate) trait Fields {
     /// Returns the member named `key`.
     fn field(&self, key: &str) -> Option<&Value>;
+
+    /// Returns the value of the keyword `k`.
+    fn keyword(&self, k: Keyword) -> Option<&Value> {
+        self.field(k.as_str())
+    }
+
+    /// Does the object have the keyword `k`?
+    fn has(&self, k: Keyword) -> bool {
+        self.keyword(k).is_some()
+    }
 }
 
 impl Fields for Value {
@@ -30,28 +43,28 @@ pub(crate) fn items(v: Option<&Value>) -> impl Iterator<Item = (usize, &Value)> 
 }
 
 /// Returns the items of the array at `key`. None when it is not an array.
-pub(crate) fn array<'a>(v: &'a (impl Fields + ?Sized), key: &str) -> impl Iterator<Item = &'a Value> {
-    v.field(key).and_then(Value::as_array).into_iter().flatten()
+pub(crate) fn array(v: &(impl Fields + ?Sized), key: impl AsRef<str>) -> impl Iterator<Item = &Value> {
+    v.field(key.as_ref()).and_then(Value::as_array).into_iter().flatten()
 }
 
 /// Returns the members of the object at `key`. None when it is not an object.
-pub(crate) fn members<'a>(v: &'a (impl Fields + ?Sized), key: &str) -> impl Iterator<Item = (&'a String, &'a Value)> {
+pub(crate) fn members(v: &(impl Fields + ?Sized), key: impl AsRef<str>) -> impl Iterator<Item = (&String, &Value)> {
     object(v, key).into_iter().flatten()
 }
 
 /// Returns the object at `key`.
-pub(crate) fn object<'a>(v: &'a (impl Fields + ?Sized), key: &str) -> Option<&'a Map<String, Value>> {
-    v.field(key).and_then(Value::as_object)
+pub(crate) fn object(v: &(impl Fields + ?Sized), key: impl AsRef<str>) -> Option<&Map<String, Value>> {
+    v.field(key.as_ref()).and_then(Value::as_object)
 }
 
 /// Returns the string at `key`.
-pub(crate) fn string(v: &(impl Fields + ?Sized), key: &str) -> Option<String> {
-    v.field(key).and_then(Value::as_str).map(String::from)
+pub(crate) fn string(v: &(impl Fields + ?Sized), key: impl AsRef<str>) -> Option<String> {
+    v.field(key.as_ref()).and_then(Value::as_str).map(String::from)
 }
 
 /// Returns the boolean at `key` or `false` when absent.
-pub(crate) fn flag(v: &(impl Fields + ?Sized), key: &str) -> bool {
-    v.field(key).and_then(Value::as_bool).unwrap_or(false)
+pub(crate) fn flag(v: &(impl Fields + ?Sized), key: impl AsRef<str>) -> bool {
+    v.field(key.as_ref()).and_then(Value::as_bool).unwrap_or(false)
 }
 
 /// Returns the `schema` of a parameter, header or media type. Any value when absent.
@@ -196,14 +209,10 @@ pub(crate) fn join(pointer: &Pointer, token: &str) -> Pointer {
     Pointer(out)
 }
 
-/// Keywords that describe a schema and assert nothing about its value.
-const DESCRIPTIVE: &[&str] =
-    &["title", "description", "summary", "examples", "example", "deprecated", "$comment", "externalDocs"];
-
 /// Returns whether `key` describes a schema and asserts nothing about its value: a descriptive keyword or an extension
 /// (`x-`).
 pub(crate) fn describes(key: &str) -> bool {
-    DESCRIPTIVE.contains(&key) || key.starts_with("x-")
+    Keyword::of(key).is_some_and(|k| k.is(Category::Descriptive)) || key.starts_with("x-")
 }
 
 /// Does `key` (in an object found under `parent`) contain literal data?
@@ -213,13 +222,13 @@ pub(crate) fn describes(key: &str) -> bool {
 /// names (`properties`, `definitions`, ...) every key is a name: a property
 /// called `default` contains a schema.
 pub(crate) fn is_data(parent: &str, key: &str) -> bool {
-    if matches!(parent, "properties" | "patternProperties" | "definitions" | "$defs" | "dependentSchemas" | "schemas") {
+    if Keyword::of(parent).is_some_and(|p| p.is(Category::SchemaMap) || p == Keyword::Schemas) {
         return false;
     }
-    match key {
-        "example" | "examples" | "enum" | "const" => true,
-        "default" => parent != "responses",
-        _ => false,
+    match Keyword::of(key) {
+        Some(Keyword::Default) => parent != Keyword::Responses.as_str(),
+        Some(k) => k.is(Category::Data),
+        None => false,
     }
 }
 

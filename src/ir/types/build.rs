@@ -16,7 +16,7 @@ use crate::ir::names::{Name, Reserved, unique, unique_sorted};
 use crate::json;
 use crate::json::Pointer;
 use crate::json::join;
-use crate::json::{Doc, pointer};
+use crate::json::{Category, Doc, Keyword, pointer};
 use crate::validate::v32::indexed;
 
 mod fits;
@@ -24,11 +24,11 @@ mod keywords;
 mod union;
 
 use keywords::{
-    Evaluation, MAX_SCHEMA_DEPTH, MAX_TUPLE, MAX_TYPE_DEPTH, UNTYPED_KEYWORDS, annotation, asserts_nothing,
-    beside_union, checked_items, checked_scalar, count_of, fixed_len, inferred_kind, int_enum, int_enum_values,
-    int_format, json_string_schema, may_be, references, required_only, scoped_keywords, struct_patterns, type_set,
-    typed_conditional, typed_const, typed_dependent_schemas, typed_object_keywords, typed_patterns,
-    typeless_assertions, untyped, untyped_value_checks, values_union,
+    Evaluation, MAX_SCHEMA_DEPTH, MAX_TUPLE, MAX_TYPE_DEPTH, annotation, asserts_nothing, beside_union, checked_items,
+    checked_scalar, count_of, fixed_len, inferred_kind, int_enum, int_enum_values, int_format, json_string_schema,
+    may_be, references, required_only, scoped_keywords, struct_patterns, type_set, typed_conditional, typed_const,
+    typed_dependent_schemas, typed_object_keywords, typed_patterns, typeless_assertions, untyped, untyped_value_checks,
+    values_union,
 };
 pub(crate) use keywords::{binary_media, literal_default, string_format};
 pub(crate) use union::{Kinds, doc_of, is_annotation_only, kind_in, text_of, with_external_docs};
@@ -475,7 +475,7 @@ impl<'a> Builder<'a> {
     /// ([`Builder::dynamic_ref_varies`]).
     fn dynamic_refs_vary(&self, s: &Value) -> bool {
         let mut refs = vec![];
-        references(s, &["$dynamicRef"], &mut refs);
+        references(s, &[Keyword::DynamicRef], &mut refs);
         refs.iter().any(|r| self.dynamic_ref_varies(r))
     }
 
@@ -495,7 +495,7 @@ impl<'a> Builder<'a> {
     fn reaches(&self, from: &Pointer, to: &Pointer, seen: &mut BTreeSet<Pointer>) -> bool {
         let mut refs = vec![];
         if let Some(s) = pointer(&self.doc.root, from) {
-            references(s, &["$ref", "$dynamicRef"], &mut refs);
+            references(s, &[Keyword::Ref, Keyword::DynamicRef], &mut refs);
         }
         refs.into_iter()
             .filter_map(|r| self.doc.local_pointer(r))
@@ -607,7 +607,8 @@ impl<'a> Builder<'a> {
             self.queue_not_and_if(s, at, typed_conditional, &mut c);
             if let Some(sub) = s.get("contains").filter(|_| typed_contains) {
                 let n = self.queue_subschema(sub, join(at, "contains"));
-                let contains = Some((n, count_of(s, "minContains").unwrap_or(1), count_of(s, "maxContains")));
+                let contains =
+                    Some((n, count_of(s, Keyword::MinContains).unwrap_or(1), count_of(s, Keyword::MaxContains)));
                 if s.get("type").is_none() { c.json_contains = contains } else { c.contains = contains }
             }
             self.queue_branch_counts(s, at, &mut c);
@@ -723,7 +724,7 @@ impl<'a> Builder<'a> {
                 // A member's untyped keywords (`if`, `not`) are checked whole with that member already. A property
                 // that two members declare merges into the `allOf` of its schemas: its field carries both.
                 let lossless = matches!(k.as_str(), "type" | "required" | "allOf" | "$ref" | "properties")
-                    || UNTYPED_KEYWORDS.contains(&k.as_str())
+                    || Keyword::of(k).is_some_and(|k| k.is(Category::Untyped))
                     || annotation(k);
                 if !lossless && !keys.insert(k.clone()) {
                     return true;

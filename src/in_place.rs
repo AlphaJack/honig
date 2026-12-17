@@ -13,7 +13,8 @@ use serde_json::{Map, Value};
 
 use crate::diag::Diagnostics;
 use crate::ir::types::scc;
-use crate::json::{Doc, Pointer, array, escape_token, is_data, join, percent_decode, pointer, unescape_token};
+use crate::json::unescape_token;
+use crate::json::{Category, Doc, Keyword, Pointer, array, escape_token, is_data, join, percent_decode, pointer};
 
 /// A `$ref` that a schema applies to its own value.
 struct Edge {
@@ -139,8 +140,10 @@ fn cycles(graph: &BTreeMap<Pointer, Vec<Edge>>) -> Vec<BTreeSet<Pointer>> {
 const CUT: &str = "refers back to the schema that it is in, on the same value: checking it would never end (JSON \
                    Schema 2020-12 section 9.4.1), so here it accepts no value. Remove this `$ref`";
 
-/// Keywords that only describe a schema: a member of a union group may carry them beside its `anyOf`.
-const ANNOTATIONS: [&str; 3] = ["title", "description", "$comment"];
+/// Is `k` text for the reader alone ([`Category::Prose`]): a member of a union group may carry it beside its `anyOf`.
+fn prose(k: &str) -> bool {
+    Keyword::of(k).is_some_and(|k| k.is(Category::Prose))
+}
 
 /// Returns each schema of `group` with its least meaning when each member is an `anyOf` whose every branch is a `$ref`
 /// into the group or applies none to the value. Each member then accepts what any branch without such a `$ref`
@@ -152,7 +155,7 @@ fn union(doc: &Doc, group: &BTreeSet<Pointer>, diags: &mut Diagnostics) -> Optio
     let mut back = vec![];
     for p in group {
         let o = pointer(&doc.root, p)?.as_object()?;
-        if o.keys().any(|k| k != "anyOf" && !ANNOTATIONS.contains(&k.as_str())) {
+        if o.keys().any(|k| Keyword::of(k) != Some(Keyword::AnyOf) && !prose(k)) {
             return None;
         }
         for (i, b) in o.get("anyOf")?.as_array()?.iter().enumerate() {
@@ -174,7 +177,7 @@ fn union(doc: &Doc, group: &BTreeSet<Pointer>, diags: &mut Diagnostics) -> Optio
     let first = group.first()?;
     let annotations = |p: &Pointer| -> Map<String, Value> {
         let o = pointer(&doc.root, p).and_then(Value::as_object).cloned().unwrap_or_default();
-        o.into_iter().filter(|(k, _)| ANNOTATIONS.contains(&k.as_str())).collect()
+        o.into_iter().filter(|(k, _)| prose(k)).collect()
     };
     let mut meaning = match branches.as_slice() {
         [] => return None,

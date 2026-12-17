@@ -318,7 +318,7 @@ impl Builder<'_> {
     pub(super) fn sibling_union(&self, o: &serde_json::Map<String, Value>, ptr: &Pointer) -> Option<Value> {
         let key = union_keyword(o)?;
         let own = own_object_keywords(Some(o))?;
-        let mut union = serde_json::Map::from_iter([(key.to_owned(), o[key].clone())]);
+        let mut union = serde_json::Map::from_iter([(key.as_str().to_owned(), o[key.as_str()].clone())]);
         if let Some(d) = o.get("discriminator") {
             union.insert("discriminator".to_owned(), d.clone());
         }

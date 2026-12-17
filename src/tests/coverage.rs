@@ -14,8 +14,8 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use serde_json::{Map, Value};
 
+use crate::json::{Category, Keyword};
 use crate::spec::METHODS;
-use crate::walk::{SCHEMA_ARRAYS, SCHEMA_MAPS, SCHEMA_SINGLES};
 
 /// Fields that do not change the generated code by object kind and why.
 /// `gap:` marks work to do. `by design:` marks fields with nothing to emit.
@@ -74,6 +74,13 @@ fn model_fields() -> BTreeSet<(String, String)> {
         }
     }
     out
+}
+
+#[test]
+fn every_schema_object_field_is_a_keyword() {
+    let unknown: Vec<String> =
+        model_fields().into_iter().filter(|(k, f)| k == "Schema" && Keyword::of(f).is_none()).map(|(_, f)| f).collect();
+    assert!(unknown.is_empty(), "add these to `Keyword`: {unknown:?}");
 }
 
 fn camel_case(snake: &str) -> String {
@@ -360,15 +367,15 @@ impl Kinds {
         if !self.obj("Schema", s, p) {
             return;
         }
-        for key in SCHEMA_SINGLES {
+        for key in Keyword::all(Category::SchemaValue).map(Keyword::as_str) {
             self.schema_at(s, key, p);
         }
-        for key in SCHEMA_MAPS {
-            for (n, x) in s.get(*key).and_then(Value::as_object).into_iter().flatten() {
+        for key in Keyword::all(Category::SchemaMap).map(Keyword::as_str) {
+            for (n, x) in s.get(key).and_then(Value::as_object).into_iter().flatten() {
                 self.schema(x, &Self::at(&Self::at(p, key), n));
             }
         }
-        for key in SCHEMA_ARRAYS {
+        for key in Keyword::all(Category::SchemaList).map(Keyword::as_str) {
             for (i, x) in Self::list(s, key) {
                 self.schema(x, &Self::at(&Self::at(p, key), &i));
             }

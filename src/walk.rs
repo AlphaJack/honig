@@ -7,7 +7,7 @@
 
 use serde_json::{Map, Value};
 
-use crate::json::{Pointer, join};
+use crate::json::{Category, Keyword, Pointer, join};
 
 /// A JSON object.
 pub(crate) type Obj = Map<String, Value>;
@@ -37,22 +37,6 @@ pub(crate) trait Visit {
     fn security_scheme(&mut self, _scheme: &mut Obj, _ptr: &Pointer) {}
 }
 
-pub(crate) const SCHEMA_MAPS: &[&str] =
-    &["properties", "patternProperties", "$defs", "dependentSchemas", "definitions"];
-pub(crate) const SCHEMA_ARRAYS: &[&str] = &["allOf", "anyOf", "oneOf", "prefixItems"];
-pub(crate) const SCHEMA_SINGLES: &[&str] = &[
-    "items",
-    "contains",
-    "additionalProperties",
-    "unevaluatedProperties",
-    "unevaluatedItems",
-    "propertyNames",
-    "not",
-    "if",
-    "then",
-    "else",
-    "contentSchema",
-];
 use crate::spec::METHODS;
 
 /// Visits every schema, parameter and media type of a 3.x document or of a 2.0 one before its upgrade.
@@ -258,21 +242,22 @@ fn servers(obj: &mut Obj, ptr: &Pointer, v: &mut dyn Visit) {
 pub(crate) fn schema(s: &mut Value, ptr: &Pointer, v: &mut dyn Visit) {
     let Some(obj) = s.as_object_mut() else { return };
     v.schema(obj, ptr);
-    for key in SCHEMA_MAPS {
+    for key in Keyword::all(Category::SchemaMap).map(Keyword::as_str) {
         each_entry_all(obj, key, ptr, &mut |s, p| schema(s, p, v));
     }
-    for key in SCHEMA_ARRAYS {
-        if let Some(arr) = obj.get_mut(*key).and_then(Value::as_array_mut) {
+    for key in Keyword::all(Category::SchemaList).map(Keyword::as_str) {
+        if let Some(arr) = obj.get_mut(key).and_then(Value::as_array_mut) {
             let base = join(ptr, key);
             for (i, s) in arr.iter_mut().enumerate() {
                 schema(s, &join(&base, &i.to_string()), v);
             }
         }
     }
-    for key in SCHEMA_SINGLES {
-        match obj.get_mut(*key) {
+    for key in Keyword::all(Category::SchemaValue) {
+        let key = key.as_str();
+        match obj.get_mut(key) {
             // Draft-04 positional `items: [A, B]` still shows up in the wild.
-            Some(Value::Array(arr)) if *key == "items" => {
+            Some(Value::Array(arr)) if key == Keyword::Items.as_str() => {
                 let base = join(ptr, key);
                 for (i, s) in arr.iter_mut().enumerate() {
                     schema(s, &join(&base, &i.to_string()), v);
