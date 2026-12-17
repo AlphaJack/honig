@@ -106,6 +106,7 @@ names! {
         Example = "example",
         Definitions = "definitions",
         Dependencies = "dependencies",
+        AdditionalItems = "additionalItems",
         RecursiveRef = "$recursiveRef",
         RecursiveAnchor = "$recursiveAnchor",
         Nullable = "nullable",
@@ -114,7 +115,7 @@ names! {
 }
 
 names! {
-    /// A member of an OpenAPI object other than a schema, by its name in the document.
+    /// A member of an OpenAPI or AsyncAPI object other than a schema, by its name in the document.
     Member {
         OpenApi = "openapi",
         Info = "info",
@@ -187,6 +188,26 @@ names! {
         Contact = "contact",
         License = "license",
         Version = "version",
+        OpenIdConnectUrl = "openIdConnectUrl",
+        BearerFormat = "bearerFormat",
+        AsyncApi = "asyncapi",
+        Channels = "channels",
+        Operations = "operations",
+        AvailableScopes = "availableScopes",
+        Protocol = "protocol",
+        Pathname = "pathname",
+        Variables = "variables",
+        Bindings = "bindings",
+        Location = "location",
+        Address = "address",
+        Action = "action",
+        Messages = "messages",
+        Reply = "reply",
+        Traits = "traits",
+        DefaultContentType = "defaultContentType",
+        Payload = "payload",
+        SchemaFormat = "schemaFormat",
+        CorrelationId = "correlationId",
     }
 }
 
@@ -265,7 +286,8 @@ impl Keyword {
             | Self::Vocabulary
             | Self::RecursiveRef
             | Self::RecursiveAnchor
-            | Self::Nullable => &[],
+            | Self::Nullable
+            | Self::AdditionalItems => &[],
             Self::Type => &[Category::Inline],
             Self::Comment | Self::Title | Self::Description => &[Category::Descriptive, Category::Prose],
             Self::Defs | Self::Definitions => &[Category::TypeNeutral, Category::SchemaMap],
