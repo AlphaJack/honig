@@ -218,7 +218,7 @@ impl<O: Operations, L> Server<O, L> {
         self
     }
 
-    /// Sets when each WebSocket pings a quiet client: by default it sends no ping.
+    /// Sets when each WebSocket pings a quiet client, in place of [`Keepalive::default`](crate::websocket::Keepalive::default).
     #[cfg(feature = "websockets")]
     #[must_use]
     pub const fn keepalive(mut self, keepalive: crate::websocket::Keepalive) -> Self {

@@ -17,6 +17,7 @@ use crate::MaybeSend;
 use crate::source::BodySource;
 #[cfg(feature = "server")]
 use crate::source::drive;
+use crate::waker::register;
 use crate::{ByteStream, ClientError, Pending};
 
 /// The bytes after an upgrade, which [`hyper_upgrades`](super::hyper_upgrades) puts beside the body of the request:
@@ -66,6 +67,18 @@ impl std::error::Error for SocketError {}
 pub struct Keepalive {
     /// The silence of the peer before a ping, then the silence after it before the socket gives up.
     pings: Option<(Duration, Duration)>,
+}
+
+/// The silence of the peer before a ping of [`Keepalive::default`]: under the idle timeout of a minute of many proxies.
+const PING_AFTER: Duration = Duration::from_secs(20);
+/// How long a peer has to answer a ping of [`Keepalive::default`].
+const PONG_WAIT: Duration = Duration::from_secs(20);
+
+impl Default for Keepalive {
+    /// Pings a peer that sent nothing for 20 seconds, and ends the socket when it then sends nothing for 20 more.
+    fn default() -> Self {
+        Self::new(PING_AFTER, PONG_WAIT)
+    }
 }
 
 impl Keepalive {
@@ -379,13 +392,6 @@ struct Queue {
     close_sent: bool,
 }
 
-/// Stores `cx`'s waker in `slot` unless it is there already.
-fn register(slot: &mut Option<Waker>, cx: &Context<'_>) {
-    if !slot.as_ref().is_some_and(|w| w.will_wake(cx.waker())) {
-        *slot = Some(cx.waker().clone());
-    }
-}
-
 /// Returns the queue that `shared` refers to, locked.
 fn locked(shared: &Mutex<Queue>) -> MutexGuard<'_, Queue> {
     shared.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
@@ -533,7 +539,7 @@ impl BodySource for SessionBody {
 pub(crate) fn socket(inbound: ByteStream, out: Writer, role: Role, max_message: usize) -> Socket {
     let masks = (role == Role::Client).then(Masks::default);
     let decoder = Decoder::new(role, max_message);
-    let keepalive = Keepalive::never();
+    let keepalive = Keepalive::default();
     Socket {
         inbound,
         decoder,

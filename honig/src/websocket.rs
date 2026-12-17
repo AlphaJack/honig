@@ -20,7 +20,8 @@
 //! # What a socket does for you, and what it does not
 //!
 //! - It answers each ping with a pong and does the closing handshake. It pings a quiet peer by its [`Keepalive`],
-//!   which ends the socket once the peer stays silent past the deadline: by default it sends no ping.
+//!   which ends the socket once the peer stays silent past the deadline: an upgraded connection whose peer vanished
+//!   then ends too.
 //! - A message longer than `max_message` bytes closes the socket with `1009`. A generated server and client pass their
 //!   `max_body_bytes`.
 //! - It negotiates no subprotocol and no extension: the answer to a handshake has no `Sec-WebSocket-Protocol` and no

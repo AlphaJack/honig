@@ -52,7 +52,7 @@ impl<Id: Operation> Default for Config<Id> {
             #[cfg(feature = "pattern")]
             max_pattern_time: None,
             #[cfg(feature = "websockets")]
-            keepalive: crate::websocket::Keepalive::never(),
+            keepalive: crate::websocket::Keepalive::default(),
             errors: |rejection| rejection.response(),
         }
     }
@@ -626,6 +626,14 @@ mod tests {
         };
         assert_eq!(head(Some("5")), (http::HeaderValue::from_static("5"), 0));
         assert_eq!(head(None), (http::HeaderValue::from_static("3"), 0));
+    }
+    /// A server pings each quiet WebSocket client unless told otherwise: a client that vanished leaves no connection
+    /// open.
+    #[cfg(feature = "websockets")]
+    #[test]
+    fn a_server_pings_quiet_clients_by_default() {
+        let config = super::Config::<super::TestOp>::default();
+        assert_ne!(config.keepalive, crate::websocket::Keepalive::never());
     }
 }
 
