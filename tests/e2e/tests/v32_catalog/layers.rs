@@ -210,7 +210,17 @@ async fn a_guard_checks_a_signature_over_the_body_that_the_operation_then_decode
         req.headers_mut().insert("webhook-signature", HeaderValue::try_from(signature).unwrap());
         req
     };
-    for refused in [tampered, stale] {
+    // Signed right and in time, with the ID of a request that the server accepted: a replay.
+    let replayed = |mut req: api::Request| {
+        let timestamp = req.headers()["webhook-timestamp"].clone();
+        let signature = signature("msg_replayed", timestamp.to_str().unwrap(), req.body().bytes());
+        req.headers_mut().insert("webhook-id", HeaderValue::from_static("msg_replayed"));
+        req.headers_mut().insert("webhook-signature", HeaderValue::try_from(signature).unwrap());
+        req
+    };
+    let created = client(replayed).create_product(create_product::Params::new(super::shared::honey())).await;
+    assert!(matches!(created, Ok(create_product::Response::Created(_))), "{created:?}");
+    for refused in [tampered, stale, replayed] {
         let refused = client(refused).create_product(create_product::Params::new(super::shared::honey())).await;
         assert!(
             matches!(

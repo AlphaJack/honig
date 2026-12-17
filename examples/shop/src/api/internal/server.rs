@@ -549,6 +549,10 @@ async fn create_product<A: Api>(
 static CREATE_EXPORT_OP: OperationSpec = OperationSpec {
     security: ops::SECURITY_1,
     produces: &["application/json"],
+    error_media: |status| match status {
+        ::honig::http::StatusCode::FORBIDDEN => &["application/json"],
+        _ => &[],
+    },
     ..::honig::op!(ops::create_export)
 };
 async fn create_export<A: Api>(
@@ -616,9 +620,11 @@ async fn get_product<A: Api>(
     done.encode()
 }
 static DELETE_PRODUCT_OP: OperationSpec = OperationSpec {
-    security: ops::SECURITY_0,
+    security: ops::SECURITY_1,
     error_media: |status| match status {
-        ::honig::http::StatusCode::NOT_FOUND => &["application/json"],
+        ::honig::http::StatusCode::FORBIDDEN | ::honig::http::StatusCode::NOT_FOUND => {
+            &["application/json"]
+        }
         _ => &[],
     },
     ..::honig::op!(ops::delete_product)
@@ -652,8 +658,12 @@ async fn get_product_photo<A: Api>(
     done.encode()
 }
 static PUT_PRODUCT_PHOTO_OP: OperationSpec = OperationSpec {
-    security: ops::SECURITY_0,
+    security: ops::SECURITY_1,
     takes_body: &[("*/*", true)],
+    error_media: |status| match status {
+        ::honig::http::StatusCode::FORBIDDEN => &["application/json"],
+        _ => &[],
+    },
     ..::honig::op!(ops::put_product_photo)
 };
 async fn put_product_photo<A: Api>(
@@ -671,6 +681,10 @@ static IMPORT_PRODUCTS_OP: OperationSpec = OperationSpec {
     security: ops::SECURITY_2,
     takes_body: &[("*/*", true)],
     produces: &["application/json"],
+    error_media: |status| match status {
+        ::honig::http::StatusCode::FORBIDDEN => &["application/json"],
+        _ => &[],
+    },
     ..::honig::op!(ops::import_products)
 };
 async fn import_products<A: Api>(
@@ -686,6 +700,10 @@ async fn import_products<A: Api>(
 }
 static PUT_LABEL_OP: OperationSpec = OperationSpec {
     security: ops::SECURITY_2,
+    error_media: |status| match status {
+        ::honig::http::StatusCode::FORBIDDEN => &["application/json"],
+        _ => &[],
+    },
     ..::honig::op!(ops::put_label)
 };
 async fn put_label<A: Api>(
@@ -717,7 +735,9 @@ async fn report_stock<A: Api>(
 static ANSWER_QUESTION_OP: OperationSpec = OperationSpec {
     security: ops::SECURITY_1,
     error_media: |status| match status {
-        ::honig::http::StatusCode::NOT_FOUND => &["application/json"],
+        ::honig::http::StatusCode::FORBIDDEN | ::honig::http::StatusCode::NOT_FOUND => {
+            &["application/json"]
+        }
         _ => &[],
     },
     ..::honig::op!(ops::answer_question)

@@ -75,11 +75,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Product'
         '403':
-          description: The token does not belong to the staff
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+          $ref: '#/components/responses/Forbidden'
         default:
           description: Error
           content:
@@ -108,6 +104,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ExportStarted'
+        '403':
+          $ref: '#/components/responses/Forbidden'
       callbacks:
         exportReady:
           '{$request.query.notify}':
@@ -181,6 +179,8 @@ paths:
                 $ref: '#/components/schemas/Error'
     delete:
       operationId: deleteProduct
+      security:
+        - bearer: [staff]
       parameters:
         - name: productId
           in: path
@@ -191,6 +191,8 @@ paths:
       responses:
         '204':
           description: Deleted
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           description: Not found
           content:
@@ -225,6 +227,8 @@ paths:
           description: No photo
     put:
       operationId: putProductPhoto
+      security:
+        - bearer: [staff]
       parameters:
         - name: productId
           in: path
@@ -243,6 +247,8 @@ paths:
       responses:
         '204':
           description: Stored
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           description: No such product
         '412':
@@ -268,6 +274,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Imported'
+        '403':
+          $ref: '#/components/responses/Forbidden'
   /products/{sku}/label:
     put:
       operationId: putLabel
@@ -299,6 +307,8 @@ paths:
       responses:
         '204':
           description: Stored
+        '403':
+          $ref: '#/components/responses/Forbidden'
   /stock:
     post:
       operationId: reportStock
@@ -337,6 +347,8 @@ paths:
       responses:
         '204':
           description: Sent to the shopper
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           description: No such question, or the shopper left the chat
           content:
@@ -345,6 +357,13 @@ paths:
                 $ref: '#/components/schemas/Error'
   # ANCHOR_END: answer
 components:
+  responses:
+    Forbidden:
+      description: The credentials lack a scope that the operation asks for
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
   securitySchemes:
     bearer:
       type: http

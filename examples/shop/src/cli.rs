@@ -1,9 +1,9 @@
 //! The command line of the shop: its server and a client for its internal API.
 
-use crate::Shop;
 use crate::api::internal::{self as api, operations as ops, types};
 use crate::api::public;
 use crate::telemetry::{Metrics, WideEvents};
+use crate::{Shop, layers};
 use clap::{Parser, Subcommand};
 use std::io::Write;
 use std::sync::Arc;
@@ -146,12 +146,16 @@ async fn serve(
     let listener = tokio::net::TcpListener::bind(addr).await?;
     let address = listener.local_addr()?;
     writeln!(out, "serving the honey shop on http://{address}")?;
-    axum::serve(listener, router).with_graceful_shutdown(shutdown).await
+    let service = router.into_make_service_with_connect_info::<std::net::SocketAddr>();
+    axum::serve(listener, service).with_graceful_shutdown(shutdown).await
 }
 
 /// Both APIs of one shop, each under the path of its description.
+///
+/// An address makes at most 10 attempts a minute to sign in or to get a token.
 fn router(shop: Arc<Shop>) -> axum::Router {
-    let public_service = public::Server::new(Arc::clone(&shop)).into_service();
+    let attempts = layers::attempt_limit(Arc::new(layers::Memory::default()), 10);
+    let public_service = public::Server::new(Arc::clone(&shop)).operation_layer(attempts).into_service();
     let internal_service = api::Server::new(shop).into_service();
     axum::Router::new().nest_service("/api/v1", public_service).nest_service("/api/internal/v1", internal_service)
 }

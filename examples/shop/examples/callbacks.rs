@@ -51,7 +51,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // The partner asks for an export. The shop answers before the file exists.
     let shop = api::Client::new("", api::Server::new(Shop::default()).into_service())?.with_bearer(shop::TOKEN);
     let params = ops::create_export::Params::builder().notify(notify.as_str()).build()?;
-    let ops::create_export::Response::Accepted(started) = shop.create_export(params.clone()).await?;
+    let started = shop.create_export(params.clone()).await?.into_result()?;
     println!("shop answers:               export {} started", started.id);
 
     // The URL of the callback comes from the request that declares it: its `notify` parameter.
