@@ -149,7 +149,7 @@ impl Signer {
 ///
 /// [`Session::recv`] reopens the socket by its [`Reconnect`] when the peer closes it with any code but `1000` or the
 /// connection breaks off. [`Session::request`] sends a message and waits for its reply. What arrives meanwhile waits for
-/// [`Session::recv`].
+/// [`Session::recv`]: once they pass the limit of one message in all, the socket closes.
 pub struct Session {
     transport: BoxTransport,
     signer: Signer,
@@ -159,6 +159,8 @@ pub struct Session {
     ended: bool,
     /// Messages that arrived while a request waited for its reply.
     queued: VecDeque<Message>,
+    /// The bytes of `queued`: past `max_message` the socket closes.
+    queued_bytes: usize,
     reconnect: Reconnect,
 }
 
@@ -202,7 +204,7 @@ impl Session {
         let socket = open(&transport, &signer, max_message).await?;
         let reconnect = Reconnect::default();
         let queued = VecDeque::new();
-        Ok(Self { transport, signer, max_message, socket, ended: false, queued, reconnect })
+        Ok(Self { transport, signer, max_message, socket, ended: false, queued, queued_bytes: 0, reconnect })
     }
 
     /// Sets when the socket opens again.
@@ -233,6 +235,7 @@ impl Session {
     /// The peer broke the protocol or the connection failed, and the socket did not open again.
     pub async fn recv(&mut self) -> Option<Result<Message, ClientError>> {
         if let Some(message) = self.queued.pop_front() {
+            self.queued_bytes -= len(&message);
             return Some(Ok(message));
         }
         loop {
@@ -286,11 +289,11 @@ impl Session {
 
     /// Sends `request` as JSON and returns the first message after it that decodes as `R` and, when `asks_at` points
     /// at a value of the request, carries that value at `answers_at`: its correlation ID. Other messages wait for
-    /// [`Session::recv`].
+    /// [`Session::recv`]. Once they pass `max_message` bytes in all, the socket closes with `1009`: none is lost.
     ///
     /// # Errors
-    /// The request does not encode, or the socket closed before the reply came: a closed socket's error says its
-    /// close code.
+    /// The request does not encode, the socket closed before the reply came, or the messages that arrived before it
+    /// passed `max_message` bytes. A closed socket's error says its close code.
     #[doc(hidden)]
     pub async fn request<R: DeserializeOwned>(
         &mut self,
@@ -320,7 +323,83 @@ impl Session {
             {
                 return Ok(reply);
             }
+            self.queued_bytes += len(&message);
             self.queued.push_back(message);
+            if self.queued_bytes > self.max_message {
+                let reason = "the messages before the reply are longer than this endpoint accepts";
+                self.socket.close(CloseFrame::new(CloseCode::TOO_BIG, reason)).await;
+                return Err(ClientError::Transport(format!(
+                    "{reason}: more than {} bytes came before the reply",
+                    self.max_message
+                )));
+            }
         }
+    }
+}
+
+/// Returns the bytes of the payload of `message`.
+fn len(message: &Message) -> usize {
+    match message {
+        Message::Text(text) => text.len(),
+        Message::Binary(data) => data.len(),
+    }
+}
+
+#[cfg(all(test, feature = "server"))]
+mod tests {
+    use std::convert::Infallible;
+    use std::time::Duration;
+
+    use super::{Session, Signer};
+    use crate::client::transport::BoxTransport;
+    use crate::websocket::{CloseCode, CloseFrame, Message, Reconnect};
+
+    /// The updates that the server pushes.
+    const UPDATES: usize = 10;
+    /// The bytes of one update.
+    const UPDATE: usize = 100;
+    /// The limit of one message of the client: four updates and a half.
+    const LIMIT: usize = 450;
+    /// The limit of one message of the server, which no update reaches.
+    const SERVER_LIMIT: usize = 1 << 16;
+    /// How long the request may wait before the test fails.
+    const PATIENCE: Duration = Duration::from_secs(5);
+
+    /// A server that pushes ten updates of 100 bytes and never answers stops a request once they pass its limit: the
+    /// request fails, the socket closes with `1009`, and every update still arrives.
+    #[test]
+    fn the_messages_before_a_reply_stop_at_the_limit_of_one_message() {
+        crate::block_on(async {
+            let server = tower::service_fn(|mut req: crate::Request| async move {
+                let accepted = match crate::websocket::handshake::accept_socket(&mut req) {
+                    Ok(accepted) => accepted,
+                    Err(refused) => return Ok::<_, Infallible>(refused),
+                };
+                Ok(accepted.open(SERVER_LIMIT, |mut socket| async move {
+                    for _ in 0..UPDATES {
+                        let _sent = socket.send(Message::Text("u".repeat(UPDATE))).await;
+                    }
+                    while socket.recv().await.is_some() {}
+                }))
+            });
+            let signer = Signer::unsigned("http://shop.example.com/orders".parse().unwrap());
+            let mut session = Session::open(BoxTransport::new(server), signer, LIMIT).await.unwrap();
+            session.set_reconnect(Reconnect::never());
+            let order = serde_json::json!({"id": 1});
+            let request = session.request::<serde_json::Value>(&order, Some("/id"), Some("/id"));
+            let deadline = crate::transport::sleep(PATIENCE);
+            let failed = match futures_util::future::select(std::pin::pin!(request), deadline).await {
+                futures_util::future::Either::Left((failed, _)) => failed,
+                futures_util::future::Either::Right(_) => panic!("the request waits for ever"),
+            };
+            assert!(failed.is_err(), "{failed:?}");
+            assert_eq!(session.socket.close_frame().map(CloseFrame::code), None);
+            let mut kept = 0;
+            while let Some(Ok(_)) = session.recv().await {
+                kept += 1;
+            }
+            assert_eq!(kept, UPDATES);
+            assert_eq!(session.socket.close_frame().map(CloseFrame::code), Some(CloseCode::TOO_BIG));
+        });
     }
 }
