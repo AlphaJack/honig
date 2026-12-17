@@ -17,15 +17,16 @@ use crate::version::Version;
 use crate::json::Pointer;
 use crate::spec::METHODS;
 use crate::spec::{
-    Components, Encoding, Entries, Example, Extra, Header, Link, Map, MediaType, OpenApi, Operation, Parameter,
-    ParameterLocation, ParameterStyle, PathItem, RefOr, RequestBody, Response, Schema, SecurityRequirement,
+    Callback, Components, Encoding, Entries, Example, Extra, Header, Link, Map, MediaType, OpenApi, Operation,
+    Parameter, ParameterLocation, ParameterStyle, PathItem, RefOr, RequestBody, Response, Schema, SecurityRequirement,
     SecurityScheme, SecuritySchemeType, Server, from_value_as,
 };
 
 /// Checks the rules parsing cannot cover in a document written as `version` and upgraded to 3.2, and records every
 /// violation. The `openapi` field of an older document is checked by [`super::newer_fields`] on the original instead.
 pub(crate) fn validate_as(doc: &OpenApi, resolved: &Doc, version: Version, diags: &mut Diagnostics) {
-    let mut v = V { diags, resolved, op_ids: BTreeMap::new(), links: vec![], version };
+    let mut v =
+        V { diags, resolved, op_ids: BTreeMap::new(), links: vec![], version, seen: BTreeSet::new(), referred: vec![] };
     v.root(doc);
     super::overlap::check(resolved, diags);
     for (ptr, message) in super::schema_rules::errors(&resolved.root) {
@@ -62,6 +63,11 @@ struct V<'a> {
     links: Vec<(String, Pointer)>,
     /// Version the document was written in.
     version: Version,
+    /// The path items and callbacks (`true`) checked so far: a `$ref` may lead to one twice.
+    seen: BTreeSet<(Pointer, bool)>,
+    /// The path items and callbacks (`true`) that a local `$ref` refers to. They are checked after those of `paths`,
+    /// `webhooks` and `components`, wherever they are.
+    referred: Vec<(Pointer, bool)>,
 }
 
 fn is_token(s: &str) -> bool {
@@ -144,6 +150,7 @@ impl V<'_> {
         if let Some(c) = &d.components {
             self.components(c, &schemes);
         }
+        self.referred_items(&schemes);
         for (id, ptr) in std::mem::take(&mut self.links) {
             if !self.op_ids.contains_key(&id) {
                 // Warning: the description may span documents this file does not include.
@@ -323,14 +330,7 @@ impl V<'_> {
             self.ref_or(s, &join(&Pointer::from_escaped("/components/securitySchemes"), k), Self::security_scheme);
         }
         for (k, cb) in c.callbacks.iter().flatten() {
-            let ptr = join(&Pointer::from_escaped("/components/callbacks"), k);
-            if let RefOr::Item(cb) = cb {
-                for (expr, item) in cb.iter() {
-                    self.path_item(item, &join(&ptr, expr), None, schemes);
-                }
-            } else {
-                self.check_ref(cb.as_ref().map(|r| r.reference.as_str()), &ptr);
-            }
+            self.callback(cb, &join(&Pointer::from_escaped("/components/callbacks"), k), schemes);
         }
         for (k, item) in c.path_items.iter().flatten() {
             self.path_item(item, &join(&Pointer::from_escaped("/components/pathItems"), k), None, schemes);
@@ -363,9 +363,51 @@ impl V<'_> {
         }
     }
 
+    /// Checks each path item and callback that a local `$ref` refers to, and what those refer to in turn.
+    fn referred_items(&mut self, schemes: &BTreeSet<String>) {
+        while let Some((ptr, is_callback)) = self.referred.pop() {
+            let Some(target) = crate::json::pointer(&self.resolved.root, &ptr).cloned() else { continue };
+            if is_callback {
+                if let Ok(callback) = from_value_as(target) {
+                    self.callback(&callback, &ptr, schemes);
+                }
+            } else if let Ok(item) = from_value_as(target) {
+                self.path_item(&item, &ptr, None, schemes);
+            }
+        }
+    }
+
+    /// Queues what the local `$ref` `r` refers to, a callback or else a path item, for its own check.
+    fn refer(&mut self, r: &str, is_callback: bool) {
+        self.referred.extend(self.resolved.local_pointer(r).map(|ptr| (ptr, is_callback)));
+    }
+
+    fn callback(&mut self, cb: &RefOr<Callback>, ptr: &Pointer, schemes: &BTreeSet<String>) {
+        if !self.seen.insert((ptr.clone(), true)) {
+            return;
+        }
+        match cb {
+            RefOr::Item(cb) => {
+                for (expr, item) in cb.iter() {
+                    self.path_item(item, &join(ptr, expr), None, schemes);
+                }
+            }
+            RefOr::Ref(r) => {
+                self.check_ref(Some(&r.reference), ptr);
+                self.refer(&r.reference, true);
+            }
+        }
+    }
+
     fn path_item(&mut self, item: &PathItem, ptr: &Pointer, template: Option<&str>, schemes: &BTreeSet<String>) {
+        if !self.seen.insert((ptr.clone(), false)) {
+            return;
+        }
         self.unknown(&item.extra, ptr);
         self.check_ref(item.reference.as_deref(), ptr);
+        if let Some(r) = &item.reference {
+            self.refer(r, false);
+        }
         self.servers(item.servers.as_deref(), &join(ptr, Member::Servers.as_str()));
         for (k, _) in item.additional_operations.iter().flatten() {
             let at = join(&join(ptr, Member::AdditionalOperations.as_str()), k);
@@ -432,15 +474,7 @@ impl V<'_> {
         self.security(op.security.as_deref(), schemes, &join(ptr, Member::Security.as_str()));
         self.servers(op.servers.as_deref(), &join(ptr, Member::Servers.as_str()));
         for (k, cb) in op.callbacks.iter().flatten() {
-            let cptr = join(&join(ptr, Member::Callbacks.as_str()), k);
-            match cb {
-                RefOr::Item(cb) => {
-                    for (expr, item) in cb.iter() {
-                        self.path_item(item, &join(&cptr, expr), None, schemes);
-                    }
-                }
-                RefOr::Ref(r) => self.check_ref(Some(&r.reference), &cptr),
-            }
+            self.callback(cb, &join(&join(ptr, Member::Callbacks.as_str()), k), schemes);
         }
     }
 

@@ -154,8 +154,9 @@ fn security_scheme_uris(
         return;
     }
     let self_uri = root.keyword(Member::SelfUri).and_then(Value::as_str).map(|s| s.trim_end_matches('#').to_owned());
-    let mut keys = vec![];
-    security::security_keys(root, &mut keys);
+    let doc = crate::json::Doc::new(std::mem::take(root));
+    let keys = security::security_keys(&doc);
+    *root = doc.root;
     let mut renamed: BTreeMap<String, String> = BTreeMap::new();
     for (ptr, key) in keys {
         let known =

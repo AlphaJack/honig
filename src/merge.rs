@@ -13,7 +13,7 @@ use std::path::{Path, PathBuf};
 use serde_json::{Map, Value};
 
 use crate::diag::{Diagnostic, Diagnostics};
-use crate::json::{Fields, Keyword, Member, Pointer, join};
+use crate::json::{Doc, Fields, Keyword, Member, Pointer, join};
 use crate::{json, resolve, upgrade};
 
 /// The HTTP methods of a path item (3.2 section 4.9).
@@ -63,12 +63,19 @@ pub(crate) fn merge<'a>(
                 *paths = std::mem::take(paths).into_iter().map(|(p, item)| (format!("{base}{p}"), item)).collect();
             }
         } else if !servers_shared && let Some(servers) = doc.remove(Member::Servers.as_str()) {
-            each_item(&mut doc, false, |item| {
+            each_item(&mut doc, |item| {
                 item.entry(Member::Servers.as_str()).or_insert_with(|| servers.clone());
             });
         }
         if !security_shared && let Some(security) = doc.remove(Member::Security.as_str()) {
-            each_item(&mut doc, true, |item| onto_operations(item, Member::Security.as_str(), &security));
+            let mut whole = Doc::new(Value::Object(doc));
+            for operation in resolve::security::operations(&whole) {
+                if let Some(Value::Object(operation)) = whole.root.pointer_mut(operation.as_str()) {
+                    operation.entry(Member::Security.as_str()).or_insert_with(|| security.clone());
+                }
+            }
+            let Value::Object(with_security) = whole.root else { continue };
+            doc = with_security;
         }
         for (key, value) in doc {
             match (Member::of(&key), out.get_mut(&key)) {
@@ -205,42 +212,18 @@ fn one(
     Some((openapi, false))
 }
 
-/// Runs `f` on every path item of `doc` that the root `servers` and `security` apply to: those of `paths`, `webhooks`
-/// and `components.pathItems`. With `callbacks` also those of `components.callbacks` and of the callbacks of each
-/// operation, at any depth.
-fn each_item(doc: &mut Map<String, Value>, callbacks: bool, mut f: impl FnMut(&mut Map<String, Value>)) {
-    let mut items: Vec<&mut Value> = vec![];
+/// Runs `f` on every path item of `doc` that the root `servers` apply to: those of `paths`, `webhooks` and
+/// `components.pathItems`.
+fn each_item(doc: &mut Map<String, Value>, mut f: impl FnMut(&mut Map<String, Value>)) {
     for (k, v) in doc.iter_mut() {
-        match Member::of(k) {
-            Some(Member::Paths | Member::Webhooks) => items.extend(values(v)),
-            Some(Member::Components) => {
-                for (k, v) in v.as_object_mut().into_iter().flatten() {
-                    match Member::of(k) {
-                        Some(Member::PathItems) => items.extend(values(v)),
-                        Some(Member::Callbacks) if callbacks => items.extend(values(v).flat_map(values)),
-                        _ => {}
-                    }
-                }
-            }
-            _ => {}
-        }
-    }
-    while let Some(item) = items.pop() {
-        let Value::Object(item) = item else { continue };
-        f(item);
-        if !callbacks {
-            continue;
-        }
-        for (k, op) in item.iter_mut() {
-            let ops: Vec<&mut Value> = match k.as_str() {
-                ADDITIONAL => values(op).collect(),
-                k if METHODS.contains(&k) => vec![op],
-                _ => continue,
-            };
-            for op in ops {
-                if let Some(cbs) = op.get_mut(Member::Callbacks.as_str()) {
-                    items.extend(values(cbs).flat_map(values));
-                }
+        let items = match Member::of(k) {
+            Some(Member::Paths | Member::Webhooks) => Some(v),
+            Some(Member::Components) => v.get_mut(Member::PathItems.as_str()),
+            _ => None,
+        };
+        for item in items.into_iter().flat_map(values) {
+            if let Value::Object(item) = item {
+                f(item);
             }
         }
     }
@@ -812,8 +795,8 @@ mod tests {
         assert!(v["paths"]["/media"]["get"].get("security").is_none(), "{:#}", v["paths"]);
     }
 
-    /// A file's `security` reaches its operations wherever they are: behind a `$ref` to a component path item and in
-    /// callbacks, inline or by `$ref`, of any method.
+    /// A file's `security` reaches its operations wherever they are: behind a `$ref` to a path item, of `components` or
+    /// not, and in callbacks, inline or by `$ref`, of any method.
     #[test]
     fn each_file_keeps_its_security_on_every_operation() {
         let dir = Files::default();
@@ -829,6 +812,11 @@ mod tests {
         a["paths"]["/login"]["additionalOperations"] = json!({"PURGE": purge});
         a["components"]["pathItems"] = json!({"Secret": {"get": op("secret")}});
         a["components"]["callbacks"] = json!({"Done": {"{$request.body#/done}": {"post": op("cb_shared")}}});
+        a["paths"]["/stock"] = json!({"$ref": "#/x-items/stock"});
+        let mut stock = op("stock");
+        stock["callbacks"] = json!({"counted": {"$ref": "#/x-callbacks/counted"}});
+        a["x-items"] = json!({"stock": {"get": stock}});
+        a["x-callbacks"] = json!({"counted": {"{$request.body#/counted}": {"post": op("cb_counted")}}});
         let a = write(&dir, "a.json", &a);
         let b = write(&dir, "b.json", &file("/media", "/v3", &json!({"type": "string"})));
         let mut d = Diagnostics::default();
@@ -840,6 +828,8 @@ mod tests {
         assert_eq!(inline["security"], key, "{v:#}");
         let purged = &v["paths"]["/login"]["additionalOperations"]["PURGE"]["callbacks"]["gone"];
         assert_eq!(purged["{$request.body#/gone}"]["post"]["security"], key, "{v:#}");
+        assert_eq!(v["x-items"]["stock"]["get"]["security"], key, "{v:#}");
+        assert_eq!(v["x-callbacks"]["counted"]["{$request.body#/counted}"]["post"]["security"], key, "{v:#}");
     }
 
     #[test]
