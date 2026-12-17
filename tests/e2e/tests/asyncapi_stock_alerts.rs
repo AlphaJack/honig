@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use e2e::asyncapi_stock_alerts::api::{self, Client, Server, operations as ops, server, types};
 use honig::http::StatusCode;
-use honig::websocket::{HyperUpgrades, Message, Opening, Reconnect, open};
+use honig::websocket::{HyperUpgrades, Message, Opening, open};
 use honig::{ClientError, Granted, Request, ReqwestTransport, Response};
 use hyper_util::rt::{TokioExecutor, TokioIo};
 use hyper_util::service::TowerToHyperService;
@@ -175,8 +175,7 @@ async fn a_server_without_with_upgrades_logs_an_error() {
     let logged = Logged::default();
     let _subscriber = tracing::subscriber::set_default(tracing_subscriber::registry().with(logged.clone()));
     let base = serve_without(Missing::Upgrades).await;
-    let mut alerts = client(&base).open_alerts(ops::alerts_socket::Params::new("north")).await.unwrap();
-    alerts.set_reconnect(Reconnect::never());
+    let mut alerts = client(&base).open_alerts(ops::alerts_socket::Params::new("north")).await.unwrap().no_reconnect();
     let ended = tokio::time::timeout(PATIENCE, alerts.recv()).await.expect("the connection ends within a second");
     assert!(ended.is_none(), "{ended:?}");
     let error = async {

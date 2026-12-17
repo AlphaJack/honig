@@ -16,75 +16,25 @@ use crate::client::auth::{Credentials, apply_auth, resolve_auth};
 use crate::client::transport::BoxTransport;
 use crate::transport::Pending;
 
-/// Whether a close ends the reconnecting, from [`Reconnect::stop_when`].
-type Stop = Arc<dyn Fn(Option<&CloseFrame>) -> bool + Send + Sync>;
-
-/// When a [`Session`] opens its socket again after the socket closed.
+/// When a [`Session`] opens its socket again after the socket closed: at most `attempts` times between two messages,
+/// the first after `retry` and each next one twice as late.
 ///
 /// A socket that closes before a message arrives counts as a failed attempt: the next attempt goes on from it, and a
 /// message gives back every attempt.
-#[derive(Clone)]
-pub struct Reconnect {
+#[derive(Debug, Clone, Copy)]
+struct Reconnect {
     attempts: u32,
     retry: Duration,
-    stop: Option<Stop>,
 }
 
-/// The attempts of a [`Reconnect::default`] after each close.
+/// The attempts of a [`Session`] after each close, unless [`Session::max_retries`] sets others.
 const ATTEMPTS: u32 = 5;
 /// The most times that the wait between two attempts doubles.
 const MAX_DOUBLINGS: u32 = 6;
 
-impl Default for Reconnect {
-    /// Up to 5 attempts between two messages, after any close but `1000`: the first after one second and each next one
-    /// twice as late.
-    fn default() -> Self {
-        Self { attempts: ATTEMPTS, retry: Duration::from_secs(1), stop: None }
-    }
-}
-
-impl fmt::Debug for Reconnect {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("Reconnect")
-            .field("attempts", &self.attempts)
-            .field("retry", &self.retry)
-            .finish_non_exhaustive()
-    }
-}
-
 impl Reconnect {
-    /// Never opens the socket again.
-    #[must_use]
-    pub fn never() -> Self {
-        Self { attempts: 0, ..Self::default() }
-    }
-
-    /// Tries at most `attempts` times between two messages.
-    #[must_use]
-    pub const fn attempts(mut self, attempts: u32) -> Self {
-        self.attempts = attempts;
-        self
-    }
-
-    /// Waits `retry` before the first attempt. Each next attempt waits twice as long.
-    #[must_use]
-    pub const fn retry(mut self, retry: Duration) -> Self {
-        self.retry = retry;
-        self
-    }
-
-    /// Stops reconnecting after a close for which `stop` returns `true`. It gets the peer's close frame, `None` when
-    /// the connection ended without one.
-    #[must_use]
-    pub fn stop_when(mut self, stop: impl Fn(Option<&CloseFrame>) -> bool + Send + Sync + 'static) -> Self {
-        self.stop = Some(Arc::new(stop));
-        self
-    }
-
     fn allows(&self, close: Option<&CloseFrame>) -> bool {
-        self.attempts > 0
-            && close.is_none_or(|c| c.code() != CloseCode::NORMAL)
-            && self.stop.as_ref().is_none_or(|stop| !stop(close))
+        self.attempts > 0 && close.is_none_or(|c| c.code() != CloseCode::NORMAL)
     }
 }
 
@@ -152,10 +102,10 @@ impl Signer {
 
 /// A WebSocket that a generated client opened.
 ///
-/// [`Session::recv`] reopens the socket by its [`Reconnect`] when the peer closes it with any code but `1000` or the
-/// connection breaks off, and then returns [`ClientError::Reconnected`] once. [`Session::request`] sends a message and
-/// waits for its reply. What arrives meanwhile waits for [`Session::recv`]: once they pass the limit of one message in
-/// all, the socket closes.
+/// [`Session::recv`] reopens the socket, up to [`Session::max_retries`] times, when the peer closes it with any code but
+/// `1000` or the connection breaks off, and then returns [`ClientError::Reconnected`] once. [`Session::request`] sends a
+/// message and waits for its reply. What arrives meanwhile waits for [`Session::recv`]: once they pass the limit of one
+/// message in all, the socket closes.
 pub struct Session {
     transport: BoxTransport,
     signer: Signer,
@@ -216,7 +166,7 @@ impl Session {
     #[doc(hidden)]
     pub async fn open(transport: BoxTransport, signer: Signer, max_message: usize) -> Result<Self, ClientError> {
         let socket = open(&transport, &signer, max_message).await?;
-        let reconnect = Reconnect::default();
+        let reconnect = Reconnect { attempts: ATTEMPTS, retry: Duration::from_secs(1) };
         let queued = VecDeque::new();
         let pattern_time = crate::pattern_time::limit();
         Ok(Self {
@@ -235,9 +185,18 @@ impl Session {
         })
     }
 
-    /// Sets when the socket opens again.
-    pub fn set_reconnect(&mut self, reconnect: Reconnect) {
-        self.reconnect = reconnect;
+    /// Ends the session after `n` attempts in a row to open the socket again fail. Without this it tries 5 times, the
+    /// first after one second and each next one twice as late.
+    #[must_use]
+    pub const fn max_retries(mut self, n: u32) -> Self {
+        self.reconnect.attempts = n;
+        self
+    }
+
+    /// Ends the session where the socket closes. Do not reconnect.
+    #[must_use]
+    pub const fn no_reconnect(self) -> Self {
+        self.max_retries(0)
     }
 
     /// Sets when the socket pings a quiet server, also once it opens again.
@@ -316,7 +275,7 @@ impl Session {
         }))
     }
 
-    /// Sends `message`, after opening the socket again if it closed and the [`Reconnect`] allows.
+    /// Sends `message`, after opening the socket again if it closed and [`Session::max_retries`] allows.
     ///
     /// # Errors
     /// The socket is closed for good or the connection failed.
@@ -415,7 +374,7 @@ mod tests {
     use super::{Session, Signer};
     use crate::client::transport::BoxTransport;
     use crate::pattern_time::{limit, limited};
-    use crate::websocket::{CloseCode, CloseFrame, Keepalive, Message, Reconnect};
+    use crate::websocket::{CloseCode, CloseFrame, Keepalive, Message};
 
     /// The updates that the server pushes.
     const UPDATES: usize = 10;
@@ -484,8 +443,7 @@ mod tests {
             });
             let request = http::Request::get("http://shop.example.com/orders").body(crate::Body::default()).unwrap();
             let signer = Signer::unsigned(request);
-            let mut session = Session::open(BoxTransport::new(server), signer, LIMIT).await.unwrap();
-            session.set_reconnect(Reconnect::never());
+            let mut session = Session::open(BoxTransport::new(server), signer, LIMIT).await.unwrap().no_reconnect();
             let order = serde_json::json!({"id": 1});
             let request = session.request::<serde_json::Value, Message>(&order, Some("/id"), Some("/id"), Ok);
             let deadline = crate::transport::sleep(PATIENCE);
@@ -563,8 +521,8 @@ mod tests {
             });
             let request = http::Request::get("http://shop.example.com/stock").body(crate::Body::default()).unwrap();
             let signer = Signer::unsigned(request);
-            let mut session = Session::open(BoxTransport::new(server), signer, BOTH_LIMIT).await.unwrap();
-            session.set_reconnect(Reconnect::never());
+            let mut session =
+                Session::open(BoxTransport::new(server), signer, BOTH_LIMIT).await.unwrap().no_reconnect();
             session.set_keepalive(Keepalive::new(QUIET, QUIET));
             let deadline = crate::transport::sleep(PATIENCE);
             let ended = match futures_util::future::select(std::pin::pin!(session.recv()), deadline).await {
@@ -575,7 +533,7 @@ mod tests {
         });
     }
 
-    /// The attempts of a [`Reconnect`] in the tests of reopening.
+    /// The attempts of [`Session::max_retries`] in the tests of reopening.
     const ATTEMPTS: u32 = 3;
 
     /// What a session saw of a server that closes each socket: the messages it received, the close code of each
@@ -614,9 +572,11 @@ mod tests {
                 .body(crate::Body::default())
                 .map_err(|e| e.to_string())?;
             let signer = Signer::unsigned(request);
-            let mut session =
-                Session::open(BoxTransport::new(server), signer, BOTH_LIMIT).await.map_err(|e| e.to_string())?;
-            session.set_reconnect(Reconnect::default().attempts(ATTEMPTS).retry(Duration::from_millis(1)));
+            let mut session = Session::open(BoxTransport::new(server), signer, BOTH_LIMIT)
+                .await
+                .map_err(|e| e.to_string())?
+                .max_retries(ATTEMPTS);
+            session.reconnect.retry = Duration::from_millis(1);
             let received = async {
                 let mut received = 0;
                 if requests {
