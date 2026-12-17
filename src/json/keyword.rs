@@ -116,7 +116,12 @@ names! {
 names! {
     /// A member of an OpenAPI object other than a schema, by its name in the document.
     Member {
+        OpenApi = "openapi",
+        Info = "info",
+        Components = "components",
         Schemas = "schemas",
+        RequestBodies = "requestBodies",
+        SecuritySchemes = "securitySchemes",
         Responses = "responses",
         Paths = "paths",
         Webhooks = "webhooks",
@@ -156,6 +161,24 @@ names! {
         Default = "default",
         Example = "example",
         Examples = "examples",
+        ExternalDocs = "externalDocs",
+        Url = "url",
+        Type = "type",
+        Scheme = "scheme",
+        Flows = "flows",
+        AuthorizationUrl = "authorizationUrl",
+        TokenUrl = "tokenUrl",
+        Scopes = "scopes",
+        PropertyName = "propertyName",
+        Host = "host",
+        BasePath = "basePath",
+        Schemes = "schemes",
+        Consumes = "consumes",
+        Produces = "produces",
+        Definitions = "definitions",
+        SecurityDefinitions = "securityDefinitions",
+        CollectionFormat = "collectionFormat",
+        Flow = "flow",
     }
 }
 
@@ -182,6 +205,8 @@ pub(crate) enum Category {
     SchemaList,
     /// Its value is one schema.
     SchemaValue,
+    /// A Swagger 2.0 parameter, header or items object carries it inline: the upgrade moves it into a schema.
+    Inline,
 }
 
 impl Keyword {
@@ -211,10 +236,10 @@ impl Keyword {
             Self::Ref
             | Self::DynamicRef
             | Self::Vocabulary
-            | Self::Type
             | Self::RecursiveRef
             | Self::RecursiveAnchor
             | Self::Nullable => &[],
+            Self::Type => &[Category::Inline],
             Self::Comment | Self::Title | Self::Description => &[Category::Descriptive, Category::Prose],
             Self::Defs | Self::Definitions => &[Category::TypeNeutral, Category::SchemaMap],
             Self::AllOf | Self::AnyOf | Self::OneOf => &[Category::SchemaList],
@@ -228,9 +253,11 @@ impl Keyword {
             | Self::UnevaluatedProperties => &[Category::Untyped, Category::SchemaValue],
             Self::DependentSchemas | Self::PatternProperties => &[Category::Untyped, Category::SchemaMap],
             Self::PrefixItems => &[Category::Asserts, Category::SchemaList],
-            Self::Items | Self::AdditionalProperties => &[Category::Asserts, Category::SchemaValue],
+            Self::Items => &[Category::Asserts, Category::SchemaValue, Category::Inline],
+            Self::AdditionalProperties => &[Category::Asserts, Category::SchemaValue],
             Self::Properties => &[Category::SchemaMap],
-            Self::Enum | Self::Const => &[Category::Asserts, Category::Text, Category::Data],
+            Self::Enum => &[Category::Asserts, Category::Text, Category::Data, Category::Inline],
+            Self::Const => &[Category::Asserts, Category::Text, Category::Data],
             Self::MultipleOf
             | Self::Maximum
             | Self::ExclusiveMaximum
@@ -238,17 +265,15 @@ impl Keyword {
             | Self::ExclusiveMinimum
             | Self::MaxItems
             | Self::MinItems
-            | Self::UniqueItems
-            | Self::MaxProperties
-            | Self::MinProperties
-            | Self::Required => &[Category::Asserts],
-            Self::MaxLength | Self::MinLength | Self::Pattern => &[Category::Asserts, Category::Text],
+            | Self::UniqueItems => &[Category::Asserts, Category::Inline],
+            Self::MaxProperties | Self::MinProperties | Self::Required => &[Category::Asserts],
+            Self::MaxLength | Self::MinLength | Self::Pattern => &[Category::Asserts, Category::Text, Category::Inline],
             Self::MaxContains | Self::MinContains | Self::DependentRequired | Self::Dependencies => {
                 &[Category::Untyped]
             }
-            Self::Format => &[Category::TypeNeutral, Category::Asserts],
+            Self::Format => &[Category::TypeNeutral, Category::Asserts, Category::Inline],
             Self::ContentSchema => &[Category::SchemaValue],
-            Self::Default => &[Category::TypeNeutral, Category::Data],
+            Self::Default => &[Category::TypeNeutral, Category::Data, Category::Inline],
             Self::Deprecated | Self::ExternalDocs | Self::Summary => &[Category::Descriptive],
             Self::Examples | Self::Example => &[Category::Descriptive, Category::Data],
         }
