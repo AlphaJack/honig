@@ -65,7 +65,7 @@ The handshake is the request of an operation of its own: `SupportSocket` of `ops
 
 ## Accept the connection
 
-The `Api` trait gets a type and a method per channel. `support_socket` gets the request of its handshake, as a handler does: its parameters, who sent it, and `req.sender`, which pushes messages at any time from any task. It returns the state of one connection, `SupportSocket`, or refuses with an `ApiError`. The shop keeps the sender of each shopper:
+The `Api` trait gets a type and a method per channel. `support_socket` gets the request of its handshake, as a handler does: its parameters, who sent it, and `req.sender`, which pushes messages at any time from any task. It returns the state of one connection, or refuses with an `ApiError`. The shop keeps the sender of each shopper in a [`Senders`](https://docs.rs/honig/latest/honig/websocket/struct.Senders.html), which drops it once its connection closes and keeps a newer connection of the same shopper:
 
 ```rust
 {{#include ../../../examples/shop/src/public.rs:socket}}
@@ -79,12 +79,6 @@ A connection that needs no state of its own has `type SupportSocket = ();`.
 
 ```rust
 {{#include ../../../examples/shop/src/public.rs:ask}}
-```
-
-The `Chat` drops when its connection ends, so its `Drop` takes the shopper out of the chat, unless a newer connection replaced it:
-
-```rust
-{{#include ../../../examples/shop/src/public.rs:chat}}
 ```
 
 The staff answer with `POST /support/questions/{questionId}/answer` of the internal API. Its handler pushes with the sender of the shopper who asked:

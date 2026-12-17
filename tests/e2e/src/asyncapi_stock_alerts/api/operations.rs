@@ -173,6 +173,11 @@ pub mod alerts_socket {
                 ))?;
             self.0.send(frame).await
         }
+        /// Returns whether every send fails: the connection ended, or a close frame went out.
+        #[must_use]
+        pub fn is_closed(&self) -> bool {
+            self.0.is_closed()
+        }
         /// Closes the connection with `frame`, such as when the server goes away. Every send after it fails.
         ///
         /// # Errors
@@ -182,6 +187,11 @@ pub mod alerts_socket {
             frame: ::honig::websocket::CloseFrame,
         ) -> Result<(), ::honig::websocket::SocketError> {
             self.0.close(frame).await
+        }
+    }
+    impl ::honig::websocket::ChannelSender for Sender {
+        fn socket_sender(&self) -> &::honig::websocket::Sender {
+            &self.0
         }
     }
     pub enum Security<A: super::Schemes> {

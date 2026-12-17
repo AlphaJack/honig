@@ -384,10 +384,6 @@ mod tests {
 pub(crate) struct Support {
     /// The account that asked each question, by its ID. IDs count up from 0.
     pub(crate) question_accounts: Vec<i64>,
-    /// The connection of each shopper in the chat and its number, by account. A newer one replaces it.
-    pub(crate) chats: BTreeMap<i64, (u64, public::operations::support_socket::Sender)>,
-    /// The number of the next connection to the chat.
-    pub(crate) connections: u64,
 }
 
 // ANCHOR: answer
@@ -395,12 +391,11 @@ impl Shop {
     /// Gives the shopper who asked `question` the answer of `staff`. `false` when there is no such question or the
     /// shopper left the chat.
     pub(crate) async fn answer(&self, question: i64, staff: String, text: String) -> Result<bool, api::ApiError> {
-        let sender = {
+        let account = {
             let support = lock(&self.support)?;
-            let account = usize::try_from(question).ok().and_then(|index| support.question_accounts.get(index));
-            account.and_then(|id| support.chats.get(id)).map(|(_, sender)| sender.clone())
+            usize::try_from(question).ok().and_then(|index| support.question_accounts.get(index).copied())
         };
-        let Some(sender) = sender else { return Ok(false) };
+        let Some(sender) = account.and_then(|id| self.chats.get(&id)) else { return Ok(false) };
         let answer = public::types::Answer::builder().question(question).staff(staff).text(text).build();
         Ok(sender.send_answer(answer).await.is_ok())
     }

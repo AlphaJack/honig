@@ -5,7 +5,6 @@ use argon2::password_hash::{PasswordHasher as _, PasswordVerifier as _, phc::Pas
 use honig::http::StatusCode;
 use rust_decimal::Decimal;
 use std::collections::BTreeMap;
-use std::sync::PoisonError;
 
 use honig::websocket::{Close, CloseCode, CloseFrame};
 
@@ -542,31 +541,27 @@ impl api::Api for Shop {
     // ANCHOR_END: order-events
 
     // ANCHOR: socket
-    type SupportSocket = Chat;
+    type SupportSocket = AccountId;
 
     /// `verify_session` checked the cookie of the handshake: a shopper who signed in opened it. The staff answer
     /// through `req.sender`, from the handler of their own request.
-    async fn support_socket(&self, req: ops::support_socket::Request<Self>) -> Result<Chat, api::ApiError> {
+    async fn support_socket(&self, req: ops::support_socket::Request<Self>) -> Result<AccountId, api::ApiError> {
         let account = req.security.account;
-        let mut support = lock(&self.support)?;
-        let connection = support.connections;
-        support.connections += 1;
-        support.chats.insert(account.0, (connection, req.sender));
-        drop(support);
-        Ok(Chat { account, connection, support: std::sync::Arc::clone(&self.support) })
+        self.chats.insert(account.0, req.sender);
+        Ok(account)
     }
     // ANCHOR_END: socket
 
     // ANCHOR: ask
     async fn ask_question(
         &self,
-        chat: &mut Chat,
+        account: &mut AccountId,
         _: types::Question,
     ) -> Result<types::Received, Close<types::Received>> {
         let mut support = lock(&self.support)?;
         let full = |_| CloseFrame::new(CloseCode::INTERNAL, "the support desk takes no more questions");
         let id = i64::try_from(support.question_accounts.len()).map_err(full)?;
-        support.question_accounts.push(chat.account.0);
+        support.question_accounts.push(account.0);
         Ok(types::Received::new(id))
     }
     // ANCHOR_END: ask
@@ -601,32 +596,6 @@ impl api::Api for Shop {
         Ok(ops::set_gift_note::Response::NoContent)
     }
 }
-
-// ANCHOR: chat
-/// One connection to the support chat: the shopper who opened it.
-pub struct Chat {
-    account: AccountId,
-    /// Its number in `Support::chats`.
-    connection: u64,
-    support: std::sync::Arc<std::sync::Mutex<crate::internal::Support>>,
-}
-
-impl std::fmt::Debug for Chat {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("Chat").field("account", &self.account).finish_non_exhaustive()
-    }
-}
-
-/// A closed connection leaves the chat, unless a newer one of the same shopper replaced it.
-impl Drop for Chat {
-    fn drop(&mut self) {
-        let mut support = self.support.lock().unwrap_or_else(PoisonError::into_inner);
-        if support.chats.get(&self.account.0).is_some_and(|(connection, _)| *connection == self.connection) {
-            support.chats.remove(&self.account.0);
-        }
-    }
-}
-// ANCHOR_END: chat
 
 /// The `session` cookies of a request.
 fn previous_sessions(headers: &honig::http::HeaderMap) -> impl Iterator<Item = &str> {
@@ -718,11 +687,11 @@ mod tests {
         assert_eq!((status, body.contains(r#""invalid_grant""#)), (400, true), "{body}");
     }
 
-    /// Waits until `open` connections to the chat of `shop` are left: each holds the support desk.
-    async fn connections_open(shop: &Shop, open: usize) {
+    /// Waits until the chat of `shop` has no connection of `account`.
+    async fn left(shop: &Shop, account: AccountId) {
         let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(5);
-        while std::sync::Arc::strong_count(&shop.support) != 1 + open {
-            assert!(tokio::time::Instant::now() < deadline, "{open} connections never were left");
+        while shop.chats.get(&account.0).is_some() {
+            assert!(tokio::time::Instant::now() < deadline, "the connection of {account:?} never left");
             tokio::time::sleep(std::time::Duration::from_millis(10)).await;
         }
     }
@@ -743,12 +712,10 @@ mod tests {
         let question = types::Question::builder().text("Is the acacia honey raw?").build().unwrap();
         let received = second.ask_question(question).await.unwrap();
         drop(first);
-        connections_open(&shop, 1).await;
         let answer = || shop.answer(received.id, "Bea".to_owned(), "Yes.".to_owned());
         assert!(answer().await.unwrap(), "the newer connection takes the answer");
         drop(second);
-        connections_open(&shop, 0).await;
-        assert!(lock(&shop.support).unwrap().chats.is_empty());
+        left(&shop, AccountId(0)).await;
         assert!(!answer().await.unwrap(), "no shopper is left to answer");
     }
 }
