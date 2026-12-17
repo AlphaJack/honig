@@ -10,16 +10,17 @@ use serde_json::{Map, Value, json};
 use crate::asyncapi::Placed;
 use crate::asyncapi::read::{Channel, Kind, Message, Operation, Security, Server};
 use crate::diag::Diagnostics;
-use crate::json::{Pointer, join};
+use crate::json::{Fields, Keyword, Member, Pointer, join};
 
 /// Adds the operations of each channel of `channels` on an HTTP server to the `paths` of `openapi`.
 pub(crate) fn read(channels: &[Channel], openapi: &mut Value, diags: &mut Diagnostics) -> Vec<Placed> {
-    let mut schemas = openapi["components"]["schemas"].as_object().cloned().unwrap_or_default();
+    let mut schemas =
+        openapi[Member::Components.as_str()][Member::Schemas.as_str()].as_object().cloned().unwrap_or_default();
     let (mut paths, mut placed) = (Map::new(), vec![]);
     for channel in channels.iter().filter(|c| c.servers.iter().any(Server::is_http)) {
         let Some(address) = &channel.address else {
             diags.warning(
-                join(&channel.pointer, "address"),
+                join(&channel.pointer, Member::Address.as_str()),
                 format!("channel `{}` has no address: Honig generates nothing for it", channel.key),
             );
             continue;
@@ -27,16 +28,16 @@ pub(crate) fn read(channels: &[Channel], openapi: &mut Value, diags: &mut Diagno
         let item_at = join(&Pointer::from_escaped("/paths"), address);
         let item = paths.entry(address.clone()).or_insert_with(|| json!({}));
         for (method, ops) in by_method(channel, diags) {
-            let at = join(&join(&Pointer::from_escaped("/operations"), &ops[0].key), "bindings");
+            let at = join(&join(&Pointer::from_escaped("/operations"), &ops[0].key), Member::Bindings.as_str());
             let received: Vec<&Message> = messages(channel, &ops, true);
             let mut parameters = parameters(channel, address, &ops, &mut schemas, &at, diags);
             parameters.extend(headers(&received, &schemas, diags));
-            let mut op = json!({ "operationId": ops[0].key, "parameters": parameters, "responses": {} });
+            let mut op = json!({ Member::OperationId.as_str(): ops[0].key, Member::Parameters.as_str(): parameters, Member::Responses.as_str(): {} });
             if let Some(doc) = ops.iter().find_map(|o| o.doc.clone()) {
-                op["summary"] = Value::String(doc);
+                op[Member::Summary.as_str()] = Value::String(doc);
             }
             if !received.is_empty() {
-                op["requestBody"] = json!({ "required": true, "content": content(&received, false, diags) });
+                op[Member::RequestBody.as_str()] = json!({ Member::Required.as_str(): true, Member::Content.as_str(): content(&received, false, diags) });
             }
             let answers = answers(channel, &received);
             let sent = messages(channel, &ops, false);
@@ -48,27 +49,27 @@ pub(crate) fn read(channels: &[Channel], openapi: &mut Value, diags: &mut Diagno
                     );
                 }
             }
-            op["responses"] = match (answers.is_empty(), sent.is_empty()) {
-                (true, true) => json!({ "204": { "description": "Received." } }),
+            op[Member::Responses.as_str()] = match (answers.is_empty(), sent.is_empty()) {
+                (true, true) => json!({ "204": { Member::Description.as_str(): "Received." } }),
                 (false, _) => {
                     let headers = headers(&answers, &schemas, diags).into_iter().filter_map(|p| {
                         let Value::Object(mut p) = p else { return None };
-                        p.remove("in");
-                        let Some(Value::String(name)) = p.remove("name") else { return None };
+                        p.remove(Member::In.as_str());
+                        let Some(Value::String(name)) = p.remove(Member::Name.as_str()) else { return None };
                         Some((name, Value::Object(p)))
                     });
                     let content = content(&answers, false, diags);
-                    json!({ "200": { "description": "The reply.", "content": content, "headers": Map::from_iter(headers) } })
+                    json!({ "200": { Member::Description.as_str(): "The reply.", Member::Content.as_str(): content, Member::Headers.as_str(): Map::from_iter(headers) } })
                 }
                 (true, false) => {
                     for at in sent.iter().filter_map(|m| m.headers.as_ref().map(|(at, _)| at)) {
                         diags.warning(at.clone(), "an item of a stream has no headers: these are left out");
                     }
-                    json!({ "200": { "description": "One item per message.", "content": content(&sent, true, diags) } })
+                    json!({ "200": { Member::Description.as_str(): "One item per message.", Member::Content.as_str(): content(&sent, true, diags) } })
                 }
             };
             if let Some(security) = security(channel, &ops, diags) {
-                op["security"] = security;
+                op[Member::Security.as_str()] = security;
             }
             let source = join(&Pointer::from_escaped("/operations"), &ops[0].key);
             placed.push(Placed {
@@ -82,8 +83,8 @@ pub(crate) fn read(channels: &[Channel], openapi: &mut Value, diags: &mut Diagno
         }
     }
     if !paths.is_empty() {
-        openapi["paths"] = Value::Object(paths);
-        openapi["components"]["schemas"] = Value::Object(schemas);
+        openapi[Member::Paths.as_str()] = Value::Object(paths);
+        openapi[Member::Components.as_str()][Member::Schemas.as_str()] = Value::Object(schemas);
     }
     placed
 }
@@ -92,19 +93,22 @@ pub(crate) fn read(channels: &[Channel], openapi: &mut Value, diags: &mut Diagno
 fn by_method<'c>(channel: &'c Channel, diags: &mut Diagnostics) -> Vec<(String, Vec<&'c Operation>)> {
     let mut out: Vec<(String, Vec<&Operation>)> = vec![];
     for op in &channel.operations {
-        let given = op.http.as_ref().and_then(|b| b.get("method")).and_then(Value::as_str);
+        let given = op.http.as_ref().and_then(|b| b.keyword(Member::Method)).and_then(Value::as_str);
         let method = given.unwrap_or(if op.receives { "POST" } else { "GET" }).to_ascii_uppercase();
         if !crate::spec::METHODS.contains(&method.to_ascii_lowercase().as_str()) {
-            let at = join(&join(&join(&Pointer::from_escaped("/operations"), &op.key), "bindings"), "http");
+            let at = join(
+                &join(&join(&Pointer::from_escaped("/operations"), &op.key), Member::Bindings.as_str()),
+                Member::Http.as_str(),
+            );
             diags.warning(
-                join(&at, "method"),
+                join(&at, Member::Method.as_str()),
                 format!("`{method}` is no HTTP method: operation `{}` is left out", op.key),
             );
             continue;
         }
         if !op.receives && op.reply {
             diags.warning(
-                join(&join(&Pointer::from_escaped("/operations"), &op.key), "reply"),
+                join(&join(&Pointer::from_escaped("/operations"), &op.key), Member::Reply.as_str()),
                 "over HTTP the application answers requests and sends no request of its own: this `reply` is left out",
             );
         }
@@ -157,15 +161,18 @@ fn content(messages: &[&Message], stream: bool, diags: &mut Diagnostics) -> Valu
             );
         }
         let schema = match m.kind {
-            Kind::Json => json!({ "$ref": format!("#/components/schemas/{}", crate::json::escape_token(&m.schema)) }),
-            Kind::Text => json!({ "type": "string" }),
-            Kind::Binary => json!({ "type": "string", "format": "binary" }),
+            Kind::Json => {
+                json!({ Keyword::Ref.as_str(): format!("#/components/schemas/{}", crate::json::escape_token(&m.schema)) })
+            }
+            Kind::Text => json!({ Keyword::Type.as_str(): "string" }),
+            Kind::Binary => json!({ Keyword::Type.as_str(): "string", Keyword::Format.as_str(): "binary" }),
         };
         let essence = m.media.split(';').next().unwrap_or_default().trim().to_ascii_lowercase();
         let (media, schema) = match (stream, essence.as_str(), m.kind) {
-            (true, "text/event-stream", _) => {
-                (essence.clone(), json!({ "type": "object", "properties": { "data": schema } }))
-            }
+            (true, "text/event-stream", _) => (
+                essence.clone(),
+                json!({ Keyword::Type.as_str(): "object", Keyword::Properties.as_str(): { "data": schema } }),
+            ),
             (true, _, Kind::Json) => ("application/jsonl".to_owned(), schema),
             (true, _, Kind::Text | Kind::Binary) => {
                 diags.warning(
@@ -176,17 +183,17 @@ fn content(messages: &[&Message], stream: bool, diags: &mut Diagnostics) -> Valu
             }
             (false, ..) => (essence.clone(), schema),
         };
-        let key = if stream { "itemSchema" } else { "schema" };
-        let entry = content.entry(media).or_insert_with(|| json!({ key: { "oneOf": [] } }));
-        if let Some(branches) = entry[key]["oneOf"].as_array_mut()
+        let key = if stream { Member::ItemSchema.as_str() } else { Member::Schema.as_str() };
+        let entry = content.entry(media).or_insert_with(|| json!({ key: { Keyword::OneOf.as_str(): [] } }));
+        if let Some(branches) = entry[key][Keyword::OneOf.as_str()].as_array_mut()
             && !branches.contains(&schema)
         {
             branches.push(schema);
         }
     }
     for entry in content.values_mut() {
-        for key in ["schema", "itemSchema"] {
-            if let Some([one]) = entry.get(key).and_then(|s| s["oneOf"].as_array()).map(Vec::as_slice) {
+        for key in [Member::Schema.as_str(), Member::ItemSchema.as_str()] {
+            if let Some([one]) = entry.get(key).and_then(|s| s[Keyword::OneOf.as_str()].as_array()).map(Vec::as_slice) {
                 entry[key] = one.clone();
             }
         }
@@ -204,7 +211,10 @@ fn headers(messages: &[&Message], schemas: &Map<String, Value>, diags: &mut Diag
         })
         .collect();
     let same = |a: &Value, b: &Value| {
-        a["name"].as_str().zip(b["name"].as_str()).is_some_and(|(a, b)| a.eq_ignore_ascii_case(b))
+        a[Member::Name.as_str()]
+            .as_str()
+            .zip(b[Member::Name.as_str()].as_str())
+            .is_some_and(|(a, b)| a.eq_ignore_ascii_case(b))
     };
     let mut out: Vec<Value> = vec![];
     for p in each.iter().flatten() {
@@ -212,10 +222,11 @@ fn headers(messages: &[&Message], schemas: &Map<String, Value>, diags: &mut Diag
             continue;
         }
         let mut p = p.clone();
-        let everywhere =
-            each.iter().all(|ps| ps.iter().any(|q| same(q, &p) && q.get("required") == Some(&Value::Bool(true))));
+        let everywhere = each
+            .iter()
+            .all(|ps| ps.iter().any(|q| same(q, &p) && q.keyword(Member::Required) == Some(&Value::Bool(true))));
         if let Some(p) = p.as_object_mut().filter(|_| !everywhere) {
-            p.remove("required");
+            p.remove(Member::Required.as_str());
         }
         out.push(p);
     }
@@ -232,11 +243,13 @@ fn parameters(
     diags: &mut Diagnostics,
 ) -> Vec<Value> {
     let mut out = crate::asyncapi::ws::path_parameters(channel, address, schemas, diags);
-    for query in ops.iter().filter_map(|o| o.http.as_ref()?.get("query")) {
-        let at = join(&join(at, "http"), "query");
+    for query in ops.iter().filter_map(|o| o.http.as_ref()?.keyword(Member::Query)) {
+        let at = join(&join(at, Member::Http.as_str()), Member::Query.as_str());
         let upgraded = crate::asyncapi::read::schema_2020(query, &at, diags);
-        for p in crate::asyncapi::ws::properties(&upgraded, "query", schemas, &at, diags) {
-            if !out.iter().any(|o| o.get("name") == p.get("name") && o.get("in") == p.get("in")) {
+        for p in crate::asyncapi::ws::properties(&upgraded, Member::Query.as_str(), schemas, &at, diags) {
+            if !out.iter().any(|o| {
+                o.keyword(Member::Name) == p.keyword(Member::Name) && o.keyword(Member::In) == p.keyword(Member::In)
+            }) {
                 out.push(p);
             }
         }
@@ -274,16 +287,18 @@ fn security(channel: &Channel, ops: &[&Operation], diags: &mut Diagnostics) -> O
 /// Returns `servers` as `OpenAPI` servers: the `pathname` of each is the path of its URL.
 pub(super) fn servers<'s>(servers: impl IntoIterator<Item = &'s Server>) -> Value {
     let servers = servers.into_iter().map(|s| {
-        let mut server = json!({ "url": format!("{}://{}{}", s.protocol, s.host, s.pathname.trim_end_matches('/')) });
+        let mut server =
+            json!({ Member::Url.as_str(): format!("{}://{}{}", s.protocol, s.host, s.pathname.trim_end_matches('/')) });
         // An `OpenAPI` server variable has a `default`: the first of its `enum` when AsyncAPI gives none.
         let mut variables = s.variables.clone();
         for v in variables.values_mut() {
-            if v.get("default").is_none() {
-                v["default"] = v.pointer("/enum/0").cloned().unwrap_or_else(|| Value::String(String::new()));
+            if v.keyword(Member::Default).is_none() {
+                v[Member::Default.as_str()] =
+                    v.pointer("/enum/0").cloned().unwrap_or_else(|| Value::String(String::new()));
             }
         }
         if !variables.is_empty() {
-            server["variables"] = Value::Object(variables);
+            server[Member::Variables.as_str()] = Value::Object(variables);
         }
         server
     });

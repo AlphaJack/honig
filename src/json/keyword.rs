@@ -224,6 +224,18 @@ names! {
         Query = "query",
         Kind = "kind",
         Oauth2MetadataUrl = "oauth2MetadataUrl",
+        Channel = "channel",
+        Message = "message",
+        MessageId = "messageId",
+        BaseTopic = "baseTopic",
+        Events = "events",
+        Stream = "stream",
+        Topics = "topics",
+        Method = "method",
+        Ws = "ws",
+        Http = "http",
+        SchemeVersion = "schemeVersion",
+        ProtocolVersion = "protocolVersion",
     }
 }
 

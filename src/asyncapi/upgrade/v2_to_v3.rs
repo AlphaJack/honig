@@ -24,7 +24,7 @@ use serde_json::{Map, Value, json};
 
 use super::Move;
 use crate::diag::Diagnostics;
-use crate::json::{Pointer, escape_token, join};
+use crate::json::{Fields, Keyword, Member, Pointer, escape_token, join};
 
 type Obj = Map<String, Value>;
 
@@ -33,60 +33,63 @@ pub(super) fn upgrade(doc: Value, diags: &mut Diagnostics) -> (Value, Vec<Move>)
     let original = doc.clone();
     let Value::Object(mut doc) = doc else { return (doc, vec![]) };
     let mut cx = Cx { original: &original, moves: vec![], diags };
-    doc.insert("asyncapi".into(), json!("3.0.0"));
-    for key in ["tags", "externalDocs"] {
-        if doc.get("info").is_some_and(Value::is_object)
+    doc.insert(Member::AsyncApi.as_str().into(), json!("3.0.0"));
+    for key in [Member::Tags, Member::ExternalDocs] {
+        let key = key.as_str();
+        if doc.keyword(Member::Info).is_some_and(Value::is_object)
             && let Some(v) = doc.remove(key)
-            && let Some(Value::Object(info)) = doc.get_mut("info")
+            && let Some(Value::Object(info)) = doc.get_mut(Member::Info.as_str())
         {
             info.insert(key.into(), v);
             cx.moves.push((join(&Pointer::root(), key), join(&Pointer::from_escaped("/info"), key)));
         }
     }
-    if let Some(Value::Object(servers)) = doc.get_mut("servers") {
+    if let Some(Value::Object(servers)) = doc.get_mut(Member::Servers.as_str()) {
         cx.servers(servers, &Pointer::from_escaped("/servers"));
     }
     let mut operations = Obj::new();
-    if let Some(Value::Object(channels)) = doc.remove("channels") {
+    if let Some(Value::Object(channels)) = doc.remove(Member::Channels.as_str()) {
         let channels = cx.channels(channels, &Pointer::from_escaped("/channels"), &mut operations);
-        doc.insert("channels".into(), Value::Object(channels));
+        doc.insert(Member::Channels.as_str().into(), Value::Object(channels));
     }
     let mut shared = Obj::new();
-    if let Some(Value::Object(components)) = doc.get_mut("components") {
+    if let Some(Value::Object(components)) = doc.get_mut(Member::Components.as_str()) {
         let at = Pointer::from_escaped("/components");
-        if let Some(Value::Object(servers)) = components.get_mut("servers") {
-            cx.servers(servers, &join(&at, "servers"));
+        if let Some(Value::Object(servers)) = components.get_mut(Member::Servers.as_str()) {
+            cx.servers(servers, &join(&at, Member::Servers.as_str()));
         }
-        if let Some(Value::Object(channels)) = components.remove("channels") {
-            let channels = cx.channels(channels, &join(&at, "channels"), &mut shared);
-            components.insert("channels".into(), Value::Object(channels));
+        if let Some(Value::Object(channels)) = components.remove(Member::Channels.as_str()) {
+            let channels = cx.channels(channels, &join(&at, Member::Channels.as_str()), &mut shared);
+            components.insert(Member::Channels.as_str().into(), Value::Object(channels));
         }
-        for scheme in object_values(components.get_mut("securitySchemes")) {
+        for scheme in object_values(components.get_mut(Member::SecuritySchemes.as_str())) {
             available_scopes(scheme);
         }
-        for message in object_values(components.get_mut("messages")) {
+        for message in object_values(components.get_mut(Member::Messages.as_str())) {
             multi_format(message);
         }
-        if let Some(Value::Object(parameters)) = components.get_mut("parameters") {
+        if let Some(Value::Object(parameters)) = components.get_mut(Member::Parameters.as_str()) {
             for (name, parameter) in parameters.iter_mut() {
-                *parameter = cx.parameter(parameter.take(), &join(&join(&at, "parameters"), name));
+                *parameter = cx.parameter(parameter.take(), &join(&join(&at, Member::Parameters.as_str()), name));
             }
         }
     }
     if !shared.is_empty() {
-        let used: Vec<Value> = crate::json::members(&doc, "channels").map(|(_, c)| c.clone()).collect();
+        let used: Vec<Value> = crate::json::members(&doc, Member::Channels).map(|(_, c)| c.clone()).collect();
         for (key, op) in &shared {
-            if used.iter().any(|c| c.get("$ref").is_some_and(|r| Some(r) == op.pointer("/channel/$ref"))) {
-                operations
-                    .insert(key.clone(), json!({"$ref": format!("#/components/operations/{}", escape_token(key))}));
+            if used.iter().any(|c| c.keyword(Member::Ref).is_some_and(|r| Some(r) == op.pointer("/channel/$ref"))) {
+                operations.insert(
+                    key.clone(),
+                    json!({Member::Ref.as_str(): format!("#/components/operations/{}", escape_token(key))}),
+                );
             }
         }
-        if let Some(Value::Object(components)) = doc.get_mut("components") {
-            components.insert("operations".into(), Value::Object(shared));
+        if let Some(Value::Object(components)) = doc.get_mut(Member::Components.as_str()) {
+            components.insert(Member::Operations.as_str().into(), Value::Object(shared));
         }
     }
     if !operations.is_empty() {
-        doc.insert("operations".into(), Value::Object(operations));
+        doc.insert(Member::Operations.as_str().into(), Value::Object(operations));
     }
     (Value::Object(doc), cx.moves)
 }
@@ -109,7 +112,7 @@ impl Cx<'_> {
     fn servers(&mut self, servers: &mut Obj, at: &Pointer) {
         for (name, server) in servers.iter_mut() {
             if let Value::Object(server) = server
-                && !server.contains_key("$ref")
+                && !server.has(Member::Ref)
             {
                 self.server(server, &join(at, name));
             }
@@ -118,19 +121,19 @@ impl Cx<'_> {
 
     /// Splits the `url` of `server` at `at` into its `host` and `pathname`.
     fn server(&mut self, server: &mut Obj, at: &Pointer) {
-        if let Some(Value::String(url)) = server.remove("url") {
+        if let Some(Value::String(url)) = server.remove(Member::Url.as_str()) {
             let (protocol, rest) = url.split_once("://").map_or((None, url.as_str()), |(p, r)| (Some(p), r));
             let (host, pathname) = rest.split_once('/').map_or((rest, None), |(h, p)| (h, Some(format!("/{p}"))));
-            server.insert("host".into(), json!(host));
+            server.insert(Member::Host.as_str().into(), json!(host));
             if let Some(pathname) = pathname {
-                server.insert("pathname".into(), json!(pathname));
+                server.insert(Member::Pathname.as_str().into(), json!(pathname));
             }
-            if let Some(protocol) = protocol.filter(|_| !server.contains_key("protocol")) {
-                server.insert("protocol".into(), json!(protocol));
+            if let Some(protocol) = protocol.filter(|_| !server.has(Member::Protocol)) {
+                server.insert(Member::Protocol.as_str().into(), json!(protocol));
             }
         }
-        if let Some(list) = server.get_mut("security") {
-            *list = self.security(list, &join(at, "security"));
+        if let Some(list) = server.get_mut(Member::Security.as_str()) {
+            *list = self.security(list, &join(at, Member::Security.as_str()));
         }
     }
 
@@ -144,7 +147,7 @@ impl Cx<'_> {
                 self.moves.push((old.clone(), new.clone()));
             }
             let channel = match channel {
-                Value::Object(channel) if !channel.contains_key("$ref") => {
+                Value::Object(channel) if !channel.has(Member::Ref) => {
                     Value::Object(self.channel(channel, &address, &old, &new, operations))
                 }
                 other @ (Value::Object(_)
@@ -161,15 +164,15 @@ impl Cx<'_> {
 
     /// Returns the 2.x `channel` at `old` as the 3.0 channel at `new`, its operations added to `operations`.
     fn channel(&mut self, mut channel: Obj, address: &str, old: &Pointer, new: &Pointer, operations: &mut Obj) -> Obj {
-        channel.insert("address".into(), json!(address));
-        if let Some(Value::Array(servers)) = channel.get_mut("servers") {
+        channel.insert(Member::Address.as_str().into(), json!(address));
+        if let Some(Value::Array(servers)) = channel.get_mut(Member::Servers.as_str()) {
             for s in servers.iter_mut().filter(|s| s.is_string()) {
-                *s = json!({"$ref": format!("#/servers/{}", escape_token(s.as_str().unwrap_or_default()))});
+                *s = json!({Member::Ref.as_str(): format!("#/servers/{}", escape_token(s.as_str().unwrap_or_default()))});
             }
         }
-        if let Some(Value::Object(parameters)) = channel.get_mut("parameters") {
+        if let Some(Value::Object(parameters)) = channel.get_mut(Member::Parameters.as_str()) {
             for (name, parameter) in parameters.iter_mut() {
-                *parameter = self.parameter(parameter.take(), &join(&join(old, "parameters"), name));
+                *parameter = self.parameter(parameter.take(), &join(&join(old, Member::Parameters.as_str()), name));
             }
         }
         let mut messages = Obj::new();
@@ -180,7 +183,7 @@ impl Cx<'_> {
             operations.insert(key, Value::Object(op));
         }
         if !messages.is_empty() {
-            channel.insert("messages".into(), Value::Object(messages));
+            channel.insert(Member::Messages.as_str().into(), Value::Object(messages));
         }
         channel
     }
@@ -196,21 +199,21 @@ impl Cx<'_> {
         messages: &mut Obj,
     ) -> (String, Obj) {
         let id = channel.last_token();
-        let key = match op.remove("operationId") {
+        let key = match op.remove(Member::OperationId.as_str()) {
             Some(Value::String(key)) => key,
             _ => format!("{id}.{kind}"),
         };
         let base = channel.parent().and_then(|p| p.parent()).unwrap_or_default();
-        self.moves.push((at.clone(), join(&join(&base, "operations"), &key)));
-        op.insert("action".into(), json!(if kind == "publish" { "receive" } else { "send" }));
-        op.insert("channel".into(), json!({"$ref": format!("#{channel}")}));
-        if let Some(message) = op.remove("message") {
-            let at = join(at, "message");
-            let listed: Vec<(Value, Pointer, Option<usize>)> = match message.get("oneOf") {
+        self.moves.push((at.clone(), join(&join(&base, Member::Operations.as_str()), &key)));
+        op.insert(Member::Action.as_str().into(), json!(if kind == "publish" { "receive" } else { "send" }));
+        op.insert(Member::Channel.as_str().into(), json!({Member::Ref.as_str(): format!("#{channel}")}));
+        if let Some(message) = op.remove(Member::Message.as_str()) {
+            let at = join(at, Member::Message.as_str());
+            let listed: Vec<(Value, Pointer, Option<usize>)> = match message.keyword(Keyword::OneOf) {
                 Some(Value::Array(members)) => members
                     .iter()
                     .enumerate()
-                    .map(|(i, m)| (m.clone(), join(&join(&at, "oneOf"), &i.to_string()), Some(i)))
+                    .map(|(i, m)| (m.clone(), join(&join(&at, Keyword::OneOf.as_str()), &i.to_string()), Some(i)))
                     .collect(),
                 _ => vec![(message, at, None)],
             };
@@ -221,46 +224,46 @@ impl Cx<'_> {
                     Some(i) => format!("{operation}.message.{i}"),
                     None => format!("{operation}.message"),
                 });
-                let new = join(&join(channel, "messages"), &message_id);
+                let new = join(&join(channel, Member::Messages.as_str()), &message_id);
                 self.moves.push((old, new.clone()));
-                refs.push(json!({"$ref": format!("#{new}")}));
+                refs.push(json!({Member::Ref.as_str(): format!("#{new}")}));
                 multi_format(&mut message);
                 messages.insert(message_id, message);
             }
-            op.insert("messages".into(), Value::Array(refs));
+            op.insert(Member::Messages.as_str().into(), Value::Array(refs));
         }
-        if let Some(list) = op.get_mut("security") {
-            *list = self.security(list, &join(at, "security"));
+        if let Some(list) = op.get_mut(Member::Security.as_str()) {
+            *list = self.security(list, &join(at, Member::Security.as_str()));
         }
         (key, op)
     }
 
     /// Returns the `messageId` of `message` or of the message it refers to.
     fn message_id(&self, message: &Value) -> Option<String> {
-        referred(self.original, message).get("messageId").and_then(Value::as_str).map(str::to_owned)
+        referred(self.original, message).keyword(Member::MessageId).and_then(Value::as_str).map(str::to_owned)
     }
 
     /// Returns the 2.x parameter `parameter` at `at` as a 3.0 parameter.
     fn parameter(&mut self, parameter: Value, at: &Pointer) -> Value {
         let Value::Object(mut parameter) = parameter else { return parameter };
-        if let Some(r) = parameter.get("$ref") {
-            return json!({"$ref": r});
+        if let Some(r) = parameter.keyword(Member::Ref) {
+            return json!({Member::Ref.as_str(): r});
         }
-        let Some(schema) = parameter.remove("schema") else { return Value::Object(parameter) };
-        let at = join(at, "schema");
+        let Some(schema) = parameter.remove(Member::Schema.as_str()) else { return Value::Object(parameter) };
+        let at = join(at, Member::Schema.as_str());
         let Value::Object(schema) = referred(self.original, &schema) else { return Value::Object(parameter) };
         for (k, v) in schema {
-            match k.as_str() {
-                "enum" | "default" | "examples" => {
+            match Keyword::of(k) {
+                Some(Keyword::Enum | Keyword::Default | Keyword::Examples) => {
                     parameter.insert(k.clone(), v.clone());
                 }
-                "const" => {
-                    parameter.insert("enum".into(), json!([v]));
+                Some(Keyword::Const) => {
+                    parameter.insert(Keyword::Enum.as_str().into(), json!([v]));
                 }
-                "description" => {
-                    parameter.entry("description").or_insert_with(|| v.clone());
+                Some(Keyword::Description) => {
+                    parameter.entry(Member::Description.as_str()).or_insert_with(|| v.clone());
                 }
-                "type" if v == "string" => {}
+                Some(Keyword::Type) if v == "string" => {}
                 _ => self.diags.warning(
                     join(&at, k),
                     format!(
@@ -288,7 +291,7 @@ impl Cx<'_> {
             }
             for (name, scopes) in requirement {
                 let scheme = schemes.and_then(|s| s.get(name));
-                let kind = scheme.and_then(|s| s.get("type")).and_then(Value::as_str);
+                let kind = scheme.and_then(|s| s.keyword(Member::Type)).and_then(Value::as_str);
                 match (scheme, scopes.as_array()) {
                     (Some(scheme), Some(scopes))
                         if !scopes.is_empty() && matches!(kind, Some("oauth2" | "openIdConnect")) =>
@@ -296,11 +299,13 @@ impl Cx<'_> {
                         let mut scheme = scheme.clone();
                         available_scopes(&mut scheme);
                         if let Some(scheme) = scheme.as_object_mut() {
-                            scheme.insert("scopes".into(), Value::Array(scopes.clone()));
+                            scheme.insert(Member::Scopes.as_str().into(), Value::Array(scopes.clone()));
                         }
                         out.push(scheme);
                     }
-                    _ => out.push(json!({"$ref": format!("#/components/securitySchemes/{}", escape_token(name))})),
+                    _ => out.push(
+                        json!({Member::Ref.as_str(): format!("#/components/securitySchemes/{}", escape_token(name))}),
+                    ),
                 }
             }
         }
@@ -310,17 +315,17 @@ impl Cx<'_> {
 
 /// Returns the value in `doc` that `value` refers to by a local `$ref`, else `value`.
 fn referred<'v>(doc: &'v Value, value: &'v Value) -> &'v Value {
-    let target = value.get("$ref").and_then(Value::as_str).and_then(|r| r.strip_prefix('#'));
+    let target = value.keyword(Member::Ref).and_then(Value::as_str).and_then(|r| r.strip_prefix('#'));
     target.and_then(|t| crate::json::pointer(doc, &Pointer::from_escaped(t))).unwrap_or(value)
 }
 
 /// Renames the `scopes` of each OAuth flow of `scheme` to `availableScopes`.
 fn available_scopes(scheme: &mut Value) {
-    for flow in object_values(scheme.get_mut("flows")) {
+    for flow in object_values(scheme.get_mut(Member::Flows.as_str())) {
         if let Some(flow) = flow.as_object_mut()
-            && let Some(scopes) = flow.remove("scopes")
+            && let Some(scopes) = flow.remove(Member::Scopes.as_str())
         {
-            flow.insert("availableScopes".into(), scopes);
+            flow.insert(Member::AvailableScopes.as_str().into(), scopes);
         }
     }
 }
@@ -328,9 +333,12 @@ fn available_scopes(scheme: &mut Value) {
 /// Moves the `schemaFormat` of `message` into a Multi Format Schema `payload`, and drops its `messageId`.
 fn multi_format(message: &mut Value) {
     let Value::Object(message) = message else { return };
-    message.remove("messageId");
-    if let Some(format) = message.remove("schemaFormat") {
-        let schema = message.remove("payload").unwrap_or(Value::Null);
-        message.insert("payload".into(), json!({"schemaFormat": format, "schema": schema}));
+    message.remove(Member::MessageId.as_str());
+    if let Some(format) = message.remove(Member::SchemaFormat.as_str()) {
+        let schema = message.remove(Member::Payload.as_str()).unwrap_or(Value::Null);
+        message.insert(
+            Member::Payload.as_str().into(),
+            json!({Member::SchemaFormat.as_str(): format, Member::Schema.as_str(): schema}),
+        );
     }
 }
