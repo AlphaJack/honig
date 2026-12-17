@@ -548,11 +548,18 @@ mod mail {
     /// Does `value` have `format` (an email or host name format)?
     pub(super) fn is(value: &str, format: &str) -> bool {
         match format {
-            "email" => email(value, false),
-            "idn-email" => email(value, true),
-            "hostname" => hostname(value, false),
-            _ => hostname(value, true),
+            "email" => email(value, Charset::Ascii),
+            "idn-email" => email(value, Charset::Unicode),
+            "hostname" => hostname(value, Charset::Ascii),
+            _ => hostname(value, Charset::Unicode),
         }
+    }
+
+    /// The characters a format accepts beyond ASCII: none for `email` and `hostname`, any for their `idn-` forms.
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    enum Charset {
+        Ascii,
+        Unicode,
     }
 
     use idna::uts46::{AsciiDenyList, DnsLength, Hyphens, Uts46};
@@ -565,15 +572,15 @@ mod mail {
     /// Returns a host name with RFC 1123 labels (`hostname`) or IDNA2008 labels (`idn-hostname`). In ASCII each label
     /// contains 1 to 63 octets of letters, digits and inner hyphens. The name contains 253 in all. A punycode label
     /// (`xn--`) must decode to a valid one.
-    fn hostname(value: &str, unicode: bool) -> bool {
-        plain_name(value) || mapped_name(value, unicode)
+    fn hostname(value: &str, charset: Charset) -> bool {
+        plain_name(value) || mapped_name(value, charset)
     }
 
     /// Returns a host name as [`hostname`] parses it, through UTS 46 mapping.
-    fn mapped_name(value: &str, unicode: bool) -> bool {
+    fn mapped_name(value: &str, charset: Charset) -> bool {
         // The labels as UTS 46 maps them: `\u{3002}` separates two labels and a zero width space is dropped.
         let (mapped, mapping) = Uts46::new().to_unicode(value.as_bytes(), AsciiDenyList::STD3, Hyphens::Check);
-        (unicode || value.is_ascii())
+        (charset == Charset::Unicode || value.is_ascii())
             && !value.is_empty()
             && mapping.is_ok()
             && Uts46::new().to_ascii(value.as_bytes(), AsciiDenyList::STD3, Hyphens::Check, DnsLength::Verify).is_ok()
@@ -675,38 +682,38 @@ mod mail {
 
     /// Returns an RFC 5321 Mailbox (`email`) or an RFC 6531 one that may contain UTF-8 (`idn-email`). It is a dot-atom
     /// or a quoted local part, then `@`, then a host name or an address literal (`[192.0.2.1]` or `[IPv6:::1]`).
-    fn email(value: &str, unicode: bool) -> bool {
+    fn email(value: &str, charset: Charset) -> bool {
         // A quoted local part may contain `@`; the domain cannot.
         let Some((local, domain)) = value.rsplit_once('@') else { return false };
-        (unicode || value.is_ascii())
+        (charset == Charset::Unicode || value.is_ascii())
             && local.len() <= LOCAL
             && value.len() <= ADDRESS
-            && local_part(local, unicode)
-            && (address_literal(domain) || hostname(domain, unicode))
+            && local_part(local, charset)
+            && (address_literal(domain) || hostname(domain, charset))
     }
 
     /// Returns a dot-atom (atoms of `atext` between single dots) or a quoted string.
-    fn local_part(local: &str, unicode: bool) -> bool {
+    fn local_part(local: &str, charset: Charset) -> bool {
         match local.strip_prefix('"').and_then(|l| l.strip_suffix('"')) {
-            Some(quoted) => quoted_string(quoted, unicode),
-            None => local.split('.').all(|atom| !atom.is_empty() && atom.chars().all(|c| atext(c, unicode))),
+            Some(quoted) => quoted_string(quoted, charset),
+            None => local.split('.').all(|atom| !atom.is_empty() && atom.chars().all(|c| atext(c, charset))),
         }
     }
 
     /// Returns RFC 5321 `atext`: letters, digits and ``!#$%&'*+-/=?^_`{|}~``. RFC 6531 adds any non-ASCII character.
-    fn atext(c: char, unicode: bool) -> bool {
-        c.is_ascii_alphanumeric() || "!#$%&'*+-/=?^_`{|}~".contains(c) || (unicode && !c.is_ascii())
+    fn atext(c: char, charset: Charset) -> bool {
+        c.is_ascii_alphanumeric() || "!#$%&'*+-/=?^_`{|}~".contains(c) || (charset == Charset::Unicode && !c.is_ascii())
     }
 
     /// Returns the inside of a quoted string. That is printable ASCII except `"` and `\`. Or `\` before a printable
     /// character.
-    fn quoted_string(inner: &str, unicode: bool) -> bool {
+    fn quoted_string(inner: &str, charset: Charset) -> bool {
         let mut chars = inner.chars();
         while let Some(c) = chars.next() {
             let ok = match c {
                 '\\' => chars.next().is_some_and(|q| (' '..='~').contains(&q)),
                 '"' => false,
-                c => (' '..='~').contains(&c) || (unicode && !c.is_ascii()),
+                c => (' '..='~').contains(&c) || (charset == Charset::Unicode && !c.is_ascii()),
             };
             if !ok {
                 return false;
@@ -729,6 +736,7 @@ mod mail {
 
     #[cfg(test)]
     mod tests {
+        use super::Charset::{Ascii, Unicode};
         use super::{LABEL, email, hostname, mapped_name, plain_name};
         use crate::{EmailStr, IdnHostnameStr};
 
@@ -776,14 +784,14 @@ mod mail {
                 "실례@실례.테스트",
             ];
             for v in valid {
-                assert!(email(v, false), "valid email: {v}");
+                assert!(email(v, Ascii), "valid email: {v}");
             }
             for v in invalid {
-                assert!(!email(v, false), "invalid email: {v}");
+                assert!(!email(v, Ascii), "invalid email: {v}");
             }
-            assert!(email("실례@실례.테스트", true), "idn-email allows UTF-8");
-            assert!(!email("2962", true));
-            assert!(!email(&format!("{}@example.com", "a".repeat(65)), false), "a local part over 64 octets");
+            assert!(email("실례@실례.테스트", Unicode), "idn-email allows UTF-8");
+            assert!(!email("2962", Unicode));
+            assert!(!email(&format!("{}@example.com", "a".repeat(65)), Ascii), "a local part over 64 octets");
         }
 
         /// Every name the plain path accepts, the mapped path accepts too: names of up to six octets of letters,
@@ -815,7 +823,7 @@ mod mail {
             for name in &names {
                 if plain_name(name) {
                     plain += 1;
-                    assert!(mapped_name(name, false) && mapped_name(name, true), "plain but not mapped: {name}");
+                    assert!(mapped_name(name, Ascii) && mapped_name(name, Unicode), "plain but not mapped: {name}");
                 }
             }
             assert!(plain > 1000, "the plain path accepted {plain} names");
@@ -826,7 +834,7 @@ mod mail {
         fn hostname_follows_the_test_suite() {
             let label = "a".repeat(63);
             for v in ["www.example.com", "xn--4gbwdl.xn--wgbh1c", "hostname", &label] {
-                assert!(hostname(v, false), "valid hostname: {v}");
+                assert!(hostname(v, Ascii), "valid hostname: {v}");
             }
             for v in [
                 "",
@@ -837,37 +845,37 @@ mod mail {
                 "XN--aa---o47jg78q",
                 "실례.테스트",
             ] {
-                assert!(!hostname(v, false), "invalid hostname: {v}");
+                assert!(!hostname(v, Ascii), "invalid hostname: {v}");
             }
-            assert!(hostname("실례.테스트", true), "idn-hostname allows Unicode labels");
-            assert!(!hostname("〮실례.테스트", true), "a combining mark cannot start a label");
+            assert!(hostname("실례.테스트", Unicode), "idn-hostname allows Unicode labels");
+            assert!(!hostname("〮실례.테스트", Unicode), "a combining mark cannot start a label");
         }
 
         /// The local part of `email` is ASCII. `idn-email` adds any non-ASCII character but no more ASCII.
         #[test]
         fn only_idn_email_allows_non_ascii_local_parts() {
-            assert!(!email("ü@example.com", false) && email("ü@example.com", true));
-            assert!(!email("a(b@example.com", true));
-            assert!(!email("\"ü\"@example.com", false) && email("\"ü\"@example.com", true));
-            assert!(!email("\"a\tb\"@example.com", true));
+            assert!(!email("ü@example.com", Ascii) && email("ü@example.com", Unicode));
+            assert!(!email("a(b@example.com", Unicode));
+            assert!(!email("\"ü\"@example.com", Ascii) && email("\"ü\"@example.com", Unicode));
+            assert!(!email("\"a\tb\"@example.com", Unicode));
         }
 
         /// RFC 5892 appendix A: a middle dot stands between two `l`, a keraia before a Greek letter. A katakana middle
         /// dot needs Japanese in its label.
         #[test]
         fn idn_hostname_follows_the_context_rules() {
-            assert!(hostname("l\u{B7}l", true) && !hostname("a\u{B7}b", true) && !hostname("l\u{B7}a", true));
-            assert!(hostname("\u{3B1}\u{375}\u{3B2}", true) && !hostname("\u{3B1}\u{375}\u{375}\u{3B2}", true));
-            assert!(hostname("\u{30A2}\u{30FB}\u{30A2}", true) && !hostname("a\u{30FB}b", true));
+            assert!(hostname("l\u{B7}l", Unicode) && !hostname("a\u{B7}b", Unicode) && !hostname("l\u{B7}a", Unicode));
+            assert!(hostname("\u{3B1}\u{375}\u{3B2}", Unicode) && !hostname("\u{3B1}\u{375}\u{375}\u{3B2}", Unicode));
+            assert!(hostname("\u{30A2}\u{30FB}\u{30A2}", Unicode) && !hostname("a\u{30FB}b", Unicode));
         }
 
         /// RFC 5892 section 2.1: a label contains letters, digits and marks. `xn--7a` is an inverted exclamation mark.
         #[test]
         fn an_idn_label_holds_letters_digits_and_marks() {
-            assert!(!hostname("xn--7a", true) && !hostname("a\u{A1}b", true));
-            assert!(hostname("b\u{FC}cher", true) && hostname("xn--bcher-kva", true) && hostname("a-b", true));
-            assert!(hostname("\u{915}\u{94D}\u{200D}", true), "a joiner after a virama stays valid");
-            assert!(hostname("a\u{3002}b", true) && hostname("a\u{200B}b", true), "UTS 46 maps these first");
+            assert!(!hostname("xn--7a", Unicode) && !hostname("a\u{A1}b", Unicode));
+            assert!(hostname("b\u{FC}cher", Unicode) && hostname("xn--bcher-kva", Unicode) && hostname("a-b", Unicode));
+            assert!(hostname("\u{915}\u{94D}\u{200D}", Unicode), "a joiner after a virama stays valid");
+            assert!(hostname("a\u{3002}b", Unicode) && hostname("a\u{200B}b", Unicode), "UTS 46 maps these first");
         }
     }
 }
