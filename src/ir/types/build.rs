@@ -15,7 +15,7 @@ use crate::ir::names::{Name, Reserved, unique, unique_sorted};
 use crate::json;
 use crate::json::Pointer;
 use crate::json::join;
-use crate::json::{Doc, pointer};
+use crate::json::{Doc, Fields, Keyword, pointer};
 
 mod constraints;
 mod fits;
@@ -236,7 +236,7 @@ impl<'a> Builder<'a> {
     /// Returns where `schema` points when it is only a `$ref` to a local schema outside `components/schemas`.
     fn unnamed_target(&self, schema: &Value) -> Option<Pointer> {
         let o = schema.as_object().filter(|o| has_ref_only(o))?;
-        let reference = o.get("$ref")?.as_str()?;
+        let reference = o.keyword(Keyword::Ref)?.as_str()?;
         let target = self.doc.local_pointer(reference)?;
         (!target.starts_with(&Pointer::from_escaped("/components/schemas"))).then_some(target)
     }
@@ -276,14 +276,20 @@ impl<'a> Builder<'a> {
         self.defs[id.0].kind = kind;
         self.defs[id.0].own = self.constraints_at_ptr(schema, ptr);
         // JSON Schema `examples` (an array) and the older `example`.
-        let mut examples: Vec<(Pointer, Value)> =
-            schema.get("example").map(|v| (join(ptr, "example"), v.clone())).into_iter().collect();
-        if let Some(Value::Array(xs)) = schema.get("examples") {
-            examples
-                .extend(xs.iter().enumerate().map(|(i, v)| (join(&join(ptr, "examples"), &i.to_string()), v.clone())));
+        let mut examples: Vec<(Pointer, Value)> = schema
+            .keyword(Keyword::Example)
+            .map(|v| (join(ptr, Keyword::Example.as_str()), v.clone()))
+            .into_iter()
+            .collect();
+        if let Some(Value::Array(xs)) = schema.keyword(Keyword::Examples) {
+            examples.extend(
+                xs.iter()
+                    .enumerate()
+                    .map(|(i, v)| (join(&join(ptr, Keyword::Examples.as_str()), &i.to_string()), v.clone())),
+            );
         }
         self.defs[id.0].examples = examples;
-        self.defs[id.0].deprecated = schema.get("deprecated") == Some(&Value::Bool(true));
+        self.defs[id.0].deprecated = schema.keyword(Keyword::Deprecated) == Some(&Value::Bool(true));
         // `x-rust-type: crate::domain::Money` reuses your type. So does the object form `{crate, version, path}`
         // when the crate is a dependency: `generate` checks that.
         let (path, krate) = match schema.get("x-rust-type") {
@@ -337,7 +343,7 @@ impl<'a> Builder<'a> {
 
     /// Returns the `items` schema of an array reached through `$ref` and `allOf`.
     fn array_items(&self, s: &Value) -> Option<Value> {
-        self.doc.find_in_all_of(s, |s| s.get("items").cloned())
+        self.doc.find_in_all_of(s, |s| s.keyword(Keyword::Items).cloned())
     }
 
     /// Returns `xml.name` of a schema through `$ref` and `allOf` members.
@@ -360,7 +366,7 @@ impl<'a> Builder<'a> {
     fn named_kind(&mut self, s: &Value, ptr: &Pointer, name: &Name) -> Option<Kind> {
         // `unevaluatedProperties` judges the names that its branches and members leave. The run-time check sees the
         // value as it re-encodes, so the objects it contains keep the names that they do not declare.
-        let unevaluated = s.get("unevaluatedProperties").is_some_and(|u| u != &Value::Bool(true));
+        let unevaluated = s.keyword(Keyword::UnevaluatedProperties).is_some_and(|u| u != &Value::Bool(true));
         let keep = self.keep_unknown;
         self.keep_unknown |= unevaluated;
         let kind = self.own_kind(s, ptr, name);
@@ -386,11 +392,15 @@ impl<'a> Builder<'a> {
         if let Some(Value::Object(u)) = self.sibling_union(o, ptr) {
             return self.union(&u, ptr, name);
         }
-        if o.contains_key("oneOf") || o.contains_key("anyOf") {
+        if o.has(Keyword::OneOf) || o.has(Keyword::AnyOf) {
             return self.union(o, ptr, name);
         }
         if let Some(inner) = json_string_schema(o) {
-            return Some(Kind::JsonText(self.ty(inner, &join(ptr, "contentSchema"), &name.and(&Name::new("Content")))));
+            return Some(Kind::JsonText(self.ty(
+                inner,
+                &join(ptr, Keyword::ContentSchema.as_str()),
+                &name.and(&Name::new("Content")),
+            )));
         }
         // `properties` or `items` without `type`: they apply to objects or arrays only, and any other value is valid
         // too (2020-12 section 7.6.1). One variant stores the shape, `Other` the rest.
@@ -409,14 +419,14 @@ impl<'a> Builder<'a> {
         if let Some(Value::Object(u)) = self.distributed_all_of(o, ptr) {
             return self.union(&u, ptr, name);
         }
-        if o.contains_key("allOf") {
+        if o.has(Keyword::AllOf) {
             return self.all_of(o, ptr, name);
         }
         if let Some(ints) = int_enum_values(o) {
             self.check_enum_names(o, &ints, ptr);
             return Some(int_enum(o, &ints));
         }
-        if let Some(Value::Array(values)) = o.get("enum") {
+        if let Some(Value::Array(values)) = o.keyword(Keyword::Enum) {
             let strings: Vec<&str> = json::strs(values).collect();
             let non_null_values = values.iter().filter(|v| !v.is_null()).count();
             if !strings.is_empty() && strings.len() == non_null_values && non_null.iter().all(|t| *t == "string") {
@@ -430,9 +440,11 @@ impl<'a> Builder<'a> {
         if non_null.len() > 1 {
             return Some(self.multi_type(o, &non_null, ptr, name));
         }
-        let is_object = non_null.first() == Some(&"object") || (non_null.is_empty() && o.contains_key("properties"));
+        let is_object = non_null.first() == Some(&"object") || (non_null.is_empty() && o.has(Keyword::Properties));
         let patterned = struct_patterns(s).is_some();
-        if is_object && (json::object(o, "properties").is_some_and(|p| !p.is_empty()) || only_empty(o) || patterned) {
+        if is_object
+            && (json::object(o, Keyword::Properties).is_some_and(|p| !p.is_empty()) || only_empty(o) || patterned)
+        {
             return Some(Kind::Struct(self.object(o, ptr, name)));
         }
         None
@@ -465,21 +477,22 @@ impl<'a> Builder<'a> {
 
     fn ty_non_null(&mut self, s: &Value, ptr: &Pointer, hint: &Name) -> Ty {
         let Some(o) = s.as_object() else { return Ty::Leaf(Leaf::Any) };
-        if let Some(r) = o.get("$ref").and_then(Value::as_str) {
+        if let Some(r) = o.keyword(Keyword::Ref).and_then(Value::as_str) {
             if has_ref_only(o) {
                 return self.ty_ref(r, ptr);
             }
             // `$ref` with sibling constraints. Treat it as allOf [ref, rest]. `unevaluated*` stays beside the
             // `allOf`: it sees what the reference evaluates too (2020-12 section 11.3).
             let mut rest = o.clone();
-            rest.remove("$ref");
+            rest.remove(Keyword::Ref.as_str());
             let mut merged = serde_json::Map::new();
-            for k in ["unevaluatedProperties", "unevaluatedItems"] {
-                if let Some(v) = rest.remove(k) {
-                    merged.insert(k.to_owned(), v);
+            for k in [Keyword::UnevaluatedProperties, Keyword::UnevaluatedItems] {
+                if let Some(v) = rest.remove(k.as_str()) {
+                    merged.insert(k.as_str().to_owned(), v);
                 }
             }
-            merged.insert("allOf".to_owned(), serde_json::json!([{"$ref": r}, Value::Object(rest)]));
+            let all_of = serde_json::json!([{Keyword::Ref.as_str(): r}, Value::Object(rest)]);
+            merged.insert(Keyword::AllOf.as_str().to_owned(), all_of);
             let merged = Value::Object(merged);
             return self.ty_non_null(&merged, ptr, hint);
         }
@@ -488,7 +501,7 @@ impl<'a> Builder<'a> {
         if let Some(r) = Self::nullable_ref(o) {
             return self.ty_ref(r, ptr);
         }
-        if let Some(r) = o.get("$dynamicRef").and_then(Value::as_str) {
+        if let Some(r) = o.keyword(Keyword::DynamicRef).and_then(Value::as_str) {
             // Bookended by more than one resource and not bound by a generic: it resolves in the dynamic scope,
             // somewhere a type cannot know. The run-time check judges the value.
             if self.dynamic_ref_varies(r) {
@@ -506,7 +519,7 @@ impl<'a> Builder<'a> {
             match self.named_kind(s, ptr, &self.defs[id.0].name.clone()) {
                 Some(kind) => {
                     self.defs[id.0].doc = doc_of(s);
-                    self.defs[id.0].deprecated = o.get("deprecated") == Some(&Value::Bool(true));
+                    self.defs[id.0].deprecated = o.keyword(Keyword::Deprecated) == Some(&Value::Bool(true));
                     self.defs[id.0].kind = kind;
                     self.defs[id.0].own = self.constraints_at_ptr(s, ptr);
                     return Ty::Named(id);
@@ -524,11 +537,11 @@ impl<'a> Builder<'a> {
 
     /// Returns `X` of `anyOf: [{$ref: X}, {type: null}]` (or `oneOf`) when every other keyword only annotates.
     fn nullable_ref(o: &serde_json::Map<String, Value>) -> Option<&str> {
-        let key = ["anyOf", "oneOf"].into_iter().find(|k| o.contains_key(*k))?;
-        if !o.keys().all(|k| k == key || annotation(k)) {
+        let key = [Keyword::AnyOf, Keyword::OneOf].into_iter().find(|k| o.has(*k))?;
+        if !o.keys().all(|k| k == key.as_str() || annotation(k)) {
             return None;
         }
-        let [a, b] = o.get(key)?.as_array()?.as_slice() else { return None };
+        let [a, b] = o.keyword(key)?.as_array()?.as_slice() else { return None };
         let branch = if is_null_branch(a) {
             b
         } else if is_null_branch(b) {
@@ -536,7 +549,7 @@ impl<'a> Builder<'a> {
         } else {
             return None;
         };
-        branch.as_object().filter(|b| has_ref_only(b))?.get("$ref")?.as_str()
+        branch.as_object().filter(|b| has_ref_only(b))?.keyword(Keyword::Ref)?.as_str()
     }
 
     /// Returns whether a literal `default` can be written as a value of `t`. (scalars and enums through aliases)
@@ -572,11 +585,7 @@ impl<'a> Builder<'a> {
         if typed_const(o).is_some() || checked_scalar(o) || inferred_kind(o).is_some() || patterned {
             return true;
         }
-        if o.contains_key("oneOf")
-            || o.contains_key("anyOf")
-            || o.contains_key("allOf")
-            || json_string_schema(o).is_some()
-        {
+        if o.has(Keyword::OneOf) || o.has(Keyword::AnyOf) || o.has(Keyword::AllOf) || json_string_schema(o).is_some() {
             return true;
         }
         let (types, _) = type_set(o);
@@ -584,23 +593,23 @@ impl<'a> Builder<'a> {
         if non_null.len() > 1 {
             return true;
         }
-        if let Some(Value::Array(values)) = o.get("enum") {
+        if let Some(Value::Array(values)) = o.keyword(Keyword::Enum) {
             let integers = non_null.iter().all(|t| *t == "integer") && values.iter().all(|v| v.is_null() || v.is_i64());
             return values.iter().any(Value::is_string) || (integers && values.iter().any(Value::is_i64));
         }
-        (json::object(o, "properties").is_some_and(|p| !p.is_empty()) || only_empty(o))
+        (json::object(o, Keyword::Properties).is_some_and(|p| !p.is_empty()) || only_empty(o))
             && non_null.first().is_none_or(|t| *t == "object")
     }
 
     /// Returns an array. That is a closed tuple, a fixed-length array or a `Vec`.
     fn array(&mut self, o: &serde_json::Map<String, Value>, ptr: &Pointer, hint: &Name) -> Ty {
-        match (o.get("prefixItems"), o.get("items")) {
+        match (o.keyword(Keyword::PrefixItems), o.keyword(Keyword::Items)) {
             (Some(Value::Array(prefix)), Some(Value::Bool(false)))
                 if !prefix.is_empty()
                     && prefix.len() <= MAX_TUPLE
-                    && o.get("minItems").and_then(json::count).is_some_and(|m| m >= prefix.len() as u64) =>
+                    && o.keyword(Keyword::MinItems).and_then(json::count).is_some_and(|m| m >= prefix.len() as u64) =>
             {
-                let base = join(ptr, "prefixItems");
+                let base = join(ptr, Keyword::PrefixItems.as_str());
                 Ty::Tuple(
                     prefix
                         .iter()
@@ -610,7 +619,7 @@ impl<'a> Builder<'a> {
                 )
             }
             (None, Some(items)) => {
-                let item = self.ty(items, &join(ptr, "items"), &hint.and(&Name::new("Item")));
+                let item = self.ty(items, &join(ptr, Keyword::Items.as_str()), &hint.and(&Name::new("Item")));
                 match fixed_len(o) {
                     Some(n) => Ty::Array(Box::new(item), n),
                     None => Ty::Vec(Box::new(item)),
@@ -630,7 +639,7 @@ impl<'a> Builder<'a> {
         }
         // `null` beside another type makes that type nullable. Alone it is the type: `type: null` allows only `null`.
         let t = types.iter().find(|t| *t != "null").or_else(|| types.first()).map(String::as_str);
-        let format = o.get("format").and_then(Value::as_str).unwrap_or("");
+        let format = o.keyword(Keyword::Format).and_then(Value::as_str).unwrap_or("");
         match t {
             Some("boolean") => Ty::Leaf(Leaf::Bool),
             Some("integer") => int_format(format).unwrap_or(Ty::Leaf(Leaf::Int(Int::I64))),
@@ -645,12 +654,12 @@ impl<'a> Builder<'a> {
             Some("string")
                 if format == "binary"
                     || format == "byte"
-                    || o.get("contentEncoding").and_then(Value::as_str) == Some("base64")
-                    || o.get("contentMediaType").and_then(Value::as_str).is_some_and(binary_media) =>
+                    || o.keyword(Keyword::ContentEncoding).and_then(Value::as_str) == Some("base64")
+                    || o.keyword(Keyword::ContentMediaType).and_then(Value::as_str).is_some_and(binary_media) =>
             {
                 Ty::Leaf(Leaf::Binary)
             }
-            Some("string") if o.get("contentEncoding").and_then(Value::as_str) == Some("base64url") => {
+            Some("string") if o.keyword(Keyword::ContentEncoding).and_then(Value::as_str) == Some("base64url") => {
                 Ty::Leaf(Leaf::Format(Format::Base64Url))
             }
             Some("string") => match string_format(format) {
@@ -660,26 +669,28 @@ impl<'a> Builder<'a> {
             Some("null") => Ty::Leaf(Leaf::Unit),
             Some("array") => self.array(o, ptr, hint),
             Some("object") | None => {
-                if let Some(c) = o.get("const") {
+                if let Some(c) = o.keyword(Keyword::Const) {
                     return const_ty(c);
                 }
                 // One `patternProperties` schema and no other name allowed types every value; the key pattern is still
                 // checked. An open map stores any value under a name that the pattern does not match.
-                let single_pattern = o.get("patternProperties").and_then(Value::as_object).filter(|p| p.len() == 1);
+                let single_pattern =
+                    o.keyword(Keyword::PatternProperties).and_then(Value::as_object).filter(|p| p.len() == 1);
                 if let Some((pat, schema)) = single_pattern.and_then(|p| p.iter().next())
-                    && !o.contains_key("properties")
-                    && o.get("additionalProperties") == Some(&Value::Bool(false))
+                    && !o.has(Keyword::Properties)
+                    && o.keyword(Keyword::AdditionalProperties) == Some(&Value::Bool(false))
                 {
-                    let at = join(&join(ptr, "patternProperties"), pat);
+                    let at = join(&join(ptr, Keyword::PatternProperties.as_str()), pat);
                     return Ty::Map(Box::new(self.ty(schema, &at, &hint.and(&Name::new("Value")))));
                 }
                 // Beside `patternProperties`, `additionalProperties` applies to the names that no pattern matches: the
                 // check judges each value.
-                match o.get("additionalProperties") {
-                    Some(ap @ Value::Object(m)) if !m.is_empty() && !o.contains_key("patternProperties") => Ty::Map(
-                        Box::new(self.ty(ap, &join(ptr, "additionalProperties"), &hint.and(&Name::new("Value")))),
-                    ),
-                    _ if t == Some("object") || o.contains_key("properties") => Ty::Map(Box::new(Ty::Leaf(Leaf::Any))),
+                match o.keyword(Keyword::AdditionalProperties) {
+                    Some(ap @ Value::Object(m)) if !m.is_empty() && !o.has(Keyword::PatternProperties) => {
+                        let at = join(ptr, Keyword::AdditionalProperties.as_str());
+                        Ty::Map(Box::new(self.ty(ap, &at, &hint.and(&Name::new("Value")))))
+                    }
+                    _ if t == Some("object") || o.has(Keyword::Properties) => Ty::Map(Box::new(Ty::Leaf(Leaf::Any))),
                     _ => Ty::Leaf(Leaf::Any),
                 }
             }
@@ -729,7 +740,7 @@ impl<'a> Builder<'a> {
         let anchor = ptr
             .as_ref()
             .and_then(|p| pointer(&self.doc.root, p))
-            .and_then(|t| t.get("$dynamicAnchor"))
+            .and_then(|t| t.keyword(Keyword::DynamicAnchor))
             .and_then(Value::as_str)
             .filter(|a| r.starts_with("#/") || r.strip_prefix('#') == Some(*a))
             .map(String::from);
