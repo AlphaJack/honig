@@ -1,6 +1,8 @@
 use assert_matches::assert_matches;
 
+use super::keywords::{MAX_SCHEMA_DEPTH, asserts_nothing};
 use super::*;
+use crate::ir::types::Evaluated;
 use crate::json::Pointer;
 use serde_json::json;
 
