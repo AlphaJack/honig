@@ -609,6 +609,27 @@ components:
         assert_eq!(flow["scopes"], json!({"catalog:read": "Reads the catalog"}));
     }
 
+    /// A 2.x requirement with scopes upgrades to a copy of its scheme with them: the handshake asks for that scheme
+    /// and those scopes.
+    #[test]
+    fn a_handshake_asks_for_the_scopes_of_a_2x_requirement() {
+        let (_, messaging, _) = read(
+            r"
+asyncapi: 2.6.0
+info: {title: Stock, version: 1.0.0}
+servers:
+  shop: {url: wss://shop.example.com, protocol: wss, security: [{staff: [stock:read]}]}
+channels:
+  /stock: {subscribe: {message: {payload: {type: object}}}}
+components:
+  securitySchemes:
+    staff: {type: oauth2, flows: {clientCredentials: {tokenUrl: /token, scopes: {stock:read: Reads stock}}}}
+",
+        );
+        let [socket] = messaging.sockets.as_slice() else { panic!("{:?}", messaging.sockets) };
+        assert_eq!(alternatives(&socket.security), [vec![("staff", vec!["stock:read"])]]);
+    }
+
     /// The schemes of a key and of staff with the scope `orders:admin`, the key on the server and staff on the
     /// operations `on`.
     fn secured_operations(on: &[&str]) -> String {

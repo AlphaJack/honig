@@ -263,7 +263,8 @@ struct Reader<'d, 'g> {
 
 impl Reader<'_, '_> {
     /// Returns the `security` list `list` at `at`, `None` when it lists none. Each scheme is one of
-    /// `components/securitySchemes`, which the `OpenAPI` document gets as the scheme of the same HTTP credential.
+    /// `components/securitySchemes`, by `$ref` or as a copy of it with its own `scopes`, which the `OpenAPI` document
+    /// gets as the scheme of the same HTTP credential.
     fn security(&mut self, list: &Value, at: &Pointer) -> Option<Security> {
         let list = list.as_array().filter(|l| !l.is_empty())?;
         let mut schemes = vec![];
@@ -274,7 +275,8 @@ impl Reader<'_, '_> {
                 .and_then(Value::as_str)
                 .and_then(|r| r.strip_prefix("#/components/securitySchemes/"))
                 .filter(|n| !n.contains('/'))
-                .map(unescape_token);
+                .map(unescape_token)
+                .or_else(|| self.component_of(item));
             let Some(name) = name else {
                 self.diags.warning(
                     item_at,
@@ -300,6 +302,19 @@ impl Reader<'_, '_> {
             schemes.push((name, scopes));
         }
         Some(Security { pointer: at.clone(), schemes })
+    }
+
+    /// Returns the key of the `components/securitySchemes` entry that `scheme` is a copy of: they differ in their
+    /// `scopes` at most.
+    fn component_of(&self, scheme: &Value) -> Option<String> {
+        let without_scopes = |scheme: &Value| {
+            let mut scheme = scheme.as_object()?.clone();
+            scheme.remove(Member::Scopes.as_str());
+            Some(scheme)
+        };
+        let inline = without_scopes(scheme)?;
+        let components = self.doc.pointer("/components/securitySchemes")?.as_object()?;
+        components.iter().find(|(_, c)| without_scopes(c).as_ref() == Some(&inline)).map(|(name, _)| name.clone())
     }
 
     /// Returns the value `value` refers to, followed through every `$ref`, with its pointer.
