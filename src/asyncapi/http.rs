@@ -24,9 +24,8 @@ pub(crate) fn read(channels: &[Channel], openapi: &mut Value, diags: &mut Diagno
             );
             continue;
         };
-        let path = format!("/{}", address.trim_start_matches('/'));
-        let item_at = join(&Pointer::from_escaped("/paths"), &path);
-        let item = paths.entry(path).or_insert_with(|| json!({}));
+        let item_at = join(&Pointer::from_escaped("/paths"), address);
+        let item = paths.entry(address.clone()).or_insert_with(|| json!({}));
         for (method, ops) in by_method(channel, diags) {
             let at = join(&join(&Pointer::from_escaped("/operations"), &ops[0].key), "bindings");
             let parameters = parameters(channel, address, &ops, &mut schemas, &at, diags);
