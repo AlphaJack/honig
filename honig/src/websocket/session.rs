@@ -451,7 +451,8 @@ mod tests {
                     })
                 })
             };
-            let signer = Signer::unsigned("http://shop.example.com/stock".parse().unwrap());
+            let request = http::Request::get("http://shop.example.com/stock").body(crate::Body::default()).unwrap();
+            let signer = Signer::unsigned(request);
             let mut session =
                 limited(CLIENT, Session::open(BoxTransport::new(server), signer, BOTH_LIMIT)).await.unwrap();
             let decoded = session.recv_as(|_| Ok(limit())).await.unwrap().unwrap();
