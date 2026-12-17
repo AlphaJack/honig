@@ -33,6 +33,10 @@ enum Command {
         /// certificate passes
         #[arg(long, env = "SHOP_PROXY_SECRET")]
         proxy_secret: Option<String>,
+        /// The address that serves the metrics on `/metrics`, one that only your own network reaches. Without it no
+        /// metrics are served
+        #[arg(long, env = "SHOP_METRICS_ADDR")]
+        metrics_addr: Option<String>,
     },
     /// List the products
     List {
@@ -82,7 +86,7 @@ pub async fn run(
     let token = cli.token;
     let client = connect(&cli.addr, token.as_deref().unwrap_or(crate::TOKEN))?;
     match cli.command {
-        Command::Serve { service_token, proxy_secret } => {
+        Command::Serve { service_token, proxy_secret, metrics_addr } => {
             let token = match token {
                 Some(token) => token,
                 None => {
@@ -99,12 +103,17 @@ pub async fn run(
             if let Some(secret) = proxy_secret {
                 shop = shop.with_proxy_secret(secret);
             }
-            // One JSON line per request, and the metrics of the requests on `/metrics`.
+            // One JSON line per request, and the metrics of the requests on a listener of their own.
             let metrics = Metrics::default();
             tracing::subscriber::set_global_default(telemetry(metrics.clone()))?;
-            let router = router(Arc::new(shop))
-                .route("/metrics", axum::routing::get(move || std::future::ready(metrics.render())));
-            serve(&cli.addr, router, out, shutdown).await?;
+            let metrics_server = match metrics_addr {
+                Some(addr) => Some(serve_metrics(&addr, metrics, out).await?),
+                None => None,
+            };
+            serve(&cli.addr, router(Arc::new(shop)), out, shutdown).await?;
+            if let Some(server) = metrics_server {
+                server.abort();
+            }
         }
         Command::List { limit } => {
             let products = list(&client, limit).await?;
@@ -160,6 +169,20 @@ fn router(shop: Arc<Shop>) -> axum::Router {
     axum::Router::new().nest_service("/api/v1", public_service).nest_service("/api/internal/v1", internal_service)
 }
 // ANCHOR_END: server
+
+/// Serves `metrics` on `/metrics` at `addr` until the returned task is aborted.
+async fn serve_metrics(
+    addr: &str,
+    metrics: Metrics,
+    out: &mut impl Write,
+) -> std::io::Result<tokio::task::JoinHandle<std::io::Result<()>>> {
+    let listener = tokio::net::TcpListener::bind(addr).await?;
+    let address = listener.local_addr()?;
+    writeln!(out, "serving the metrics on http://{address}/metrics")?;
+    let router =
+        axum::Router::new().route("/metrics", axum::routing::get(move || std::future::ready(metrics.render())));
+    Ok(tokio::spawn(async move { axum::serve(listener, router).await }))
+}
 
 /// Prints one JSON line per request: every failed request, every request slower than 100 ms and one in ten others.
 /// Counts every request in `metrics`.

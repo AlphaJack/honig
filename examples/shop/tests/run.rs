@@ -41,12 +41,14 @@ async fn the_shop_serves_until_it_is_stopped() {
             stopped.await.ok();
         };
         shop::cli::run(
-            args(&["--addr", "127.0.0.1:0", "--token", "secret", "serve"]),
+            args(&["--addr", "127.0.0.1:0", "--token", "secret", "serve", "--metrics-addr", "127.0.0.1:0"]),
             &mut Lines(sent, vec![]),
             stopped,
         )
         .await
     });
+    let (metrics_ready, lines) = next(lines).await.unwrap();
+    let metrics_url = metrics_ready.strip_prefix("serving the metrics on ").expect(&metrics_ready);
     let (ready, _) = next(lines).await.unwrap();
     let addr = ready.strip_prefix("serving the honey shop on http://").expect(&ready);
 
@@ -59,7 +61,10 @@ async fn the_shop_serves_until_it_is_stopped() {
     let missing = args(&["--addr", addr, "--token", "secret", "get", "7"]);
     assert!(shop::cli::run(missing, &mut vec![], std::future::pending()).await.is_err());
 
-    let metrics = reqwest::get(format!("http://{addr}/metrics")).await.unwrap().text().await.unwrap();
+    // The public listener does not show the metrics.
+    let public_metrics = reqwest::get(format!("http://{addr}/metrics")).await.unwrap();
+    assert_eq!(public_metrics.status(), reqwest::StatusCode::NOT_FOUND);
+    let metrics = reqwest::get(metrics_url).await.unwrap().text().await.unwrap();
     let count = |labels: &str| format!("http_server_request_duration_seconds_count{{{labels}}} ");
     assert!(
         metrics.contains(&(count(r#"operation="list_products",http_response_status_code="200""#) + "2\n")),
