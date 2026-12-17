@@ -52,11 +52,10 @@ pub(crate) const HANDSHAKE: &str = "x-honig-handshake";
 
 /// Returns the sockets of the channels of `openapi`, their message unions added to its schemas and the `GET` of their
 /// handshakes to its path items.
-pub(crate) fn read(channels: &[Channel], openapi: &mut Value, diags: &mut Diagnostics) -> Vec<Socket> {
+pub(crate) fn read(channels: &[Channel], role: Role, openapi: &mut Value, diags: &mut Diagnostics) -> Vec<Socket> {
     let Some(schemas) = openapi.pointer_mut("/components/schemas").and_then(Value::as_object_mut) else {
         return vec![];
     };
-    let role = role(channels, diags);
     let mut sockets: Vec<Socket> = vec![];
     // The channels of each socket and the parameters of its handshake.
     let mut members: Vec<Vec<&Channel>> = vec![];
@@ -150,9 +149,10 @@ fn server_key(members: &[&Channel], channels: &[Channel]) -> Option<String> {
 
 /// Returns the side the application is, as its operations with `reply` show: one that answers is the server, one that
 /// only asks is the client. With no `reply` nothing shows it: the server's, with a warning.
-fn role(channels: &[Channel], diags: &mut Diagnostics) -> Role {
+pub(crate) fn role(channels: &[Channel], diags: &mut Diagnostics) -> Role {
     let websocket: Vec<&Channel> = channels.iter().filter(|c| on_websocket(c)).collect();
-    let replies = || websocket.iter().flat_map(|c| &c.replies);
+    let generated = channels.iter().filter(|c| c.servers.iter().any(Server::is_generated));
+    let replies = || generated.clone().flat_map(|c| &c.replies);
     if replies().any(|r| !r.asks) {
         return Role::Server;
     }

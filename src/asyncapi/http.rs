@@ -1,9 +1,9 @@
 //! HTTP: the AsyncAPI channels that `http` and `https` servers carry, as the operations of `OpenAPI` paths.
 //!
 //! A channel becomes the path of its address. Its operations of one method become one `OpenAPI` operation: the
-//! messages the application receives are its request body, the replies to them its response, and the messages it
-//! sends a streamed response, one item per message. The `http` binding of an operation gives its method, `POST` for a
-//! receive and `GET` for a send when it gives none, and its `query`.
+//! messages the server receives are its request body, the replies to them its response, and the messages it sends a
+//! streamed response, one item per message. The `http` binding of an operation gives its method, `POST` for what the
+//! server receives and `GET` for what it sends when it gives none, and its `query`.
 
 use serde_json::{Map, Value, json};
 
@@ -89,6 +89,20 @@ pub(crate) fn read(channels: &[Channel], openapi: &mut Value, diags: &mut Diagno
     placed
 }
 
+/// Returns `channel` of a document that describes the client as the server sees it: what the client sends, the server
+/// receives.
+pub(super) fn as_server(channel: &Channel) -> Channel {
+    let mut channel = channel.clone();
+    std::mem::swap(&mut channel.sends, &mut channel.receives);
+    for op in &mut channel.operations {
+        op.receives = !op.receives;
+    }
+    for reply in &mut channel.replies {
+        reply.asks = !reply.asks;
+    }
+    channel
+}
+
 /// Returns the operations of `channel` by the method of their `http` binding, in document order.
 fn by_method<'c>(channel: &'c Channel, diags: &mut Diagnostics) -> Vec<(String, Vec<&'c Operation>)> {
     let mut out: Vec<(String, Vec<&Operation>)> = vec![];
@@ -109,7 +123,7 @@ fn by_method<'c>(channel: &'c Channel, diags: &mut Diagnostics) -> Vec<(String, 
         if !op.receives && op.reply {
             diags.warning(
                 join(&join(&Pointer::from_escaped("/operations"), &op.key), Member::Reply.as_str()),
-                "over HTTP the application answers requests and sends no request of its own: this `reply` is left out",
+                "over HTTP the server answers requests and sends no request of its own: this `reply` is left out",
             );
         }
         match out.iter_mut().find(|(m, _)| *m == method) {

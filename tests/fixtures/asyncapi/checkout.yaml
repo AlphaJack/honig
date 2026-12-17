@@ -1,0 +1,51 @@
+asyncapi: 3.0.0
+info:
+  title: Checkout
+  version: 1.0.0
+  description: >-
+    A till, the application this document describes, places orders with the shop over HTTP and follows the receipts
+    that the shop prints.
+servers:
+  shop:
+    host: shop.example.com
+    protocol: https
+channels:
+  orders:
+    address: /orders
+    messages:
+      order:
+        payload:
+          type: object
+          required: [productId, quantity]
+          properties:
+            productId: {type: string}
+            quantity: {type: integer, minimum: 1}
+      placed:
+        payload:
+          type: object
+          required: [orderId]
+          properties:
+            orderId: {type: string}
+  receipts:
+    address: /receipts
+    messages:
+      receipt:
+        payload:
+          type: object
+          required: [orderId, total]
+          properties:
+            orderId: {type: string}
+            total: {type: number}
+operations:
+  placeOrder:
+    action: send
+    summary: Places an order.
+    channel: {$ref: '#/channels/orders'}
+    messages: [{$ref: '#/channels/orders/messages/order'}]
+    reply:
+      messages: [{$ref: '#/channels/orders/messages/placed'}]
+  followReceipts:
+    action: receive
+    summary: Follows the receipts of the shop.
+    channel: {$ref: '#/channels/receipts'}
+    messages: [{$ref: '#/channels/receipts/messages/receipt'}]

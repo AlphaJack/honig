@@ -98,6 +98,11 @@ impl Server {
     pub(crate) fn is_http(&self) -> bool {
         HTTP_PROTOCOLS.contains(&self.protocol.as_str())
     }
+
+    /// Does Honig generate its channels?
+    pub(crate) fn is_generated(&self) -> bool {
+        self.is_websocket() || self.is_http()
+    }
 }
 
 /// A message of a channel.
@@ -458,7 +463,7 @@ impl Reader<'_, '_> {
                 return;
             }
         };
-        let requests = channel.servers.iter().any(|s| s.is_websocket() || s.is_http());
+        let requests = channel.servers.iter().any(Server::is_generated);
         let security = op
             .keyword(Member::Security)
             .filter(|_| requests)
