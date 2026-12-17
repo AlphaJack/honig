@@ -7,8 +7,9 @@ use subtle::ConstantTimeEq as _;
 use tokio::sync::broadcast;
 
 use crate::api::internal::{self as api, operations as ops, types};
+use crate::api::public;
 use crate::store::{digest, lock, unexpired};
-use crate::{Label, Shop, TOKEN};
+use crate::{AccountId, Label, Shop, TOKEN};
 
 // ANCHOR: catalog
 /// The products, their photos and their stock, in memory.
@@ -377,3 +378,29 @@ mod tests {
         assert_eq!(catalog.count(), 0);
     }
 }
+
+/// The questions to the staff and the shoppers in the support chat. Shared with each connection to the chat.
+#[derive(Default)]
+pub(crate) struct Support {
+    /// The account that asked each question, by its ID. IDs count up from 0.
+    pub(crate) askers: Vec<AccountId>,
+    /// The connection of each shopper in the chat, by account. A newer one replaces it.
+    pub(crate) chats: BTreeMap<i64, public::operations::support_socket::Sender>,
+}
+
+// ANCHOR: answer
+impl Shop {
+    /// Gives the shopper who asked `question` the answer of `staff`. `false` when there is no such question or the
+    /// shopper left the chat.
+    pub(crate) async fn answer(&self, question: i64, staff: String, text: String) -> Result<bool, api::ApiError> {
+        let sender = {
+            let support = lock(&self.support)?;
+            let asker = usize::try_from(question).ok().and_then(|index| support.askers.get(index));
+            asker.and_then(|account| support.chats.get(&account.0)).cloned()
+        };
+        let Some(mut sender) = sender else { return Ok(false) };
+        let answer = public::types::Answer::builder().question(question).staff(staff).text(text).build();
+        Ok(sender.send_answer(answer).await.is_ok())
+    }
+}
+// ANCHOR_END: answer

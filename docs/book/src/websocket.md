@@ -82,7 +82,7 @@ The `Api` trait gets a type and a method per channel. `support_socket` gets the 
 The staff answer with `POST /support/questions/{questionId}/answer` of the internal API. Its handler pushes with the sender of the shopper who asked:
 
 ```rust
-{{#include ../../../examples/shop/src/public.rs:answer}}
+{{#include ../../../examples/shop/src/internal.rs:answer}}
 ```
 
 An `Err(CloseFrame)` from a method closes the connection with its code. Honig answers pings and the close: [`honig::websocket`](https://docs.rs/honig/latest/honig/websocket/index.html) lists what a socket does for you.

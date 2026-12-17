@@ -53,15 +53,6 @@ pub(crate) struct Promo {
 }
 // ANCHOR_END: accounts
 
-/// The questions to the staff and the shoppers in the support chat. Shared with each connection to the chat.
-#[derive(Default)]
-pub(crate) struct Support {
-    /// The account that asked each question, by its ID. IDs count up from 0.
-    askers: Vec<AccountId>,
-    /// The connection of each shopper in the chat, by account. A newer one replaces it.
-    chats: BTreeMap<i64, ops::support_socket::Sender>,
-}
-
 // The session and the CSRF token stay out of logs.
 impl std::fmt::Debug for Shopper {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -597,7 +588,7 @@ impl api::Api for Shop {
 /// One connection to the support chat: it passes the shopper's questions on to the staff.
 pub struct Chat {
     account: AccountId,
-    support: std::sync::Arc<std::sync::Mutex<Support>>,
+    support: std::sync::Arc<std::sync::Mutex<crate::internal::Support>>,
 }
 
 impl std::fmt::Debug for Chat {
@@ -616,23 +607,6 @@ impl api::server::SupportSocket for Chat {
     }
 }
 // ANCHOR_END: chat
-
-// ANCHOR: answer
-impl Shop {
-    /// Gives the shopper who asked `question` the answer of `staff`. `false` when there is no such question or the
-    /// shopper left the chat.
-    pub(crate) async fn answer(&self, question: i64, staff: String, text: String) -> Result<bool, api::ApiError> {
-        let sender = {
-            let support = lock(&self.support)?;
-            let asker = usize::try_from(question).ok().and_then(|index| support.askers.get(index));
-            asker.and_then(|account| support.chats.get(&account.0)).cloned()
-        };
-        let Some(mut sender) = sender else { return Ok(false) };
-        let answer = types::Answer::builder().question(question).staff(staff).text(text).build();
-        Ok(sender.send_answer(answer).await.is_ok())
-    }
-}
-// ANCHOR_END: answer
 
 /// The `session` cookies of a request.
 fn previous_sessions(headers: &honig::http::HeaderMap) -> impl Iterator<Item = &str> {
