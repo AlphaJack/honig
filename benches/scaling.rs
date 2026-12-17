@@ -131,15 +131,15 @@ fn unevaluated_chain(count: usize) -> Value {
     })
 }
 
-/// The inline objects of each order of a [`twin_chain`], from the outside in.
-const TWIN_LEVELS: [&str; 3] = ["line", "product", "price"];
+/// The inline objects of each order of a [`alias_chain`], from the outside in.
+const ALIAS_LEVELS: [&str; 3] = ["line", "product", "price"];
 
 /// A description of `count` operations that each return the same inline order: a line, its product, its price and a
-/// currency code, each an inline object. Every operation's types are twins of the first one's, and finding them takes
+/// currency code, each an inline object. Every operation's types are aliases of the first one's, and finding them takes
 /// one pass per level.
-fn twin_chain(count: usize) -> Value {
+fn alias_chain(count: usize) -> Value {
     let mut order = json!({"type": "object", "properties": {"currency": {"type": "string", "maxLength": 3}}});
-    for level in TWIN_LEVELS.iter().rev() {
+    for level in ALIAS_LEVELS.iter().rev() {
         order = json!({"type": "object", "properties": {"id": {"type": "integer"}, *level: order}});
     }
     let mut paths = Map::new();
@@ -151,8 +151,8 @@ fn twin_chain(count: usize) -> Value {
     json!({"openapi": "3.2.0", "info": {"title": "Shop", "version": "1"}, "paths": paths})
 }
 
-/// About how many bytes of description one operation of [`twin_chain`] needs.
-const TWIN_BYTES: usize = 410;
+/// About how many bytes of description one operation of [`alias_chain`] needs.
+const ALIAS_BYTES: usize = 410;
 
 /// Products whose `anyOf` contains the next product and an integer, the last the first: one ring as long as the
 /// description. Each applies the next on the same value, so the meaning of each comes from the whole ring.
@@ -224,7 +224,7 @@ const PATHS: &[Phased] = &[
         phases: PHASES,
         prepare: |size| run(|s| unevaluated_chain(s.div_ceil(PRODUCT_BYTES)), size),
     },
-    Phased { name: "twins", phases: PHASES, prepare: |size| run(|s| twin_chain(s.div_ceil(TWIN_BYTES)), size) },
+    Phased { name: "aliases", phases: PHASES, prepare: |size| run(|s| alias_chain(s.div_ceil(ALIAS_BYTES)), size) },
 ];
 
 fn main() -> std::process::ExitCode {

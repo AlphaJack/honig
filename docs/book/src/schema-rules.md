@@ -61,7 +61,7 @@ A type of yours (`x-rust-type`) is never wrapped. It keeps its own invariants.
 | One value can match two object branches of a `oneOf` without a discriminator | Warning | Error for such a value: `` matches 2 of `oneOf`, not exactly one `` |
 | Only the discriminator property separates the branches of a `oneOf`, and no branch pins it | Warning | Error for a value that fits both branches: `` matches 2 of `oneOf`, not exactly one `` and a `400` from a server; a value that fits one branch decodes |
 | Two branches of a `oneOf` are the same schema except for annotations such as `title` | Warning | Error for every value of that schema, with the same message; values of the other branches decode |
-| Every branch of a `oneOf` has such a twin | Error | Nothing runs |
+| Every branch of a `oneOf` has such a duplicate | Error | Nothing runs |
 
 ## Conditional schemas
 

@@ -48,7 +48,7 @@ struct Example {
 pub(crate) fn scaffold(
     api: &Api,
     space: &Space<'_>,
-    twins: &std::collections::BTreeMap<TypeId, TypeId>,
+    aliases: &std::collections::BTreeMap<TypeId, TypeId>,
     ops: &[&Operation],
     server: bool,
     client: bool,
@@ -56,7 +56,7 @@ pub(crate) fn scaffold(
     let ops: Vec<&Operation> = ops.iter().copied().filter(|op| is_path(op)).collect();
     let (sockets, connections) = crate::emit::rust::asyncapi::ws::server::scaffold(api, space);
     let server = server.then(|| {
-        let [types, checks, error_response, handlers] = server_items(api, space, twins, &ops);
+        let [types, checks, error_response, handlers] = server_items(api, space, aliases, &ops);
         [types, checks, error_response, handlers, sockets]
     });
     Scaffold { base: base_path(api), server, connections, client: client.then(|| example(api, space, &ops)).flatten() }
@@ -76,7 +76,7 @@ fn base_path(api: &Api) -> String {
 fn server_items(
     api: &Api,
     space: &Space<'_>,
-    twins: &std::collections::BTreeMap<TypeId, TypeId>,
+    aliases: &std::collections::BTreeMap<TypeId, TypeId>,
     ops: &[&Operation],
 ) -> [Vec<TokenStream>; 4] {
     let schemes = used_schemes(api, &super::server::requirements_of(api, ops, true));
@@ -103,7 +103,7 @@ fn server_items(
     });
     let filled = default_fits(api, space);
     let error_response =
-        (!ops.is_empty() && !filled).then(|| match typed_error(ops, space, twins, filled, &quote!(api::types)) {
+        (!ops.is_empty() && !filled).then(|| match typed_error(ops, space, aliases, filled, &quote!(api::types)) {
             Some(body) => quote! {
                 fn error_response(rejection: &api::RejectedRequest) -> #body {
                     todo!()

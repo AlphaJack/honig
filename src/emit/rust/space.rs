@@ -29,13 +29,13 @@ pub(crate) struct Space<'a> {
     sides: Vec<Sides>,
     /// Whether the crate builds each definition by `TypeId`, so it gets a builder ([`Space::builds`]).
     built: Vec<bool>,
-    /// The declared type of each twin that `types.rs` writes as an alias of it, by `TypeId`.
+    /// The declared type of each type that `types.rs` writes as an alias of it, by `TypeId`.
     declared: BTreeMap<TypeId, TypeId>,
 }
 
 /// The checked type that checks for each other one of the same base and keywords: see [`Space::checked_first`]. Of
 /// each set the one with the shortest name, then the first in order, checks: the order of the description decides
-/// none. Keywords hold floats and so no hash: their text is the key, as for the inline twins.
+/// none. Keywords hold floats and so no hash: their text is the key, as for the inline aliases.
 fn checked_firsts(types: &TypeSpace) -> Vec<Option<TypeId>> {
     let key = |def: &crate::ir::types::TypeDef| {
         let Kind::Checked(c) = &def.kind else { return None };
@@ -75,24 +75,24 @@ impl<'a> Space<'a> {
         }
     }
 
-    /// Sets the serde traits of each definition. A twin declared as an alias of another adds its own to that one.
-    /// A twin also adds whether the crate builds it.
+    /// Sets the serde traits of each definition. An alias adds its own to the type that it aliases.
+    /// An alias also adds whether the crate builds it.
     pub(crate) fn set_sides(
         &mut self,
         mut sides: Vec<Sides>,
         mut built: Vec<bool>,
         aliases: &BTreeMap<TypeId, TypeId>,
     ) {
-        for (&twin, &first) in aliases {
-            sides[first.index()] = sides[first.index()].or(sides[twin.index()]);
-            built[first.index()] |= built[twin.index()];
+        for (&alias, &first) in aliases {
+            sides[first.index()] = sides[first.index()].or(sides[alias.index()]);
+            built[first.index()] |= built[alias.index()];
         }
         self.sides = sides;
         self.built = built;
         self.declared.clone_from(aliases);
     }
 
-    /// The type that `types.rs` declares for `id`: the first of its twins, whose name is a tuple constructor.
+    /// The type that `types.rs` declares for `id`: the type that its aliases refer to, whose name is a tuple constructor.
     pub(crate) fn declared(&self, id: TypeId) -> TypeId {
         self.declared.get(&id).copied().unwrap_or(id)
     }

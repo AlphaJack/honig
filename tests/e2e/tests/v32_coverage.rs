@@ -1553,7 +1553,7 @@ fn keywords_without_a_type_check_values_of_their_kind() {
     }
 }
 
-/// A deprecated inline item is a deprecated type, and twin deprecated items keep a declaration each.
+/// A deprecated inline item is a deprecated type, and identical deprecated items keep a declaration each.
 #[test]
 #[expect(deprecated, reason = "the items are deprecated in the description")]
 fn deprecated_inline_items_keep_their_own_declaration() {
@@ -1718,7 +1718,7 @@ fn a_required_nullable_value_is_set_to_none_or_a_value() {
 
 /// `Paged.limit` has the keywords of `Quantity`: it accepts and refuses the same values.
 #[test]
-fn a_twin_checks_as_its_first_type() {
+fn an_alias_checks_as_the_type_it_aliases() {
     for value in [-1, 0, 100, 101, i64::MAX] {
         let limit = types::PagedLimit::try_from(value).map_err(|e| e.to_string());
         let quantity = types::Quantity::try_from(value).map_err(|e| e.to_string());

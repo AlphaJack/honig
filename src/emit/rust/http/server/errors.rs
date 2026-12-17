@@ -26,15 +26,15 @@ pub(crate) fn default_fits(api: &Api, space: &Space<'_>) -> bool {
 
 /// Returns the one type of every error body of `ops`: each error response with a body declares only JSON of that
 /// object or union. Then `error_response` returns it, so every response that the server sends on its own has the shape
-/// that the description declares. A twin is the type that it aliases.
+/// that the description declares. An alias counts as the type that it aliases.
 pub(crate) fn shared_error_body(
     ops: &[&Operation],
     space: &Space<'_>,
-    twins: &std::collections::BTreeMap<TypeId, TypeId>,
+    aliases: &std::collections::BTreeMap<TypeId, TypeId>,
 ) -> Option<TypeId> {
     let mut found = None;
     for c in error_contents(ops.iter().copied()) {
-        let id = error_body(c, space, twins)?;
+        let id = error_body(c, space, aliases)?;
         if *found.get_or_insert(id) != id {
             return None;
         }
@@ -47,14 +47,14 @@ pub(crate) fn error_contents<'o>(ops: impl Iterator<Item = &'o Operation>) -> im
     ops.flat_map(|op| op.responses.iter().filter(|r| r.is_error())).flat_map(|r| r.contents.iter())
 }
 
-/// Returns the object or union that `c` declares as JSON, or the type that it twins.
+/// Returns the object or union that `c` declares as JSON, or the type that it aliases.
 pub(crate) fn error_body(
     c: &Content,
     space: &Space<'_>,
-    twins: &std::collections::BTreeMap<TypeId, TypeId>,
+    aliases: &std::collections::BTreeMap<TypeId, TypeId>,
 ) -> Option<TypeId> {
     let Ty::Named(id) = space.types.unalias(&c.ty) else { return None };
-    let id = twins.get(id).copied().unwrap_or(*id);
+    let id = aliases.get(id).copied().unwrap_or(*id);
     let object = matches!(space.types.get(id).kind, Kind::Struct(_) | Kind::Union(_));
     (c.kind == MediaKind::Json && object).then_some(id)
 }

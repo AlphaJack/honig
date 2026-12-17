@@ -32,9 +32,9 @@ pub(super) fn field(space: &Space<'_>, f: &Field, owner: &str) -> TokenStream {
         quote! { #doc #rename #[serde(#attrs)] pub #name: #t, }
     };
     if field_default(space, f).is_some() {
-        let fun = lit(&format!("{owner}::default_{}", snake(&f.name)));
+        let default_path = lit(&format!("{owner}::default_{}", snake(&f.name)));
         let read = checked(&f.ty, "").map(|r| quote!(, #r));
-        return plain(quote!(default = #fun #read));
+        return plain(quote!(default = #default_path #read));
     }
     if f.required && space.types.nullable(&f.ty).is_some() {
         // serde decodes a missing `Option` as `None`: its own deserializer makes the property required again.

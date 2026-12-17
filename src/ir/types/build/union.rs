@@ -302,7 +302,7 @@ impl Builder<'_> {
     }
 
     /// Returns the rank of member `i` of the `allOf`, `anyOf` or `oneOf` at `at` by the text of its schema: the count of
-    /// members whose text sorts before it. Twins keep their order. `None` when `at` is no such list.
+    /// members whose text sorts before it. Equal members keep their order. `None` when `at` is no such list.
     fn member_rank(&self, at: &Pointer, i: usize) -> Option<usize> {
         let key = at.tokens().last()?;
         if !matches!(key.as_str(), "allOf" | "anyOf" | "oneOf") {
@@ -1147,7 +1147,7 @@ mod tests {
 
     /// Members with the same text keep their order.
     #[test]
-    fn twin_members_rank_in_their_order() {
+    fn equal_members_rank_in_their_order() {
         with_builder(&json!({"Order": {"allOf": [{"minLength": 1}, {"minLength": 1}, {"maxLength": 1}]}}), |b| {
             let at = &Pointer::from_escaped("/components/schemas/Order/allOf");
             let ranks: Vec<_> = (0..3).map(|i| b.member_rank(at, i)).collect();

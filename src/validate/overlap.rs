@@ -8,7 +8,7 @@
 //! with `const` (or a one-value `enum`) cannot match another branch's tag. A warning lists the branches that do not.
 //!
 //! Two branches of a `oneOf` that are the same schema, but for annotations, refuse every value of that schema: each such
-//! value matches both. A warning says so. When every branch has such a twin, the `oneOf` refuses every value: an error.
+//! value matches both. A warning says so. When every branch has such a duplicate, the `oneOf` refuses every value: an error.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -19,7 +19,7 @@ use crate::json::{Doc, Pointer, array, describes, join};
 use crate::walk::{self, Obj, Visit};
 
 /// Warns about each discriminated `oneOf` with a branch that does not pin its tag, and about each union with two
-/// object branches that nothing tells apart. Reports each `oneOf` whose every branch has a twin.
+/// object branches that nothing tells apart. Reports each `oneOf` whose every branch has a duplicate.
 pub(crate) fn check(doc: &Doc, diags: &mut Diagnostics) {
     let mut found = Found { doc, out: vec![], errors: vec![] };
     walk::walk(&mut doc.root.clone(), &mut found);
@@ -205,17 +205,17 @@ impl Found<'_> {
     }
 
     /// Returns the branches of the `oneOf` of `s` that are the same schema as an earlier one once their `$ref`s are
-    /// followed and their annotations dropped, each with that earlier one, and whether every branch has such a twin.
-    fn twins(&self, s: &Obj) -> (Vec<(String, String)>, bool) {
+    /// followed and their annotations dropped, each with that earlier one, and whether every branch has such a duplicate.
+    fn duplicates(&self, s: &Obj) -> (Vec<(String, String)>, bool) {
         let Some(branches) = s.get("oneOf").and_then(Value::as_array) else { return (vec![], false) };
         let plain: Vec<Value> = branches.iter().map(|b| self.plain(b)).collect();
-        let twin_of = |i: usize| (0..plain.len()).find(|j| *j != i && plain[*j] == plain[i]);
+        let duplicate_of = |i: usize| (0..plain.len()).find(|j| *j != i && plain[*j] == plain[i]);
         let pairs = (0..plain.len())
             .filter_map(|i| {
                 (0..i).find(|j| plain[*j] == plain[i]).map(|j| (name(&branches[j], j), name(&branches[i], i)))
             })
             .collect();
-        (pairs, !plain.is_empty() && (0..plain.len()).all(|i| twin_of(i).is_some()))
+        (pairs, !plain.is_empty() && (0..plain.len()).all(|i| duplicate_of(i).is_some()))
     }
 
     /// Returns `branch` with its `$ref`s to whole schemas followed and its annotations dropped.
@@ -346,7 +346,7 @@ fn name(branch: &Value, i: usize) -> String {
 
 impl Visit for Found<'_> {
     fn schema(&mut self, s: &mut Obj, ptr: &Pointer) {
-        let (twins, all) = self.twins(s);
+        let (duplicates, all) = self.duplicates(s);
         if all {
             self.errors.push((
                 join(ptr, "oneOf"),
@@ -356,7 +356,7 @@ impl Visit for Found<'_> {
             ));
             return;
         }
-        for (a, b) in twins {
+        for (a, b) in duplicates {
             self.out.push((
                 join(ptr, "oneOf"),
                 format!("{a} and {b} are the same schema, so `oneOf` refuses every value of it. Remove one"),

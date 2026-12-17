@@ -587,7 +587,7 @@ impl V {
     }
 }
 
-/// Returns `values` without one equal to an earlier one: a `oneOf` whose every branch has a twin accepts no value.
+/// Returns `values` without one equal to an earlier one: a `oneOf` whose every branch has a duplicate accepts no value.
 fn distinct(values: impl Iterator<Item = Value>) -> Vec<Value> {
     values.fold(vec![], |mut kept, x| {
         if !kept.contains(&x) {

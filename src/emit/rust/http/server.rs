@@ -144,11 +144,11 @@ fn error_response_method(rejection: &TokenStream, filled: bool, typed: Option<&T
 pub(crate) fn typed_error(
     ops: &[&Operation],
     space: &Space<'_>,
-    twins: &std::collections::BTreeMap<TypeId, TypeId>,
+    aliases: &std::collections::BTreeMap<TypeId, TypeId>,
     filled: bool,
     types: &TokenStream,
 ) -> Option<TokenStream> {
-    let id = shared_error_body(ops, space, twins).filter(|_| !filled)?;
+    let id = shared_error_body(ops, space, aliases).filter(|_| !filled)?;
     let name = type_ident(&space.types.get(id).name);
     Some(quote!(#types::#name))
 }
@@ -166,7 +166,7 @@ fn renderer(typed: bool) -> TokenStream {
 pub(crate) fn server(
     api: &Api,
     space: &Space<'_>,
-    twins: &std::collections::BTreeMap<TypeId, TypeId>,
+    aliases: &std::collections::BTreeMap<TypeId, TypeId>,
     opts: &crate::emit::Options,
 ) -> TokenStream {
     let allow_unimplemented = opts.server.is_some_and(|s| s.allow_unimplemented);
@@ -177,7 +177,7 @@ pub(crate) fn server(
     let methods = api.http.operations.iter().filter(|o| is_path(o)).map(|op| api_method(op, allow_unimplemented));
     let filled = default_fits(api, space);
     let path_ops: Vec<&Operation> = api.http.operations.iter().filter(|o| is_path(o)).collect();
-    let typed = typed_error(&path_ops, space, twins, filled, &quote!(super::types));
+    let typed = typed_error(&path_ops, space, aliases, filled, &quote!(super::types));
     let router = router(api, live.as_ref(), &renderer(typed.is_some()));
     let channels = crate::emit::rust::asyncapi::ws::server::api_items(api);
     let sockets = crate::emit::rust::asyncapi::ws::server::channel_items(api, space);
@@ -196,7 +196,7 @@ pub(crate) fn server(
     let ops = path_ops.iter().map(|op| server_op(api, &sec, op));
     let op_call = routed.then(op_call);
     let socket_specs = if routed { socket_specs(api, &sec) } else { vec![] };
-    let webhooks = webhooks(api, space, twins, &sec, allow_unimplemented, filled, live.as_ref());
+    let webhooks = webhooks(api, space, aliases, &sec, allow_unimplemented, filled, live.as_ref());
     let served = requirements_of(api, &path_ops, true);
     let schemes = scheme_types(api, &served);
     let values =
@@ -214,7 +214,7 @@ pub(crate) fn server(
     });
     let error_response = routed.then(|| error_response_method(&quote!(RejectedRequest), filled, typed.as_ref()));
     let ops_import = crate::emit::rust::http::shared::ops_import(api).filter(|_| !path_ops.is_empty());
-    let error_bodies = error_bodies(api, space, twins);
+    let error_bodies = error_bodies(api, space, aliases);
     let problem = sends_problem(api).then(problem_type);
     quote! {
         #header
@@ -302,10 +302,14 @@ pub(crate) fn sends_problem(api: &Api) -> bool {
 }
 
 /// Returns `impl ErrorBody` for each object or union that the JSON body of an error response declares: a handler
-/// builds an `ApiError` from one of them. A twin is the type that it aliases.
-fn error_bodies(api: &Api, space: &Space<'_>, twins: &std::collections::BTreeMap<TypeId, TypeId>) -> Vec<TokenStream> {
+/// builds an `ApiError` from one of them. An alias counts as the type that it aliases.
+fn error_bodies(
+    api: &Api,
+    space: &Space<'_>,
+    aliases: &std::collections::BTreeMap<TypeId, TypeId>,
+) -> Vec<TokenStream> {
     let mut ids: Vec<TypeId> =
-        error_contents(api.http.operations.iter()).filter_map(|c| error_body(c, space, twins)).collect();
+        error_contents(api.http.operations.iter()).filter_map(|c| error_body(c, space, aliases)).collect();
     ids.sort_unstable();
     ids.dedup();
     ids.into_iter()
@@ -343,7 +347,7 @@ fn webhook_route(found: &[TokenStream]) -> TokenStream {
 fn webhooks(
     api: &Api,
     space: &Space<'_>,
-    twins: &std::collections::BTreeMap<TypeId, TypeId>,
+    aliases: &std::collections::BTreeMap<TypeId, TypeId>,
     sec: &Securities,
     allow_unimplemented: bool,
     filled: bool,
@@ -361,7 +365,7 @@ fn webhooks(
             &quote!(super::super::operations::WebhookSchemeValue),
         );
         let value = value_type(api, &checked, "SchemeValue");
-        let typed = typed_error(&hooks, space, twins, filled, &quote!(super::super::types));
+        let typed = typed_error(&hooks, space, aliases, filled, &quote!(super::super::types));
         let error_response = error_response_method(&quote!(RejectedRequest), filled, typed.as_ref());
         let verify = verify_methods(api, &checked, allow_unimplemented);
         let dispatch = verify_fn(api, &checked, &quote!(&*self.api), &quote!(SchemeValue));

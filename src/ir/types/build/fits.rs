@@ -45,17 +45,17 @@ impl Builder<'_> {
     /// decodes. A string, number or boolean stays when a Rust literal of the type writes it. Any other is dropped with
     /// a warning.
     pub(super) fn check_defaults(&mut self) {
-        let mut verdicts = vec![];
+        let mut checked = vec![];
         for (i, d) in self.defs.iter().enumerate() {
             let Kind::Struct(s) = &d.kind else { continue };
             for (j, f) in s.fields.iter().enumerate() {
                 let Some(default) = &f.default else { continue };
                 let fit = fits(&self.defs, &f.ty, &f.constraints, default, &Pointer::root(), 0);
                 let literal = json::is_scalar(default) && self.literal_type(&f.ty);
-                verdicts.push((i, j, fit, default.is_array() || default.is_object(), literal));
+                checked.push((i, j, fit, default.is_array() || default.is_object(), literal));
             }
         }
-        for (i, j, fit, decoded, literal) in verdicts {
+        for (i, j, fit, decoded, literal) in checked {
             let Kind::Struct(s) = &mut self.defs[i].kind else { continue };
             let f = &mut s.fields[j];
             let at = f
@@ -278,12 +278,12 @@ fn kind_keywords(c: &Constraints, v: &Value, at: &Pointer) -> Fit {
             }
         }
         Value::Array(items) => {
-            let twins =
+            let duplicates =
                 c.unique_items && items.iter().enumerate().any(|(i, x)| items.iter().take(i).any(|y| json_equal(x, y)));
             let each = c.items.as_deref().map(|items_c| {
                 Fit::all(items.iter().enumerate().map(|(i, item)| keywords(items_c, item, &join(at, &i.to_string()))))
             });
-            if twins { no("has two equal items".to_owned()) } else { each.unwrap_or(Fit::Yes) }
+            if duplicates { no("has two equal items".to_owned()) } else { each.unwrap_or(Fit::Yes) }
         }
         Value::Object(members) => match c.required.iter().find(|k| !members.contains_key(*k)) {
             Some(k) => no(format!("misses the required property `{k}`")),

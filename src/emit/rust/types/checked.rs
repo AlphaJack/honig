@@ -49,7 +49,7 @@ impl Base {
 
 /// Returns the checks of the checked type `n` of `base`, which an earlier type `first` with the same base and keywords
 /// runs. With `json` the checks also see the value as JSON.
-fn checked_twin(n: &proc_macro2::Ident, first: &proc_macro2::Ident, base: &TokenStream, json: bool) -> TokenStream {
+fn checked_alias(n: &proc_macro2::Ident, first: &proc_macro2::Ident, base: &TokenStream, json: bool) -> TokenStream {
     if json {
         return quote! {
             impl #n {
@@ -247,7 +247,7 @@ pub(super) fn checked_type(
     // checked type of the same base and keywords checks for this one.
     let build = match (&text, first) {
         (Some(text), first) => checked_text(&n, &base, first, text),
-        (None, Some(first)) => checked_twin(&n, &first, &base, json.get()),
+        (None, Some(first)) => checked_alias(&n, &first, &base, json.get()),
         (None, None) => checked_try_from(&n, &base, subschemas.as_ref(), &checks, literal_str.is_some(), json.get()),
     };
     // `checked_text!` decodes it too.

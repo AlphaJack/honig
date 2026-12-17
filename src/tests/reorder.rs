@@ -216,7 +216,7 @@ impl Surface {
         }
     }
 
-    /// Each path of a twin, alias or re-export mapped to one path of its set: two twins are one type, whichever of
+    /// Each path of an alias or re-export mapped to one path of its set: two identical types are one type, whichever of
     /// them the generator declares and whichever it aliases, and an item is the same in every module that has it.
     fn same(&self) -> BTreeMap<String, String> {
         fn root(parent: &BTreeMap<String, String>, path: &str) -> String {
@@ -239,7 +239,7 @@ impl Surface {
     fn normalized(&self) -> BTreeSet<String> {
         let same = self.same();
         let name = |path: &str| path.rsplit("::").next().unwrap_or(path).to_owned();
-        // Inside a line a type is written by its name alone, so the names of twins are mapped too.
+        // Inside a line a type is written by its name alone, so the names of aliases are mapped too.
         let names: BTreeMap<String, String> = same
             .iter()
             .filter(|(k, _)| self.aliases.iter().any(|(alias, _)| alias == *k) || self.declared.contains(*k))

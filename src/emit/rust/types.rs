@@ -143,10 +143,10 @@ fn parts(
     parts
 }
 
-/// The entry of the items of `def`. None for your own type or a constant twin, which `use` brings in. Another twin is
-/// an alias of the first.
-fn entry(def: &TypeDef, name: &proc_macro2::Ident, twin: bool) -> Option<Entry> {
-    let kind = match (&def.rust_type, twin) {
+/// The entry of the items of `def`. None for your own type or a constant alias, which `use` brings in. Another alias is
+/// a `pub type` of the type that it aliases.
+fn entry(def: &TypeDef, name: &proc_macro2::Ident, alias: bool) -> Option<Entry> {
+    let kind = match (&def.rust_type, alias) {
         (Some(_), _) => return None,
         (None, true) if matches!(def.kind, Kind::Const(_)) => return None,
         (None, true) => ItemKind::Alias,
@@ -318,8 +318,8 @@ fn default_impl(space: &Space<'_>, name: &proc_macro2::Ident, s: &Struct, extra:
     let inits = s.fields.iter().map(|f| {
         let (n, t) = (snake_ident(&f.name), field_ty(space, f));
         if field_default(space, f).is_some() {
-            let fun = format_ident!("default_{}", snake(&f.name));
-            quote!(#n: Self::#fun(),)
+            let default_fn = format_ident!("default_{}", snake(&f.name));
+            quote!(#n: Self::#default_fn(),)
         } else if is_unit(space, f) {
             let value = unit_value(space, f, &t);
             quote!(#n: #value,)
@@ -403,13 +403,13 @@ fn structure(
         items.push(struct_new(space, &name, s, &extra));
     }
     if !defaults.is_empty() {
-        let funs = defaults.iter().map(|(f, e)| {
-            let (fun, t) = (format_ident!("default_{}", snake(&f.name)), ty(space, &f.ty, false));
+        let default_fns = defaults.iter().map(|(f, e)| {
+            let (default_fn, t) = (format_ident!("default_{}", snake(&f.name)), ty(space, &f.ty, false));
             let constness = const_default(space, f).then(|| quote!(const));
             // Serde's `default = "..."` needs a path; users get defaults through `Default`.
-            quote!(#[doc(hidden)] #[must_use] pub #constness fn #fun() -> #t { #e })
+            quote!(#[doc(hidden)] #[must_use] pub #constness fn #default_fn() -> #t { #e })
         });
-        items.push(quote!(impl #name { #(#funs)* }));
+        items.push(quote!(impl #name { #(#default_fns)* }));
         if can_default {
             items.push(default_impl(space, &name, s, &extra));
         }

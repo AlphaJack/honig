@@ -43,8 +43,8 @@ pub(super) fn struct_new(
             let value = unit_value(space, f, &field_ty(space, f));
             quote!(#n: #value,)
         } else if field_default(space, f).is_some() {
-            let fun = format_ident!("default_{}", snake(&f.name));
-            quote!(#n: Self::#fun(),)
+            let default_fn = format_ident!("default_{}", snake(&f.name));
+            quote!(#n: Self::#default_fn(),)
         } else if space.types.nullable(&f.ty).is_some() {
             quote!(#n: ::honig::Nullable::Absent,)
         } else {
@@ -162,11 +162,11 @@ pub(super) fn builder(
     let optional = s.fields.iter().filter(|f| !is_arg(space, f) && !is_unit(space, f)).map(|f| {
         let member = |t| Member::new(&f.name, t, &f.wire).deprecated(f.deprecated).unit(is_unit_ty(space, &f.ty));
         if field_default(space, f).is_some() {
-            let fun = format_ident!("default_{}", snake(&f.name));
+            let default_fn = format_ident!("default_{}", snake(&f.name));
             match space.types.nullable(&f.ty) {
                 Some(inner) => member(ty(space, &f.ty, true))
-                    .optional_option(ty(space, inner, true), quote!(super::#shape::#fun())),
-                None => member(ty(space, &f.ty, true)).optional(Start::Call(quote!(super::#shape::#fun))),
+                    .optional_option(ty(space, inner, true), quote!(super::#shape::#default_fn())),
+                None => member(ty(space, &f.ty, true)).optional(Start::Call(quote!(super::#shape::#default_fn))),
             }
         } else if f.required {
             member(ty(space, &f.ty, true)).optional(Start::Default)
