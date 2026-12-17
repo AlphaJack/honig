@@ -110,7 +110,14 @@ impl OrdersClient {
         &mut self,
         message: &types::Subscribe,
     ) -> Result<types::Subscribed, ::honig::ClientError> {
-        self.0.request(message, None, None).await
+        self.0
+            .request(
+                message,
+                None,
+                None,
+                ::honig::websocket::decode_json::<types::OrdersServerMessage>,
+            )
+            .await
     }
     /// Records that the client looked at an order. Nothing answers it.
     ///

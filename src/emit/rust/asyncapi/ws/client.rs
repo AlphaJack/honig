@@ -6,7 +6,7 @@ use quote::quote;
 
 use crate::asyncapi::read::{Kind, Message};
 use crate::emit::rust::asyncapi::ws::channels::{
-    argument, client_asks, decode_path, encode_path, message_type, method, operation, schema_type, sides, wrap,
+    argument, client_asks, decode_path, encode_path, json, message_type, method, operation, schema_type, sides, wrap,
 };
 use crate::emit::rust::names::{pascal_with, snake_with};
 use crate::emit::rust::space::Space;
@@ -80,10 +80,17 @@ pub(crate) fn handles(api: &Api, space: &Space<'_>) -> TokenStream {
         let name = Name::new(&channel.key);
         let handle = ident(&pascal_with(&name, "Client"));
         let sent = message_type(channel, from_client, "ClientMessage", &quote!(types), &quote!(super::channels), space);
+        let received =
+            message_type(channel, from_server, "ServerMessage", &quote!(types), &quote!(super::channels), space);
+        let decode = decode_path(channel, from_server, "ServerMessage");
+        let declared =
+            received.as_ref().map(|ty| if json(from_server) { quote!(#decode::<#ty>) } else { decode.clone() });
         let sends = from_client.iter().filter_map(|m| {
             let name = method(channel, m, true);
             let asked = channel.replies.iter().find(|r| r.request == m.schema && client_asks(role, r.asks));
-            if let Some(request) = asked.and_then(|r| request_method(&name, m, from_server, &r.answers, space)) {
+            if let Some(request) =
+                asked.and_then(|r| request_method(&name, m, from_server, &r.answers, declared.as_ref(), space))
+            {
                 return Some(request);
             }
             let (ty, arg) = (sent.as_ref()?, argument(m, &quote!(types), space));
@@ -107,20 +114,18 @@ pub(crate) fn handles(api: &Api, space: &Space<'_>) -> TokenStream {
                 }
             })
         });
-        let recv = message_type(channel, from_server, "ServerMessage", &quote!(types), &quote!(super::channels), space)
-            .map(|ty| {
-                let decode = decode_path(channel, from_server, "ServerMessage");
-                quote! {
-                    /// Returns the next message of the server, or `None` once the connection is closed and does not open
-                    /// again.
-                    ///
-                    /// # Errors
-                    /// The message is none that the channel declares, or the connection failed.
-                    pub async fn recv(&mut self) -> Option<Result<#ty, ::honig::ClientError>> {
-                        self.0.recv_as(#decode).await
-                    }
+        let recv = received.map(|ty| {
+            quote! {
+                /// Returns the next message of the server, or `None` once the connection is closed and does not open
+                /// again.
+                ///
+                /// # Errors
+                /// The message is none that the channel declares, or the connection failed.
+                pub async fn recv(&mut self) -> Option<Result<#ty, ::honig::ClientError>> {
+                    self.0.recv_as(#decode).await
                 }
-            });
+            }
+        });
         let doc = format!(" A connection to `{}`, from [`Client`].", channel.address);
         quote! {
             #[doc = #doc]
@@ -144,14 +149,17 @@ pub(crate) fn handles(api: &Api, space: &Space<'_>) -> TokenStream {
     quote!(#(#items)*)
 }
 
-/// Returns the method `method` that sends the JSON request `asked` and waits for one of `answers`.
+/// Returns the method `method` that sends the JSON request `asked` and waits for one of `answers`. `declared` decodes
+/// any message of the server.
 fn request_method(
     method: &proc_macro2::Ident,
     asked: &Message,
     from_server: &[Message],
     answers: &[String],
+    declared: Option<&TokenStream>,
     space: &Space<'_>,
 ) -> Option<TokenStream> {
+    let declared = declared?;
     let request = asked.schema.as_str();
     (asked.kind == Kind::Json).then_some(())?;
     let answered: Vec<&Message> = from_server.iter().filter(|m| answers.contains(&m.schema)).collect();
@@ -182,7 +190,7 @@ fn request_method(
         /// # Errors
         /// The message does not encode, or the connection closed before the reply came.
         pub async fn #method(&mut self, message: &#ty) -> Result<#reply, ::honig::ClientError> {
-            self.0.request(message, #asks_at, #answers_at).await
+            self.0.request(message, #asks_at, #answers_at, #declared).await
         }
     })
 }

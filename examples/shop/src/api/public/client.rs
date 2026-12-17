@@ -577,6 +577,13 @@ impl SupportClient {
         &mut self,
         message: &types::Question,
     ) -> Result<types::Received, ::honig::ClientError> {
-        self.0.request(message, None, None).await
+        self.0
+            .request(
+                message,
+                None,
+                None,
+                ::honig::websocket::decode_json::<types::SupportServerMessage>,
+            )
+            .await
     }
 }
