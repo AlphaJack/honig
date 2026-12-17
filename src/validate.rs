@@ -7,7 +7,7 @@ pub(crate) mod default_value;
 pub(crate) mod enum_type;
 mod no_type;
 pub(crate) mod overlap;
-mod path_template;
+pub(crate) mod path_template;
 pub(crate) mod schema_rules;
 pub(crate) mod unsatisfiable;
 pub(crate) mod v20;

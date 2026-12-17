@@ -26,6 +26,11 @@ channels:
     messages:
       packed: {$ref: '#/components/messages/Packed'}
       shipped: {$ref: '#/components/messages/Shipped'}
+  offers:
+    address: '/offers/[weekly]'
+    messages:
+      offer:
+        payload: {$ref: '#/components/schemas/StockLevel'}
   stock:
     address: /stock
     messages:
@@ -55,6 +60,10 @@ operations:
             since:
               type: integer
               description: Leaves out the events before this one.
+  listOffers:
+    action: send
+    summary: Streams the offers of the week.
+    channel: {$ref: '#/channels/offers'}
   watchStock:
     action: send
     summary: Streams each change of the stock.
