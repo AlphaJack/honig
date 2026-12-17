@@ -1,6 +1,7 @@
 //! The socket that a session reads and writes, and the body that carries its frames out.
 
 use std::fmt;
+use std::ops::ControlFlow;
 use std::pin::Pin;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::task::{Context, Poll, Waker};
@@ -249,7 +250,7 @@ impl Socket {
                 Ok(Some(Event::Text(text))) => return Some(Ok(Message::Text(text))),
                 Ok(Some(Event::Binary(data))) => return Some(Ok(Message::Binary(data))),
                 Ok(Some(Event::Ping(payload))) => {
-                    if !self.out.close_sent() && self.write(true, Opcode::Pong, &payload).await.is_err() {
+                    if !self.out.close_sent() && self.control(Opcode::Pong, &payload).is_err() {
                         return None;
                     }
                     continue;
@@ -266,7 +267,7 @@ impl Socket {
                     // Section 5.5.1: answer with the code received, then the connection ends.
                     if !self.out.close_sent() {
                         let code = frame.as_ref().map(|f| f.code().as_u16().to_be_bytes());
-                        let _ignored = self.write(true, Opcode::Close, code.as_ref().map_or(&[], |c| c)).await;
+                        let _ignored = self.control(Opcode::Close, code.as_ref().map_or(&[], |c| c));
                     }
                     self.closed = frame;
                     self.finish();
@@ -276,7 +277,9 @@ impl Socket {
                 Err(Violation { code, reason }) => {
                     let close = code.as_u16();
                     tracing::warn!(websocket.close.code = close, reason, "the peer broke the WebSocket protocol");
-                    self.close(CloseFrame::new(code, reason)).await;
+                    let frame = CloseFrame::new(code, reason);
+                    closing(&frame);
+                    let _ignored = self.control(Opcode::Close, &close_payload(&frame));
                     self.finish();
                     return Some(Err(SocketError::Protocol(code, reason)));
                 }
@@ -296,9 +299,9 @@ impl Socket {
                         self.finish();
                         return None;
                     }
-                    futures_util::future::Either::Right(((), _)) => match self.quiet_for_a_while().await {
-                        Some(ended) => return ended,
-                        None => continue,
+                    futures_util::future::Either::Right(((), _)) => match self.quiet_for_a_while() {
+                        ControlFlow::Break(ended) => return ended,
+                        ControlFlow::Continue(()) => continue,
                     },
                 },
             };
@@ -318,24 +321,24 @@ impl Socket {
     }
 
     /// Runs once the peer has been quiet for the interval of the [`Keepalive`]: a peer heard since the last time is
-    /// alive, else it gets a ping, and one that answered no ping ends the socket. `Some` with what [`Socket::recv`]
+    /// alive, else it gets a ping, and one that answered no ping ends the socket. `Break` with what [`Socket::recv`]
     /// returns once the socket ended.
-    async fn quiet_for_a_while(&mut self) -> Option<Option<Result<Message, SocketError>>> {
+    fn quiet_for_a_while(&mut self) -> ControlFlow<Option<Result<Message, SocketError>>> {
         self.quiet = None;
         if std::mem::take(&mut self.heard) {
             self.pinged = false;
         } else if self.pinged {
             tracing::warn!("the peer of the WebSocket answered no ping");
             self.finish();
-            return Some(Some(Err(SocketError::Transport("the peer answered no ping".to_owned()))));
+            return ControlFlow::Break(Some(Err(SocketError::Transport("the peer answered no ping".to_owned()))));
         } else {
             self.pinged = true;
-            if self.write(true, Opcode::Ping, &[]).await.is_err() {
+            if self.control(Opcode::Ping, &[]).is_err() {
                 self.finish();
-                return Some(None);
+                return ControlFlow::Break(None);
             }
         }
-        None
+        ControlFlow::Continue(())
     }
 
     /// Returns the close frame of the peer once [`Socket::recv`] has returned `None` for it. `None` before, and when
@@ -356,7 +359,7 @@ impl Socket {
     }
 
     /// Sets when the socket pings a quiet peer.
-    #[cfg(any(feature = "client", feature = "server"))]
+    #[cfg(any(test, feature = "client", feature = "server"))]
     pub(crate) const fn set_keepalive(&mut self, keepalive: Keepalive) {
         self.keepalive = keepalive;
     }
@@ -370,6 +373,12 @@ impl Socket {
     pub async fn close(&mut self, frame: CloseFrame) {
         closing(&frame);
         let _ignored = self.write(true, Opcode::Close, &close_payload(&frame)).await;
+    }
+
+    /// Sends a control frame that receiving owes at once, so a receive that stops early loses none.
+    fn control(&mut self, opcode: Opcode, payload: &[u8]) -> Result<(), SocketError> {
+        let mask = next_mask(&mut self.masks)?;
+        self.out.control(opcode, payload, mask)
     }
 
     async fn write(&mut self, fin: bool, opcode: Opcode, payload: &[u8]) -> Result<(), SocketError> {
@@ -435,6 +444,32 @@ impl Writer {
         mask: Option<[u8; MASK_LEN]>,
     ) -> Result<(), SocketError> {
         std::future::poll_fn(|cx| self.poll_room(cx)).await?;
+        self.append(fin, opcode, payload, mask)
+    }
+
+    /// Appends one control frame without waiting for room. A pong past the room of the queue is left out: a peer that
+    /// pings and does not read gets an answer to a later ping (section 5.5.3).
+    fn control(&self, opcode: Opcode, payload: &[u8], mask: Option<[u8; MASK_LEN]>) -> Result<(), SocketError> {
+        {
+            let queue = locked(&self.0);
+            if queue.dropped || queue.finished {
+                return Err(SocketError::Closed);
+            }
+            if opcode == Opcode::Pong && queue.frames.len() >= BACKLOG {
+                return Ok(());
+            }
+        }
+        self.append(true, opcode, payload, mask)
+    }
+
+    /// Appends one frame and wakes the reader. After a close frame only another close frame is no error.
+    fn append(
+        &self,
+        fin: bool,
+        opcode: Opcode,
+        payload: &[u8],
+        mask: Option<[u8; MASK_LEN]>,
+    ) -> Result<(), SocketError> {
         let mut queue = locked(&self.0);
         if queue.close_sent {
             return if opcode == Opcode::Close { Ok(()) } else { Err(SocketError::Closed) };
@@ -595,7 +630,9 @@ mod tests {
     use std::pin::Pin;
     use std::task::{Context, Poll};
 
-    use super::{Message, Sender, locked, queue};
+    use futures_util::FutureExt;
+
+    use super::{BACKLOG, Keepalive, Message, Role, Sender, locked, queue, socket};
     use crate::source::BodySource;
 
     /// A dropped clone of a writer, such as a dropped `Sender`, leaves the bytes open for the others.
@@ -623,7 +660,7 @@ mod tests {
                         Ok(accepted) => accepted,
                         Err(refused) => return Ok::<_, std::convert::Infallible>(refused),
                     };
-                    Ok(accepted.open(LIMIT, crate::websocket::Keepalive::never(), |mut socket| async move {
+                    Ok(accepted.open(LIMIT, Keepalive::never(), |mut socket| async move {
                         while socket.recv().await.is_some() {}
                     }))
                 });
@@ -655,6 +692,21 @@ mod tests {
         let piece = Pin::new(&mut frames).poll_piece(&mut cx);
         let both = (2 + 4 + "restocked".len()) + (2 + 4 + "sold out".len());
         assert!(matches!(piece, Poll::Ready(Some(Ok(ref b))) if b.len() == both), "{piece:?}");
+    }
+
+    /// A peer that pings and reads nothing gets no pong while the frames of this end fill the queue, and the socket
+    /// still returns the message after the ping at once.
+    #[test]
+    fn a_ping_into_a_full_queue_does_not_hold_up_the_next_message() {
+        let (out, _frames) = queue();
+        locked(&out.0).frames.resize(BACKLOG, 0);
+        let mut inbound = vec![0x89, 0, 0x81, 9];
+        inbound.extend_from_slice(b"restocked");
+        let mut socket = socket(crate::Body::from(inbound).into_stream(), out, Role::Client, BACKLOG);
+        socket.set_keepalive(Keepalive::never());
+        let received = socket.recv().now_or_never();
+        assert!(matches!(received, Some(Some(Ok(Message::Text(ref t)))) if t == "restocked"), "{received:?}");
+        assert_eq!(locked(&socket.out.0).frames.len(), BACKLOG);
     }
 
     /// Frames queued while the body waited leave in one piece: one write for a burst of answers.

@@ -74,7 +74,7 @@ pub(crate) fn open_methods(
 
 /// Returns the type of a connection of the client to `channel`: named as the server's state of a connection and the
 /// operation of its handshake, `OrdersSocket`.
-fn handle(channel: &crate::asyncapi::ws::Socket) -> proc_macro2::Ident {
+fn handle(channel: &Socket) -> proc_macro2::Ident {
     ident(&pascal_with(&Name::new(&channel.key), "Socket"))
 }
 
@@ -115,6 +115,7 @@ pub(crate) fn handles(api: &Api, space: &Space<'_>) -> TokenStream {
                 }
             })
         });
+        let stream = received.as_ref().map(|ty| stream(&handle, ty, &decode));
         let recv = received.map(|ty| {
             quote! {
                 /// Returns the next message that the server sends on its own, or `None` once the connection is closed
@@ -161,6 +162,8 @@ pub(crate) fn handles(api: &Api, space: &Space<'_>) -> TokenStream {
                 #recv
                 #(#sends)*
             }
+
+            #stream
         }
     });
     quote!(#(#items)*)
@@ -183,6 +186,23 @@ fn received(
         None => {
             let decode = quote!(::honig::websocket::decode_none);
             (Some(quote!(::std::convert::Infallible)), decode.clone(), Some(decode))
+        }
+    }
+}
+
+/// Returns the `Stream` of the connection `handle`: each item is what its `recv` returns, a `ty` that `decode` decodes.
+fn stream(handle: &proc_macro2::Ident, ty: &TokenStream, decode: &TokenStream) -> TokenStream {
+    quote! {
+        /// Each item of [`Self::recv`].
+        impl ::honig::__private::Stream for #handle {
+            type Item = Result<#ty, ::honig::ClientError>;
+
+            fn poll_next(
+                self: ::core::pin::Pin<&mut Self>,
+                cx: &mut ::core::task::Context<'_>,
+            ) -> ::core::task::Poll<Option<Self::Item>> {
+                self.get_mut().0.poll_recv_as(cx, #decode)
+            }
         }
     }
 }

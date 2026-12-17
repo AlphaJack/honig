@@ -216,6 +216,7 @@ pub mod __private {
     pub use crate::xml::*;
     #[cfg(feature = "xml")]
     pub use crate::xml_tree::*;
+    pub use futures_core::Stream;
 }
 
 #[cfg(feature = "reqwest")]
