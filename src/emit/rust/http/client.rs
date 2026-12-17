@@ -22,6 +22,7 @@ use super::shared::{
     query_media, spec_default, types_import,
 };
 
+use crate::asyncapi::read::Kind;
 use crate::emit::rust::space::Space;
 use crate::emit::rust::syntax::{doc_opt, lit, mentions};
 
@@ -63,10 +64,11 @@ pub(crate) fn client(api: &Api, space: &Space<'_>, opts: &crate::emit::Options) 
     } else {
         (TokenStream::new(), TokenStream::new(), vec![], None)
     };
-    // Methods that stream items spell out their item type.
+    // Methods that stream items and socket methods with JSON messages spell out their types.
     let uses_types =
         api.http.operations.iter().filter(called).filter_map(stream_target).any(|(_, item, _)| mentions(item).0);
-    let types_import = types_import(uses_types || !api.messaging.sockets.is_empty());
+    let mut socket_messages = api.messaging.sockets.iter().flat_map(|c| [&c.sends, &c.receives]).flatten();
+    let types_import = types_import(uses_types || socket_messages.any(|m| m.kind == Kind::Json));
     let ops_import = ops_import(api);
     let call = api.http.operations.iter().filter(called).any(calls).then(call_method);
     let requests: Vec<_> = api
