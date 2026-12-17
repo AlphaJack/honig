@@ -86,7 +86,7 @@ pub(crate) fn load_path_with(path: &Path, base: resolve::Base<'_>, overlays: &[P
             }
             for file in overlays {
                 match base.load(file) {
-                    Ok((o, _)) => apply_overlay(&mut v, &o, file, &mut diagnostics),
+                    Ok((o, _)) => messaging.extend(apply_overlay(&mut v, &o, file, &mut diagnostics)),
                     Err(d) => diagnostics.push(d),
                 }
             }
@@ -139,7 +139,7 @@ fn merged(paths: &[PathBuf], overlays: &[PathBuf], read: resolve::Read<'_>) -> L
         return load_path_with(path, resolve::Base::new(path.parent()).reading(read), overlays);
     }
     let mut diagnostics = Diagnostics::default();
-    let Some((mut v, messaging, socket_files)) = crate::merge::merge(paths, read, &mut diagnostics) else {
+    let Some((mut v, mut messaging, socket_files)) = crate::merge::merge(paths, read, &mut diagnostics) else {
         return Loaded::failed(diagnostics);
     };
     if diagnostics.has_errors() {
@@ -148,7 +148,7 @@ fn merged(paths: &[PathBuf], overlays: &[PathBuf], read: resolve::Read<'_>) -> L
     let base = resolve::Base::new(paths.first().and_then(|p| p.parent())).reading(read);
     for file in overlays {
         match base.load(file) {
-            Ok((o, _)) => apply_overlay(&mut v, &o, file, &mut diagnostics),
+            Ok((o, _)) => messaging.extend(apply_overlay(&mut v, &o, file, &mut diagnostics)),
             Err(d) => diagnostics.push(d),
         }
     }
@@ -156,15 +156,17 @@ fn merged(paths: &[PathBuf], overlays: &[PathBuf], read: resolve::Read<'_>) -> L
     process(v, base, diagnostics, messaging)
 }
 
-/// Applies the overlay `o`, loaded from `file`, to `doc`.
+/// Applies the overlay `o`, loaded from `file`, to `doc`, and returns what its actions put into it.
 #[cfg(feature = "overlays")]
-fn apply_overlay(doc: &mut Value, o: &Value, file: &Path, diags: &mut Diagnostics) {
-    crate::overlay::apply(doc, o, &file.display().to_string(), diags);
+fn apply_overlay(doc: &mut Value, o: &Value, file: &Path, diags: &mut Diagnostics) -> Messaging {
+    let actions = crate::overlay::apply(doc, o, &file.display().to_string(), diags);
+    let layers = actions.into_iter().map(crate::asyncapi::Layer::Overlaid).collect();
+    Messaging { layers, ..Messaging::default() }
 }
 
 /// Reports that this build cannot apply the overlay in `file`.
 #[cfg(not(feature = "overlays"))]
-fn apply_overlay(_: &mut Value, _: &Value, file: &Path, diags: &mut Diagnostics) {
+fn apply_overlay(_: &mut Value, _: &Value, file: &Path, diags: &mut Diagnostics) -> Messaging {
     diags.push(crate::diag::Diagnostic::error(
         Pointer::root(),
         format!(
@@ -172,6 +174,7 @@ fn apply_overlay(_: &mut Value, _: &Value, file: &Path, diags: &mut Diagnostics)
             file.display()
         ),
     ));
+    Messaging::default()
 }
 
 /// Validates a document as written. This uses its own `OpenAPI` version and

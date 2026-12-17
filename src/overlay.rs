@@ -9,8 +9,10 @@ use std::fmt;
 use serde_json::{Map, Value};
 use serde_json_path::JsonPath;
 
+use crate::asyncapi::Overlaid;
 use crate::diag::Diagnostics;
 use crate::json::{Fields, Member, Pointer, join, unescape_token};
+use crate::upgrade::Move;
 
 /// One step from a node to a child.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -22,7 +24,8 @@ enum Step {
 /// What an action puts into its targets.
 enum Change {
     Remove,
-    Merge(Value),
+    /// The value, and where it is written: in the overlay for an `update`, in the description for a `copy`.
+    Merge(Value, Pointer),
 }
 
 /// Why an action cannot apply.
@@ -72,32 +75,35 @@ impl fmt::Display for ActionError {
     }
 }
 
-/// Applies the overlay `overlay` (named `name` in diagnostics) to `doc`. A broken action is reported and skipped;
-/// the actions after it still apply.
-pub(crate) fn apply(doc: &mut Value, overlay: &Value, name: &str, diags: &mut Diagnostics) {
+/// Applies the overlay `overlay` (named `name` in diagnostics) to `doc`, and returns what each action put into it.
+/// A broken action is reported and skipped; the actions after it still apply.
+pub(crate) fn apply(doc: &mut Value, overlay: &Value, name: &str, diags: &mut Diagnostics) -> Vec<Overlaid> {
     let mut own = Diagnostics::default();
-    actions(doc, overlay, &mut own);
+    let actions = actions(doc, overlay, &mut own);
     diags.extend(own.in_file(name));
+    actions.into_iter().map(|(moves, from_overlay)| Overlaid { file: name.into(), moves, from_overlay }).collect()
 }
 
-/// Applies the actions of `overlay` to `doc`, with diagnostics at pointers into the overlay.
-fn actions(doc: &mut Value, overlay: &Value, diags: &mut Diagnostics) {
+/// Applies the actions of `overlay` to `doc`, with diagnostics at pointers into the overlay. Returns the moves of each
+/// action that applied, and whether its values come from the overlay.
+fn actions(doc: &mut Value, overlay: &Value, diags: &mut Diagnostics) -> Vec<(Vec<Move>, bool)> {
+    let mut applied = vec![];
     let Some(version) = overlay.keyword(Member::Overlay).and_then(Value::as_str) else {
         diags.error(Pointer::root(), "an overlay needs an `overlay` version");
-        return;
+        return applied;
     };
     if !["1.0.", "1.1.", "1.2."].iter().any(|v| version.starts_with(v)) {
         diags.error(
             Pointer::from_escaped("/overlay"),
             format!("unsupported Overlay version {version}: 1.0, 1.1 and 1.2 are"),
         );
-        return;
+        return applied;
     }
     // 1.0 appends an `update` to an array as one entry; from 1.1 an array is concatenated.
     let append_arrays = version.starts_with("1.0.");
     let Some(actions) = overlay.keyword(Member::Actions).and_then(Value::as_array) else {
         diags.error(Pointer::root(), "an overlay needs an `actions` list");
-        return;
+        return applied;
     };
     if actions.is_empty() {
         diags.error(Pointer::from_escaped("/actions"), "`actions` needs at least one action");
@@ -111,8 +117,9 @@ fn actions(doc: &mut Value, overlay: &Value, diags: &mut Diagnostics) {
         identity(doc, overlay, diags);
     }
     for (i, action) in actions.iter().enumerate() {
-        match run(doc, overlay, action, append_arrays) {
-            Err(e) => diags.error(join(&Pointer::from_escaped("/actions"), &i.to_string()), e.to_string()),
+        let at = join(&Pointer::from_escaped("/actions"), &i.to_string());
+        match run(doc, overlay, action, &at, append_arrays, &mut applied) {
+            Err(e) => diags.error(at, e.to_string()),
             // Not an error ("the action has no effect"). But a target that matches
             // nothing is most often a JSONPath that does not say what was meant.
             // RFC 9535 filters test the children of the node before them.
@@ -126,6 +133,7 @@ fn actions(doc: &mut Value, overlay: &Value, diags: &mut Diagnostics) {
             Ok(_) => {}
         }
     }
+    applied
 }
 
 /// Returns the Overlay 1.2 document identity. `extends` and `$self` name whole documents. So
@@ -155,47 +163,107 @@ fn identity(doc: &Value, overlay: &Value, diags: &mut Diagnostics) {
     }
 }
 
-/// Applies one action; returns how many nodes its target selected.
-fn run(doc: &mut Value, overlay: &Value, action: &Value, append_arrays: bool) -> Result<usize, ActionError> {
+/// Applies one action, at `at` in the overlay, and adds its moves to `applied`; returns how many nodes its target
+/// selected.
+fn run(
+    doc: &mut Value,
+    overlay: &Value,
+    action: &Value,
+    at: &Pointer,
+    append_arrays: bool,
+    applied: &mut Vec<(Vec<Move>, bool)>,
+) -> Result<usize, ActionError> {
+    let update_at = updated_at(action, at);
     let action = resolved(overlay, action)?;
     let target = action.keyword(Member::Target).and_then(Value::as_str).ok_or(ActionError::NoTarget)?;
     let targets = select(doc, target)?;
-    let change = if action.keyword(Member::Remove) == Some(&Value::Bool(true)) {
-        Change::Remove
+    let (change, from_overlay) = if action.keyword(Member::Remove) == Some(&Value::Bool(true)) {
+        (Change::Remove, false)
     } else {
         match (action.keyword(Member::Update), action.keyword(Member::Copy)) {
             (Some(_), Some(_)) => return Err(ActionError::UpdateAndCopy),
-            (Some(update), None) => Change::Merge(update.clone()),
+            (Some(update), None) => (Change::Merge(update.clone(), update_at), true),
             (None, Some(copy)) => {
                 let copy = copy.as_str().ok_or(ActionError::CopyNotPath)?;
                 let source = select(doc, copy)?;
                 let [path] = source.as_slice() else { return Err(ActionError::CopyCount(source.len())) };
                 // Selected from this document a moment ago: the node is there.
-                Change::Merge(node(doc, path).cloned().unwrap_or_default())
+                (Change::Merge(node(doc, path).cloned().unwrap_or_default(), pointer(path)), false)
             }
             (None, None) => return Ok(targets.len()),
         }
     };
+    let mut moves = vec![];
     match change {
-        // Last first: removing an array item leaves the indices before it valid.
         Change::Remove => {
+            moves = shifted(doc, &targets);
+            // Last first: removing an array item leaves the indices before it valid.
             for path in targets.iter().rev() {
                 remove(doc, path);
             }
         }
-        Change::Merge(value) => {
+        Change::Merge(value, from) => {
             let kinds: Vec<Kind> = targets.iter().filter_map(|p| node(doc, p)).map(Kind::of).collect();
             if kinds.windows(2).any(|w| w[0] != w[1]) {
                 return Err(ActionError::MixedTargets);
             }
             for path in &targets {
                 if let Some(t) = node_mut(doc, path) {
-                    merge_node(t, &value, append_arrays)?;
+                    merge_node(t, &value, append_arrays, (&from, &pointer(path)), &mut moves)?;
                 }
             }
         }
     }
+    applied.push((moves, from_overlay));
     Ok(targets.len())
+}
+
+/// Returns where the `update` of the action at `at` is written: in the action, or in the reusable action that it
+/// refers to.
+fn updated_at(action: &Value, at: &Pointer) -> Pointer {
+    let reusable =
+        action.keyword(Member::Ref).and_then(Value::as_str).and_then(|r| r.strip_prefix("#/components/actions/"));
+    match reusable {
+        Some(name) if !action.has(Member::Update) => {
+            let reusable = join(&Pointer::from_escaped("/components/actions"), &unescape_token(name));
+            join(&join(&reusable, Member::Fields.as_str()), Member::Update.as_str())
+        }
+        _ => join(at, Member::Update.as_str()),
+    }
+}
+
+/// Returns where each array item after one of `removed` was and where it is once they are removed.
+fn shifted(doc: &Value, removed: &[Vec<Step>]) -> Vec<Move> {
+    let mut moves = vec![];
+    for (i, path) in removed.iter().enumerate() {
+        let Some((Step::Index(_), parent)) = path.split_last() else { continue };
+        if removed[..i].iter().any(|p| p.split_last().is_some_and(|(_, q)| q == parent)) {
+            continue;
+        }
+        let gone: Vec<usize> = removed
+            .iter()
+            .filter_map(|p| match p.split_last() {
+                Some((Step::Index(j), q)) if q == parent => Some(*j),
+                _ => None,
+            })
+            .collect();
+        let len = node(doc, parent).and_then(Value::as_array).map_or(0, Vec::len);
+        let parent = pointer(parent);
+        for (to, from) in (0..len).filter(|k| !gone.contains(k)).enumerate() {
+            if to != from {
+                moves.push((join(&parent, &from.to_string()), join(&parent, &to.to_string())));
+            }
+        }
+    }
+    moves
+}
+
+/// Returns the pointer of the node at `path`.
+fn pointer(path: &[Step]) -> Pointer {
+    path.iter().fold(Pointer::root(), |at, step| match step {
+        Step::Key(k) => join(&at, k),
+        Step::Index(i) => join(&at, &i.to_string()),
+    })
 }
 
 /// Returns the action itself or a Reusable Action Reference (1.2) completed from `components.actions`. The own fields
@@ -290,35 +358,58 @@ impl fmt::Display for Kind {
 }
 
 /// Merges `value` into a selected node. An object merges. An array gets `value` (concatenated when it is an
-/// array itself, from 1.1). A primitive is replaced by a primitive.
-fn merge_node(target: &mut Value, value: &Value, append_arrays: bool) -> Result<(), ActionError> {
+/// array itself, from 1.1). A primitive is replaced by a primitive. Adds to `moves` where each value that it puts
+/// into the node was, under `at.0`, and where it is, under `at.1`.
+fn merge_node(
+    target: &mut Value,
+    value: &Value,
+    append_arrays: bool,
+    at: (&Pointer, &Pointer),
+    moves: &mut Vec<Move>,
+) -> Result<(), ActionError> {
     match (target, value) {
-        (Value::Array(t), Value::Array(v)) if !append_arrays => t.extend(v.iter().cloned()),
-        (Value::Array(t), v) => t.push(v.clone()),
-        (t, v) => merge(t, v).map_err(ActionError::Incompatible)?,
+        (Value::Array(t), Value::Array(v)) if !append_arrays => append(t, v, at, moves),
+        (Value::Array(t), v) => {
+            moves.push((at.0.clone(), join(at.1, &t.len().to_string())));
+            t.push(v.clone());
+        }
+        (t, v) => merge(t, v, at, moves).map_err(ActionError::Incompatible)?,
     }
     Ok(())
 }
 
 /// Returns the recursive merge of the spec. Primitives replace, arrays concatenate and objects merge. Any other pair
-/// is incompatible.
-fn merge(target: &mut Value, value: &Value) -> Result<(), Mismatch> {
+/// is incompatible. Adds the moves as [`merge_node`] does.
+fn merge(target: &mut Value, value: &Value, at: (&Pointer, &Pointer), moves: &mut Vec<Move>) -> Result<(), Mismatch> {
     match (target, value) {
         (Value::Object(t), Value::Object(v)) => {
             for (k, v) in v {
+                let (from, to) = (join(at.0, k), join(at.1, k));
                 let Some(existing) = t.get_mut(k) else {
                     t.insert(k.clone(), v.clone());
+                    moves.push((from, to));
                     continue;
                 };
-                merge(existing, v).map_err(|mut m| {
+                merge(existing, v, (&from, &to), moves).map_err(|mut m| {
                     m.keys.insert(0, k.clone());
                     m
                 })?;
             }
         }
-        (Value::Array(t), Value::Array(v)) => t.extend(v.iter().cloned()),
-        (t, v) if Kind::of(t) == Kind::Primitive && Kind::of(v) == Kind::Primitive => *t = v.clone(),
+        (Value::Array(t), Value::Array(v)) => append(t, v, at, moves),
+        (t, v) if Kind::of(t) == Kind::Primitive && Kind::of(v) == Kind::Primitive => {
+            *t = v.clone();
+            moves.push((at.0.clone(), at.1.clone()));
+        }
         (t, v) => return Err(Mismatch { keys: vec![], value: Kind::of(v), target: Kind::of(t) }),
     }
     Ok(())
+}
+
+/// Appends the items of `v` to `t`, and adds to `moves` where each was, under `at.0`, and where it is, under `at.1`.
+fn append(t: &mut Vec<Value>, v: &[Value], at: (&Pointer, &Pointer), moves: &mut Vec<Move>) {
+    for (i, item) in v.iter().enumerate() {
+        moves.push((join(at.0, &i.to_string()), join(at.1, &t.len().to_string())));
+        t.push(item.clone());
+    }
 }

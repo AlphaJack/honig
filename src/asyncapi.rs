@@ -19,8 +19,18 @@ pub(crate) struct Messaging {
     pub sockets: Vec<ws::Socket>,
     /// The `OpenAPI` operations that the HTTP channels became.
     pub operations: Vec<Placed>,
-    /// The values that the upgrade of each AsyncAPI 1.x or 2.x or Swagger 2.0 description moved.
-    pub upgraded: Vec<Upgraded>,
+    /// What changed the descriptions on their way to the `OpenAPI` document, in the order it happened.
+    pub layers: Vec<Layer>,
+}
+
+/// A change of a description on its way to the `OpenAPI` document.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum Layer {
+    /// An upgrade.
+    Upgraded(Upgraded),
+    /// An action of an overlay.
+    #[cfg(feature = "overlays")]
+    Overlaid(Overlaid),
 }
 
 /// The values that the upgrade of an AsyncAPI 1.x or 2.x or a Swagger 2.0 description moved, step by step.
@@ -30,6 +40,19 @@ pub(crate) struct Upgraded {
     pub steps: Vec<Vec<crate::upgrade::Move>>,
     /// The description, when it is one of several.
     pub file: Option<Box<str>>,
+}
+
+#[cfg(feature = "overlays")]
+/// The values that one action of an overlay put into the description: where each was and where it is.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Overlaid {
+    /// The overlay.
+    pub file: Box<str>,
+    /// Each value that the action added or moved.
+    pub moves: Vec<crate::upgrade::Move>,
+    /// Whether the values come from the overlay, as those of an `update` do. Those of a `copy`, and the items after
+    /// a removed one, come from the description.
+    pub from_overlay: bool,
 }
 
 /// An `OpenAPI` operation that an HTTP channel became, and the AsyncAPI operation that it comes from.
@@ -58,13 +81,17 @@ impl Messaging {
         self.channels.extend(other.channels);
         self.sockets.extend(other.sockets);
         self.operations.extend(other.operations);
-        self.upgraded.extend(other.upgraded);
+        self.layers.extend(other.layers);
     }
 
     /// Returns the values that the upgrade `steps` of an `OpenAPI` description moved, none when no step moved any.
     pub(crate) fn upgraded_by(steps: Vec<Vec<crate::upgrade::Move>>) -> Self {
-        let upgraded = if steps.iter().all(Vec::is_empty) { vec![] } else { vec![Upgraded { steps, file: None }] };
-        Self { upgraded, ..Self::default() }
+        let layers = if steps.iter().all(Vec::is_empty) {
+            vec![]
+        } else {
+            vec![Layer::Upgraded(Upgraded { steps, file: None })]
+        };
+        Self { layers, ..Self::default() }
     }
 
     /// Records `file`, one of several descriptions, as the one each message is written in.
@@ -76,8 +103,12 @@ impl Messaging {
         for placed in &mut self.operations {
             placed.file = Some(file.clone());
         }
-        for upgraded in &mut self.upgraded {
-            upgraded.file = Some(file.clone());
+        for layer in &mut self.layers {
+            match layer {
+                Layer::Upgraded(upgraded) => upgraded.file = Some(file.clone()),
+                #[cfg(feature = "overlays")]
+                Layer::Overlaid(_) => {}
+            }
         }
     }
 
@@ -89,14 +120,43 @@ impl Messaging {
         }
     }
 
-    /// Returns where `pointer` of the `OpenAPI` document, of `file` when there are several, is written in the AsyncAPI
-    /// description, and its file. A pointer into an upgraded AsyncAPI 1.x or 2.x or Swagger 2.0 description is where
-    /// that description is written.
+    /// Returns where `pointer` of the `OpenAPI` document, of `file` when there are several, is written, and its file:
+    /// in the AsyncAPI description, where an upgraded description is written, or in the overlay that put it there.
     pub(crate) fn written(&self, pointer: &Pointer, file: Option<Box<str>>) -> (Pointer, Option<Box<str>>) {
-        let (pointer, file) = self.placed(pointer).unwrap_or_else(|| (pointer.clone(), file));
-        let mut upgraded = self.upgraded.iter().filter(|u| u.file == file);
-        let written = upgraded.find_map(|u| crate::upgrade::written(&pointer, &u.steps));
-        (written.unwrap_or(pointer), file)
+        let (mut pointer, mut file) = (pointer.clone(), file);
+        // An AsyncAPI description is read after its upgrade and before any overlay.
+        let mut read = false;
+        for layer in self.layers.iter().rev() {
+            match layer {
+                #[cfg(feature = "overlays")]
+                Layer::Overlaid(action) => {
+                    let back = action.moves.iter().map(|(from, to)| (to, from));
+                    match crate::upgrade::moved(&pointer, back) {
+                        Some(at) if action.from_overlay => return (at, Some(action.file.clone())),
+                        Some(at) => pointer = at,
+                        None => {}
+                    }
+                }
+                Layer::Upgraded(upgraded) => {
+                    if !read {
+                        read = true;
+                        (pointer, file) = self.placed(&pointer).unwrap_or((pointer, file));
+                    }
+                    if upgraded.file == file
+                        && let Some(at) = crate::upgrade::written(&pointer, &upgraded.steps)
+                    {
+                        pointer = at;
+                    }
+                }
+            }
+        }
+        if read { (pointer, file) } else { self.placed(&pointer).unwrap_or((pointer, file)) }
+    }
+
+    /// Returns whether `file` is an overlay.
+    #[cfg(feature = "overlays")]
+    pub(crate) fn is_overlay(&self, file: Option<&str>) -> bool {
+        self.layers.iter().any(|l| matches!(l, Layer::Overlaid(a) if Some(&*a.file) == file))
     }
 
     /// Returns where `pointer` of the `OpenAPI` document is in the 3.0 form of the AsyncAPI description, and its file
@@ -145,6 +205,6 @@ pub(crate) fn read(doc: &Value, diags: &mut Diagnostics) -> Option<(Value, Messa
         ws::Role::Server => http::read(&channels, &mut openapi, diags),
         ws::Role::Client => http::read(&channels.iter().map(http::as_server).collect::<Vec<_>>(), &mut openapi, diags),
     };
-    let upgraded = if steps.is_empty() { vec![] } else { vec![Upgraded { steps, file: None }] };
-    Some((openapi, Messaging { channels, sockets, operations, upgraded }))
+    let layers = if steps.is_empty() { vec![] } else { vec![Layer::Upgraded(Upgraded { steps, file: None })] };
+    Some((openapi, Messaging { channels, sockets, operations, layers }))
 }
