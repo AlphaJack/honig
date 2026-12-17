@@ -12,8 +12,7 @@ use serde_json::{Map, Value, json};
 
 use crate::diag::Diagnostics;
 use crate::error::Error;
-use crate::json::Pointer;
-use crate::json::{escape_token, is_data, join, pointer};
+use crate::json::{Fields, Keyword, Member, Pointer, escape_token, is_data, join, pointer};
 use crate::walk::{self, Obj, Visit};
 
 /// Can the generator fetch `http(s)` refs: built with `remote-refs` for `x86_64` or `aarch64`?
@@ -151,10 +150,10 @@ fn security_scheme_uris(
     diags: &mut Diagnostics,
 ) {
     // Swagger 2.0 (`securityDefinitions`) has names only and never URIs.
-    if root.get("swagger").is_some() {
+    if root.has(Member::Swagger) {
         return;
     }
-    let self_uri = root.get("$self").and_then(Value::as_str).map(|s| s.trim_end_matches('#').to_owned());
+    let self_uri = root.keyword(Member::SelfUri).and_then(Value::as_str).map(|s| s.trim_end_matches('#').to_owned());
     let mut keys = vec![];
     security::security_keys(root, &mut keys);
     let mut renamed: BTreeMap<String, String> = BTreeMap::new();
@@ -246,7 +245,7 @@ pub(crate) fn read_externals(root: &Value, base: Base<'_>) -> crate::json::Exter
 fn external_values(v: &Value, out: &mut BTreeSet<String>) {
     match v {
         Value::Object(o) => {
-            if let Some(Value::String(uri)) = o.get("externalValue") {
+            if let Some(Value::String(uri)) = o.keyword(Member::ExternalValue) {
                 out.insert(uri.clone());
             }
             o.values().for_each(|v| external_values(v, out));
@@ -397,7 +396,7 @@ impl Visit for Bundler<'_> {
     fn schema(&mut self, s: &mut Obj, ptr: &Pointer) {
         // An external `$dynamicRef` is bundled like a `$ref`: its target becomes a component and keeps its
         // `$dynamicAnchor`, so the reference stays bookended.
-        let keyword = if s.get("$ref").is_some() { "$ref" } else { "$dynamicRef" };
+        let keyword = if s.has(Keyword::Ref) { Keyword::Ref } else { Keyword::DynamicRef }.as_str();
         let Some(r) = s.get(keyword).and_then(Value::as_str).map(String::from) else { return };
         if r.contains("://") && !self.base.is_external(&r) {
             let message = if is_http(&r) {
@@ -496,8 +495,11 @@ impl Inliner<'_, '_> {
     fn inline(&mut self, v: &mut Value, at: &Pointer) {
         match v {
             Value::Object(o) => {
-                let external =
-                    o.get("$ref").and_then(Value::as_str).filter(|r| self.base.is_external(r)).map(str::to_owned);
+                let external = o
+                    .keyword(Member::Ref)
+                    .and_then(Value::as_str)
+                    .filter(|r| self.base.is_external(r))
+                    .map(str::to_owned);
                 let Some(r) = external else {
                     for (k, child) in o.iter_mut().filter(|(k, _)| !k.starts_with("x-")) {
                         self.inline(child, &join(at, k));
@@ -512,20 +514,20 @@ impl Inliner<'_, '_> {
                     o.insert("$ref".to_owned(), json!(format!("#{frag}")));
                     return;
                 }
-                let ref_at = join(at, "$ref");
+                let ref_at = join(at, Member::Ref.as_str());
                 if self.stack.contains(&key) {
                     let name = self.name(&key);
                     o.insert("$ref".to_owned(), json!(format!("#/components/schemas/{}", escape_token(&name))));
                     return;
                 }
                 let Some(mut target) = fetch(&r, self.base, &mut self.cache, self.diags, &ref_at) else {
-                    o.remove("$ref");
+                    o.remove(Member::Ref.as_str());
                     return;
                 };
                 self.stack.push(key);
                 self.inline(&mut target, at);
                 self.stack.pop();
-                o.remove("$ref");
+                o.remove(Member::Ref.as_str());
                 if o.is_empty() {
                     *v = target;
                 } else {
@@ -617,7 +619,7 @@ fn adopt_component_files(
 fn single_external_ref(v: &Value, base: Base<'_>) -> Option<String> {
     let o = v.as_object()?;
     (o.len() == 1).then_some(())?;
-    o.get("$ref").and_then(Value::as_str).filter(|r| base.is_external(r)).map(String::from)
+    o.keyword(Member::Ref).and_then(Value::as_str).filter(|r| base.is_external(r)).map(String::from)
 }
 
 /// Returns the component section for an external ref found at `key` inside `container`,
@@ -658,9 +660,10 @@ impl Hoist<'_> {
                     // A kind the version has no section for (2.0 headers) is inlined.
                     let kind = component_kind(container, key).filter(|k| self.layout.section(k).is_some());
                     *v = match kind {
-                        Some(kind) => self
-                            .component(&r, kind, ptr)
-                            .map_or_else(|| json!({}), |name| json!({ "$ref": self.layout.reference(kind, &name) })),
+                        Some(kind) => self.component(&r, kind, ptr).map_or_else(
+                            || json!({}),
+                            |name| json!({ Member::Ref.as_str(): self.layout.reference(kind, &name) }),
+                        ),
                         None => fetch(&r, self.base, self.cache, self.diags, ptr).unwrap_or_else(|| json!({})),
                     };
                     return true;
@@ -701,7 +704,7 @@ impl Hoist<'_> {
 
     /// Returns the `$ref` of `o` when it refers to another file.
     fn external_ref(&self, o: &Map<String, Value>) -> Option<String> {
-        o.get("$ref").and_then(Value::as_str).filter(|r| self.base.is_external(r)).map(String::from)
+        o.keyword(Member::Ref).and_then(Value::as_str).filter(|r| self.base.is_external(r)).map(String::from)
     }
 
     /// Names of the component that contains the target of `r`. It is fetched once.
@@ -742,7 +745,7 @@ struct Layout {
 
 impl Layout {
     fn of(root: &Value) -> Self {
-        Self { v20: root.get("swagger").is_some() }
+        Self { v20: root.has(Member::Swagger) }
     }
 
     /// Returns JSON pointer of the section containing `kind`; `None` when the version has none.
@@ -774,7 +777,7 @@ impl Layout {
 
 /// Returns `components.<kind>` of the document at `root`. It is created when missing.
 fn components_mut<'d>(root: &'d mut Value, kind: &str) -> Option<&'d mut Map<String, Value>> {
-    let components = root.as_object_mut()?.entry("components").or_insert(json!({}));
+    let components = root.as_object_mut()?.entry(Member::Components.as_str()).or_insert(json!({}));
     components.as_object_mut()?.entry(kind).or_insert(json!({})).as_object_mut()
 }
 

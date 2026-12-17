@@ -118,7 +118,7 @@ impl V<'_> {
                 && !tag_names.contains(p.as_str())
             {
                 self.diags.error(
-                    join(&join(&Pointer::from_escaped("/tags"), &i.to_string()), "parent"),
+                    join(&join(&Pointer::from_escaped("/tags"), &i.to_string()), Member::Parent.as_str()),
                     format!("parent tag `{p}` is not defined"),
                 );
             }
@@ -171,7 +171,7 @@ impl V<'_> {
                 match parents.get(cur) {
                     Some(&p) if p == t.name => {
                         self.diags.error(
-                            join(&join(&Pointer::from_escaped("/tags"), &i.to_string()), "parent"),
+                            join(&join(&Pointer::from_escaped("/tags"), &i.to_string()), Member::Parent.as_str()),
                             format!("tag `{}` is its own ancestor", t.name),
                         );
                         break;

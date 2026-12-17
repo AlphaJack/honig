@@ -197,7 +197,7 @@ fn binary_parts(schema: &Value, media_obj: &Value) -> Option<Value> {
         let ct = media_obj.pointer(&format!("/encoding/{}/contentType", escape_token(prop))).and_then(Value::as_str);
         ct.is_none_or(all_binary)
     };
-    let bytes = || serde_json::json!({"type": "string", "contentMediaType": "application/octet-stream"});
+    let bytes = || serde_json::json!({Keyword::Type.as_str(): "string", Keyword::ContentMediaType.as_str(): "application/octet-stream"});
     let mut out = schema.clone();
     let mut changed = false;
     for (name, p) in props {
