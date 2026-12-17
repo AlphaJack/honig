@@ -219,6 +219,11 @@ names! {
         Parent = "parent",
         Namespace = "namespace",
         Prefix = "prefix",
+        PathItems = "pathItems",
+        MediaTypes = "mediaTypes",
+        Query = "query",
+        Kind = "kind",
+        Oauth2MetadataUrl = "oauth2MetadataUrl",
     }
 }
 
@@ -241,6 +246,9 @@ pub(crate) enum Category {
     Data,
     /// Describes a value and never changes its type: beside a `$ref` it changes nothing.
     Annotation,
+    /// A value that the schema accepts need not meet its subschema: it applies to some values only, or turns what it
+    /// accepts around.
+    Optional,
     /// Its value is a map of names to schemas: a name such as `default` is no keyword there.
     SchemaMap,
     /// Its value is a list of schemas.
@@ -310,14 +318,16 @@ impl Keyword {
             | Self::If
             | Self::Then
             | Self::Else
-            | Self::Contains
             | Self::PropertyNames
             | Self::UnevaluatedItems
-            | Self::UnevaluatedProperties => &[Category::Untyped, Category::SchemaValue],
-            Self::DependentSchemas | Self::PatternProperties => &[Category::Untyped, Category::SchemaMap],
-            Self::PrefixItems => &[Category::Asserts, Category::SchemaList],
-            Self::Items => &[Category::Asserts, Category::SchemaValue, Category::Inline],
-            Self::AdditionalProperties => &[Category::Asserts, Category::SchemaValue],
+            | Self::UnevaluatedProperties => &[Category::Untyped, Category::SchemaValue, Category::Optional],
+            Self::Contains => &[Category::Untyped, Category::SchemaValue],
+            Self::DependentSchemas | Self::PatternProperties => {
+                &[Category::Untyped, Category::SchemaMap, Category::Optional]
+            }
+            Self::PrefixItems => &[Category::Asserts, Category::SchemaList, Category::Optional],
+            Self::Items => &[Category::Asserts, Category::SchemaValue, Category::Inline, Category::Optional],
+            Self::AdditionalProperties => &[Category::Asserts, Category::SchemaValue, Category::Optional],
             Self::Properties => &[Category::SchemaMap],
             Self::Enum => &[Category::Asserts, Category::Text, Category::Data, Category::Inline],
             Self::Const => &[Category::Asserts, Category::Text, Category::Data],
@@ -335,10 +345,10 @@ impl Keyword {
                 &[Category::Untyped]
             }
             Self::Format => &[Category::TypeNeutral, Category::Asserts, Category::Inline],
-            Self::ContentSchema => &[Category::SchemaValue],
             Self::Default => &[Category::TypeNeutral, Category::Data, Category::Inline, Category::Annotation],
             Self::Deprecated | Self::ExternalDocs | Self::Summary => &[Category::Descriptive, Category::Annotation],
             Self::Examples | Self::Example => &[Category::Descriptive, Category::Data, Category::Annotation],
+            Self::ContentSchema => &[Category::SchemaValue, Category::Optional],
         }
     }
 }
@@ -358,6 +368,7 @@ mod tests {
             Category::Text,
             Category::Data,
             Category::Annotation,
+            Category::Optional,
             Category::SchemaMap,
             Category::SchemaList,
             Category::SchemaValue,

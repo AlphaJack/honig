@@ -10,8 +10,7 @@ use serde_json::Value;
 
 use super::unsatisfiable::{HIGHS, LOWS};
 use crate::diag::Diagnostics;
-use crate::json::Pointer;
-use crate::json::{Doc, pointer};
+use crate::json::{Doc, Fields, Keyword, Pointer, pointer};
 use crate::version::Version;
 use crate::walk::{Obj, Visit};
 
@@ -26,10 +25,10 @@ pub(crate) fn drop_refused(doc: &mut Value, source: Version, diags: &mut Diagnos
     }
     impl Visit for Defaults<'_> {
         fn schema(&mut self, s: &mut Obj, ptr: &Pointer) {
-            let Some(default) = s.get("default") else { return };
+            let Some(default) = s.keyword(Keyword::Default) else { return };
             if refused(s, default, self.source, ptr, self.diags) {
-                s.remove("default");
-            } else if s.contains_key("$ref") {
+                s.remove(Keyword::Default.as_str());
+            } else if s.has(Keyword::Ref) {
                 self.beside_ref.push(ptr.to_owned());
             }
         }
@@ -38,7 +37,7 @@ pub(crate) fn drop_refused(doc: &mut Value, source: Version, diags: &mut Diagnos
     impl Visit for Drop {
         fn schema(&mut self, s: &mut Obj, ptr: &Pointer) {
             if self.0.contains(ptr) {
-                s.remove("default");
+                s.remove(Keyword::Default.as_str());
             }
         }
     }
@@ -54,7 +53,7 @@ pub(crate) fn drop_refused(doc: &mut Value, source: Version, diags: &mut Diagnos
         .filter(|ptr| {
             let Some(s) = pointer(&refs.root, ptr) else { return false };
             let target = refs.follow_refs(s.clone(), ptr.clone(), |_, _| {}).map(|(target, _)| target);
-            match (target, s.get("default")) {
+            match (target, s.keyword(Keyword::Default)) {
                 (Some(Value::Object(target)), Some(default)) => refused(&target, default, source, ptr, diags),
                 _ => false,
             }
@@ -67,8 +66,8 @@ pub(crate) fn drop_refused(doc: &mut Value, source: Version, diags: &mut Diagnos
 /// Whether the keywords of `s`, the schema at `ptr`, refuse `default`: a warning, or before 3.1 an error for one of
 /// another `type`.
 fn refused(s: &Obj, default: &Value, source: Version, ptr: &Pointer, diags: &mut Diagnostics) -> bool {
-    let at = crate::json::join(ptr, "default");
-    if let Some(why) = super::enum_type::type_refuses(s, "default", default) {
+    let at = crate::json::join(ptr, Keyword::Default.as_str());
+    if let Some(why) = super::enum_type::type_refuses(s, Keyword::Default, default) {
         if matches!(source, Version::V20 | Version::V30) {
             diags.error(at, why);
             return false;
@@ -98,55 +97,55 @@ fn refused(s: &Obj, default: &Value, source: Version, ptr: &Pointer, diags: &mut
 
 /// Calls `refuse` with why each keyword of `s` beside `type` refuses `default`.
 fn refusals(s: &Obj, default: &Value, refuse: &mut impl FnMut(String)) {
-    if let Some(Value::Array(values)) = s.get("enum")
+    if let Some(Value::Array(values)) = s.keyword(Keyword::Enum)
         && !values.iter().any(|value| json_equal(value, default))
     {
         refuse("is not one of the `enum` values".to_owned());
     }
-    if let Some(constant) = s.get("const")
+    if let Some(constant) = s.keyword(Keyword::Const)
         && !json_equal(constant, default)
     {
         refuse(format!("is not the `const` `{constant}`"));
     }
-    let bound = |key: &str| s.get(key).and_then(Value::as_number);
+    let bound = |key: Keyword| s.keyword(key).and_then(Value::as_number);
     match default {
         Value::Number(n) => {
-            let below = |key: &str, exclusive: bool| {
+            let below = |key: Keyword, exclusive: bool| {
                 bound(key).is_some_and(|b| {
                     super::unsatisfiable::less(n, b) || (exclusive && !super::unsatisfiable::less(b, n))
                 })
             };
-            let above = |key: &str, exclusive: bool| {
+            let above = |key: Keyword, exclusive: bool| {
                 bound(key).is_some_and(|b| {
                     super::unsatisfiable::less(b, n) || (exclusive && !super::unsatisfiable::less(n, b))
                 })
             };
             for (key, exclusive) in LOWS {
                 if below(key, exclusive) {
-                    refuse(format!("is below `{key}`"));
+                    refuse(format!("is below `{}`", key.as_str()));
                 }
             }
             for (key, exclusive) in HIGHS {
                 if above(key, exclusive) {
-                    refuse(format!("is above `{key}`"));
+                    refuse(format!("is above `{}`", key.as_str()));
                 }
             }
         }
-        Value::String(text) => size(s, "minLength", "maxLength", text.chars().count(), refuse),
-        Value::Array(items) => size(s, "minItems", "maxItems", items.len(), refuse),
-        Value::Object(members) => size(s, "minProperties", "maxProperties", members.len(), refuse),
+        Value::String(text) => size(s, Keyword::MinLength, Keyword::MaxLength, text.chars().count(), refuse),
+        Value::Array(items) => size(s, Keyword::MinItems, Keyword::MaxItems, items.len(), refuse),
+        Value::Object(members) => size(s, Keyword::MinProperties, Keyword::MaxProperties, members.len(), refuse),
         Value::Null | Value::Bool(_) => {}
     }
 }
 
 /// Refuses a `size` that is outside `min` and `max` of `s`.
-fn size(s: &Obj, min: &str, max: &str, size: usize, refuse: &mut impl FnMut(String)) {
-    let limit = |key: &str| s.get(key).and_then(Value::as_u64);
+fn size(s: &Obj, min: Keyword, max: Keyword, size: usize, refuse: &mut impl FnMut(String)) {
+    let limit = |key: Keyword| s.keyword(key).and_then(Value::as_u64);
     if limit(min).is_some_and(|m| (size as u64) < m) {
-        refuse(format!("is shorter than `{min}`"));
+        refuse(format!("is shorter than `{}`", min.as_str()));
     }
     if limit(max).is_some_and(|m| (size as u64) > m) {
-        refuse(format!("is longer than `{max}`"));
+        refuse(format!("is longer than `{}`", max.as_str()));
     }
 }
 
