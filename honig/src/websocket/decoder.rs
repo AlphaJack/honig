@@ -134,9 +134,10 @@ impl Decoder {
         if opcode.is_control() && (!fin || len > MAX_CONTROL as u64) {
             return Err(violation(CloseCode::PROTOCOL, "a control frame is fragmented or longer than 125 bytes"));
         }
-        // A control frame between fragments does not join the message.
-        let so_far = if opcode.is_control() { 0 } else { self.partial.as_ref().map_or(0, |p| p.data.len()) };
-        let len = usize::try_from(len).ok().filter(|len| so_far.saturating_add(*len) <= self.max_message);
+        // A control frame between fragments does not join the message, and the 125 bytes above bound it.
+        let so_far = self.partial.as_ref().map_or(0, |p| p.data.len());
+        let fits = |len: &usize| opcode.is_control() || so_far.saturating_add(*len) <= self.max_message;
+        let len = usize::try_from(len).ok().filter(fits);
         let len = len.ok_or(violation(CloseCode::TOO_BIG, "the message is longer than this endpoint accepts"))?;
         let mask = if masked {
             let Some(key) = self.buf.get(start..start + MASK_LEN).and_then(|key| key.try_into().ok()) else {
@@ -297,6 +298,15 @@ mod tests {
         let bytes = frames(&[(true, Opcode::Binary, b"12345")]);
         decoder.feed(Bytes::copy_from_slice(&bytes[..6]));
         assert_eq!(decoder.next_event().unwrap_err().code, CloseCode::TOO_BIG);
+    }
+
+    /// A limit under 125 bytes bounds messages only: a close frame with a longer reason still arrives.
+    #[test]
+    fn a_control_frame_passes_a_message_limit_under_its_own() {
+        let mut decoder = Decoder::new(Role::Server, 4);
+        decoder.feed(frames(&[(true, Opcode::Close, b"\x03\xE8the shop closes for the night")]).freeze());
+        let close = CloseFrame::new(CloseCode::NORMAL, "the shop closes for the night");
+        assert_eq!(decoder.next_event().unwrap(), Some(Event::Close(Some(close))));
     }
 
     #[test]
