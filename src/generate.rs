@@ -352,6 +352,24 @@ mod tests {
         assert!(!pointers.iter().any(|p| p.starts_with("/components/schemas/")), "{pointers:?}");
     }
 
+    /// A message that the server receives gets a method on `Api` beside the handshake method of its channel: an operation
+    /// named like the handshake method gets a number, and a warning at its message.
+    #[test]
+    fn a_receive_method_named_like_another_method_of_api_is_numbered() {
+        let doc = serde_json::json!({"asyncapi": "3.1.0", "info": {"title": "Stock", "version": "1"},
+            "servers": {"shop": {"host": "shop.example.com", "protocol": "wss"}},
+            "channels": {"stock": {"address": "/stock", "messages": {"watch": {"$ref": "#/components/messages/Watch"}}}},
+            "operations": {"stockSocket": {"action": "receive", "channel": {"$ref": "#/channels/stock"}}},
+            "components": {"messages": {"Watch": {"payload": {"type": "object"}}}}});
+        let text = doc.to_string();
+        let path = std::path::PathBuf::from("stock.json");
+        let opts = crate::emit::Options::default();
+        let made = super::generate_from(&[path], &opts, &|_| Ok(text.clone())).unwrap_or_else(|d| panic!("{:?}", d.0));
+        let numbered = made.diagnostics.iter().find(|d| d.message.contains("`stock_socket2`"));
+        let pointer = numbered.map(|d| d.pointer.as_str());
+        assert_eq!(pointer, Some("/components/messages/Watch"), "{:?}", made.diagnostics);
+    }
+
     /// Generates a 2.6 document whose `subscribe` message has headers, which WebSocket messages leave out, and an
     /// enum payload.
     fn upgraded_stock() -> super::Generated {

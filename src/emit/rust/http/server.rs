@@ -179,7 +179,7 @@ pub(crate) fn server(
     let path_ops: Vec<&Operation> = api.http.operations.iter().filter(|o| is_path(o)).collect();
     let typed = typed_error(&path_ops, space, aliases, filled, &quote!(super::types));
     let router = router(api, live.as_ref(), &renderer(typed.is_some()));
-    let channels = crate::emit::rust::asyncapi::ws::server::api_items(api);
+    let channels = crate::emit::rust::asyncapi::ws::server::api_items(api, space);
     let sockets = crate::emit::rust::asyncapi::ws::server::channel_items(api, space);
     let credential = credential_enum(api);
     let scope = api.schemes.iter().filter_map(|s| super::security::scope_enum(api, s)).collect::<Vec<_>>();

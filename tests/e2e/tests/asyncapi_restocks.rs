@@ -21,12 +21,11 @@ impl server::Api for Shop {
     ) -> Result<Restocks, api::ApiError> {
         Ok(Restocks { sender: req.sender })
     }
-}
 
-impl server::RestocksWarehouseSocket for Restocks {
-    async fn receive_restock(&mut self, message: types::Restock) -> Result<(), CloseFrame> {
+    async fn receive_restock(&self, restocks: &mut Restocks, message: types::Restock) -> Result<(), CloseFrame> {
         let restocked = types::Restocked::new(message.product_id, 5 + i64::from(message.quantity));
-        self.sender
+        restocks
+            .sender
             .send_restocked(restocked)
             .await
             .map_err(|closed| CloseFrame::new(CloseCode::GOING_AWAY, closed.to_string()))

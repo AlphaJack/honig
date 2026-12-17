@@ -16,6 +16,31 @@ use crate::ir::Api;
 use crate::ir::http::Operation;
 use crate::ir::names::Name;
 
+/// Returns how `dispatch` reaches the `Api` of the routes: `api` for an operation, and `shared` for a socket, whose
+/// connection outlives the request of its handshake and calls the `Api` for each message.
+fn accessors(operations: bool, sockets: bool) -> TokenStream {
+    let api = operations.then(|| {
+        quote!(
+            fn api(&self) -> &A {
+                &self.0
+            }
+        )
+    });
+    let shared = sockets.then(|| {
+        quote!(
+            fn shared(&self) -> &std::sync::Arc<A> {
+                &self.0
+            }
+        )
+    });
+    quote! {
+        impl<A> Routes<A> {
+            #api
+            #shared
+        }
+    }
+}
+
 /// Returns `dispatch`: the routed operation to its handler. Past `DISPATCH_CHUNK` operations each chunk of them gets a
 /// function of its own.
 pub(crate) fn dispatch_fns(
@@ -25,7 +50,7 @@ pub(crate) fn dispatch_fns(
     let sig = quote!(routes: std::sync::Arc<Routes<A>>, req: ::honig::Request, call: OpCall<A>);
     let ret = quote!(::honig::__private::BoxFuture<'static, ::honig::Response>);
     let handshakes =
-        sockets.iter().map(|(v, f)| quote!(Operation::#v => Box::pin(call.serve(routes, Routes::api, req, #f)),));
+        sockets.iter().map(|(v, f)| quote!(Operation::#v => Box::pin(call.serve(routes, Routes::shared, req, #f)),));
     // The future of the operation is the one boxed future of the request. A future that contained every operation would
     // be as large as the largest of them.
     let serve = |op: &&Operation| {
@@ -332,6 +357,7 @@ pub(crate) fn router(api: &Api, live: Option<&TokenStream>, renderer: &TokenStre
         .collect();
     let dispatch = dispatch_fns(&path_ops, &sockets);
     let socket_fns = crate::emit::rust::asyncapi::ws::server::socket_fns(api);
+    let accessors = accessors(!path_ops.is_empty(), !sockets.is_empty());
     let served = super::requirements_of(api, &path_ops, true);
     let verify = super::verify_fn(api, &served, &quote!(&*self.0), &quote!(SchemeValue));
     let value = super::value_type(api, &served, "SchemeValue");
@@ -360,11 +386,7 @@ pub(crate) fn router(api: &Api, live: Option<&TokenStream>, renderer: &TokenStre
             }
         }
 
-        impl<A> Routes<A> {
-            fn api(&self) -> &A {
-                &self.0
-            }
-        }
+        #accessors
 
         pub type Server<A> = ::honig::Server<Routes<A>>;
 

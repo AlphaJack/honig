@@ -9,25 +9,25 @@ pub trait Api: Send + Sync + Sized + 'static {
     fn error_response(rejection: RejectedRequest) -> ::honig::Response {
         rejection.response()
     }
-    type RestocksWarehouseSocket: RestocksWarehouseSocket;
+    /// The state of one connection to `/restocks/{warehouse}`, from `restocks_warehouse_socket`: `()` when it needs none.
+    type RestocksWarehouseSocket: Send + 'static;
     /// Accepts or refuses a connection to `/restocks/{warehouse}`: `req` is its handshake.
     fn restocks_warehouse_socket(
         &self,
         req: super::operations::restocks_warehouse_socket::Request,
     ) -> impl Future<Output = Result<Self::RestocksWarehouseSocket, ApiError>> + Send;
-}
-/// A connection to `/restocks/{warehouse}`.
-pub trait RestocksWarehouseSocket: Send + 'static {
     /// Asks for a restock of a product.
     ///
-    /// An error closes the connection with its code.
+    /// `socket` is the state of the connection. An error closes the connection with its code.
     fn receive_restock(
-        &mut self,
+        &self,
+        socket: &mut Self::RestocksWarehouseSocket,
         message: super::types::Restock,
     ) -> impl Future<Output = Result<(), ::honig::websocket::CloseFrame>> + Send;
 }
-async fn restocks_warehouse_session<S: RestocksWarehouseSocket>(
-    mut connection: S,
+async fn restocks_warehouse_session<A: Api>(
+    api: std::sync::Arc<A>,
+    mut connection: A::RestocksWarehouseSocket,
     mut socket: ::honig::websocket::Socket,
 ) {
     while let Some(Ok(message)) = socket.recv().await {
@@ -41,8 +41,8 @@ async fn restocks_warehouse_session<S: RestocksWarehouseSocket>(
         let answered: Result<
             Option<::honig::websocket::Message>,
             ::honig::websocket::Close<::honig::websocket::Message>,
-        > = connection
-            .receive_restock(message)
+        > = api
+            .receive_restock(&mut connection, message)
             .await
             .map(|()| None)
             .map_err(::honig::websocket::Close::from);
@@ -106,7 +106,7 @@ impl<A> std::fmt::Debug for Routes<A> {
     }
 }
 impl<A> Routes<A> {
-    fn api(&self) -> &A {
+    fn shared(&self) -> &std::sync::Arc<A> {
         &self.0
     }
 }
@@ -185,12 +185,12 @@ fn dispatch<A: Api>(
 ) -> BoxFuture<'static, ::honig::Response> {
     match call.operation() {
         Operation::RestocksWarehouseSocket => {
-            Box::pin(call.serve(routes, Routes::api, req, restocks_warehouse_socket))
+            Box::pin(call.serve(routes, Routes::shared, req, restocks_warehouse_socket))
         }
     }
 }
 async fn restocks_warehouse_socket<A: Api>(
-    api: &A,
+    api: &std::sync::Arc<A>,
     routed: Routed<'_>,
     call: OpCall<A>,
 ) -> Result<::honig::Response, Box<RejectedRequest>> {
@@ -210,13 +210,14 @@ async fn restocks_warehouse_socket<A: Api>(
         .sending(
             super::operations::restocks_warehouse_socket::Sender(accepted.sender()),
         );
-    let connection = req.call(api, A::restocks_warehouse_socket).await?.into_inner();
+    let connection = req.call(&**api, A::restocks_warehouse_socket).await?.into_inner();
+    let api = std::sync::Arc::clone(api);
     Ok(
         accepted
             .open(
                 max_message,
                 keepalive,
-                move |socket| restocks_warehouse_session(connection, socket),
+                move |socket| restocks_warehouse_session(api, connection, socket),
             ),
     )
 }

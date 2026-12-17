@@ -25,8 +25,6 @@ pub struct Scaffold {
     /// The items of `impl api::Api` by group: a type per scheme, the checks, `error_response`, the handlers and the
     /// channels. `None` without a server.
     server: Option<[Vec<TokenStream>; 5]>,
-    /// The type of the connections of each channel, after the `impl`.
-    connections: Vec<TokenStream>,
     /// The operation that the client calls. `None` without a client or an operation that it can call.
     client: Option<Example>,
 }
@@ -54,12 +52,12 @@ pub(crate) fn scaffold(
     client: bool,
 ) -> Scaffold {
     let ops: Vec<&Operation> = ops.iter().copied().filter(|op| is_path(op)).collect();
-    let (sockets, connections) = crate::emit::rust::asyncapi::ws::server::scaffold(api, space);
+    let sockets = crate::emit::rust::asyncapi::ws::server::scaffold(api, space);
     let server = server.then(|| {
         let [types, checks, error_response, handlers] = server_items(api, space, aliases, &ops);
         [types, checks, error_response, handlers, sockets]
     });
-    Scaffold { base: base_path(api), server, connections, client: client.then(|| example(api, space, &ops)).flatten() }
+    Scaffold { base: base_path(api), server, client: client.then(|| example(api, space, &ops)).flatten() }
 }
 
 /// The path of the first server's URL, without a variable: empty for a relative one.
@@ -162,7 +160,7 @@ impl Scaffold {
     /// client sends through the blocking transport.
     #[must_use]
     pub fn files(&self, blocking: bool) -> Vec<(String, String)> {
-        let server = self.server.as_ref().map(|groups| server_code(groups, &self.connections, &self.base));
+        let server = self.server.as_ref().map(|groups| server_code(groups, &self.base));
         let client = self.client.as_ref().map(|example| client_code(example, &self.base, blocking));
         if server.is_none() && client.is_none() {
             return vec![];
@@ -177,16 +175,18 @@ impl Scaffold {
 
 /// Returns `server.rs`: `serve` serves the API, then a type for your state and its `impl api::Api` with every item
 /// that the trait requires, each group led by a one-line doc.
-fn server_code(groups: &[Vec<TokenStream>; 5], connections: &[TokenStream], base: &str) -> String {
+fn server_code(groups: &[Vec<TokenStream>; 5], base: &str) -> String {
     let docs = [
         " One type per security scheme: what its check finds in a valid credential, such as the caller.",
         " Checks a credential: `Some` lets the request in, `None` answers 401.",
         " Answers a request that the server refuses itself: no route, input that does not decode, a handler `Err`.",
         " One method per operation: it returns the operation's response.",
-        " One type per WebSocket channel: the state of a connection, which its handshake starts or refuses.",
+        " Per WebSocket channel: the state of a connection, the handshake that starts or refuses it, and one method per \
+         message that it receives.",
     ];
     // Over HTTP/1.1 a WebSocket leaves HTTP after `101`: hyper hands the connection to the socket.
-    let upgrades = (!connections.is_empty()).then(
+    let [.., sockets] = groups;
+    let upgrades = (!sockets.is_empty()).then(
         || quote!(let service = ::honig::websocket::HyperUpgrades::new(service, hyper_util::rt::TokioExecutor::new());),
     );
     let items = groups.iter().zip(docs).flat_map(|(group, doc)| {
@@ -216,8 +216,6 @@ fn server_code(groups: &[Vec<TokenStream>; 5], connections: &[TokenStream], base
         impl api::Api for MyApi {
             #(#items)*
         }
-
-        #(#connections)*
     };
     space_items(&unparse(file))
 }

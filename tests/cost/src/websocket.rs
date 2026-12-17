@@ -58,27 +58,22 @@ const _: () = assert!(SIZE <= 125);
 #[derive(Clone, Copy, Debug)]
 struct Shop;
 
-/// The socket of one connection.
-#[derive(Debug)]
-struct Orders;
-
 impl server::Api for Shop {
-    type OrdersSocket = Orders;
+    type OrdersSocket = ();
 
-    async fn orders_socket(&self, _req: operations::orders_socket::Request) -> Result<Orders, ApiError> {
-        Ok(Orders)
+    async fn orders_socket(&self, _req: operations::orders_socket::Request) -> Result<(), ApiError> {
+        Ok(())
     }
-}
 
-impl server::OrdersSocket for Orders {
     async fn receive_subscribe(
-        &mut self,
+        &self,
+        (): &mut (),
         message: types::Subscribe,
     ) -> Result<types::Subscribed, Close<types::Subscribed>> {
         Ok(types::Subscribed::new(message.order_id, types::SubscribedStatus::Packed))
     }
 
-    async fn receive_track(&mut self, _: types::Track) -> Result<(), CloseFrame> {
+    async fn receive_track(&self, (): &mut (), _: types::Track) -> Result<(), CloseFrame> {
         Ok(())
     }
 }

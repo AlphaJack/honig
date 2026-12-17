@@ -9,20 +9,19 @@ pub trait Api: Send + Sync + Sized + 'static {
     fn error_response(rejection: RejectedRequest) -> ::honig::Response {
         rejection.response()
     }
-    type OrdersSocket: OrdersSocket;
+    /// The state of one connection to `/v1/{region}/orders`, from `orders_socket`: `()` when it needs none.
+    type OrdersSocket: Send + 'static;
     /// Accepts or refuses a connection to `/v1/{region}/orders`: `req` is its handshake.
     fn orders_socket(
         &self,
         req: super::operations::orders_socket::Request,
     ) -> impl Future<Output = Result<Self::OrdersSocket, ApiError>> + Send;
-}
-/// A connection to `/v1/{region}/orders`.
-pub trait OrdersSocket: Send + 'static {
     /// Answers the message `Subscribe`.
     ///
-    /// An error closes the connection with its code.
+    /// `socket` is the state of the connection. An error closes the connection with its code.
     fn receive_subscribe(
-        &mut self,
+        &self,
+        socket: &mut Self::OrdersSocket,
         message: super::types::Subscribe,
     ) -> impl Future<
         Output = Result<
@@ -32,14 +31,16 @@ pub trait OrdersSocket: Send + 'static {
     > + Send;
     /// Records that the client looked at an order. Nothing answers it.
     ///
-    /// An error closes the connection with its code.
+    /// `socket` is the state of the connection. An error closes the connection with its code.
     fn receive_track(
-        &mut self,
+        &self,
+        socket: &mut Self::OrdersSocket,
         message: super::types::Track,
     ) -> impl Future<Output = Result<(), ::honig::websocket::CloseFrame>> + Send;
 }
-async fn orders_session<S: OrdersSocket>(
-    mut connection: S,
+async fn orders_session<A: Api>(
+    api: std::sync::Arc<A>,
+    mut connection: A::OrdersSocket,
     mut socket: ::honig::websocket::Socket,
 ) {
     while let Some(Ok(message)) = socket.recv().await {
@@ -56,7 +57,7 @@ async fn orders_session<S: OrdersSocket>(
         > = match message {
             super::types::OrdersClientMessage::Subscribe(message) => {
                 let encode = ::honig::websocket::encode_json;
-                match connection.receive_subscribe(message).await {
+                match api.receive_subscribe(&mut connection, message).await {
                     Ok(reply) => {
                         encode(reply).map(Some).map_err(::honig::websocket::Close::from)
                     }
@@ -64,8 +65,7 @@ async fn orders_session<S: OrdersSocket>(
                 }
             }
             super::types::OrdersClientMessage::Track(message) => {
-                connection
-                    .receive_track(message)
+                api.receive_track(&mut connection, message)
                     .await
                     .map(|()| None)
                     .map_err(::honig::websocket::Close::from)
@@ -128,7 +128,7 @@ impl<A> std::fmt::Debug for Routes<A> {
     }
 }
 impl<A> Routes<A> {
-    fn api(&self) -> &A {
+    fn shared(&self) -> &std::sync::Arc<A> {
         &self.0
     }
 }
@@ -198,12 +198,12 @@ fn dispatch<A: Api>(
 ) -> BoxFuture<'static, ::honig::Response> {
     match call.operation() {
         Operation::OrdersSocket => {
-            Box::pin(call.serve(routes, Routes::api, req, orders_socket))
+            Box::pin(call.serve(routes, Routes::shared, req, orders_socket))
         }
     }
 }
 async fn orders_socket<A: Api>(
-    api: &A,
+    api: &std::sync::Arc<A>,
     routed: Routed<'_>,
     call: OpCall<A>,
 ) -> Result<::honig::Response, Box<RejectedRequest>> {
@@ -216,13 +216,14 @@ async fn orders_socket<A: Api>(
     };
     let (max_message, keepalive) = (call.max_message(), call.keepalive());
     let req = Arrived::new(routed, call).anonymous().read_body().await?.decode()?;
-    let connection = req.call(api, A::orders_socket).await?.into_inner();
+    let connection = req.call(&**api, A::orders_socket).await?.into_inner();
+    let api = std::sync::Arc::clone(api);
     Ok(
         accepted
             .open(
                 max_message,
                 keepalive,
-                move |socket| orders_session(connection, socket),
+                move |socket| orders_session(api, connection, socket),
             ),
     )
 }

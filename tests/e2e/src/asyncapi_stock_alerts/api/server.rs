@@ -24,17 +24,17 @@ pub trait Api: Send + Sync + Sized + 'static {
     ) -> impl Future<
         Output = Result<Option<::honig::Granted<Self::Staff, StaffScope>>, ApiError>,
     > + Send;
-    type AlertsSocket: AlertsSocket;
+    /// The state of one connection to `/alerts/{feed}`, from `alerts_socket`: `()` when it needs none.
+    type AlertsSocket: Send + 'static;
     /// Accepts or refuses a connection to `/alerts/{feed}`: `req` is its handshake.
     fn alerts_socket(
         &self,
         req: super::operations::alerts_socket::Request<Self>,
     ) -> impl Future<Output = Result<Self::AlertsSocket, ApiError>> + Send;
 }
-/// A connection to `/alerts/{feed}`.
-pub trait AlertsSocket: Send + 'static {}
-async fn alerts_session<S: AlertsSocket>(
-    _connection: S,
+async fn alerts_session<A: Api>(
+    _api: std::sync::Arc<A>,
+    _connection: A::AlertsSocket,
     mut socket: ::honig::websocket::Socket,
 ) {
     while socket.recv().await.is_some() {}
@@ -109,7 +109,7 @@ impl<A> std::fmt::Debug for Routes<A> {
     }
 }
 impl<A> Routes<A> {
-    fn api(&self) -> &A {
+    fn shared(&self) -> &std::sync::Arc<A> {
         &self.0
     }
 }
@@ -203,12 +203,12 @@ fn dispatch<A: Api>(
 ) -> BoxFuture<'static, ::honig::Response> {
     match call.operation() {
         Operation::AlertsSocket => {
-            Box::pin(call.serve(routes, Routes::api, req, alerts_socket))
+            Box::pin(call.serve(routes, Routes::shared, req, alerts_socket))
         }
     }
 }
 async fn alerts_socket<A: Api>(
-    api: &A,
+    api: &std::sync::Arc<A>,
     routed: Routed<'_>,
     call: OpCall<A>,
 ) -> Result<::honig::Response, Box<RejectedRequest>> {
@@ -226,13 +226,14 @@ async fn alerts_socket<A: Api>(
         .await?
         .decode()?
         .sending(super::operations::alerts_socket::Sender(accepted.sender()));
-    let connection = req.call(api, A::alerts_socket).await?.into_inner();
+    let connection = req.call(&**api, A::alerts_socket).await?.into_inner();
+    let api = std::sync::Arc::clone(api);
     Ok(
         accepted
             .open(
                 max_message,
                 keepalive,
-                move |socket| alerts_session(connection, socket),
+                move |socket| alerts_session(api, connection, socket),
             ),
     )
 }

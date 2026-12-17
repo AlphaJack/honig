@@ -84,20 +84,19 @@ pub trait Api: Send + Sync + Sized + 'static {
         &self,
         req: ops::set_gift_note::Request<Self>,
     ) -> impl Future<Output = Result<ops::set_gift_note::Response, ApiError>> + Send;
-    type SupportSocket: SupportSocket;
+    /// The state of one connection to `/support`, from `support_socket`: `()` when it needs none.
+    type SupportSocket: Send + 'static;
     /// Accepts or refuses a connection to `/support`: `req` is its handshake.
     fn support_socket(
         &self,
         req: super::operations::support_socket::Request<Self>,
     ) -> impl Future<Output = Result<Self::SupportSocket, ApiError>> + Send;
-}
-/// A connection to `/support`.
-pub trait SupportSocket: Send + 'static {
     /// Passes a question on to the staff.
     ///
-    /// An error closes the connection with its code.
+    /// `socket` is the state of the connection. An error closes the connection with its code.
     fn ask_question(
-        &mut self,
+        &self,
+        socket: &mut Self::SupportSocket,
         message: super::types::Question,
     ) -> impl Future<
         Output = Result<
@@ -106,8 +105,9 @@ pub trait SupportSocket: Send + 'static {
         >,
     > + Send;
 }
-async fn support_session<S: SupportSocket>(
-    mut connection: S,
+async fn support_session<A: Api>(
+    api: std::sync::Arc<A>,
+    mut connection: A::SupportSocket,
     mut socket: ::honig::websocket::Socket,
 ) {
     while let Some(Ok(message)) = socket.recv().await {
@@ -123,7 +123,7 @@ async fn support_session<S: SupportSocket>(
             ::honig::websocket::Close<::honig::websocket::Message>,
         > = {
             let encode = ::honig::websocket::encode_json;
-            match connection.ask_question(message).await {
+            match api.ask_question(&mut connection, message).await {
                 Ok(reply) => {
                     encode(reply).map(Some).map_err(::honig::websocket::Close::from)
                 }
@@ -278,6 +278,9 @@ impl<A> Routes<A> {
     fn api(&self) -> &A {
         &self.0
     }
+    fn shared(&self) -> &std::sync::Arc<A> {
+        &self.0
+    }
 }
 pub type Server<A> = ::honig::Server<Routes<A>>;
 impl<A: Api> From<std::sync::Arc<A>> for Routes<A> {
@@ -418,12 +421,12 @@ fn dispatch<A: Api>(
             Box::pin(call.serve(routes, Routes::api, req, set_gift_note))
         }
         Operation::SupportSocket => {
-            Box::pin(call.serve(routes, Routes::api, req, support_socket))
+            Box::pin(call.serve(routes, Routes::shared, req, support_socket))
         }
     }
 }
 async fn support_socket<A: Api>(
-    api: &A,
+    api: &std::sync::Arc<A>,
     routed: Routed<'_>,
     call: OpCall<A>,
 ) -> Result<::honig::Response, Box<RejectedRequest>> {
@@ -441,13 +444,14 @@ async fn support_socket<A: Api>(
         .await?
         .decode()?
         .sending(super::operations::support_socket::Sender(accepted.sender()));
-    let connection = req.call(api, A::support_socket).await?.into_inner();
+    let connection = req.call(&**api, A::support_socket).await?.into_inner();
+    let api = std::sync::Arc::clone(api);
     Ok(
         accepted
             .open(
                 max_message,
                 keepalive,
-                move |socket| support_session(connection, socket),
+                move |socket| support_session(api, connection, socket),
             ),
     )
 }

@@ -9,25 +9,25 @@ pub trait Api: Send + Sync + Sized + 'static {
     fn error_response(rejection: RejectedRequest) -> ::honig::Response {
         rejection.response()
     }
-    type LabelsSocket: LabelsSocket;
+    /// The state of one connection to `/labels`, from `labels_socket`: `()` when it needs none.
+    type LabelsSocket: Send + 'static;
     /// Accepts or refuses a connection to `/labels`: `req` is its handshake.
     fn labels_socket(
         &self,
         req: super::operations::labels_socket::Request,
     ) -> impl Future<Output = Result<Self::LabelsSocket, ApiError>> + Send;
-}
-/// A connection to `/labels`.
-pub trait LabelsSocket: Send + 'static {
     /// Answers the message `labelText`.
     ///
-    /// An error closes the connection with its code.
+    /// `socket` is the state of the connection. An error closes the connection with its code.
     fn receive_label_text(
-        &mut self,
+        &self,
+        socket: &mut Self::LabelsSocket,
         message: String,
     ) -> impl Future<Output = Result<(), ::honig::websocket::CloseFrame>> + Send;
 }
-async fn labels_session<S: LabelsSocket>(
-    mut connection: S,
+async fn labels_session<A: Api>(
+    api: std::sync::Arc<A>,
+    mut connection: A::LabelsSocket,
     mut socket: ::honig::websocket::Socket,
 ) {
     while let Some(Ok(message)) = socket.recv().await {
@@ -43,8 +43,7 @@ async fn labels_session<S: LabelsSocket>(
             ::honig::websocket::Close<::honig::websocket::Message>,
         > = match message {
             super::channels::LabelsClientMessage::LabelText(message) => {
-                connection
-                    .receive_label_text(message)
+                api.receive_label_text(&mut connection, message)
                     .await
                     .map(|()| None)
                     .map_err(::honig::websocket::Close::from)
@@ -105,7 +104,7 @@ impl<A> std::fmt::Debug for Routes<A> {
     }
 }
 impl<A> Routes<A> {
-    fn api(&self) -> &A {
+    fn shared(&self) -> &std::sync::Arc<A> {
         &self.0
     }
 }
@@ -175,12 +174,12 @@ fn dispatch<A: Api>(
 ) -> BoxFuture<'static, ::honig::Response> {
     match call.operation() {
         Operation::LabelsSocket => {
-            Box::pin(call.serve(routes, Routes::api, req, labels_socket))
+            Box::pin(call.serve(routes, Routes::shared, req, labels_socket))
         }
     }
 }
 async fn labels_socket<A: Api>(
-    api: &A,
+    api: &std::sync::Arc<A>,
     routed: Routed<'_>,
     call: OpCall<A>,
 ) -> Result<::honig::Response, Box<RejectedRequest>> {
@@ -198,13 +197,14 @@ async fn labels_socket<A: Api>(
         .await?
         .decode()?
         .sending(super::operations::labels_socket::Sender(accepted.sender()));
-    let connection = req.call(api, A::labels_socket).await?.into_inner();
+    let connection = req.call(&**api, A::labels_socket).await?.into_inner();
+    let api = std::sync::Arc::clone(api);
     Ok(
         accepted
             .open(
                 max_message,
                 keepalive,
-                move |socket| labels_session(connection, socket),
+                move |socket| labels_session(api, connection, socket),
             ),
     )
 }

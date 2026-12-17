@@ -155,7 +155,9 @@ pub(crate) fn warnings(api: &Api, opts: &super::Options) -> Vec<crate::diag::Dia
     if opts.server.is_none() {
         return vec![];
     }
-    http::unset_error_headers(api)
+    let mut warnings = http::unset_error_headers(api);
+    warnings.extend(asyncapi::ws::server::numbered_handlers(api));
+    warnings
 }
 
 /// Every file of a generated module and what it contains. The book lists them on its Generated module page, and its

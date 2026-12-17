@@ -20,11 +20,10 @@ impl server::Api for Printer {
     async fn labels_socket(&self, req: ops::labels_socket::Request) -> Result<Labels, api::ApiError> {
         Ok(Labels { sender: req.sender })
     }
-}
 
-impl server::LabelsSocket for Labels {
-    async fn receive_label_text(&mut self, message: String) -> Result<(), CloseFrame> {
-        self.sender
+    async fn receive_label_text(&self, labels: &mut Labels, message: String) -> Result<(), CloseFrame> {
+        labels
+            .sender
             .send_label_image(Bytes::from(message.into_bytes()))
             .await
             .map_err(|closed| CloseFrame::new(CloseCode::GOING_AWAY, closed.to_string()))
