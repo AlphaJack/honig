@@ -331,9 +331,9 @@ fn handshake_mods(api: &Api, space: &Space<'_>, opts: &crate::emit::Options) -> 
             let imports_types = op.params.iter().any(|p| mentions(&p.ty).0);
             items.extend(serves.then(|| super::server::handshake_items(api, space, channel, op, imports_types)));
             let types = crate::emit::rust::syntax::nested_types_import(imports_types);
-            let (module, doc) = (snake_ident(&op.name), format!(" The handshake of a connection to `{}`.", op.path));
+            let (module, doc) = (snake_ident(&op.name), doc_opt(op.doc.as_deref()));
             let item = quote! {
-                #[doc = #doc]
+                #doc
                 pub mod #module {
                     #types
                     #(#items)*

@@ -151,13 +151,6 @@ pub mod oauth {
     }
 }
 impl Client {
-    /// Opens a connection to `/`.
-    ///
-    /// # Errors
-    /// - [`::honig::ClientError::MissingCredentials`] when the client has the credentials of none of the
-    ///   alternatives of its `security`.
-    /// - The error of a token source, which each handshake asks again.
-    /// - The parameters do not encode, the transport failed or the server did not accept the WebSocket.
     pub async fn open_feed(&self) -> Result<FeedSocket, ::honig::ClientError> {
         let base_url = self.base_url.as_str();
         let mut path = String::from(base_url);
@@ -178,7 +171,6 @@ impl Client {
         limited(self.max_pattern_time, session).await.map(FeedSocket)
     }
 }
-/// A connection to `/`, from [`Client`].
 #[derive(Debug)]
 pub struct FeedSocket(::honig::websocket::Session);
 impl FeedSocket {
@@ -193,32 +185,17 @@ impl FeedSocket {
     pub fn set_keepalive(&mut self, keepalive: ::honig::websocket::Keepalive) {
         self.0.set_keepalive(keepalive);
     }
-    /// Closes the connection with `frame` and waits for the server's answer.
-    ///
-    /// # Errors
-    /// The server broke the protocol or the connection failed before it answered.
     pub async fn close(
         self,
         frame: ::honig::websocket::CloseFrame,
     ) -> Result<(), ::honig::ClientError> {
         self.0.close(frame).await
     }
-    /// Returns the next message that the server sends on its own, or `None` once the connection is closed
-    /// and does not open again.
-    ///
-    /// # Errors
-    /// The message is none that the server sends on its own, such as a reply that no request waits for, or
-    /// the connection failed. Once each time the connection opens again `ClientError::Reconnected`: send
-    /// again what the server lost with the old one.
     pub async fn recv(
         &self,
     ) -> Option<Result<types::FeedServerMessage, ::honig::ClientError>> {
         self.0.recv_as(::honig::websocket::decode_json).await
     }
-    /// Sends `ping` and returns its reply: the next message that is one of its answers and carries its correlation ID.
-    ///
-    /// # Errors
-    /// The message does not encode, or the connection closed before the reply came.
     pub async fn receive_ping(
         &self,
         message: types::Ping,
@@ -232,10 +209,6 @@ impl FeedSocket {
             )
             .await
     }
-    /// Sends `subscribe` and returns its reply: the next message that is one of its answers and carries its correlation ID.
-    ///
-    /// # Errors
-    /// The message does not encode, or the connection closed before the reply came.
     pub async fn subscribe(
         &self,
         message: types::Subscribe,
@@ -249,10 +222,6 @@ impl FeedSocket {
             )
             .await
     }
-    /// Sends `unsubscribe` and returns its reply: the next message that is one of its answers and carries its correlation ID.
-    ///
-    /// # Errors
-    /// The message does not encode, or the connection closed before the reply came.
     pub async fn unsubscribe(
         &self,
         message: types::Unsubscribe,
@@ -267,7 +236,6 @@ impl FeedSocket {
             .await
     }
 }
-/// Each item of [`Self::recv`].
 impl Stream for FeedSocket {
     type Item = Result<types::FeedServerMessage, ::honig::ClientError>;
     fn poll_next(

@@ -9,16 +9,11 @@ pub trait Api: Send + Sync + Sized + 'static {
     fn error_response(rejection: RejectedRequest) -> ::honig::Response {
         rejection.response()
     }
-    /// The state of one connection to `/labels`, from `labels_socket`: `()` when it needs none.
     type LabelsSocket: Send + 'static;
-    /// Accepts or refuses a connection to `/labels`: `req` is its handshake.
     fn labels_socket(
         &self,
         req: super::operations::labels_socket::Request,
     ) -> impl Future<Output = Result<Self::LabelsSocket, ApiError>> + Send;
-    /// Answers the message `labelText`.
-    ///
-    /// `socket` is the state of the connection. An error closes the connection with its code.
     fn receive_label_text(
         &self,
         socket: &mut Self::LabelsSocket,

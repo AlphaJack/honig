@@ -9,16 +9,12 @@ pub trait Api: Send + Sync + Sized + 'static {
     fn error_response(rejection: RejectedRequest) -> ::honig::Response {
         rejection.response()
     }
-    /// The state of one connection to `/restocks/{warehouse}`, from `restocks_warehouse_socket`: `()` when it needs none.
     type RestocksWarehouseSocket: Send + 'static;
-    /// Accepts or refuses a connection to `/restocks/{warehouse}`: `req` is its handshake.
     fn restocks_warehouse_socket(
         &self,
         req: super::operations::restocks_warehouse_socket::Request,
     ) -> impl Future<Output = Result<Self::RestocksWarehouseSocket, ApiError>> + Send;
     /// Asks for a restock of a product.
-    ///
-    /// `socket` is the state of the connection. An error closes the connection with its code.
     fn receive_restock(
         &self,
         socket: &mut Self::RestocksWarehouseSocket,

@@ -11,7 +11,7 @@ use crate::emit::rust::asyncapi::ws::channels::{
 };
 use crate::emit::rust::names::{pascal_with, snake_with};
 use crate::emit::rust::space::Space;
-use crate::emit::rust::syntax::{ident, lit};
+use crate::emit::rust::syntax::{doc_opt, ident, lit};
 use crate::ir::Api;
 use crate::ir::names::Name;
 
@@ -32,14 +32,10 @@ pub(crate) fn open_methods(
         let (arg, build) = request.as_ref()?;
         let method = ident(&snake_with(&Name::new("open"), &channel.key));
         let handle = handle(channel);
-        let doc = format!(" Opens a connection to `{}`.", channel.address);
-        let (signer, errors) = if channel.security.is_empty() {
-            let errors = quote! {
-                /// The parameters do not encode, the transport failed or the server did not accept the WebSocket.
-            };
-            (quote!(::honig::websocket::Signer::unsigned(req)), errors)
+        let signer = if channel.security.is_empty() {
+            quote!(::honig::websocket::Signer::unsigned(req))
         } else {
-            let signer = quote! {
+            quote! {
                 ::honig::websocket::Signer::signed(
                     req,
                     self.credentials.values.clone(),
@@ -47,20 +43,9 @@ pub(crate) fn open_methods(
                     Credentials::WITH,
                     ops::Operation::#variant,
                 )
-            };
-            let missing = quote! {
-                /// - [`::honig::ClientError::MissingCredentials`] when the client has the credentials of none of the
-                ///   alternatives of its `security`.
-                /// - The error of a token source, which each handshake asks again.
-                /// - The parameters do not encode, the transport failed or the server did not accept the WebSocket.
-            };
-            (signer, missing)
+            }
         };
         Some(quote! {
-            #[doc = #doc]
-            ///
-            /// # Errors
-            #errors
             pub async fn #method(&self, #arg) -> Result<#handle, ::honig::ClientError> {
                 let base_url = self.base_url.as_str();
                 #build
@@ -99,15 +84,9 @@ pub(crate) fn handles(api: &Api, space: &Space<'_>) -> TokenStream {
                 encode_path(channel, from_client, "ClientMessage", &quote!(super::channels)),
                 wrap(ty, from_client, m),
             );
-            let doc = match operation(channel, m, true).and_then(|op| op.doc.as_deref()) {
-                Some(doc) => format!(" {doc}"),
-                None => format!(" Sends the message `{}`.", m.schema),
-            };
+            let doc = doc_opt(operation(channel, m, true).and_then(|op| op.doc.as_deref()));
             Some(quote! {
-                #[doc = #doc]
-                ///
-                /// # Errors
-                /// The message does not encode, or the connection is closed and does not open again.
+                #doc
                 pub async fn #name(&self, message: #arg) -> Result<(), ::honig::ClientError> {
                     let frame = #encode(#value)
                         .map_err(|close| ::honig::ClientError::Encode(close.reason().to_owned()))?;
@@ -118,21 +97,12 @@ pub(crate) fn handles(api: &Api, space: &Space<'_>) -> TokenStream {
         let stream = received.as_ref().map(|ty| stream(&handle, ty, &decode));
         let recv = received.map(|ty| {
             quote! {
-                /// Returns the next message that the server sends on its own, or `None` once the connection is closed
-                /// and does not open again.
-                ///
-                /// # Errors
-                /// The message is none that the server sends on its own, such as a reply that no request waits for, or
-                /// the connection failed. Once each time the connection opens again `ClientError::Reconnected`: send
-                /// again what the server lost with the old one.
                 pub async fn recv(&self) -> Option<Result<#ty, ::honig::ClientError>> {
                     self.0.recv_as(#decode).await
                 }
             }
         });
-        let doc = format!(" A connection to `{}`, from [`Client`].", channel.address);
         quote! {
-            #[doc = #doc]
             #[derive(Debug)]
             pub struct #handle(::honig::websocket::Session);
 
@@ -151,10 +121,6 @@ pub(crate) fn handles(api: &Api, space: &Space<'_>) -> TokenStream {
                     self.0.set_keepalive(keepalive);
                 }
 
-                /// Closes the connection with `frame` and waits for the server's answer.
-                ///
-                /// # Errors
-                /// The server broke the protocol or the connection failed before it answered.
                 pub async fn close(self, frame: ::honig::websocket::CloseFrame) -> Result<(), ::honig::ClientError> {
                     self.0.close(frame).await
                 }
@@ -193,7 +159,6 @@ fn received(
 /// Returns the `Stream` of the connection `handle`: each item is what its `recv` returns, a `ty` that `decode` decodes.
 fn stream(handle: &proc_macro2::Ident, ty: &TokenStream, decode: &TokenStream) -> TokenStream {
     quote! {
-        /// Each item of [`Self::recv`].
         impl ::honig::__private::Stream for #handle {
             type Item = Result<#ty, ::honig::ClientError>;
 
@@ -239,14 +204,7 @@ fn request_method(
     };
     let asks_at = at(asked.correlation.as_deref());
     let answers_at = at(answered.iter().find_map(|m| m.correlation.as_deref()));
-    let matched = if asked.correlation.is_some() { " and carries its correlation ID" } else { "" };
-    let doc =
-        format!(" Sends `{request}` and returns its reply: the next message that is one of its answers{matched}.");
     Some(quote! {
-        #[doc = #doc]
-        ///
-        /// # Errors
-        /// The message does not encode, or the connection closed before the reply came.
         pub async fn #method(&self, message: #ty) -> Result<#reply, ::honig::ClientError> {
             self.0.request(&message, #asks_at, #answers_at, #declared).await
         }

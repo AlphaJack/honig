@@ -24,16 +24,11 @@ pub trait Api: Send + Sync + Sized + 'static {
     ) -> impl Future<
         Output = Result<Option<::honig::Granted<Self::Staff, StaffScope>>, ApiError>,
     > + Send;
-    /// The state of one connection to `/`, from `feed_socket`: `()` when it needs none.
     type FeedSocket: Send + 'static;
-    /// Accepts or refuses a connection to `/`: `req` is its handshake.
     fn feed_socket(
         &self,
         req: super::operations::feed_socket::Request<Self>,
     ) -> impl Future<Output = Result<Self::FeedSocket, ApiError>> + Send;
-    /// Answers the message `ping`.
-    ///
-    /// `socket` is the state of the connection. An error closes the connection with its code.
     fn receive_ping(
         &self,
         socket: &mut Self::FeedSocket,
@@ -44,9 +39,6 @@ pub trait Api: Send + Sync + Sized + 'static {
             ::honig::websocket::Close<super::types::Pong>,
         >,
     > + Send;
-    /// Answers the message `subscribe`.
-    ///
-    /// `socket` is the state of the connection. An error closes the connection with its code.
     fn subscribe(
         &self,
         socket: &mut Self::FeedSocket,
@@ -57,9 +49,6 @@ pub trait Api: Send + Sync + Sized + 'static {
             ::honig::websocket::Close<super::types::SubscribeReply>,
         >,
     > + Send;
-    /// Answers the message `unsubscribe`.
-    ///
-    /// `socket` is the state of the connection. An error closes the connection with its code.
     fn unsubscribe(
         &self,
         socket: &mut Self::FeedSocket,

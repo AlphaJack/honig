@@ -37,10 +37,6 @@ impl Client {
         self.max_body_bytes = limit;
         self
     }
-    /// Opens a connection to `/labels`.
-    ///
-    /// # Errors
-    /// The parameters do not encode, the transport failed or the server did not accept the WebSocket.
     pub async fn open_labels(&self) -> Result<LabelsSocket, ::honig::ClientError> {
         let base_url = self.base_url.as_str();
         let mut path = String::from(base_url);
@@ -55,7 +51,6 @@ impl Client {
         limited(self.max_pattern_time, session).await.map(LabelsSocket)
     }
 }
-/// A connection to `/labels`, from [`Client`].
 #[derive(Debug)]
 pub struct LabelsSocket(::honig::websocket::Session);
 impl LabelsSocket {
@@ -70,32 +65,17 @@ impl LabelsSocket {
     pub fn set_keepalive(&mut self, keepalive: ::honig::websocket::Keepalive) {
         self.0.set_keepalive(keepalive);
     }
-    /// Closes the connection with `frame` and waits for the server's answer.
-    ///
-    /// # Errors
-    /// The server broke the protocol or the connection failed before it answered.
     pub async fn close(
         self,
         frame: ::honig::websocket::CloseFrame,
     ) -> Result<(), ::honig::ClientError> {
         self.0.close(frame).await
     }
-    /// Returns the next message that the server sends on its own, or `None` once the connection is closed
-    /// and does not open again.
-    ///
-    /// # Errors
-    /// The message is none that the server sends on its own, such as a reply that no request waits for, or
-    /// the connection failed. Once each time the connection opens again `ClientError::Reconnected`: send
-    /// again what the server lost with the old one.
     pub async fn recv(
         &self,
     ) -> Option<Result<super::channels::LabelsServerMessage, ::honig::ClientError>> {
         self.0.recv_as(super::channels::labels_decode_server_message).await
     }
-    /// Sends the message `labelText`.
-    ///
-    /// # Errors
-    /// The message does not encode, or the connection is closed and does not open again.
     pub async fn receive_label_text(
         &self,
         message: String,
@@ -107,7 +87,6 @@ impl LabelsSocket {
         self.0.send(frame).await
     }
 }
-/// Each item of [`Self::recv`].
 impl Stream for LabelsSocket {
     type Item = Result<super::channels::LabelsServerMessage, ::honig::ClientError>;
     fn poll_next(

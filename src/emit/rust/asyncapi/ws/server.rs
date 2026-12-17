@@ -14,7 +14,7 @@ use crate::emit::rust::asyncapi::ws::channels::{
 };
 use crate::emit::rust::names::{pascal_with, snake_with};
 use crate::emit::rust::space::Space;
-use crate::emit::rust::syntax::{ident, lit, pascal_ident, snake_ident, type_ident};
+use crate::emit::rust::syntax::{doc_opt, ident, lit, pascal_ident, snake_ident, type_ident};
 use crate::ir::Api;
 use crate::ir::names::{Name, unique_sorted};
 use crate::ir::types::{Kind as TypeKind, Ty};
@@ -104,31 +104,21 @@ pub(crate) fn api_items(api: &Api, space: &Space<'_>) -> TokenStream {
         let name = Name::new(&channel.key);
         let socket = ident(&pascal_with(&name, "Socket"));
         let method = ident(&snake_with(&name, "socket"));
-        let doc = format!(" Accepts or refuses a connection to `{}`: `req` is its handshake.", channel.address);
-        let state =
-            format!(" The state of one connection to `{}`, from `{method}`: `()` when it needs none.", channel.address);
         let req = request_ty(channel, &quote!(super::operations));
         let receivers = handlers.iter().map(|h| {
             let m = h.message;
             let handler = snake_ident(&h.name);
             let arg = argument(m, &quote!(super::types), space);
             let returns = outcome(channel, m, &quote!(super), space);
-            let doc = match operation(channel, m, true).and_then(|op| op.doc.as_deref()) {
-                Some(doc) => format!(" {doc}"),
-                None => format!(" Answers the message `{}`.", m.schema),
-            };
+            let doc = doc_opt(operation(channel, m, true).and_then(|op| op.doc.as_deref()));
             quote! {
-                #[doc = #doc]
-                ///
-                /// `socket` is the state of the connection. An error closes the connection with its code.
+                #doc
                 fn #handler(&self, socket: &mut Self::#socket, message: #arg) -> impl Future<Output = #returns> + Send;
             }
         });
         quote! {
-            #[doc = #state]
             type #socket: Send + 'static;
 
-            #[doc = #doc]
             fn #method(&self, req: #req) -> impl Future<Output = Result<Self::#socket, ApiError>> + Send;
 
             #(#receivers)*
@@ -370,15 +360,9 @@ pub(crate) fn handshake_sender(channel: &Socket, space: &Space<'_>, imports_type
     let encode = encode_path(channel, from_server, "ServerMessage", &channels);
     let pushers = pushes.iter().map(|m| {
         let (name, arg, value) = (method(channel, m, false), argument(m, &types, space), wrap(&ty, from_server, m));
-        let doc = match operation(channel, m, false).and_then(|op| op.doc.as_deref()) {
-            Some(doc) => format!(" {doc}"),
-            None => format!(" Sends the message `{}`.", m.schema),
-        };
+        let doc = doc_opt(operation(channel, m, false).and_then(|op| op.doc.as_deref()));
         quote! {
-            #[doc = #doc]
-            ///
-            /// # Errors
-            /// The connection is closed, or the message does not encode.
+            #doc
             pub async fn #name(&self, message: #arg) -> Result<(), ::honig::websocket::SocketError> {
                 let frame = #encode(#value)
                     .map_err(|close| ::honig::websocket::SocketError::Transport(close.reason().to_owned()))?;
@@ -386,29 +370,18 @@ pub(crate) fn handshake_sender(channel: &Socket, space: &Space<'_>, imports_type
             }
         }
     });
-    let doc = format!(
-        " Sends messages to the client of a connection to `{}`, from the handshake on: a message sent before the \
-         connection opens waits for it.",
-        channel.address
-    );
     Some(quote! {
-        #[doc = #doc]
         #[derive(Debug, Clone)]
         pub struct Sender(pub(crate) ::honig::websocket::Sender);
 
         impl Sender {
             #(#pushers)*
 
-            /// Returns whether every send fails: the connection ended, or a close frame went out.
             #[must_use]
             pub fn is_closed(&self) -> bool {
                 self.0.is_closed()
             }
 
-            /// Closes the connection with `frame`, such as when the server goes away. Every send after it fails.
-            ///
-            /// # Errors
-            /// The connection is gone.
             pub async fn close(&self, frame: ::honig::websocket::CloseFrame)
                 -> Result<(), ::honig::websocket::SocketError> {
                 self.0.close(frame).await

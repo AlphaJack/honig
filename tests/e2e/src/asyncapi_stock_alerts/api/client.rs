@@ -152,13 +152,6 @@ pub mod oauth {
     }
 }
 impl Client {
-    /// Opens a connection to `/alerts/{feed}`.
-    ///
-    /// # Errors
-    /// - [`::honig::ClientError::MissingCredentials`] when the client has the credentials of none of the
-    ///   alternatives of its `security`.
-    /// - The error of a token source, which each handshake asks again.
-    /// - The parameters do not encode, the transport failed or the server did not accept the WebSocket.
     pub async fn open_alerts(
         &self,
         p: impl IntoArg<'_, ops::alerts_socket::Params>,
@@ -194,7 +187,6 @@ impl Client {
         limited(self.max_pattern_time, session).await.map(AlertsSocket)
     }
 }
-/// A connection to `/alerts/{feed}`, from [`Client`].
 #[derive(Debug)]
 pub struct AlertsSocket(::honig::websocket::Session);
 impl AlertsSocket {
@@ -209,30 +201,18 @@ impl AlertsSocket {
     pub fn set_keepalive(&mut self, keepalive: ::honig::websocket::Keepalive) {
         self.0.set_keepalive(keepalive);
     }
-    /// Closes the connection with `frame` and waits for the server's answer.
-    ///
-    /// # Errors
-    /// The server broke the protocol or the connection failed before it answered.
     pub async fn close(
         self,
         frame: ::honig::websocket::CloseFrame,
     ) -> Result<(), ::honig::ClientError> {
         self.0.close(frame).await
     }
-    /// Returns the next message that the server sends on its own, or `None` once the connection is closed
-    /// and does not open again.
-    ///
-    /// # Errors
-    /// The message is none that the server sends on its own, such as a reply that no request waits for, or
-    /// the connection failed. Once each time the connection opens again `ClientError::Reconnected`: send
-    /// again what the server lost with the old one.
     pub async fn recv(
         &self,
     ) -> Option<Result<types::AlertsServerMessage, ::honig::ClientError>> {
         self.0.recv_as(::honig::websocket::decode_json).await
     }
 }
-/// Each item of [`Self::recv`].
 impl Stream for AlertsSocket {
     type Item = Result<types::AlertsServerMessage, ::honig::ClientError>;
     fn poll_next(

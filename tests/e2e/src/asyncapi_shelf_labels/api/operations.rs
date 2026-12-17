@@ -6,16 +6,10 @@ pub const SERVERS: &[::honig::ServerUrl] = &[
 pub enum Operation {
     LabelsSocket,
 }
-/// The handshake of a connection to `/labels`.
 pub mod labels_socket {
-    /// Sends messages to the client of a connection to `/labels`, from the handshake on: a message sent before the connection opens waits for it.
     #[derive(Debug, Clone)]
     pub struct Sender(pub(crate) ::honig::websocket::Sender);
     impl Sender {
-        /// Sends the message `labelImage`.
-        ///
-        /// # Errors
-        /// The connection is closed, or the message does not encode.
         pub async fn send_label_image(
             &self,
             message: ::honig::Bytes,
@@ -28,15 +22,10 @@ pub mod labels_socket {
                 ))?;
             self.0.send(frame).await
         }
-        /// Returns whether every send fails: the connection ended, or a close frame went out.
         #[must_use]
         pub fn is_closed(&self) -> bool {
             self.0.is_closed()
         }
-        /// Closes the connection with `frame`, such as when the server goes away. Every send after it fails.
-        ///
-        /// # Errors
-        /// The connection is gone.
         pub async fn close(
             &self,
             frame: ::honig::websocket::CloseFrame,
