@@ -9,7 +9,7 @@ thread_local! {
 }
 
 /// Returns the time a pattern match on this thread may take.
-#[cfg(feature = "pattern")]
+#[cfg(any(feature = "pattern", all(feature = "websockets", any(feature = "client", feature = "server"))))]
 pub(crate) fn limit() -> Option<Duration> {
     LIMIT.get()
 }

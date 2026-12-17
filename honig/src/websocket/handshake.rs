@@ -263,13 +263,16 @@ impl Accepted {
         super::Sender::new(self.out.clone(), false)
     }
 
-    /// Returns the answer that opens the WebSocket: its body runs `session` on the socket.
+    /// Returns the answer that opens the WebSocket: its body runs `session` on the socket. Each pattern match of
+    /// `session` takes at most the `max_pattern_time` in force here, that of the server.
     #[must_use]
     pub fn open<F, Fut>(self, max_message: usize, session: F) -> crate::Response
     where
         F: FnOnce(super::Socket) -> Fut,
         Fut: Future<Output = ()> + crate::transport::MaybeSend + 'static,
     {
+        let limit = crate::pattern_time::limit();
+        let session = move |socket| crate::pattern_time::limited(limit, session(socket));
         let body = super::socket::session(self.inbound, (self.out, self.frames), max_message, session);
         self.head.body(body).unwrap_or_else(|_invalid_head| HandshakeError::NotWebSocket.response())
     }
