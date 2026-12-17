@@ -107,7 +107,6 @@ impl OrdersClientMessage {
         }
     }
 }
-pub type OrdersServerMessage = Subscribed;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
 pub struct SubscribeType;
 impl SubscribeType {

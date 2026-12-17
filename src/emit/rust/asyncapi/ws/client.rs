@@ -5,6 +5,7 @@ use proc_macro2::TokenStream;
 use quote::quote;
 
 use crate::asyncapi::read::{Kind, Message};
+use crate::asyncapi::ws::Socket;
 use crate::emit::rust::asyncapi::ws::channels::{
     argument, client_asks, decode_path, encode_path, json, message_type, method, operation, schema_type, sides, wrap,
 };
@@ -84,11 +85,7 @@ pub(crate) fn handles(api: &Api, space: &Space<'_>) -> TokenStream {
         let (from_client, from_server) = sides(channel, role);
         let handle = handle(channel);
         let sent = message_type(channel, from_client, "ClientMessage", &quote!(types), &quote!(super::channels), space);
-        let received =
-            message_type(channel, from_server, "ServerMessage", &quote!(types), &quote!(super::channels), space);
-        let decode = decode_path(channel, from_server, "ServerMessage");
-        let declared =
-            received.as_ref().map(|ty| if json(from_server) { quote!(#decode::<#ty>) } else { decode.clone() });
+        let (received, decode, declared) = received(channel, from_server, space);
         let sends = from_client.iter().filter_map(|m| {
             let name = method(channel, m, true);
             let asked = channel.replies.iter().find(|r| r.request == m.schema && client_asks(role, r.asks));
@@ -120,12 +117,13 @@ pub(crate) fn handles(api: &Api, space: &Space<'_>) -> TokenStream {
         });
         let recv = received.map(|ty| {
             quote! {
-                /// Returns the next message of the server, or `None` once the connection is closed and does not open
-                /// again.
+                /// Returns the next message that the server sends on its own, or `None` once the connection is closed
+                /// and does not open again.
                 ///
                 /// # Errors
-                /// The message is none that the channel declares, or the connection failed. Once each time the
-                /// connection opens again `ClientError::Reconnected`: send again what the server lost with the old one.
+                /// The message is none that the server sends on its own, such as a reply that no request waits for, or
+                /// the connection failed. Once each time the connection opens again `ClientError::Reconnected`: send
+                /// again what the server lost with the old one.
                 pub async fn recv(&mut self) -> Option<Result<#ty, ::honig::ClientError>> {
                     self.0.recv_as(#decode).await
                 }
@@ -166,6 +164,27 @@ pub(crate) fn handles(api: &Api, space: &Space<'_>) -> TokenStream {
         }
     });
     quote!(#(#items)*)
+}
+
+/// Returns what `recv` returns of the messages `from_server` of `channel`, the function that decodes it, and the one
+/// that decodes it as that type: `Infallible` when every message only replies, so each arriving one fails to decode.
+fn received(
+    channel: &Socket,
+    from_server: &[Message],
+    space: &Space<'_>,
+) -> (Option<TokenStream>, TokenStream, Option<TokenStream>) {
+    match message_type(channel, from_server, "ServerMessage", &quote!(types), &quote!(super::channels), space) {
+        _ if from_server.is_empty() => (None, TokenStream::new(), None),
+        Some(ty) => {
+            let decode = decode_path(channel, from_server, "ServerMessage");
+            let declared = if json(from_server) { quote!(#decode::<#ty>) } else { decode.clone() };
+            (Some(ty), decode, Some(declared))
+        }
+        None => {
+            let decode = quote!(::honig::websocket::decode_none);
+            (Some(quote!(::std::convert::Infallible)), decode.clone(), Some(decode))
+        }
+    }
 }
 
 /// Returns the method `method` that sends the JSON request `asked` and waits for one of `answers`. `declared` decodes

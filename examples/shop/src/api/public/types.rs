@@ -395,39 +395,7 @@ impl Received {
     }
 }
 pub type SupportClientMessage = Question;
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum SupportServerMessage {
-    Received(Received),
-    Answer(Answer),
-}
-impl serde::Serialize for SupportServerMessage {
-    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
-        match self {
-            Self::Received(v) => serde::Serialize::serialize(v, s),
-            Self::Answer(v) => serde::Serialize::serialize(v, s),
-        }
-    }
-}
-impl<'de> serde::Deserialize<'de> for SupportServerMessage {
-    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::exact(d)?;
-        match v.tag("type").as_deref() {
-            Some("received") => v.decode_into(Self::Received),
-            Some("answer") => v.decode_into(Self::Answer),
-            _ => Err(fail(Keyword::OneOf, "matches no variant")),
-        }
-    }
-}
-impl From<Received> for SupportServerMessage {
-    fn from(branch: Received) -> Self {
-        Self::Received(branch)
-    }
-}
-impl From<Answer> for SupportServerMessage {
-    fn from(branch: Answer) -> Self {
-        Self::Answer(branch)
-    }
-}
+pub type SupportServerMessage = Answer;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
 pub struct JarKind;
 impl JarKind {

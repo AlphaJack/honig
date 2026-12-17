@@ -45,7 +45,7 @@ mod wasm;
 
 #[doc(hidden)]
 #[doc(hidden)]
-pub use correlation::{decode_correlated, decode_json, encode_correlated, encode_json};
+pub use correlation::{decode_correlated, decode_json, decode_none, encode_correlated, encode_json};
 #[cfg(feature = "server")]
 #[doc(hidden)]
 pub use handshake::{Accepted, accept_socket, serve};

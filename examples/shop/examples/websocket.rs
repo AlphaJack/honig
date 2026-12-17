@@ -37,7 +37,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .with_bearer(shop::TOKEN);
     let answer = internal::types::StaffAnswer::builder().staff("Bea").text("Yes: it is never heated.").build()?;
     staff.answer_question(answer_question::Params::new(received.id, answer)).await?.into_result()?;
-    if let Some(Ok(types::SupportServerMessage::Answer(answer))) = chat.recv().await {
+    if let Some(Ok(answer)) = chat.recv().await {
         println!("answered:          answer to {} from {}: \"{}\"", answer.question, answer.staff, answer.text);
     }
     Ok(())
