@@ -2,21 +2,19 @@
 
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicI64, Ordering};
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
-
-use honig::websocket::CloseFrame;
+use std::sync::{Mutex, MutexGuard, PoisonError};
 use subtle::ConstantTimeEq as _;
 use tokio::sync::broadcast;
 
 use crate::api::internal::{self as api, operations as ops, types};
+use crate::api::public;
 use crate::store::{digest, lock, unexpired};
 use crate::{Label, Shop, TOKEN};
 
 // ANCHOR: catalog
 /// The products, their photos and their stock, in memory.
 pub(crate) struct Catalog {
-    /// Shared with each connection to the live catalog.
-    products: Arc<Mutex<Products>>,
+    products: Mutex<Products>,
     photos: Mutex<BTreeMap<i64, Photo>>,
     /// Each change to the products. Every client of the feed subscribes to it.
     changes: broadcast::Sender<types::ProductEvent>,
@@ -48,7 +46,7 @@ impl Photo {
 impl Default for Catalog {
     fn default() -> Self {
         Self {
-            products: Arc::default(),
+            products: Mutex::default(),
             photos: Mutex::default(),
             // A client of the feed that falls this many changes behind skips the ones it missed.
             changes: broadcast::channel(64).0,
@@ -337,44 +335,18 @@ impl api::Api for Shop {
         Ok(ops::report_stock::Response::NoContent)
     }
 
-    // ANCHOR: socket
-    type CatalogSocket = Watcher;
-
-    /// `verify_bearer` checked the token of the handshake: a service or a member of the staff opened it. Each change
-    /// goes to the client in a task of its own, until the client leaves or falls behind.
-    async fn catalog_socket(&self, req: ops::catalog_socket::Request<Self>) -> Result<Watcher, api::ApiError> {
-        let (mut changes, mut sender) = (self.catalog.changes.subscribe(), req.sender);
-        tokio::spawn(async move {
-            while let Ok(event) = changes.recv().await {
-                if sender.push_change(event).await.is_err() {
-                    return;
-                }
-            }
-        });
-        Ok(Watcher { products: Arc::clone(&self.catalog.products) })
-    }
-    // ANCHOR_END: socket
-}
-
-// ANCHOR: watcher
-/// One connection to the live catalog: it answers lookups.
-pub struct Watcher {
-    products: Arc<Mutex<Products>>,
-}
-
-impl std::fmt::Debug for Watcher {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("Watcher").finish_non_exhaustive()
+    async fn answer_question(
+        &self,
+        req: ops::answer_question::Request<Self>,
+    ) -> Result<ops::answer_question::Response, api::ApiError> {
+        let answer = req.params.body;
+        Ok(if self.answer(req.params.question_id, answer.staff.into_inner(), answer.text.into_inner()).await? {
+            ops::answer_question::Response::NoContent
+        } else {
+            ops::answer_question::Response::NotFound(types::Error::new("no such question in an open chat"))
+        })
     }
 }
-
-impl api::server::CatalogSocket for Watcher {
-    async fn look_up_product(&mut self, lookup: types::Lookup) -> Result<types::Found, CloseFrame> {
-        let products = self.products.lock().unwrap_or_else(PoisonError::into_inner);
-        Ok(types::Found { product: products.by_id.get(&lookup.id).cloned(), ..types::Found::new(lookup.id) })
-    }
-}
-// ANCHOR_END: watcher
 
 // Only the ID, the kind and the name, to keep the example short.
 /// The products as CSV: a header, then one row per product. A name is quoted, with its quotes doubled.
@@ -406,3 +378,29 @@ mod tests {
         assert_eq!(catalog.count(), 0);
     }
 }
+
+/// The questions to the staff and the shoppers in the support chat. Shared with each connection to the chat.
+#[derive(Default)]
+pub(crate) struct Support {
+    /// The account that asked each question, by its ID. IDs count up from 0.
+    pub(crate) askers: Vec<i64>,
+    /// The connection of each shopper in the chat, by account. A newer one replaces it.
+    pub(crate) chats: BTreeMap<i64, public::operations::support_socket::Sender>,
+}
+
+// ANCHOR: answer
+impl Shop {
+    /// Gives the shopper who asked `question` the answer of `staff`. `false` when there is no such question or the
+    /// shopper left the chat.
+    pub(crate) async fn answer(&self, question: i64, staff: String, text: String) -> Result<bool, api::ApiError> {
+        let sender = {
+            let support = lock(&self.support)?;
+            let asker = usize::try_from(question).ok().and_then(|index| support.askers.get(index));
+            asker.and_then(|account| support.chats.get(account)).cloned()
+        };
+        let Some(mut sender) = sender else { return Ok(false) };
+        let answer = public::types::Answer::builder().question(question).staff(staff).text(text).build();
+        Ok(sender.send_answer(answer).await.is_ok())
+    }
+}
+// ANCHOR_END: answer

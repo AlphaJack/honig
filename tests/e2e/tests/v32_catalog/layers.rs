@@ -145,15 +145,6 @@ struct Named;
 impl api::Api for Named {
     type Bearer = ();
 
-    type CatalogSocket = super::shared::NoLiveCatalog;
-
-    async fn catalog_socket(
-        &self,
-        _req: ops::catalog_socket::Request<Self>,
-    ) -> Result<super::shared::NoLiveCatalog, api::ApiError> {
-        super::shared::no_live_catalog()
-    }
-
     fn error_response(rejection: &api::RejectedRequest) -> types::Error {
         NAMED.lock().unwrap().push(rejection.operation);
         super::shared::error_body(rejection)

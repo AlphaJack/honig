@@ -5,6 +5,9 @@ use argon2::password_hash::{PasswordHasher as _, PasswordVerifier as _, phc::Pas
 use honig::http::StatusCode;
 use rust_decimal::Decimal;
 use std::collections::BTreeMap;
+use std::sync::PoisonError;
+
+use honig::websocket::{CloseCode, CloseFrame};
 
 use crate::api::internal::operations::StaffScope;
 use crate::api::public::{self as api, operations as ops, operations::AccountScope, types};
@@ -538,6 +541,18 @@ impl api::Api for Shop {
     }
     // ANCHOR_END: order-events
 
+    // ANCHOR: socket
+    type SupportSocket = Chat;
+
+    /// `verify_session` checked the cookie of the handshake: a shopper who signed in opened it. The staff answer
+    /// through `req.sender`, from the handler of their own request.
+    async fn support_socket(&self, req: ops::support_socket::Request<Self>) -> Result<Chat, api::ApiError> {
+        let account = req.security.account;
+        lock(&self.support)?.chats.insert(account.0, req.sender);
+        Ok(Chat { account, support: std::sync::Arc::clone(&self.support) })
+    }
+    // ANCHOR_END: socket
+
     async fn cancel_order(
         &self,
         req: ops::cancel_order::Request<Self>,
@@ -568,6 +583,30 @@ impl api::Api for Shop {
         Ok(ops::set_gift_note::Response::NoContent)
     }
 }
+
+// ANCHOR: chat
+/// One connection to the support chat: it passes the shopper's questions on to the staff.
+pub struct Chat {
+    account: AccountId,
+    support: std::sync::Arc<std::sync::Mutex<crate::internal::Support>>,
+}
+
+impl std::fmt::Debug for Chat {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Chat").field("account", &self.account).finish_non_exhaustive()
+    }
+}
+
+impl api::server::SupportSocket for Chat {
+    async fn ask_question(&mut self, _: types::Question) -> Result<types::Received, CloseFrame> {
+        let mut support = self.support.lock().unwrap_or_else(PoisonError::into_inner);
+        let full = |_| CloseFrame::new(CloseCode::INTERNAL, "the support desk takes no more questions");
+        let id = i64::try_from(support.askers.len()).map_err(full)?;
+        support.askers.push(self.account.0);
+        Ok(types::Received::new(id))
+    }
+}
+// ANCHOR_END: chat
 
 /// The `session` cookies of a request.
 fn previous_sessions(headers: &honig::http::HeaderMap) -> impl Iterator<Item = &str> {

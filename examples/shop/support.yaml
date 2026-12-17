@@ -1,0 +1,72 @@
+asyncapi: 3.1.0
+info:
+  title: Honey shop support chat
+  version: 1.0.0
+  description: A shopper asks the staff a question over a WebSocket, and their answers come back on the same connection.
+# ANCHOR: security
+servers:
+  shop:
+    host: shop.example.com
+    pathname: /api/v1
+    protocol: wss
+    security: [{$ref: '#/components/securitySchemes/session'}]
+# ANCHOR_END: security
+# ANCHOR: channel
+channels:
+  support:
+    address: /support
+    messages:
+      question: {$ref: '#/components/messages/Question'}
+      received: {$ref: '#/components/messages/Received'}
+      answer: {$ref: '#/components/messages/Answer'}
+operations:
+  askQuestion:
+    action: receive
+    summary: Passes a question on to the staff.
+    channel: {$ref: '#/channels/support'}
+    messages: [{$ref: '#/channels/support/messages/question'}]
+    reply:
+      channel: {$ref: '#/channels/support'}
+      messages: [{$ref: '#/channels/support/messages/received'}]
+  sendAnswer:
+    action: send
+    summary: Gives the shopper the answer of the staff to a question.
+    channel: {$ref: '#/channels/support'}
+    messages: [{$ref: '#/channels/support/messages/answer'}]
+# ANCHOR_END: channel
+components:
+  # ANCHOR: scheme
+  securitySchemes:
+    # The scheme of the same name in public.yaml.
+    session:
+      type: httpApiKey
+      in: cookie
+      name: session
+      description: The session of a shopper who signed in
+  # ANCHOR_END: scheme
+  messages:
+    Question:
+      payload:
+        type: object
+        required: [type, text]
+        properties:
+          type: {const: question}
+          text: {type: string, minLength: 1, maxLength: 2000}
+    Received:
+      payload:
+        type: object
+        required: [type, id]
+        properties:
+          type: {const: received}
+          # The staff answer the question by this ID.
+          id: {type: integer, format: int64}
+    Answer:
+      payload:
+        type: object
+        required: [type, question, staff, text]
+        properties:
+          type: {const: answer}
+          question: {type: integer, format: int64}
+          # The name of the staff member who answers.
+          staff: {type: string}
+          text: {type: string}

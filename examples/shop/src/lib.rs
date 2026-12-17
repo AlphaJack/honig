@@ -59,6 +59,7 @@ pub struct Shop {
     /// Each status change of an order, with the account that placed it.
     events: tokio::sync::broadcast::Sender<(AccountId, api::public::types::OrderStatusChange)>,
     deals: Vec<public::Offer>,
+    support: std::sync::Arc<Mutex<internal::Support>>,
 }
 // ANCHOR_END: shop
 
@@ -106,6 +107,7 @@ impl Default for Shop {
             promos: Mutex::default(),
             events: tokio::sync::broadcast::channel(64).0,
             deals: Vec::new(),
+            support: std::sync::Arc::default(),
         }
     }
 }

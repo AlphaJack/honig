@@ -39,6 +39,10 @@ pub fn generate(files: &str) -> String {
             let yours = Value::Object(yours);
             let mut features = vec!["axum", "reqwest"];
             features.extend(g.runtime_features.iter().filter(|f| !["axum", "reqwest"].contains(f)));
+            // The scaffold serves the WebSocket channels under axum: hyper hands over the upgraded connection.
+            if features.contains(&"websockets") {
+                features.push("hyper");
+            }
             let settings = settings.and_then(|s| with_runtime(&s, RUNTIME_VERSION, &features));
             if settings.is_none() {
                 g.diagnostics.0.extend(runtime);
@@ -137,8 +141,9 @@ fn first_module(doc: &mut toml_edit::DocumentMut) -> Option<&mut dyn toml_edit::
         .find_map(|(_, module)| module.as_table_like_mut().filter(|t| t.contains_key("descriptions")))
 }
 
-/// Returns `settings` with the `honig` dependency at `version` with `features`, and `serde` and `serde_json` when they are
-/// missing, when `honig` has neither yet: a crate fresh from an example. Else `None`.
+/// Returns `settings` with the `honig` dependency at `version` with `features`, and `serde`, `serde_json` and, with
+/// `hyper`, `hyper-util` when they are missing, when `honig` has neither yet: a crate fresh from an example. Else
+/// `None`.
 fn with_runtime(settings: &str, version: &str, features: &[&str]) -> Option<String> {
     let mut doc: toml_edit::DocumentMut = settings.parse().ok()?;
     let honig = doc["dependencies"]["honig"].as_inline_table_mut()?;
@@ -159,6 +164,12 @@ fn with_runtime(settings: &str, version: &str, features: &[&str]) -> Option<Stri
     }
     if !deps.contains_key("serde_json") {
         deps.insert("serde_json", toml_edit::value("1"));
+    }
+    if features.contains(&"hyper") && !deps.contains_key("hyper-util") {
+        let mut util = toml_edit::InlineTable::new();
+        util.insert("version", "0.1".into());
+        util.insert("features", std::iter::once("tokio").collect::<toml_edit::Array>().into());
+        deps.insert("hyper-util", toml_edit::value(util));
     }
     Some(doc.to_string())
 }
@@ -441,13 +452,31 @@ client = true
     #[test]
     fn the_scaffold_of_the_shop_compiles() {
         for api in ["internal", "public"] {
-            scaffold_compiles(api);
+            scaffold_compiles(api, &shop(api));
         }
     }
 
-    fn scaffold_compiles(api: &str) {
+    /// The example of the public API with its support chat: an AsyncAPI channel beside the OpenAPI description. The
+    /// page turns on `websockets`, and the crate compiles.
+    #[test]
+    fn the_scaffold_of_the_support_chat_compiles() {
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
-        let out = shop(api);
+        let read = |name: &str| std::fs::read_to_string(root.join("../../examples/shop").join(name)).unwrap();
+        let settings = "[package.metadata.honig.api]\ndescriptions = [\"public.yaml\", \"support.yaml\"]\nclient = true\n\
+                        server = true\n\n[dependencies]\nhonig = { features = [] }\n";
+        let files = serde_json::json!({
+            "Cargo.toml": settings, "public.yaml": read("public.yaml"), "support.yaml": read("support.yaml")
+        });
+        let out: serde_json::Value = serde_json::from_str(&super::generate(&files.to_string())).unwrap();
+        let errors: Vec<&serde_json::Value> =
+            out["diagnostics"].as_array().unwrap().iter().filter(|d| d["level"] == "error").collect();
+        assert!(errors.is_empty(), "{errors:#?}");
+        assert!(out["settings"].as_str().unwrap().contains("\"websockets\""), "{}", out["settings"]);
+        scaffold_compiles("support", &out);
+    }
+
+    fn scaffold_compiles(api: &str, out: &serde_json::Value) {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
         let dir = root.join("target").join(format!("scaffold-{api}"));
         std::fs::remove_dir_all(&dir).ok();
         std::fs::create_dir_all(dir.join("src").join("api")).unwrap();
@@ -466,6 +495,7 @@ client = true
              honig = {{ path = {:?}, features = [{}] }}\n\
              axum = {{ version = \"0.8\", default-features = false, features = [\"http1\", \"tokio\"] }}\n\
              serde = {{ version = \"1\", features = [\"derive\"] }}\nserde_json = \"1\"\n\
+             hyper-util = {{ version = \"0.1\", features = [\"tokio\"] }}\n\
              tokio = {{ version = \"1\", features = [\"macros\", \"net\", \"rt-multi-thread\", \"signal\"] }}\n",
             honig.display().to_string(),
             features.join(", ")

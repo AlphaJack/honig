@@ -314,6 +314,36 @@ paths:
       responses:
         '204':
           description: Recorded
+  # ANCHOR: answer
+  /support/questions/{questionId}/answer:
+    post:
+      operationId: answerQuestion
+      security:
+        - bearer:
+            - staff
+      parameters:
+        - name: questionId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StaffAnswer'
+      responses:
+        '204':
+          description: Sent to the shopper
+        '404':
+          description: No such question, or the shopper left the chat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  # ANCHOR_END: answer
 components:
   securitySchemes:
     bearer:
@@ -417,6 +447,21 @@ components:
         product:
           $ref: '#/components/schemas/Product'
     # ANCHOR_END: product-event
+    StaffAnswer:
+      type: object
+      required:
+        - staff
+        - text
+      properties:
+        staff:
+          type: string
+          description: The name of the staff member who answers
+          minLength: 1
+          maxLength: 100
+        text:
+          type: string
+          minLength: 1
+          maxLength: 2000
     Error:
       type: object
       required:

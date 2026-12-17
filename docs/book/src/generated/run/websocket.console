@@ -1,0 +1,4 @@
+$ cargo run --package shop --example websocket
+without a session: the request needs credentials for `session`: call `Client::with_session`
+asked:             question 0 from Ann: "Is the acacia honey raw?"
+answered:          answer to 0 from Bea: "Yes: it is never heated."

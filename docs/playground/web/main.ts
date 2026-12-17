@@ -16,6 +16,7 @@ import wasm from "../pkg/honig_playground_bg.wasm?url";
 import GeneratorWorker from "./worker.ts?worker";
 import internalYaml from "../../../examples/shop/internal.yaml?raw";
 import publicYaml from "../../../examples/shop/public.yaml?raw";
+import supportYaml from "../../../examples/shop/support.yaml?raw";
 
 declare const __HONIG_VERSION__: string;
 declare const __HONIG_BUILD__: string;
@@ -163,9 +164,11 @@ const unmarked = (text: string) =>
     .join("\n");
 // Each example is a crate: its descriptions by file name, built into the page or from a URL.
 const EXAMPLES: { label: string; files?: Record<string, string>; url?: string }[] = [
-  { label: "Honey Shop (public)", files: { "public.yaml": unmarked(publicYaml) } },
   { label: "Honey Shop (internal)", files: { "internal.yaml": unmarked(internalYaml) } },
-  // A public description: it fills the URL bar, so the source of the file stays in view.
+  {
+    label: "Honey Shop (public)",
+    files: { "public.yaml": unmarked(publicYaml), "support.yaml": unmarked(supportYaml) },
+  },
   { label: "PokéAPI", url: "https://raw.githubusercontent.com/PokeAPI/pokeapi/master/openapi.yml" },
   {
     label: "Stripe",

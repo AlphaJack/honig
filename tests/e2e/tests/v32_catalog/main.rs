@@ -21,7 +21,7 @@ macro_rules! no_back_office {
             Ok(None)
         }
 
-        not_here!(import_products, put_label, report_stock);
+        not_here!(import_products, put_label, report_stock, answer_question);
     };
 }
 
