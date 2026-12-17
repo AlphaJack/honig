@@ -158,8 +158,8 @@ pub(crate) fn accept<B>(req: &http::Request<B>) -> Result<http::response::Builde
 }
 
 /// Returns whether the web page that sent `head` may open a WebSocket: it has no `Origin` (it comes from no browser), or
-/// its `Origin` is the server's own (RFC 6454 section 4): the scheme of the page, and the host and port that the
-/// request names, a default port left out on either side. A browser sends its cookies with a handshake from any site,
+/// its `Origin` is the server's own (RFC 6454 section 4): the host and port that the request names, a default port left
+/// out on either side, and the scheme of the request where it names one, as HTTP/2 does. A browser sends its cookies with a handshake from any site,
 /// and neither CORS nor a CSRF header protects one (RFC 6455 section 10.2).
 #[cfg(feature = "server")]
 pub(crate) fn origin_allowed(head: &http::request::Parts) -> bool {
@@ -174,13 +174,14 @@ pub(crate) fn origin_allowed(head: &http::request::Parts) -> bool {
         host.to_str().ok()
     });
     let (Some((scheme, authority)), Some(named)) = (origin.split_once("://"), named) else { return false };
-    let default = match scheme.to_ascii_lowercase().as_str() {
-        "http" => ":80",
-        "https" => ":443",
+    let (default, secure) = match scheme.to_ascii_lowercase().as_str() {
+        "http" => (":80", false),
+        "https" => (":443", true),
         _ => return false,
     };
+    let served = head.uri.scheme_str().map(|s| matches!(s.to_ascii_lowercase().as_str(), "https" | "wss"));
     let bare = |a: &str| a.strip_suffix(default).unwrap_or(a).to_ascii_lowercase();
-    bare(authority) == bare(named)
+    served.is_none_or(|served| served == secure) && bare(authority) == bare(named)
 }
 
 #[cfg(feature = "server")]
@@ -432,6 +433,24 @@ mod tests {
             .into_parts()
             .0;
         assert!(origin_allowed(&h2), "the authority of an HTTP/2 request names the server");
+    }
+
+    /// A page served over plain HTTP opens no WebSocket on the same host over TLS: a network attacker could write it.
+    #[cfg(feature = "server")]
+    #[test]
+    fn a_handshake_opens_only_from_a_page_of_its_scheme() {
+        let head = |uri: &str, origin: &str| {
+            http::Request::get(uri).header(header::ORIGIN, origin).body(()).unwrap().into_parts().0
+        };
+        for (uri, origin, opens) in [
+            ("https://shop.example.com/alerts", "http://shop.example.com", false),
+            ("https://shop.example.com/alerts", "http://shop.example.com:443", false),
+            ("http://shop.example.com/alerts", "https://shop.example.com:80", false),
+            ("wss://shop.example.com/alerts", "https://shop.example.com", true),
+            ("ws://shop.example.com/alerts", "http://shop.example.com", true),
+        ] {
+            assert_eq!(origin_allowed(&head(uri, origin)), opens, "{uri} from {origin}");
+        }
     }
 
     #[test]
