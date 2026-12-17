@@ -232,7 +232,7 @@ async fn a_plain_request_to_the_socket_asks_for_the_upgrade() {
 }
 
 /// A token source is asked for the handshake of the socket each time it opens, also when it opens again after the
-/// server went away.
+/// server went away. `recv` returns that the socket opened again before its first message.
 #[tokio::test]
 async fn a_token_source_signs_each_handshake() {
     let feed = Feed::default();
@@ -251,6 +251,8 @@ async fn a_token_source_signs_each_handshake() {
     let mut prices = client.open_feed().await.unwrap();
     prices.set_reconnect(Reconnect::default().retry(Duration::from_millis(10)));
     assert_eq!(prices.recv().await.unwrap().unwrap(), heartbeat().into());
+    let reconnected = prices.recv().await.unwrap();
+    assert!(matches!(reconnected, Err(ClientError::Reconnected(_))), "{reconnected:?}");
     assert_eq!(prices.recv().await.unwrap().unwrap(), heartbeat().into());
     assert_eq!(*asked.lock().unwrap(), [ops::Operation::FeedSocket, ops::Operation::FeedSocket]);
     assert_eq!(*feed.openers.lock().unwrap(), ["a service", "a service"]);

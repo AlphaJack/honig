@@ -16,6 +16,8 @@ mod canonical;
 mod checks;
 #[cfg(feature = "client")]
 mod client;
+#[cfg(feature = "websockets")]
+mod close;
 mod codec;
 mod coerce;
 mod decimal;

@@ -89,7 +89,8 @@ impl RestocksWarehouseClient {
     /// again.
     ///
     /// # Errors
-    /// The message is none that the channel declares, or the connection failed.
+    /// The message is none that the channel declares, or the connection failed. Once each time the
+    /// connection opens again `ClientError::Reconnected`: send again what the server lost with the old one.
     pub async fn recv(
         &mut self,
     ) -> Option<Result<types::RestocksWarehouseServerMessage, ::honig::ClientError>> {

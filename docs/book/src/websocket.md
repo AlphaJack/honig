@@ -97,6 +97,6 @@ Over HTTP/2 and HTTP/3 a WebSocket is a stream of an extended `CONNECT` (RFC 844
 
 `open_support` opens the channel at the client's base URL. `with_session` signs its handshake, and each reconnect, as it signs the HTTP requests. Without a session the client does not send the handshake.
 
-The client has one method per message that it sends: `ask_question` sends a `Question` and waits for its reply. `recv` returns the next message that the server pushed. The connection opens again after it drops, by default up to 5 times. `set_reconnect` changes that with a [`Reconnect`](https://docs.rs/honig/latest/honig/websocket/struct.Reconnect.html).
+The client has one method per message that it sends: `ask_question` sends a `Question` and waits for its reply. `recv` returns the next message that the server pushed. The connection opens again after it drops, by default up to 5 times. `set_reconnect` changes that with a [`Reconnect`](https://docs.rs/honig/latest/honig/websocket/struct.Reconnect.html). The server has none of the state of the old connection, so `recv` then returns [`ClientError::Reconnected`](https://docs.rs/honig/latest/honig/enum.ClientError.html#variant.Reconnected) once: send again what set it up, such as a subscription.
 
 Next: [run the client in the browser](browser.md).
