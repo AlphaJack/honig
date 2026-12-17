@@ -26,7 +26,7 @@ env:
 jobs:
   # The quick checks in one job, the most frequent failure first: formatting, dependencies, then the oldest Rust the
   # published crates build with, `rust-version` in Cargo.toml.
-  lint:
+  quick:
     if: github.event.pull_request.draft != true
     runs-on: ubuntu-latest
     steps:
