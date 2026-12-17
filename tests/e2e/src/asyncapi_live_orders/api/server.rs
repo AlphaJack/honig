@@ -25,7 +25,10 @@ pub trait OrdersSocket: Send + 'static {
         &mut self,
         message: super::types::Subscribe,
     ) -> impl Future<
-        Output = Result<super::types::Subscribed, ::honig::websocket::CloseFrame>,
+        Output = Result<
+            super::types::Subscribed,
+            ::honig::websocket::Close<super::types::Subscribed>,
+        >,
     > + Send;
     /// Records that the client looked at an order. Nothing answers it.
     ///
@@ -49,17 +52,23 @@ async fn orders_session<S: OrdersSocket>(
         };
         let answered: Result<
             Option<::honig::websocket::Message>,
-            ::honig::websocket::CloseFrame,
+            ::honig::websocket::Close<::honig::websocket::Message>,
         > = match message {
             super::types::OrdersClientMessage::Subscribe(message) => {
-                connection
-                    .receive_subscribe(message)
-                    .await
-                    .and_then(::honig::websocket::encode_json)
-                    .map(Some)
+                let encode = ::honig::websocket::encode_json;
+                match connection.receive_subscribe(message).await {
+                    Ok(reply) => {
+                        encode(reply).map(Some).map_err(::honig::websocket::Close::from)
+                    }
+                    Err(close) => Err(close.encode(encode)),
+                }
             }
             super::types::OrdersClientMessage::Track(message) => {
-                connection.receive_track(message).await.map(|()| None)
+                connection
+                    .receive_track(message)
+                    .await
+                    .map(|()| None)
+                    .map_err(::honig::websocket::Close::from)
             }
         };
         match answered {
@@ -70,7 +79,10 @@ async fn orders_session<S: OrdersSocket>(
             }
             Ok(None) => {}
             Err(close) => {
-                socket.close(close).await;
+                if let Some(reply) = close.reply {
+                    let _sent = socket.send(reply).await;
+                }
+                socket.close(close.frame).await;
                 return;
             }
         }

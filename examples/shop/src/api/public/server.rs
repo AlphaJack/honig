@@ -100,7 +100,10 @@ pub trait SupportSocket: Send + 'static {
         &mut self,
         message: super::types::Question,
     ) -> impl Future<
-        Output = Result<super::types::Received, ::honig::websocket::CloseFrame>,
+        Output = Result<
+            super::types::Received,
+            ::honig::websocket::Close<super::types::Received>,
+        >,
     > + Send;
 }
 async fn support_session<S: SupportSocket>(
@@ -117,12 +120,16 @@ async fn support_session<S: SupportSocket>(
         };
         let answered: Result<
             Option<::honig::websocket::Message>,
-            ::honig::websocket::CloseFrame,
-        > = connection
-            .ask_question(message)
-            .await
-            .and_then(::honig::websocket::encode_json)
-            .map(Some);
+            ::honig::websocket::Close<::honig::websocket::Message>,
+        > = {
+            let encode = ::honig::websocket::encode_json;
+            match connection.ask_question(message).await {
+                Ok(reply) => {
+                    encode(reply).map(Some).map_err(::honig::websocket::Close::from)
+                }
+                Err(close) => Err(close.encode(encode)),
+            }
+        };
         match answered {
             Ok(Some(frame)) => {
                 if socket.send(frame).await.is_err() {
@@ -131,7 +138,10 @@ async fn support_session<S: SupportSocket>(
             }
             Ok(None) => {}
             Err(close) => {
-                socket.close(close).await;
+                if let Some(reply) = close.reply {
+                    let _sent = socket.send(reply).await;
+                }
+                socket.close(close.frame).await;
                 return;
             }
         }

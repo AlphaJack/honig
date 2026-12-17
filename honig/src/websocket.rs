@@ -141,6 +141,41 @@ impl CloseFrame {
     }
 }
 
+/// How a handler of a message closes the connection: with `frame`, after sending `reply` when there is one, as a
+/// server that answers a refused login and then closes.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Close<R> {
+    /// The answer sent before the close frame.
+    pub reply: Option<R>,
+    /// The close frame.
+    pub frame: CloseFrame,
+}
+
+impl<R> Close<R> {
+    /// Returns the close that sends `reply`, then `frame`.
+    #[must_use]
+    pub const fn after(reply: R, frame: CloseFrame) -> Self {
+        Self { reply: Some(reply), frame }
+    }
+
+    /// Returns the close with its reply encoded by `encode`. A reply that does not encode closes with the error of
+    /// `encode` instead.
+    #[doc(hidden)]
+    pub fn encode(self, encode: impl FnOnce(R) -> Result<Message, CloseFrame>) -> Close<Message> {
+        match self.reply.map(encode) {
+            Some(Ok(reply)) => Close::after(reply, self.frame),
+            Some(Err(frame)) => frame.into(),
+            None => self.frame.into(),
+        }
+    }
+}
+
+impl<R> From<CloseFrame> for Close<R> {
+    fn from(frame: CloseFrame) -> Self {
+        Self { reply: None, frame }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::{CloseCode, CloseFrame};

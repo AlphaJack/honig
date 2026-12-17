@@ -40,7 +40,10 @@ pub trait FeedSocket: Send + 'static {
         &mut self,
         message: super::types::Ping,
     ) -> impl Future<
-        Output = Result<super::types::Pong, ::honig::websocket::CloseFrame>,
+        Output = Result<
+            super::types::Pong,
+            ::honig::websocket::Close<super::types::Pong>,
+        >,
     > + Send;
     /// Answers the message `subscribe`.
     ///
@@ -49,7 +52,10 @@ pub trait FeedSocket: Send + 'static {
         &mut self,
         message: super::types::Subscribe,
     ) -> impl Future<
-        Output = Result<super::types::SubscribeReply, ::honig::websocket::CloseFrame>,
+        Output = Result<
+            super::types::SubscribeReply,
+            ::honig::websocket::Close<super::types::SubscribeReply>,
+        >,
     > + Send;
     /// Answers the message `unsubscribe`.
     ///
@@ -58,7 +64,10 @@ pub trait FeedSocket: Send + 'static {
         &mut self,
         message: super::types::Unsubscribe,
     ) -> impl Future<
-        Output = Result<super::types::SubscriptionStatus, ::honig::websocket::CloseFrame>,
+        Output = Result<
+            super::types::SubscriptionStatus,
+            ::honig::websocket::Close<super::types::SubscriptionStatus>,
+        >,
     > + Send;
 }
 async fn feed_session<S: FeedSocket>(
@@ -78,40 +87,46 @@ async fn feed_session<S: FeedSocket>(
         };
         let answered: Result<
             Option<::honig::websocket::Message>,
-            ::honig::websocket::CloseFrame,
+            ::honig::websocket::Close<::honig::websocket::Message>,
         > = match message {
             super::types::FeedClientMessage::Ping(message) => {
-                connection
-                    .receive_ping(message)
-                    .await
-                    .and_then(|reply| ::honig::websocket::encode_correlated(
-                        &reply,
-                        "/reqid",
-                        id,
-                    ))
-                    .map(Some)
+                let encode = |reply| ::honig::websocket::encode_correlated(
+                    &reply,
+                    "/reqid",
+                    id,
+                );
+                match connection.receive_ping(message).await {
+                    Ok(reply) => {
+                        encode(reply).map(Some).map_err(::honig::websocket::Close::from)
+                    }
+                    Err(close) => Err(close.encode(encode)),
+                }
             }
             super::types::FeedClientMessage::Subscribe(message) => {
-                connection
-                    .subscribe(message)
-                    .await
-                    .and_then(|reply| ::honig::websocket::encode_correlated(
-                        &reply,
-                        "/reqid",
-                        id,
-                    ))
-                    .map(Some)
+                let encode = |reply| ::honig::websocket::encode_correlated(
+                    &reply,
+                    "/reqid",
+                    id,
+                );
+                match connection.subscribe(message).await {
+                    Ok(reply) => {
+                        encode(reply).map(Some).map_err(::honig::websocket::Close::from)
+                    }
+                    Err(close) => Err(close.encode(encode)),
+                }
             }
             super::types::FeedClientMessage::Unsubscribe(message) => {
-                connection
-                    .unsubscribe(message)
-                    .await
-                    .and_then(|reply| ::honig::websocket::encode_correlated(
-                        &reply,
-                        "/reqid",
-                        id,
-                    ))
-                    .map(Some)
+                let encode = |reply| ::honig::websocket::encode_correlated(
+                    &reply,
+                    "/reqid",
+                    id,
+                );
+                match connection.unsubscribe(message).await {
+                    Ok(reply) => {
+                        encode(reply).map(Some).map_err(::honig::websocket::Close::from)
+                    }
+                    Err(close) => Err(close.encode(encode)),
+                }
             }
         };
         match answered {
@@ -122,7 +137,10 @@ async fn feed_session<S: FeedSocket>(
             }
             Ok(None) => {}
             Err(close) => {
-                socket.close(close).await;
+                if let Some(reply) = close.reply {
+                    let _sent = socket.send(reply).await;
+                }
+                socket.close(close.frame).await;
                 return;
             }
         }

@@ -78,9 +78,9 @@ pub(crate) fn scaffold(api: &Api, space: &Space<'_>) -> (Vec<TokenStream>, Vec<T
             let (from_client, _) = sides(channel, channel.role);
             let methods = from_client.iter().map(|m| {
                 let (method, arg) = (method(channel, m, true), argument(m, &quote!(#module::types), space));
-                let returns = reply_type(channel, m, &module, space);
+                let returns = outcome(channel, m, &module, space);
                 quote! {
-                    async fn #method(&mut self, message: #arg) -> Result<#returns, ::honig::websocket::CloseFrame> {
+                    async fn #method(&mut self, message: #arg) -> #returns {
                         todo!()
                     }
                 }
@@ -109,7 +109,7 @@ pub(crate) fn channel_items(api: &Api, space: &Space<'_>) -> TokenStream {
         let methods = from_client.iter().map(|m| {
             let method = method(channel, m, true);
             let arg = argument(m, &quote!(super::types), space);
-            let returns = reply_type(channel, m, &quote!(super), space);
+            let returns = outcome(channel, m, &quote!(super), space);
             let doc = match operation(channel, m, true).and_then(|op| op.doc.as_deref()) {
                 Some(doc) => format!(" {doc}"),
                 None => format!(" Answers the message `{}`.", m.schema),
@@ -118,8 +118,7 @@ pub(crate) fn channel_items(api: &Api, space: &Space<'_>) -> TokenStream {
                 #[doc = #doc]
                 ///
                 /// An error closes the connection with its code.
-                fn #method(&mut self, message: #arg)
-                    -> impl Future<Output = Result<#returns, ::honig::websocket::CloseFrame>> + Send;
+                fn #method(&mut self, message: #arg) -> impl Future<Output = #returns> + Send;
             }
         });
         let session = session_fn(channel, role, &socket, space);
@@ -143,6 +142,16 @@ fn answers<'a>(channel: &'a Socket, message: &Message) -> &'a [String] {
         .iter()
         .find(|r| r.request == message.schema && client_asks(channel.role, r.asks))
         .map_or(&[], |r| r.answers.as_slice())
+}
+
+/// Returns what the method of `message` returns: its reply, or how it closes the connection. A method with a reply may
+/// send it before the close frame.
+fn outcome(channel: &Socket, message: &Message, module: &TokenStream, space: &Space<'_>) -> TokenStream {
+    if answers(channel, message).is_empty() {
+        return quote!(Result<(), ::honig::websocket::CloseFrame>);
+    }
+    let reply = reply_type(channel, message, module, space);
+    quote!(Result<#reply, ::honig::websocket::Close<#reply>>)
 }
 
 /// Returns what the method of `message` answers with, in a file that refers to the generated module as `module`: `()`
@@ -217,9 +226,15 @@ fn session_fn(channel: &Socket, role: Role, socket: &proc_macro2::Ident, space: 
     let call = |m: &Message| {
         let method = method(channel, m, true);
         if answers(channel, m).is_empty() {
-            quote!(connection.#method(message).await.map(|()| None))
+            quote!(connection.#method(message).await.map(|()| None).map_err(::honig::websocket::Close::from))
         } else {
-            quote!(connection.#method(message).await.and_then(#encode).map(Some))
+            quote! {{
+                let encode = #encode;
+                match connection.#method(message).await {
+                    Ok(reply) => encode(reply).map(Some).map_err(::honig::websocket::Close::from),
+                    Err(close) => Err(close.encode(encode)),
+                }
+            }}
         }
     };
     let dispatch = match patterns(channel, space) {
@@ -261,7 +276,10 @@ fn receive_loop(decoded: &TokenStream, decode: &TokenStream, dispatch: &TokenStr
                         return;
                     }
                 };
-                let answered: Result<Option<::honig::websocket::Message>, ::honig::websocket::CloseFrame> = #dispatch;
+                let answered: Result<
+                    Option<::honig::websocket::Message>,
+                    ::honig::websocket::Close<::honig::websocket::Message>,
+                > = #dispatch;
                 match answered {
                     Ok(Some(frame)) => {
                         if socket.send(frame).await.is_err() {
@@ -270,7 +288,10 @@ fn receive_loop(decoded: &TokenStream, decode: &TokenStream, dispatch: &TokenStr
                     }
                     Ok(None) => {}
                     Err(close) => {
-                        socket.close(close).await;
+                        if let Some(reply) = close.reply {
+                            let _sent = socket.send(reply).await;
+                        }
+                        socket.close(close.frame).await;
                         return;
                     }
                 }

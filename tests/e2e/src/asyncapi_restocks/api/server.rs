@@ -40,8 +40,12 @@ async fn restocks_warehouse_session<S: RestocksWarehouseSocket>(
         };
         let answered: Result<
             Option<::honig::websocket::Message>,
-            ::honig::websocket::CloseFrame,
-        > = connection.receive_restock(message).await.map(|()| None);
+            ::honig::websocket::Close<::honig::websocket::Message>,
+        > = connection
+            .receive_restock(message)
+            .await
+            .map(|()| None)
+            .map_err(::honig::websocket::Close::from);
         match answered {
             Ok(Some(frame)) => {
                 if socket.send(frame).await.is_err() {
@@ -50,7 +54,10 @@ async fn restocks_warehouse_session<S: RestocksWarehouseSocket>(
             }
             Ok(None) => {}
             Err(close) => {
-                socket.close(close).await;
+                if let Some(reply) = close.reply {
+                    let _sent = socket.send(reply).await;
+                }
+                socket.close(close.frame).await;
                 return;
             }
         }

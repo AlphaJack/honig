@@ -4,7 +4,7 @@ use std::sync::{Arc, Mutex};
 
 use e2e::asyncapi_live_orders::api::{self, Client, Server, operations as ops, server, types};
 use honig::ReqwestTransport;
-use honig::websocket::{CloseFrame, HyperUpgrades, Message, Opening, Socket, open};
+use honig::websocket::{Close, CloseFrame, HyperUpgrades, Message, Opening, Socket, open};
 use hyper_util::rt::{TokioExecutor, TokioIo};
 use hyper_util::service::TowerToHyperService;
 
@@ -31,7 +31,10 @@ impl server::Api for Shop {
 }
 
 impl server::OrdersSocket for Orders {
-    async fn receive_subscribe(&mut self, message: types::Subscribe) -> Result<types::Subscribed, CloseFrame> {
+    async fn receive_subscribe(
+        &mut self,
+        message: types::Subscribe,
+    ) -> Result<types::Subscribed, Close<types::Subscribed>> {
         let status = if self.tracked.contains(&message.order_id) {
             types::SubscribedStatus::Shipped
         } else {
