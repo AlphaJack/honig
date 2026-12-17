@@ -9,7 +9,7 @@ impl Param {
     /// Is it `If-None-Match` or `If-Modified-Since` in a header: a condition that a `304` answers?
     pub(crate) fn is_condition(&self) -> bool {
         self.location == Location::Header
-            && ["if-none-match", "if-modified-since"].iter().any(|n| self.wire.eq_ignore_ascii_case(n))
+            && ["if-none-match", "if-modified-since"].iter().any(|n| self.location.same_name(&self.wire, n))
     }
 }
 
@@ -32,7 +32,7 @@ pub(crate) fn with_not_modified(params: &[Param], mut responses: Vec<Resp>, vari
     let headers = success.map_or_else(Vec::new, |r| {
         r.headers
             .iter()
-            .filter(|h| NOT_MODIFIED_HEADERS.iter().any(|n| h.wire.eq_ignore_ascii_case(n)))
+            .filter(|h| NOT_MODIFIED_HEADERS.iter().any(|n| h.wire == *n))
             .map(|h| ResponseHeader { ty: h.ty.clone().option(), ..h.clone() })
             .collect()
     });

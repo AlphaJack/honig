@@ -525,7 +525,7 @@ impl Resp {
 /// Returns whether `h` is a `Set-Cookie` of text: its field is a `::honig::SetCookie`, one cookie per header line.
 pub(crate) fn set_cookie(space: &Space<'_>, h: &crate::ir::http::ResponseHeader) -> bool {
     let t = space.types.unalias(h.ty.non_null());
-    h.wire.eq_ignore_ascii_case("set-cookie")
+    h.wire == "set-cookie"
         && (matches!(t, Ty::Leaf(Leaf::String))
             || matches!(t, Ty::Vec(item) if matches!(space.types.unalias(item), Ty::Leaf(Leaf::String))))
 }

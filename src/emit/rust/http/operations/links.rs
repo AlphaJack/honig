@@ -177,7 +177,7 @@ fn link_value(
     let body = single_body(resp);
     if let Some(text) = expr.as_str() {
         if let Some(wire) = text.strip_prefix("$response.header.")
-            && let Some(h) = resp.headers.iter().find(|h| h.wire.eq_ignore_ascii_case(wire))
+            && let Some(h) = resp.headers.iter().find(|h| h.wire == wire)
             && space.expanded(h.ty.non_null()) == space.expanded(target)
         {
             let name = header_arg(space, h, reads);

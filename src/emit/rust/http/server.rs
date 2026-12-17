@@ -522,7 +522,7 @@ fn serves_ranges(op: &Operation) -> bool {
     let own_206 = op.responses.iter().any(|r| {
         matches!(r.status, Status::Code(c) if c == StatusCode::PARTIAL_CONTENT) || r.status == Status::Range(2)
     });
-    let own_range = op.params.iter().any(|p| p.location == Location::Header && p.wire.eq_ignore_ascii_case("range"));
+    let own_range = op.params.iter().any(|p| p.location == Location::Header && p.location.same_name(&p.wire, "range"));
     let binary =
         op.responses.iter().filter(|r| r.is_success()).flat_map(|r| &r.contents).any(|c| c.kind == MediaKind::Bytes);
     op.method == Method::GET && binary && !own_206 && !own_range

@@ -1010,7 +1010,7 @@ fn summary(api: &crate::ir::Api) -> String {
         for r in &op.responses {
             let media: Vec<String> =
                 r.contents.iter().map(|c| format!("{}:{:?}:{:?}", c.media, c.kind, api.types.kind_of(&c.ty))).collect();
-            let hs: Vec<&str> = r.headers.iter().map(|h| h.wire.as_str()).collect();
+            let hs: Vec<&str> = r.headers.iter().map(|h| &*h.wire).collect();
             out.push_str(&format!("  resp {:?} [{}] headers={hs:?}", r.status, media.join(",")));
             out.push('\n');
         }

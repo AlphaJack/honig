@@ -739,6 +739,36 @@ fn a_link_key_with_a_location_refers_only_to_that_location() {
     assert!(messages.iter().any(|m| m.contains("/links/next/parameters/path.id: ")), "{messages:?}");
 }
 
+/// A header name ignores ASCII case (RFC 9110 section 5.1): the link key `header.x-request-id` refers to the header
+/// parameter `X-Request-Id`.
+#[test]
+fn a_link_key_refers_to_a_header_in_any_case() {
+    let doc = doc(
+        &json!({"/start": {"get": {"operationId": "start", "responses": {"200": {"description": "ok",
+            "links": {"next": {"operationId": "find", "parameters": {"header.x-request-id": "$response.body#/id"}}}}}}},
+            "/items": {"get": {"operationId": "find",
+            "parameters": [{"in": "header", "name": "X-Request-Id", "schema": {"type": "string"}}],
+            "responses": {"204": {"description": "ok"}}}}}),
+        &json!({}),
+    );
+    let (_, messages) = common::build(&doc, &[]);
+    assert!(!messages.iter().any(|m| m.contains("/links/next/parameters/")), "{messages:?}");
+}
+
+/// An operation's header parameter overrides the path's one whose name differs only in case: both are one parameter.
+#[test]
+fn an_operation_header_overrides_the_path_header_in_any_case() {
+    let header = |name: &str| json!({"in": "header", "name": name, "schema": {"type": "string"}});
+    let doc = doc(
+        &json!({"/items": {"parameters": [header("X-Tenant")], "get": {"operationId": "find",
+            "parameters": [header("x-tenant")], "responses": {"204": {"description": "ok"}}}}}),
+        &json!({}),
+    );
+    let (api, _) = common::build(&doc, &[]);
+    let wires: Vec<&str> = api.http.operations[0].params.iter().map(|p| p.wire.as_str()).collect();
+    assert_eq!(wires, ["x-tenant"]);
+}
+
 /// A `$ref` into a response of a 2.0 or 3.0 description resolves against the description as written: the upgrade
 /// moves a 2.0 response `schema` under `content` and drops the siblings of a 3.0 `$ref`.
 #[test]

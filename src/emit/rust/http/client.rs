@@ -429,7 +429,7 @@ fn build_request(space: &Space<'_>, op: &Operation, in_ops: bool) -> (Option<Tok
     };
     let take = params_arg(op).is_some().then(|| take_params(op));
     let keyed =
-        op.params.iter().any(|p| p.location == Location::Header && p.wire.eq_ignore_ascii_case("Idempotency-Key"));
+        op.params.iter().any(|p| p.location == Location::Header && p.location.same_name(&p.wire, "Idempotency-Key"));
     let keyed = keyed.then(|| quote!(req.extensions_mut().insert(::honig::__private::DeclaresIdempotencyKey);));
     let build = quote! {
         #take
@@ -1053,12 +1053,12 @@ fn header_field(space: &Space<'_>, h: &ResponseHeader) -> TokenStream {
         if matches!(h.ty, Ty::Option(_)) {
             return quote!(#n: #lines,);
         }
-        let missing = lit(&format!("/header/{}: is required", h.wire));
+        let missing = lit(&format!("/header/{}: is required", &*h.wire));
         return quote! {
             #n: #lines.ok_or_else(|| ::honig::__private::header_error(head.status, &body, #missing))?,
         };
     }
-    let raw = if h.wire.eq_ignore_ascii_case("set-cookie") {
+    let raw = if h.wire == "set-cookie" {
         let shape =
             if matches!(space.kind_of(h.ty.non_null()), JsonKind::Array) { quote!(Array) } else { quote!(Primitive) };
         quote!(::honig::__private::header_lines(&head.headers, #wire, ::honig::__private::Shape::#shape))

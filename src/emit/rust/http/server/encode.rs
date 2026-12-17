@@ -62,7 +62,7 @@ pub(crate) fn server_encode(space: &Space<'_>, op: &Operation, op_mod: &TokenStr
         let code = status_code(r).map_or_else(|| quote!(status.status_code()), status_value);
         let headers = r.headers.iter().map(|h| {
             let (n, wire) = (snake_ident(&h.name), lit(&h.wire));
-            if h.wire.eq_ignore_ascii_case("set-cookie") {
+            if h.wire == "set-cookie" {
                 // One line per cookie (RFC 9110 section 5.3).
                 return quote!(for h in ::honig::__private::encode_header_lines(&#n)? { ::honig::__private::Message::set_header(&mut r, #wire, h)?; });
             }
