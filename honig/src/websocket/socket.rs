@@ -305,6 +305,13 @@ struct Queue {
     close_sent: bool,
 }
 
+/// Stores `cx`'s waker in `slot` unless it is there already.
+fn register(slot: &mut Option<Waker>, cx: &Context<'_>) {
+    if !slot.as_ref().is_some_and(|w| w.will_wake(cx.waker())) {
+        *slot = Some(cx.waker().clone());
+    }
+}
+
 /// Returns the queue that `shared` refers to, locked.
 fn locked(shared: &Mutex<Queue>) -> MutexGuard<'_, Queue> {
     shared.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
@@ -324,7 +331,7 @@ impl Writer {
         if queue.frames.len() < BACKLOG {
             return Poll::Ready(Ok(()));
         }
-        crate::waker::register(&mut queue.socket, cx);
+        register(&mut queue.socket, cx);
         Poll::Pending
     }
 
@@ -410,7 +417,7 @@ impl BodySource for Reader {
         if queue.finished {
             return Poll::Ready(None);
         }
-        crate::waker::register(&mut queue.body, cx);
+        register(&mut queue.body, cx);
         Poll::Pending
     }
 }

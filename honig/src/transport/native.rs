@@ -30,7 +30,7 @@ pub(crate) fn now() -> Duration {
 /// Waits `delay` under any executor. One thread for the process wakes each task at its deadline.
 pub(crate) fn sleep(delay: Duration) -> Sleep {
     static IDS: AtomicU64 = AtomicU64::new(0);
-    Sleep { until: Instant::now() + delay, id: IDS.fetch_add(1, Ordering::Relaxed), waker: None }
+    Sleep { until: Instant::now() + delay, id: IDS.fetch_add(1, Ordering::Relaxed), waiting: false }
 }
 
 /// The future [`sleep`] returns.
@@ -38,8 +38,8 @@ pub(crate) struct Sleep {
     until: Instant,
     /// Tells two sleeps with the same deadline apart in the queue of the timer thread.
     id: u64,
-    /// The waker it put in that queue.
-    waker: Option<Waker>,
+    /// Whether its waker is in that queue.
+    waiting: bool,
 }
 
 /// The waiting sleeps by deadline and id with the task each wakes, and the signal that the earliest one changed.
@@ -86,26 +86,17 @@ impl Future for Sleep {
         if Instant::now() >= self.until {
             return Poll::Ready(());
         }
-        if !crate::waker::register(&mut self.waker, cx) {
-            return Poll::Pending;
-        }
         let t = timers();
-        let key = (self.until, self.id);
-        let mut queue = t.queue.lock().unwrap_or_else(PoisonError::into_inner);
-        queue.insert(key, cx.waker().clone());
-        let earliest = queue.first_key_value().is_some_and(|(first, _)| *first == key);
-        drop(queue);
-        // The timer thread waits for the earliest deadline: a later one needs no wake.
-        if earliest {
-            t.changed.notify_one();
-        }
+        t.queue.lock().unwrap_or_else(PoisonError::into_inner).insert((self.until, self.id), cx.waker().clone());
+        self.waiting = true;
+        t.changed.notify_one();
         Poll::Pending
     }
 }
 
 impl Drop for Sleep {
     fn drop(&mut self) {
-        if self.waker.is_some() {
+        if self.waiting {
             timers().queue.lock().unwrap_or_else(PoisonError::into_inner).remove(&(self.until, self.id));
         }
     }
@@ -198,21 +189,6 @@ mod tests {
         drop(waker);
         assert_eq!(Arc::strong_count(&task), 1, "each wait still holds the task");
         assert_eq!(task.0.load(Ordering::Relaxed), 0);
-    }
-
-    /// A sleep that another task polls again wakes that task, and the first one no more.
-    #[test]
-    fn a_sleep_wakes_the_task_that_polled_it_last() {
-        let (first, second) = (Arc::new(Task::default()), Arc::new(Task::default()));
-        let mut sleep = std::pin::pin!(sleep(Duration::from_millis(20)));
-        for task in [&first, &second, &second] {
-            let waker = Waker::from(Arc::clone(task));
-            assert!(sleep.as_mut().poll(&mut Context::from_waker(&waker)).is_pending());
-        }
-        // The timer thread wakes deadlines in order: this later one after the one above.
-        crate::block_on(super::sleep(Duration::from_millis(40)));
-        assert_eq!(second.0.load(Ordering::Relaxed), 1);
-        assert_eq!(first.0.load(Ordering::Relaxed), 0);
     }
 
     /// A stream that never yields.

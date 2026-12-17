@@ -68,8 +68,6 @@ mod unique_keys;
 mod uri;
 mod uri_template;
 mod violation;
-#[cfg(any(not(target_arch = "wasm32"), feature = "websockets"))]
-mod waker;
 #[cfg(feature = "websockets")]
 pub mod websocket;
 #[cfg(feature = "xml")]

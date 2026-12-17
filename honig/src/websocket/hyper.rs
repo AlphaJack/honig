@@ -111,7 +111,7 @@ where
                 return Ok(resp);
             }
             let (head, body) = resp.into_parts();
-            executor.execute(Connection::new(on_upgrade, to_session, body, version >= http::Version::HTTP_2));
+            executor.execute(Connection::new(on_upgrade, to_session, body, version));
             Ok(http::Response::from_parts(head, Body::default()))
         })
     }
@@ -136,8 +136,8 @@ pub(crate) struct Connection {
     written: bool,
     /// The peer ended its side of the connection.
     peer_done: bool,
-    /// The connection is an HTTP/2 stream, which waits for the peer to end its side.
-    stream: bool,
+    /// The HTTP version of the request: a stream of HTTP/2 or later waits for the peer to end its side.
+    version: http::Version,
     /// The deadline of the peer once the last frame is out.
     closing: Option<crate::transport::Sleep>,
 }
@@ -149,7 +149,7 @@ impl std::fmt::Debug for Connection {
 }
 
 impl Connection {
-    fn new(on_upgrade: OnUpgrade, to_session: Writer, frames: Body, stream: bool) -> Self {
+    fn new(on_upgrade: OnUpgrade, to_session: Writer, frames: Body, version: http::Version) -> Self {
         Self {
             on_upgrade: Some(on_upgrade),
             io: None,
@@ -159,7 +159,7 @@ impl Connection {
             frames_done: false,
             written: false,
             peer_done: false,
-            stream,
+            version,
             closing: None,
         }
     }
@@ -245,7 +245,7 @@ impl Future for Connection {
         if !this.written {
             return Poll::Pending;
         }
-        if this.peer_done || !this.stream {
+        if this.peer_done || this.version < http::Version::HTTP_2 {
             return Poll::Ready(());
         }
         let closing = this.closing.get_or_insert_with(|| crate::transport::sleep(PEER_CLOSE_WAIT));
