@@ -74,6 +74,28 @@ fn no_generated_roundtrip_allocates_much_more_than_its_baseline() {
     assert!(failed.is_empty(), "more allocations than the budget:\n{}", failed.join("\n"));
 }
 
+/// The same of a WebSocket connection: the generated server of a channel against a hand-written axum socket.
+#[test]
+fn no_generated_socket_allocates_much_more_than_its_baseline() {
+    use cost::websocket::{SIZE, SOCKETS, baseline, connection, generated, same_answer};
+    let runtime = cost::runtime();
+    let table = cost::bench_table("head_allocs", "base_allocs", None, "999999");
+    let mut rows = vec![];
+    for socket in &SOCKETS {
+        let (allocs, baseline_allocs) = runtime.block_on(async {
+            same_answer(socket).await.unwrap();
+            let ours = cost::heap_of(async || connection(generated(), socket, None).await);
+            let theirs = cost::heap_of(async || connection(baseline(), socket, None).await);
+            (ours.await.0, theirs.await.0)
+        });
+        let ratio = to_f64(allocs) / to_f64(baseline_allocs.max(1));
+        let sides = [to_f64(allocs), to_f64(baseline_allocs)];
+        rows.push(cost::Measured { path: socket.name, size: SIZE, sides, ratio, max: socket.max_allocs });
+    }
+    let failed = cost::print_rows(&table, 0, rows, None);
+    assert!(failed.is_empty(), "more allocations than the budget:\n{}", failed.join("\n"));
+}
+
 /// Collecting a binary body keeps one copy of it, plus the chunks while they arrive: no buffer grows by doubling and
 /// none is copied again. With a known length the buffer is reserved once; a body of one chunk is not copied at all.
 #[test]
