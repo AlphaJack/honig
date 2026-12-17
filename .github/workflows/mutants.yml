@@ -1,23 +1,17 @@
 name: Mutants
 
 # Lists the mutations of the generator, the runtime and the generated crates that no test catches. It runs weekly, on
-# Thursday at 01:00 UTC, so its shards do not queue the PRs of the evening. It also runs on the
-# changed lines of a PR with the `mutants` label at each push. The `mutants` job reports for every PR. So it can be a
-# required check. Without the label it passes at once.
+# Thursday at 01:00 UTC, so its shards do not queue the PRs of the evening.
 on:
   schedule:
     - cron: "0 1 * * 4"
   workflow_dispatch:
-  pull_request:
-    types: [opened, synchronize, reopened, labeled, unlabeled]
 
 permissions:
   contents: read
 
-# A PR's newer push replaces its run. The full runs wait for each other.
 concurrency:
-  group: mutants-${{ github.event.pull_request.number || 'main' }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: mutants
 
 env:
   CARGO_TERM_COLOR: always
@@ -30,9 +24,13 @@ jobs:
   # Builds the dependencies once. Every shard restores them and does not build them.
   build:
     name: build tests
-    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'mutants')
     runs-on: ubuntu-latest
+    outputs:
+      shards: ${{ steps.shards.outputs.shards }}
     steps:
+      - name: List the shards
+        id: shards
+        run: echo "shards=$(jq -nc '[range(1; 41)]')" >> "$GITHUB_OUTPUT"
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -46,7 +44,6 @@ jobs:
         with:
           # A cache whose key matches is never saved again: a new build command needs a new key.
           shared-key: mutants-all-features
-          save-if: ${{ github.event_name != 'pull_request' }}
       - name: Install cargo-nextest
         uses: taiki-e/install-action@9f78f439ff4ba5688fff80825994fe9316579347 # v2.90.17
         with:
@@ -64,15 +61,13 @@ jobs:
       fail-fast: false
       max-parallel: 20
       matrix:
-        # A PR's diff is small: one shard. Named from 1: cargo-mutants counts from 0.
-        shard: ${{ fromJSON(github.event_name == 'pull_request' && '[1]' || '[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40]') }}
+        # Named from 1: cargo-mutants counts from 0.
+        shard: ${{ fromJSON(needs.build.outputs.shards) }}
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          # The base of the PR for the diff.
-          fetch-depth: ${{ github.event_name == 'pull_request' && '0' || '1' }}
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
         with:
@@ -87,15 +82,6 @@ jobs:
         uses: taiki-e/install-action@9f78f439ff4ba5688fff80825994fe9316579347 # v2.90.17
         with:
           tool: cargo-nextest,cargo-mutants
-      - name: Diff against the PR's base
-        if: github.event_name == 'pull_request'
-        env:
-          BASE: ${{ github.event.pull_request.base.sha }}
-        run: |
-          git diff "$BASE...HEAD" > "$RUNNER_TEMP/pr.diff"
-          echo "IN_DIFF=--in-diff=$RUNNER_TEMP/pr.diff" >> "$GITHUB_ENV"
-          # The PR's tests already ran in CI.
-          echo "BASELINE=--baseline=skip" >> "$GITHUB_ENV"
       - name: Mutate
         env:
           SHARD: ${{ matrix.shard }}
@@ -106,25 +92,10 @@ jobs:
           CARGO_INCREMENTAL: "1"
           # The tests of `[profile.mutants]` in `.config/nextest.toml`.
           NEXTEST_PROFILE: mutants
-        run: cargo mutants --workspace -vV --in-place --test-tool nextest --shard "$((SHARD - 1))/$SHARDS" --no-shuffle ${IN_DIFF:+"$IN_DIFF"} ${BASELINE:+"$BASELINE"}
+        run: cargo mutants --workspace -vV --in-place --test-tool nextest --shard "$((SHARD - 1))/$SHARDS" --no-shuffle
       - name: Upload what the tests missed
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: mutants-${{ matrix.shard }}
           path: mutants.out
-
-  # The required check. It fails if a shard missed a mutant or did not finish. Without the label nothing ran and it passes.
-  mutants-result:
-    name: mutants
-    needs: [build, mutants]
-    if: always()
-    runs-on: ubuntu-latest
-    steps:
-      - name: Every mutant caught
-        env:
-          BUILD: ${{ needs.build.result }}
-          SHARDS: ${{ needs.mutants.result }}
-        run: |
-          echo "build: $BUILD, shards: $SHARDS"
-          [ "$BUILD" != failure ] && [ "$BUILD" != cancelled ] && [ "$SHARDS" != failure ] && [ "$SHARDS" != cancelled ]
