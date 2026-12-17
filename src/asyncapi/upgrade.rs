@@ -11,14 +11,14 @@ use std::borrow::Cow;
 use serde_json::Value;
 
 use crate::diag::Diagnostics;
-use crate::json::Pointer;
+use crate::json::{Fields, Member, Pointer};
 
 /// A value that an upgrade moved: where it was and where it is.
 type Move = (Pointer, Pointer);
 
 /// Returns `doc` as an AsyncAPI 3.0 or 3.1 document. `None` when Honig reads no document of its version.
 pub(super) fn to_v3<'d>(doc: &'d Value, diags: &mut Diagnostics) -> Option<Cow<'d, Value>> {
-    let version = doc.get("asyncapi").and_then(Value::as_str).unwrap_or_default();
+    let version = doc.keyword(Member::AsyncApi).and_then(Value::as_str).unwrap_or_default();
     let release = !version.contains('-');
     match version.split('.').next() {
         _ if version.starts_with("3.0.") || version.starts_with("3.1.") => Some(Cow::Borrowed(doc)),
@@ -64,7 +64,7 @@ fn moved<'m>(pointer: &Pointer, moves: impl Iterator<Item = (&'m Pointer, &'m Po
 /// Points each local `$ref` of `doc` at where `moves` moved its target.
 fn rewrite_refs(doc: &mut Value, moves: &[Move]) {
     crate::json::each_object_mut(doc, &Pointer::root(), "", &mut |o, _| {
-        if let Some(Value::String(r)) = o.get_mut("$ref")
+        if let Some(Value::String(r)) = o.get_mut(Member::Ref.as_str())
             && let Some(target) = r.strip_prefix('#')
             && let Some(to) = moved(&Pointer::from_escaped(target), moves.iter().map(|(from, to)| (from, to)))
         {

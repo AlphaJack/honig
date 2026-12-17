@@ -7,7 +7,7 @@ use serde_json::{Map, Value, json};
 
 use crate::asyncapi::read::{Channel, Kind, Message, Operation, Reply, Security, Server};
 use crate::diag::Diagnostics;
-use crate::json::{Pointer, escape_token, join};
+use crate::json::{Fields, Keyword, Member, Pointer, escape_token, join};
 
 /// The side of a WebSocket connection an application is. `send` and `receive` are the application's.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -126,12 +126,12 @@ pub(crate) fn read(channels: &[Channel], openapi: &mut Value, diags: &mut Diagno
     }
     let mut items = Map::new();
     for (socket, parameters) in sockets.iter_mut().zip(handshakes) {
-        let item = json!({ HANDSHAKE: socket.address, "get": { "parameters": parameters } });
+        let item = json!({ HANDSHAKE: socket.address, "get": { Member::Parameters.as_str(): parameters } });
         socket.handshake = join(&join(&Pointer::from_escaped("/components/pathItems"), &socket.key), "get");
         items.insert(socket.key.clone(), item);
     }
     if !items.is_empty() {
-        openapi["components"]["pathItems"] = Value::Object(items);
+        openapi[Member::Components.as_str()][Member::PathItems.as_str()] = Value::Object(items);
     }
     sockets
 }
@@ -181,13 +181,17 @@ fn handshake(channel: &Channel, schemas: &Map<String, Value>, diags: &mut Diagno
     channel.servers.iter().any(Server::is_websocket).then_some(())?;
     let (key, at) = (&channel.key, &channel.pointer);
     let Some(address) = &channel.address else {
-        diags.warning(join(at, "address"), format!("channel `{key}` has no address: Honig generates nothing for it"));
+        diags.warning(
+            join(at, Member::Address.as_str()),
+            format!("channel `{key}` has no address: Honig generates nothing for it"),
+        );
         return None;
     };
-    let ws = channel.bindings.get("ws").unwrap_or(&Value::Null);
-    if let Some(method) = ws.get("method").and_then(Value::as_str).filter(|m| !m.eq_ignore_ascii_case("GET")) {
+    let ws = channel.bindings.keyword(Member::Ws).unwrap_or(&Value::Null);
+    if let Some(method) = ws.keyword(Member::Method).and_then(Value::as_str).filter(|m| !m.eq_ignore_ascii_case("GET"))
+    {
         diags.warning(
-            join(&join(&join(at, "bindings"), "ws"), "method"),
+            join(&join(&join(at, Member::Bindings.as_str()), Member::Ws.as_str()), Member::Method.as_str()),
             format!(
                 "a WebSocket handshake is a GET (RFC 6455 section 4.1), not a {method}: Honig generates nothing for \
                  channel `{key}`"
@@ -196,9 +200,9 @@ fn handshake(channel: &Channel, schemas: &Map<String, Value>, diags: &mut Diagno
         return None;
     }
     let mut parameters = vec![];
-    for (field, location) in [("query", "query"), ("headers", "header")] {
+    for (field, location) in [(Member::Query.as_str(), "query"), (Member::Headers.as_str(), "header")] {
         let Some(schema) = ws.get(field) else { continue };
-        let at = join(&join(&join(at, "bindings"), "ws"), field);
+        let at = join(&join(&join(at, Member::Bindings.as_str()), Member::Ws.as_str()), field);
         let upgraded = crate::asyncapi::read::schema_2020(schema, &at, diags);
         parameters.extend(properties(&upgraded, location, schemas, &at, diags));
     }
@@ -215,15 +219,21 @@ pub(super) fn properties(
     diags: &mut Diagnostics,
 ) -> Vec<Value> {
     let referred = schema
-        .get("$ref")
+        .keyword(Keyword::Ref)
         .and_then(Value::as_str)
         .and_then(|r| r.strip_prefix("#/components/schemas/"))
         .and_then(|name| schemas.get(&crate::json::unescape_token(name)));
     let schema = referred.unwrap_or(schema);
-    let known = ["type", "properties", "required", "title", "description", "$comment"];
-    let other = schema.as_object().into_iter().flatten().map(|(k, _)| k.as_str()).find(|k| !known.contains(k));
-    let properties = schema.get("properties").and_then(Value::as_object);
-    let object = schema.get("type").is_none_or(|t| t == "object");
+    let known =
+        [Keyword::Type, Keyword::Properties, Keyword::Required, Keyword::Title, Keyword::Description, Keyword::Comment];
+    let other = schema
+        .as_object()
+        .into_iter()
+        .flatten()
+        .map(|(k, _)| k.as_str())
+        .find(|k| !Keyword::of(k).is_some_and(|k| known.contains(&k)));
+    let properties = schema.keyword(Keyword::Properties).and_then(Value::as_object);
+    let object = schema.keyword(Keyword::Type).is_none_or(|t| t == "object");
     let (Some(properties), true, None) = (properties, object, other) else {
         diags.error(
             at,
@@ -232,17 +242,22 @@ pub(super) fn properties(
         );
         return vec![];
     };
-    let required: Vec<&str> =
-        schema.get("required").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str).collect();
+    let required: Vec<&str> = schema
+        .keyword(Keyword::Required)
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .collect();
     properties
         .iter()
         .map(|(name, property)| {
-            let mut parameter = json!({ "name": name, "in": location, "schema": property });
+            let mut parameter = json!({ Member::Name.as_str(): name, Member::In.as_str(): location, Member::Schema.as_str(): property });
             if required.contains(&name.as_str()) {
-                parameter["required"] = Value::Bool(true);
+                parameter[Member::Required.as_str()] = Value::Bool(true);
             }
-            if let Some(doc) = property.get("description") {
-                parameter["description"] = doc.clone();
+            if let Some(doc) = property.keyword(Keyword::Description) {
+                parameter[Member::Description.as_str()] = doc.clone();
             }
             parameter
         })
@@ -262,32 +277,33 @@ pub(super) fn path_parameters(
     names
         .map(|name| {
             let declared = channel.parameters.get(name);
-            let default = declared.and_then(|p| p.get("default"));
-            let mut schema = match declared.and_then(|p| p.get("enum")) {
+            let default = declared.and_then(|p| p.keyword(Member::Default));
+            let mut schema = match declared.and_then(|p| p.keyword(Keyword::Enum)) {
                 Some(values) => {
                     if let Some(default) = default.filter(|d| values.as_array().is_some_and(|v| !v.contains(d))) {
+                        let parameter = join(&join(&channel.pointer, Member::Parameters.as_str()), name);
                         diags.error(
-                            join(&join(&join(&channel.pointer, "parameters"), name), "default"),
+                            join(&parameter, Member::Default.as_str()),
                             format!("the default `{default}` is none of the `enum` of parameter `{name}`"),
                         );
                     }
                     let mut chars = name.chars();
                     let first = chars.next().map(|c| c.to_uppercase().collect::<String>()).unwrap_or_default();
                     let schema = format!("{}{first}{}", channel.key, chars.as_str());
-                    schemas.insert(schema.clone(), json!({"type": "string", "enum": values}));
-                    json!({ "$ref": format!("#/components/schemas/{}", escape_token(&schema)) })
+                    schemas.insert(schema.clone(), json!({Keyword::Type.as_str(): "string", Keyword::Enum.as_str(): values}));
+                    json!({ Keyword::Ref.as_str(): format!("#/components/schemas/{}", escape_token(&schema)) })
                 }
-                None => json!({"type": "string"}),
+                None => json!({Keyword::Type.as_str(): "string"}),
             };
             if let Some(default) = default {
-                schema["default"] = default.clone();
+                schema[Keyword::Default.as_str()] = default.clone();
             }
             // A value keeps the characters that a path segment allows (RFC 3986 `pchar`): `btcusdt@aggTrade` goes out as
             // written, `/`, `?` and `#` are percent-encoded.
             let mut parameter =
-                json!({ "name": name, "in": "path", "required": true, "allowReserved": true, "schema": schema });
-            if let Some(doc) = declared.and_then(|p| p.get("description")) {
-                parameter["description"] = doc.clone();
+                json!({ Member::Name.as_str(): name, Member::In.as_str(): "path", Member::Required.as_str(): true, Member::AllowReserved.as_str(): true, Member::Schema.as_str(): schema });
+            if let Some(doc) = declared.and_then(|p| p.keyword(Member::Description)) {
+                parameter[Member::Description.as_str()] = doc.clone();
             }
             parameter
         })
@@ -404,9 +420,10 @@ fn frames(messages: &mut Vec<Message>, diags: &mut Diagnostics) {
 /// Adds the union of each direction of `socket` and the union of the answers of each request with several.
 fn unions(socket: &Socket, schemas: &mut Map<String, Value>) {
     let refs = |names: &mut dyn Iterator<Item = &String>| -> Value {
-        let refs: Vec<Value> =
-            names.map(|s| json!({ "$ref": format!("#/components/schemas/{}", escape_token(s)) })).collect();
-        json!({ "oneOf": refs })
+        let refs: Vec<Value> = names
+            .map(|s| json!({ Keyword::Ref.as_str(): format!("#/components/schemas/{}", escape_token(s)) }))
+            .collect();
+        json!({ Keyword::OneOf.as_str(): refs })
     };
     let (from_client, from_server) = match socket.role {
         Role::Server => (&socket.receives, &socket.sends),
