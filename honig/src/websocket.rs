@@ -38,6 +38,8 @@ mod hyper;
 #[cfg(feature = "client")]
 mod session;
 mod socket;
+#[cfg(target_arch = "wasm32")]
+mod wasm;
 
 #[doc(hidden)]
 #[doc(hidden)]

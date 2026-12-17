@@ -136,7 +136,7 @@ pattern = ["dep:corvus-regex-ecma262"]
 pkce = ["client", "base64", "dep:hmac-sha256", "dep:getrandom"]
 ## Binary data in JSON (`format: byte`, `contentEncoding`, `base64url`), `http basic` credentials and `multipart/*` bodies and parts
 base64 = ["dep:encodify"]
-## WebSocket (RFC 6455) sockets over any HTTP version, with no runtime: the request body brings the peer's frames and the response body takes this end's
+## WebSocket (RFC 6455) sockets over any HTTP version, with no runtime: the request body brings the peer's frames and the response body takes this end's; not on wasm32, where a browser opens sockets only through its own API
 websockets = ["base64", "futures-util/std", "dep:sha1_smol", "dep:getrandom", "dep:tracing"]
 ## WebSocket over HTTP/1.1 under hyper or axum: `hyper_upgrades` turns the upgraded connection into the bodies of the socket
 hyper = ["websockets", "server", "dep:hyper", "hyper/http2"]
