@@ -289,3 +289,85 @@ async fn the_body_limit_bounds_the_http_body_of_a_handshake() {
     let n = tokio::time::timeout(Duration::from_secs(5), stream.read(&mut answer)).await.unwrap().unwrap();
     assert!(answer[..n].starts_with(b"HTTP/1.1 413"), "{}", String::from_utf8_lossy(&answer[..n]));
 }
+
+/// Runs each connection on tokio and tells `ended` once its task ends.
+#[derive(Clone)]
+struct Ending(Arc<tokio::sync::Notify>);
+
+impl<F: Future<Output = ()> + Send + 'static> hyper::rt::Executor<F> for Ending {
+    fn execute(&self, connection: F) {
+        let ended = Arc::clone(&self.0);
+        tokio::spawn(async move {
+            connection.await;
+            ended.notify_one();
+        });
+    }
+}
+
+/// Opens a socket over HTTP/1.1 to a feed that closes it at once. Returns the client's connection, its bytes read so far,
+/// and what tells once the server's connection task ends.
+async fn closing_feed() -> (tokio::net::TcpStream, Vec<u8>, Arc<tokio::sync::Notify>) {
+    use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
+    let feed = Feed::default();
+    feed.restarting.store(true, Ordering::SeqCst);
+    let service = Server::new(feed).into_service();
+    let ended = Arc::new(tokio::sync::Notify::new());
+    let listener = tokio::net::TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let executor = Ending(Arc::clone(&ended));
+    tokio::spawn(async move {
+        let (stream, _) = listener.accept().await.unwrap();
+        let upgrades = HyperUpgrades::new(service, executor);
+        let connection = hyper::server::conn::http1::Builder::new()
+            .serve_connection(TokioIo::new(stream), TowerToHyperService::new(upgrades));
+        let _closed = connection.with_upgrades().await;
+    });
+    let mut stream = tokio::net::TcpStream::connect(addr).await.unwrap();
+    let head = format!(
+        "GET / HTTP/1.1\r\nHost: feed.example.com\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n\
+         Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\nX-Feed-Key: {KEY}\r\n\r\n"
+    );
+    stream.write_all(head.as_bytes()).await.unwrap();
+    let mut answer = vec![0; 1024];
+    let n = stream.read(&mut answer).await.unwrap();
+    answer.truncate(n);
+    assert!(answer.starts_with(b"HTTP/1.1 101"), "{}", String::from_utf8_lossy(&answer));
+    (stream, answer, ended)
+}
+
+/// The server closes the socket and a client never answers it nor ends its side: the session stops waiting for the
+/// answer 5 seconds after its close, and the server closes the connection.
+#[tokio::test]
+async fn a_connection_ends_after_its_close_though_the_peer_stays() {
+    let (stream, _, ended) = closing_feed().await;
+    let waited = tokio::time::timeout(Duration::from_secs(10), ended.notified()).await;
+    assert!(waited.is_ok(), "the connection waits for the peer for ever");
+    drop(stream);
+}
+
+/// A client that answers the server's close but keeps its side open: over HTTP/1.1 the server closes the connection
+/// first (RFC 6455 section 7.1.1), with no wait.
+#[tokio::test]
+async fn a_connection_ends_once_its_close_is_answered() {
+    use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
+    let (mut stream, mut read, ended) = closing_feed().await;
+    // The server's short frames up to its close frame, past the head of the `101`.
+    let mut at = read.windows(4).position(|w| w == b"\r\n\r\n").unwrap() + 4;
+    loop {
+        while read.len() < at + 2 || read.len() < at + 2 + usize::from(read[at + 1]) {
+            let mut more = [0; 256];
+            let n = stream.read(&mut more).await.unwrap();
+            assert!(n > 0, "the server ended before its close frame");
+            read.extend_from_slice(&more[..n]);
+        }
+        if read[at] == 0x88 {
+            break;
+        }
+        at += 2 + usize::from(read[at + 1]);
+    }
+    // A masked close frame with the code 1000 and a zero mask.
+    stream.write_all(&[0x88, 0x82, 0, 0, 0, 0, 0x03, 0xE8]).await.unwrap();
+    let waited = tokio::time::timeout(Duration::from_secs(2), ended.notified()).await;
+    assert!(waited.is_ok(), "the connection waits for the client to end its side");
+    drop(stream);
+}
