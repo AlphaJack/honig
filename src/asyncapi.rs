@@ -60,28 +60,38 @@ impl Messaging {
         }
     }
 
-    /// Points each diagnostic inside a payload that Honig moved under `components/schemas` at where the payload is
-    /// written, and each inside an `OpenAPI` operation of an HTTP channel at its AsyncAPI operation.
+    /// Points each diagnostic at where its pointer is written, as [`Messaging::written`] finds it.
     pub(crate) fn locate(&self, diags: &mut Diagnostics) {
-        let moved: Vec<(Pointer, &read::Message)> = self
-            .messages()
-            .filter(|m| m.payload.is_some())
-            .map(|m| (crate::json::join(&Pointer::from_escaped("/components/schemas"), &m.schema), m))
-            .collect();
         for d in &mut diags.0 {
-            let inside = moved.iter().find_map(|(at, m)| {
-                let rest = d.pointer.as_str().strip_prefix(at.as_str())?;
-                let written = m.payload.as_ref()?;
-                (rest.is_empty() || rest.starts_with('/')).then(|| (written.concat(&Pointer::from_escaped(rest)), m))
-            });
-            if let Some((pointer, m)) = inside {
+            if let Some((pointer, file)) = self.written(&d.pointer) {
                 d.pointer = pointer;
-                d.file.clone_from(&m.file);
-            } else if let Some(placed) = self.operations.iter().find(|p| d.pointer.starts_with(&p.at)) {
-                d.pointer = placed.source.clone();
-                d.file.clone_from(&placed.file);
+                d.file = file;
             }
         }
+    }
+
+    /// Returns where `pointer` of the `OpenAPI` document is written in the AsyncAPI description, and its file when
+    /// there are several: inside a payload that Honig moved under `components/schemas` it is inside the payload, the
+    /// union of a socket's messages is its channel, and inside an `OpenAPI` operation of an HTTP channel it is its
+    /// AsyncAPI operation. `None` for any other pointer.
+    pub(crate) fn written(&self, pointer: &Pointer) -> Option<(Pointer, Option<Box<str>>)> {
+        let moved = self.messages().find_map(|m| {
+            let written = m.payload.as_ref()?;
+            let at = crate::json::join(&Pointer::from_escaped("/components/schemas"), &m.schema);
+            let rest = pointer.as_str().strip_prefix(at.as_str())?;
+            (rest.is_empty() || rest.starts_with('/'))
+                .then(|| (written.concat(&Pointer::from_escaped(rest)), m.file.clone()))
+        });
+        let union = || {
+            let name = crate::json::unescape_token(pointer.as_str().strip_prefix("/components/schemas/")?);
+            let socket =
+                self.sockets.iter().find(|s| ws::MESSAGE_UNIONS.iter().any(|u| name == format!("{}{u}", s.key)))?;
+            Some((socket.pointer.clone(), None))
+        };
+        moved.or_else(union).or_else(|| {
+            let placed = self.operations.iter().find(|p| pointer.starts_with(&p.at))?;
+            Some((placed.source.clone(), placed.file.clone()))
+        })
     }
 }
 

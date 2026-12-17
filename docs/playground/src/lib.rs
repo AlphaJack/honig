@@ -475,6 +475,25 @@ client = true
         scaffold_compiles("support", &out);
     }
 
+    /// A type or an operation of an AsyncAPI description has the lines of its message or operation there.
+    #[test]
+    fn an_item_of_an_asyncapi_description_has_its_lines() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+        let read = |name: &str| std::fs::read_to_string(root.join("../../examples/shop").join(name)).unwrap();
+        let settings = "[package.metadata.honig.api]\ndescriptions = [\"public.yaml\", \"support.yaml\"]\nclient = true\n\
+                        server = true\n";
+        let files = serde_json::json!({
+            "Cargo.toml": settings, "public.yaml": read("public.yaml"), "support.yaml": read("support.yaml")
+        });
+        let out: serde_json::Value = serde_json::from_str(&super::generate(&files.to_string())).unwrap();
+        let all: Vec<&serde_json::Value> =
+            out["files"].as_array().unwrap().iter().flat_map(|f| f["items"].as_array().unwrap()).collect();
+        let file = |name: &str| all.iter().find(|i| i["name"] == name).unwrap()["source"]["file"].clone();
+        for name in ["Question", "Received", "Answer", "SupportClientMessage", "SupportServerMessage", "QuestionText"] {
+            assert_eq!(file(name), "support.yaml", "{name}");
+        }
+    }
+
     fn scaffold_compiles(api: &str, out: &serde_json::Value) {
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
         let dir = root.join("target").join(format!("scaffold-{api}"));

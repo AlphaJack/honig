@@ -420,6 +420,9 @@ fn frames(messages: &mut Vec<Message>, diags: &mut Diagnostics) {
 }
 
 /// Adds the union of each direction of `socket` and the union of the answers of each request with several.
+/// The suffixes of the unions of a socket's messages: those its client sends, then those its server sends.
+pub(crate) const MESSAGE_UNIONS: [&str; 2] = ["ClientMessage", "ServerMessage"];
+
 fn unions(socket: &Socket, schemas: &mut Map<String, Value>) {
     let refs = |names: &mut dyn Iterator<Item = &String>| -> Value {
         let refs: Vec<Value> = names
@@ -427,11 +430,11 @@ fn unions(socket: &Socket, schemas: &mut Map<String, Value>) {
             .collect();
         json!({ Keyword::OneOf.as_str(): refs })
     };
-    let (from_client, from_server) = match socket.role {
-        Role::Server => (&socket.receives, &socket.sends),
-        Role::Client => (&socket.sends, &socket.receives),
+    let sides = match socket.role {
+        Role::Server => [&socket.receives, &socket.sends],
+        Role::Client => [&socket.sends, &socket.receives],
     };
-    for (messages, side) in [(from_client, "ClientMessage"), (from_server, "ServerMessage")] {
+    for (messages, side) in sides.into_iter().zip(MESSAGE_UNIONS) {
         // Text and binary messages are told apart by the kind of their frame: their enum is not a schema.
         if messages.is_empty() || messages.iter().any(|m| m.kind != Kind::Json) {
             continue;
