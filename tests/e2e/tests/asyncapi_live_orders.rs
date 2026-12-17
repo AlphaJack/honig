@@ -148,6 +148,19 @@ async fn the_client_sends_the_default_of_an_address_parameter() {
     assert_eq!(*shop.handshakes.lock().unwrap(), [params]);
 }
 
+/// Subscribes to `order` on the connection `orders`: the client's connection has the name of the server's.
+async fn subscribe(orders: &mut api::client::OrdersSocket, order: &str) -> types::SubscribedStatus {
+    orders.receive_subscribe(types::Subscribe::new(order)).await.unwrap().status
+}
+
+/// The client's connection to a channel has the name that the server and the operation of its handshake give it.
+#[tokio::test]
+async fn the_connection_of_the_client_is_named_as_the_server_names_it() {
+    let client = Client::new(&serve(Shop::default()).await, ReqwestTransport::new()).unwrap();
+    let mut orders = client.open_orders(german_page()).await.unwrap();
+    assert_eq!(subscribe(&mut orders, "A-17").await, types::SubscribedStatus::Packed);
+}
+
 /// Serves `shop` on a local port and returns its base URL.
 async fn serve(shop: Shop) -> String {
     let service = Server::new(shop).into_service();

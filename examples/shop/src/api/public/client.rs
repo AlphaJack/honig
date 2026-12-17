@@ -529,7 +529,7 @@ impl Client {
     ///   alternatives of its `security`.
     /// - The error of a token source, which each handshake asks again.
     /// - The parameters do not encode, the transport failed or the server did not accept the WebSocket.
-    pub async fn open_support(&self) -> Result<SupportClient, ::honig::ClientError> {
+    pub async fn open_support(&self) -> Result<SupportSocket, ::honig::ClientError> {
         let base_url = self.base_url.as_str();
         let mut path = String::from(base_url);
         path.push_str("/support");
@@ -546,13 +546,13 @@ impl Client {
             ),
             self.max_body_bytes,
         );
-        limited(self.max_pattern_time, session).await.map(SupportClient)
+        limited(self.max_pattern_time, session).await.map(SupportSocket)
     }
 }
 /// A connection to `/support`, from [`Client`].
 #[derive(Debug)]
-pub struct SupportClient(::honig::websocket::Session);
-impl SupportClient {
+pub struct SupportSocket(::honig::websocket::Session);
+impl SupportSocket {
     #[must_use]
     pub fn max_retries(self, n: u32) -> Self {
         Self(self.0.max_retries(n))

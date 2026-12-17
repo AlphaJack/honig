@@ -29,9 +29,8 @@ pub(crate) fn open_methods(
     let sockets = api.messaging.sockets.iter().zip(requirements).zip(variants).zip(requests);
     let methods = sockets.filter_map(|(((channel, requirements), (variant, _)), request)| {
         let (arg, build) = request.as_ref()?;
-        let name = Name::new(&channel.key);
         let method = ident(&snake_with(&Name::new("open"), &channel.key));
-        let handle = ident(&pascal_with(&name, "Client"));
+        let handle = handle(channel);
         let doc = format!(" Opens a connection to `{}`.", channel.address);
         let (signer, errors) = if channel.security.is_empty() {
             let errors = quote! {
@@ -72,13 +71,18 @@ pub(crate) fn open_methods(
     Some(quote!(impl Client { #(#methods)* }))
 }
 
+/// Returns the type of a connection of the client to `channel`: named as the server's state of a connection and the
+/// operation of its handshake, `OrdersSocket`.
+fn handle(channel: &crate::asyncapi::ws::Socket) -> proc_macro2::Ident {
+    ident(&pascal_with(&Name::new(&channel.key), "Socket"))
+}
+
 /// Returns the handle of each channel's connections.
 pub(crate) fn handles(api: &Api, space: &Space<'_>) -> TokenStream {
     let items = api.messaging.sockets.iter().map(|channel| {
         let role = channel.role;
         let (from_client, from_server) = sides(channel, role);
-        let name = Name::new(&channel.key);
-        let handle = ident(&pascal_with(&name, "Client"));
+        let handle = handle(channel);
         let sent = message_type(channel, from_client, "ClientMessage", &quote!(types), &quote!(super::channels), space);
         let received =
             message_type(channel, from_server, "ServerMessage", &quote!(types), &quote!(super::channels), space);

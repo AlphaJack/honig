@@ -49,7 +49,7 @@ impl Client {
     pub async fn open_restocks_warehouse(
         &self,
         p: impl IntoArg<'_, ops::restocks_warehouse_socket::Params>,
-    ) -> Result<RestocksWarehouseClient, ::honig::ClientError> {
+    ) -> Result<RestocksWarehouseSocket, ::honig::ClientError> {
         let base_url = self.base_url.as_str();
         let p = IntoArg::into_arg(p);
         let mut path = String::from(base_url);
@@ -72,13 +72,13 @@ impl Client {
             ::honig::websocket::Signer::unsigned(req),
             self.max_body_bytes,
         );
-        limited(self.max_pattern_time, session).await.map(RestocksWarehouseClient)
+        limited(self.max_pattern_time, session).await.map(RestocksWarehouseSocket)
     }
 }
 /// A connection to `/restocks/{warehouse}`, from [`Client`].
 #[derive(Debug)]
-pub struct RestocksWarehouseClient(::honig::websocket::Session);
-impl RestocksWarehouseClient {
+pub struct RestocksWarehouseSocket(::honig::websocket::Session);
+impl RestocksWarehouseSocket {
     #[must_use]
     pub fn max_retries(self, n: u32) -> Self {
         Self(self.0.max_retries(n))

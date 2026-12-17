@@ -158,7 +158,7 @@ impl Client {
     ///   alternatives of its `security`.
     /// - The error of a token source, which each handshake asks again.
     /// - The parameters do not encode, the transport failed or the server did not accept the WebSocket.
-    pub async fn open_feed(&self) -> Result<FeedClient, ::honig::ClientError> {
+    pub async fn open_feed(&self) -> Result<FeedSocket, ::honig::ClientError> {
         let base_url = self.base_url.as_str();
         let mut path = String::from(base_url);
         path.push('/');
@@ -175,13 +175,13 @@ impl Client {
             ),
             self.max_body_bytes,
         );
-        limited(self.max_pattern_time, session).await.map(FeedClient)
+        limited(self.max_pattern_time, session).await.map(FeedSocket)
     }
 }
 /// A connection to `/`, from [`Client`].
 #[derive(Debug)]
-pub struct FeedClient(::honig::websocket::Session);
-impl FeedClient {
+pub struct FeedSocket(::honig::websocket::Session);
+impl FeedSocket {
     #[must_use]
     pub fn max_retries(self, n: u32) -> Self {
         Self(self.0.max_retries(n))
