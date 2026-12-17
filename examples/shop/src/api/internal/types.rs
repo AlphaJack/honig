@@ -158,6 +158,8 @@ impl ProductEvent {
     #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct StaffAnswer {
+        /// The name of the staff member who answers
+        pub staff: StaffAnswerStaff,
         pub text: StaffAnswerText,
     }
 }
@@ -261,6 +263,39 @@ pub enum ProductEventEvent {
 ::honig::str_enum_impls!(
     ProductEventEvent { Created => "created", Deleted => "deleted" }
 );
+/// The name of the staff member who answers
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
+#[serde(transparent)]
+pub struct StaffAnswerStaff(pub(super) ::std::borrow::Cow<'static, str>);
+impl TryFrom<String> for StaffAnswerStaff {
+    type Error = ::honig::BuildError;
+    fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
+        collect_violations(|out| {
+                let n = (value.as_str()).chars().count();
+                check_len(
+                    out,
+                    &InstanceLocation::Root,
+                    n,
+                    Some(1),
+                    Some(100),
+                    Counted::Characters,
+                );
+            })
+            .map(|()| Self(value.into()))
+    }
+}
+impl StaffAnswerStaff {
+    #[must_use]
+    pub const fn from_static(value: &'static str) -> Option<Self> {
+        let n = char_count(value) as u64;
+        if n >= 1u64 && n <= 100u64 {
+            Some(Self(::std::borrow::Cow::Borrowed(value)))
+        } else {
+            None
+        }
+    }
+}
+::honig::checked_str_impls!(StaffAnswerStaff);
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]
 pub struct StaffAnswerText(pub(super) ::std::borrow::Cow<'static, str>);
@@ -729,14 +764,16 @@ pub mod builders {
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct StaffAnswer<Text = ::honig::Unset> {
+    pub struct StaffAnswer<Staff = ::honig::Unset, Text = ::honig::Unset> {
+        staff: Option<types::StaffAnswerStaff>,
         text: Option<types::StaffAnswerText>,
         __error: Option<::honig::BuildError>,
-        __state: ::core::marker::PhantomData<(Text,)>,
+        __state: ::core::marker::PhantomData<(Staff, Text)>,
     }
     impl StaffAnswer {
         pub const fn new() -> Self {
             Self {
+                staff: None,
                 text: None,
                 __error: None,
                 __state: ::core::marker::PhantomData,
@@ -753,20 +790,38 @@ pub mod builders {
             StaffAnswer::new()
         }
     }
-    impl<Text> StaffAnswer<Text> {
-        fn with_state<TextNext>(self) -> StaffAnswer<TextNext> {
+    impl<Staff, Text> StaffAnswer<Staff, Text> {
+        fn with_state<StaffNext, TextNext>(self) -> StaffAnswer<StaffNext, TextNext> {
             StaffAnswer {
+                staff: self.staff,
                 text: self.text,
                 __error: self.__error,
                 __state: ::core::marker::PhantomData,
             }
         }
     }
-    impl StaffAnswer<::honig::Unset> {
+    impl<Text> StaffAnswer<::honig::Unset, Text> {
+        pub fn staff(
+            mut self,
+            value: impl TryInto<types::StaffAnswerStaff, Error: ::core::fmt::Display>,
+        ) -> StaffAnswer<::honig::Checked<types::StaffAnswerStaff>, Text> {
+            let (value, error) = parse_unless_failed(
+                "staff",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            if let Some(value) = value {
+                self.staff = Some(value);
+            }
+            self.with_state()
+        }
+    }
+    impl<Staff> StaffAnswer<Staff, ::honig::Unset> {
         pub fn text(
             mut self,
             value: impl TryInto<types::StaffAnswerText, Error: ::core::fmt::Display>,
-        ) -> StaffAnswer<::honig::Checked<types::StaffAnswerText>> {
+        ) -> StaffAnswer<Staff, ::honig::Checked<types::StaffAnswerText>> {
             let (value, error) = parse_unless_failed("text", value, self.__error.take());
             self.__error = error;
             if let Some(value) = value {
@@ -775,17 +830,25 @@ pub mod builders {
             self.with_state()
         }
     }
-    impl StaffAnswer<::honig::Checked<types::StaffAnswerText>> {
+    impl StaffAnswer<
+        ::honig::Checked<types::StaffAnswerStaff>,
+        ::honig::Checked<types::StaffAnswerText>,
+    > {
         pub fn build(self) -> Result<super::StaffAnswer, ::honig::BuildError> {
             if let Some(e) = self.__error {
                 return Err(e);
             }
+            let Some(staff) = self.staff else {
+                return Err(
+                    ::honig::BuildError::value(::honig::Keyword::Required, String::new()),
+                );
+            };
             let Some(text) = self.text else {
                 return Err(
                     ::honig::BuildError::value(::honig::Keyword::Required, String::new()),
                 );
             };
-            let value = super::StaffAnswer { text };
+            let value = super::StaffAnswer { staff, text };
             Ok(value)
         }
     }

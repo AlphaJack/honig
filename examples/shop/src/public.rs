@@ -619,16 +619,17 @@ impl api::server::SupportSocket for Chat {
 
 // ANCHOR: answer
 impl Shop {
-    /// Gives the shopper who asked `question` the answer of the staff. `false` when there is no such question or the
+    /// Gives the shopper who asked `question` the answer of `staff`. `false` when there is no such question or the
     /// shopper left the chat.
-    pub(crate) async fn answer(&self, question: i64, text: String) -> Result<bool, api::ApiError> {
+    pub(crate) async fn answer(&self, question: i64, staff: String, text: String) -> Result<bool, api::ApiError> {
         let sender = {
             let support = lock(&self.support)?;
             let asker = usize::try_from(question).ok().and_then(|index| support.askers.get(index));
             asker.and_then(|account| support.chats.get(&account.0)).cloned()
         };
         let Some(mut sender) = sender else { return Ok(false) };
-        Ok(sender.send_answer(types::Answer::new(question, text)).await.is_ok())
+        let answer = types::Answer::builder().question(question).staff(staff).text(text).build();
+        Ok(sender.send_answer(answer).await.is_ok())
     }
 }
 // ANCHOR_END: answer

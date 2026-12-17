@@ -28,17 +28,17 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     // The handshake carries the session cookie as a request does, and so does each reconnect.
     let mut chat = visitor.with_session("s-ann".to_owned()).open_support().await?;
-    let question = types::Question::builder().text("Is the acacia honey raw?").build()?;
-    let received = chat.ask_question(&question).await?;
-    println!("asked:             question {}", received.id);
+    let text = "Is the acacia honey raw?";
+    let received = chat.ask_question(&types::Question::builder().text(text).build()?).await?;
+    println!("asked:             question {} from Ann: \"{text}\"", received.id);
 
     // A member of the staff answers over HTTP, and the shop pushes the answer to the shopper's connection.
     let staff = internal::Client::new(format!("http://{addr}/api/internal/v1").as_str(), ReqwestTransport::new())?
         .with_bearer(shop::TOKEN);
-    let answer = internal::types::StaffAnswer::builder().text("Yes: it is never heated.").build()?;
+    let answer = internal::types::StaffAnswer::builder().staff("Bea").text("Yes: it is never heated.").build()?;
     staff.answer_question(answer_question::Params::new(received.id, answer)).await?.into_result()?;
     if let Some(Ok(types::SupportServerMessage::Answer(answer))) = chat.recv().await {
-        println!("answer to {}:       {}", answer.question, answer.text);
+        println!("answered:          answer to {} from {}: \"{}\"", answer.question, answer.staff, answer.text);
     }
     Ok(())
 }

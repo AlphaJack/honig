@@ -390,17 +390,8 @@ impl Received {
         #[serde(rename = "type")]
         pub type_: AnswerType,
         pub question: i64,
+        pub staff: String,
         pub text: String,
-    }
-}
-impl Answer {
-    #[must_use]
-    pub fn new(question: impl Into<i64>, text: impl Into<String>) -> Self {
-        Self {
-            type_: AnswerType {},
-            question: question.into(),
-            text: text.into(),
-        }
     }
 }
 pub type SupportClientMessage = Question;
@@ -2352,15 +2343,21 @@ pub mod builders {
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct Answer<Question = ::honig::Unset, Text = ::honig::Unset> {
+    pub struct Answer<
+        Question = ::honig::Unset,
+        Staff = ::honig::Unset,
+        Text = ::honig::Unset,
+    > {
         question: Option<i64>,
+        staff: Option<String>,
         text: Option<String>,
-        __state: ::core::marker::PhantomData<(Question, Text)>,
+        __state: ::core::marker::PhantomData<(Question, Staff, Text)>,
     }
     impl Answer {
         pub const fn new() -> Self {
             Self {
                 question: None,
+                staff: None,
                 text: None,
                 __state: ::core::marker::PhantomData,
             }
@@ -2376,38 +2373,51 @@ pub mod builders {
             Answer::new()
         }
     }
-    impl<Question, Text> Answer<Question, Text> {
-        fn with_state<QuestionNext, TextNext>(self) -> Answer<QuestionNext, TextNext> {
+    impl<Question, Staff, Text> Answer<Question, Staff, Text> {
+        fn with_state<QuestionNext, StaffNext, TextNext>(
+            self,
+        ) -> Answer<QuestionNext, StaffNext, TextNext> {
             Answer {
                 question: self.question,
+                staff: self.staff,
                 text: self.text,
                 __state: ::core::marker::PhantomData,
             }
         }
     }
-    impl<Text> Answer<::honig::Unset, Text> {
+    impl<Staff, Text> Answer<::honig::Unset, Staff, Text> {
         pub fn question(
             mut self,
             value: impl Into<i64>,
-        ) -> Answer<::honig::Set<i64>, Text> {
+        ) -> Answer<::honig::Set<i64>, Staff, Text> {
             self.question = Some(value.into());
             self.with_state()
         }
     }
-    impl<Question> Answer<Question, ::honig::Unset> {
+    impl<Question, Text> Answer<Question, ::honig::Unset, Text> {
+        pub fn staff(
+            mut self,
+            value: impl Into<String>,
+        ) -> Answer<Question, ::honig::Set<String>, Text> {
+            self.staff = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl<Question, Staff> Answer<Question, Staff, ::honig::Unset> {
         pub fn text(
             mut self,
             value: impl Into<String>,
-        ) -> Answer<Question, ::honig::Set<String>> {
+        ) -> Answer<Question, Staff, ::honig::Set<String>> {
             self.text = Some(value.into());
             self.with_state()
         }
     }
-    impl Answer<::honig::Set<i64>, ::honig::Set<String>> {
+    impl Answer<::honig::Set<i64>, ::honig::Set<String>, ::honig::Set<String>> {
         #[must_use]
         pub fn build(self) -> super::Answer {
             super::Answer {
                 question: set_value(self.question),
+                staff: set_value(self.staff),
                 text: set_value(self.text),
                 type_: types::AnswerType {},
             }

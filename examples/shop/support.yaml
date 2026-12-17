@@ -63,8 +63,10 @@ components:
     Answer:
       payload:
         type: object
-        required: [type, question, text]
+        required: [type, question, staff, text]
         properties:
           type: {const: answer}
           question: {type: integer, format: int64}
+          # The name of the staff member who answers.
+          staff: {type: string}
           text: {type: string}

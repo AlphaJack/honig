@@ -338,7 +338,8 @@ impl api::Api for Shop {
         &self,
         req: ops::answer_question::Request<Self>,
     ) -> Result<ops::answer_question::Response, api::ApiError> {
-        Ok(if self.answer(req.params.question_id, req.params.body.text.into_inner()).await? {
+        let answer = req.params.body;
+        Ok(if self.answer(req.params.question_id, answer.staff.into_inner(), answer.text.into_inner()).await? {
             ops::answer_question::Response::NoContent
         } else {
             ops::answer_question::Response::NotFound(types::Error::new("no such question in an open chat"))
