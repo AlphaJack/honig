@@ -9,7 +9,7 @@ use tokio::sync::broadcast;
 use crate::api::internal::{self as api, operations as ops, types};
 use crate::api::public;
 use crate::store::{digest, lock, unexpired};
-use crate::{AccountId, Label, Shop, TOKEN};
+use crate::{Label, Shop, TOKEN};
 
 // ANCHOR: catalog
 /// The products, their photos and their stock, in memory.
@@ -383,7 +383,7 @@ mod tests {
 #[derive(Default)]
 pub(crate) struct Support {
     /// The account that asked each question, by its ID. IDs count up from 0.
-    pub(crate) askers: Vec<AccountId>,
+    pub(crate) askers: Vec<i64>,
     /// The connection of each shopper in the chat, by account. A newer one replaces it.
     pub(crate) chats: BTreeMap<i64, public::operations::support_socket::Sender>,
 }
@@ -396,7 +396,7 @@ impl Shop {
         let sender = {
             let support = lock(&self.support)?;
             let asker = usize::try_from(question).ok().and_then(|index| support.askers.get(index));
-            asker.and_then(|account| support.chats.get(&account.0)).cloned()
+            asker.and_then(|account| support.chats.get(account)).cloned()
         };
         let Some(mut sender) = sender else { return Ok(false) };
         let answer = public::types::Answer::builder().question(question).staff(staff).text(text).build();
