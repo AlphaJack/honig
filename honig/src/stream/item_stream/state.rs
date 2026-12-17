@@ -1,6 +1,7 @@
 //! What an item stream keeps for its framing alone.
 
-use super::{Connecting, Framing, RETRY, Reconnect};
+use super::super::Framing;
+use super::{Connecting, RETRY, Reconnect};
 
 /// What a [`Decoder`](super::Decoder) keeps for its framing alone.
 pub(super) enum State {
