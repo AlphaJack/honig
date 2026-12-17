@@ -48,4 +48,5 @@
 - [Server options](server-options.md)
 - [Performance](performance.md)
 - [OpenAPI upgrades](upgrading.md)
+- [AsyncAPI](asyncapi.md)
 - [Troubleshooting](troubleshooting.md)

@@ -24,6 +24,10 @@
 pub mod asyncapi_live_orders {
     pub mod api;
 }
+/// Generated from `tests/fixtures/asyncapi/order-feed.yaml`.
+pub mod asyncapi_order_feed {
+    pub mod api;
+}
 /// Generated from `tests/fixtures/asyncapi/price-feed.yaml`.
 pub mod asyncapi_price_feed {
     pub mod api;

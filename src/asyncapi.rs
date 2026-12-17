@@ -1,5 +1,6 @@
 //! The channels of AsyncAPI descriptions and the WebSocket connections they open.
 
+mod http;
 pub(crate) mod read;
 mod upgrade;
 pub(crate) mod ws;
@@ -16,6 +17,19 @@ pub(crate) struct Messaging {
     pub channels: Vec<read::Channel>,
     /// The WebSocket connections the channels open.
     pub sockets: Vec<ws::Socket>,
+    /// The `OpenAPI` operations that the HTTP channels became.
+    pub operations: Vec<Placed>,
+}
+
+/// An `OpenAPI` operation that an HTTP channel became, and the AsyncAPI operation that it comes from.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Placed {
+    /// The `OpenAPI` operation, under `paths`.
+    pub at: Pointer,
+    /// The AsyncAPI operation.
+    pub source: Pointer,
+    /// The description the AsyncAPI operation is written in, when it is one of several.
+    pub file: Option<Box<str>>,
 }
 
 impl Messaging {
@@ -23,17 +37,22 @@ impl Messaging {
     pub(crate) fn extend(&mut self, other: Self) {
         self.channels.extend(other.channels);
         self.sockets.extend(other.sockets);
+        self.operations.extend(other.operations);
     }
 
     /// Records `file`, one of several descriptions, as the one each message is written in.
     pub(crate) fn written_in(&mut self, file: &std::path::Path) {
+        let file: Box<str> = file.display().to_string().into();
         for message in self.channels.iter_mut().flat_map(|c| c.sends.iter_mut().chain(&mut c.receives)) {
-            message.file = Some(file.display().to_string().into());
+            message.file = Some(file.clone());
+        }
+        for placed in &mut self.operations {
+            placed.file = Some(file.clone());
         }
     }
 
     /// Points each diagnostic inside a payload that Honig moved under `components/schemas` at where the payload is
-    /// written.
+    /// written, and each inside an `OpenAPI` operation of an HTTP channel at its AsyncAPI operation.
     pub(crate) fn locate(&self, diags: &mut Diagnostics) {
         let messages = self.channels.iter().flat_map(|c| c.sends.iter().chain(&c.receives));
         let moved: Vec<(Pointer, &read::Message)> = messages
@@ -49,6 +68,9 @@ impl Messaging {
             if let Some((pointer, m)) = inside {
                 d.pointer = pointer;
                 d.file.clone_from(&m.file);
+            } else if let Some(placed) = self.operations.iter().find(|p| d.pointer.starts_with(&p.at)) {
+                d.pointer = placed.source.clone();
+                d.file.clone_from(&placed.file);
             }
         }
     }
@@ -58,5 +80,6 @@ impl Messaging {
 pub(crate) fn read(doc: &Value, diags: &mut Diagnostics) -> Option<(Value, Messaging)> {
     let (mut openapi, channels) = read::read(doc, diags)?;
     let sockets = ws::read(&channels, &mut openapi, diags);
-    Some((openapi, Messaging { channels, sockets }))
+    let operations = http::read(&channels, &mut openapi, diags);
+    Some((openapi, Messaging { channels, sockets, operations }))
 }

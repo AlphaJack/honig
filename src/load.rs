@@ -103,6 +103,7 @@ pub(crate) fn load_path_with(path: &Path, base: resolve::Base<'_>, overlays: &[P
 pub(crate) fn load_paths_with(paths: &[PathBuf], overlays: &[PathBuf], read: resolve::Read<'_>) -> Loaded {
     let mut loaded = merged(paths, overlays, read);
     let files: Vec<&PathBuf> = paths.iter().chain(overlays).collect();
+    loaded.messaging.locate(&mut loaded.diagnostics);
     place(&mut loaded.diagnostics, &files, paths.len() == 1, read);
     loaded
 }

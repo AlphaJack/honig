@@ -207,7 +207,7 @@ fn handshake(channel: &Channel, schemas: &Map<String, Value>, diags: &mut Diagno
 
 /// Returns a parameter in `location` per property of the object schema `schema` at `at`, required as it lists them. A
 /// schema with any other keyword fails: a parameter carries one property.
-fn properties(
+pub(super) fn properties(
     schema: &Value,
     location: &str,
     schemas: &Map<String, Value>,
@@ -252,7 +252,7 @@ fn properties(
 /// Returns the path parameter of each `{parameter}` of `address`, the address of `channel`, with the `default` that a
 /// client may leave it at. An `enum` is added to `schemas` as a string schema named after the channel and the
 /// parameter. A `default` outside the `enum` fails at its pointer.
-fn path_parameters(
+pub(super) fn path_parameters(
     channel: &Channel,
     address: &str,
     schemas: &mut Map<String, Value>,
@@ -316,8 +316,9 @@ fn security(channels: &[&Channel], diags: &mut Diagnostics) -> Vec<Vec<crate::re
             diags.warning(other.pointer.clone(), message);
         }
     }
-    let operations: Vec<&Security> = channels.iter().flat_map(|c| &c.security).collect();
-    let every = operations.len() == channels.iter().map(|c| c.operations.len()).sum::<usize>();
+    let all: Vec<&Option<Security>> = channels.iter().flat_map(|c| &c.operations).map(|o| &o.security).collect();
+    let operations: Vec<&Security> = all.iter().filter_map(|s| s.as_ref()).collect();
+    let every = operations.len() == all.len();
     let operation = match operations.as_slice() {
         [] => None,
         [first, rest @ ..] if every && rest.iter().all(|o| o.schemes == first.schemes) => Some(*first),
@@ -339,6 +340,12 @@ fn security(channels: &[&Channel], diags: &mut Diagnostics) -> Vec<Vec<crate::re
             "the generated handshake checks none of these schemes: check them in the handshake method",
         );
     }
+    joined(&sides)
+}
+
+/// Returns the alternatives of the `security` lists `sides` together: each alternative of one with each of every
+/// other. A list without a scheme adds nothing.
+pub(super) fn joined(sides: &[&Security]) -> Vec<Vec<crate::requirement::Requirement>> {
     sides
         .iter()
         .filter(|s| !s.schemes.is_empty())
