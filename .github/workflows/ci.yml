@@ -446,7 +446,6 @@ jobs:
 
   workflows:
     if: github.event.pull_request.draft != true
-    name: Check workflows
     runs-on: ubuntu-latest
     env:
       ACTIONLINT: v1.7.12
