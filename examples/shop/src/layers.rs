@@ -1,5 +1,6 @@
 // ANCHOR: router
-//! The layers of the shop: one router of the internal API, built from named layers.
+//! The layers of the shop: one router of the internal API, built from named layers, and the attempt limit of the
+//! public API.
 //!
 //! Inside the server a timeout and a rate limit. Outside CORS, a limit on every request and the address of the client behind a proxy.
 
@@ -14,6 +15,7 @@ use std::time::{Duration, Instant};
 
 use crate::Shop;
 use crate::api::internal::{self as api, operations as ops, server::Credential, types};
+use crate::api::public;
 use axum::extract::ConnectInfo;
 
 /// The catalog under its base path. A request passes the layers inside the server top to bottom. Of the layers
@@ -155,6 +157,49 @@ impl Store for Memory {
     }
 }
 // ANCHOR_END: rate-limit
+// ANCHOR: attempt-limit
+/// At most `per_minute` attempts per address and minute. Past it the answer is `429`.
+///
+/// An attempt is a request of a public operation that checks a password or a code, or makes an account or a code. An
+/// address that guesses passwords gets a few guesses a minute, and the shop spends few Argon2 hashes on it.
+pub fn attempt_limit(
+    store: Arc<dyn Store>,
+    per_minute: u32,
+) -> tower::filter::FilterLayer<
+    impl Fn(public::OperationRequest<Shop>) -> Result<public::OperationRequest<Shop>, public::ApiError> + Clone,
+> {
+    tower::filter::FilterLayer::new(move |req: public::OperationRequest<Shop>| {
+        let address = Sender::Address(honig::client_addr(&req).map(|address| address.ip()));
+        if !attempt(req.operation()) || store.add(&address, 1) <= per_minute {
+            return Ok(req);
+        }
+        let problem = crate::problem(StatusCode::TOO_MANY_REQUESTS, "too many attempts");
+        Err(public::ApiError::new(StatusCode::TOO_MANY_REQUESTS, &problem)
+            .with_header(header::RETRY_AFTER, HeaderValue::from_static("60")))
+    })
+}
+
+/// Whether a request of `operation` is an attempt.
+///
+/// The match lists every operation, so one added to the description fails to compile here until you decide.
+const fn attempt(operation: public::operations::Operation) -> bool {
+    use public::operations::Operation as Op;
+    match operation {
+        Op::Token | Op::AuthorizeDevice | Op::CreateAccount | Op::SignIn => true,
+        Op::ListProducts
+        | Op::GetProduct
+        | Op::Authorize
+        | Op::SignOut
+        | Op::ListDeals
+        | Op::Checkout
+        | Op::ListOrders
+        | Op::OrderEvents
+        | Op::CancelOrder
+        | Op::SetGiftNote
+        | Op::SupportSocket => false,
+    }
+}
+// ANCHOR_END: attempt-limit
 // ANCHOR: outer-error
 /// Answers the error of a layer outside the server, such as a full queue, in the error schema of the description, so
 /// that a client decodes it as its typed error. It is `503`: the server itself did not answer.
