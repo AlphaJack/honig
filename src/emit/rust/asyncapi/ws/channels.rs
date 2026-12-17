@@ -1,6 +1,6 @@
-//! `channels.rs`: what the server and the client of the WebSocket channels share. The address of each channel, and
-//! the enums of its text and binary messages with the functions that turn them into frames and back. JSON messages
-//! are the unions of `types.rs` and go through Honig's own functions.
+//! `channels.rs`: what the server and the client of the WebSocket channels share. The enums of the text and binary
+//! messages of each channel, with the functions that turn them into frames and back for each side that is generated.
+//! JSON messages are the unions of `types.rs` and go through Honig's own functions.
 
 use proc_macro2::TokenStream;
 use quote::quote;
@@ -100,32 +100,37 @@ pub(crate) fn encode_path(channel: &Socket, messages: &[Message], suffix: &str, 
     quote!(#channels::#name)
 }
 
-/// Returns `channels.rs`.
-pub(crate) fn emit(api: &Api) -> TokenStream {
-    let items = api.messaging.sockets.iter().map(|channel| {
-        let role = channel.role;
+/// Whether a channel of `api` has text or binary messages: only they have items in `channels.rs`.
+pub(crate) fn has_items(api: &Api) -> bool {
+    api.messaging.sockets.iter().any(|channel| {
+        let (from_client, from_server) = sides(channel, channel.role);
+        raw(from_client) || raw(from_server)
+    })
+}
+
+/// Whether one side sends text or binary messages: they get an enum in `channels.rs`.
+fn raw(messages: &[Message]) -> bool {
+    !messages.is_empty() && !json(messages)
+}
+
+/// Returns `channels.rs` for a `server` and a `client`: a side that is not generated gets no function, since only it
+/// would call one. The server decodes what the client sends and encodes what it sends back; the client the other way.
+pub(crate) fn emit(api: &Api, server: bool, client: bool) -> TokenStream {
+    let items = api.messaging.sockets.iter().flat_map(|channel| {
         let name = Name::new(&channel.key);
-        let constant = ident(&snake_with(&name, "address").to_uppercase());
-        let address = lit(&channel.address);
-        let doc = format!(" The path of the channel `{}`.", channel.key);
-        let (from_client, from_server) = sides(channel, role);
-        let raw = [(from_client, "ClientMessage"), (from_server, "ServerMessage")]
+        let (from_client, from_server) = sides(channel, channel.role);
+        [(from_client, "ClientMessage", server, client), (from_server, "ServerMessage", client, server)]
             .into_iter()
-            .filter(|(m, _)| !m.is_empty() && !json(m))
-            .map(|(m, suffix)| {
+            .filter(|(m, ..)| raw(m))
+            .map(move |(m, suffix, decodes, encodes)| {
                 let ty = ident(&pascal_with(&name, suffix));
                 let decode = ident(&snake_with(&name, &format!("decode {suffix}")));
                 let encode = ident(&snake_with(&name, &format!("encode {suffix}")));
-                let (enum_, decode, encode) =
-                    (raw_enum(&ty, m), decode_fn(&decode, &ty, m), encode_fn(&encode, &ty, m));
+                let decode = decodes.then(|| decode_fn(&decode, &ty, m));
+                let encode = encodes.then(|| encode_fn(&encode, &ty, m));
+                let enum_ = raw_enum(&ty, m);
                 quote!(#enum_ #decode #encode)
-            });
-        quote! {
-            #[doc = #doc]
-            pub const #constant: &str = #address;
-
-            #(#raw)*
-        }
+            })
     });
     quote!(#(#items)*)
 }

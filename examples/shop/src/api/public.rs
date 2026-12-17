@@ -36,7 +36,6 @@ pub use ::honig::{
 };
 pub mod types;
 pub mod operations;
-pub mod channels;
 pub mod server;
 pub use server::{Api, Context, OperationRequest, RejectedRequest, Server};
 pub mod client;
