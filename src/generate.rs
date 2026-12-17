@@ -247,7 +247,7 @@ pub fn print(loaded: &Loaded, built: Ir, trees: Trees, opts: &Options) -> Result
     })
 }
 
-/// Returns `items` with each pointer into the `OpenAPI` form of an AsyncAPI description moved to where it is written.
+/// Returns `items` with each pointer into the `OpenAPI` 3.2 form of a description moved to where it is written.
 fn located(messaging: &crate::asyncapi::Messaging, mut items: Vec<rust::Item>) -> Vec<rust::Item> {
     for item in &mut items {
         item.pointer = item.pointer.take().map(|p| messaging.written(&p, None).0);
@@ -380,6 +380,44 @@ mod tests {
         let pointers: Vec<&str> =
             made.items.iter().filter_map(|i| i.pointer.as_ref()).map(super::Pointer::as_str).collect();
         assert!(pointers.contains(&"/channels/stock/subscribe/message/payload"), "{pointers:?}");
+    }
+
+    /// Generates a Swagger 2.0 document whose `Order` has two unwrapped XML arrays of one item name, and whose
+    /// operation has a body and then a query parameter of an unknown `collectionFormat`.
+    fn upgraded_orders() -> super::Generated {
+        let doc = serde_json::json!({"swagger": "2.0", "info": {"title": "Shop", "version": "1"},
+            "paths": {"/orders": {"post": {"operationId": "addOrder",
+                "parameters": [{"in": "body", "name": "order", "schema": {"$ref": "#/definitions/Order"}},
+                    {"in": "query", "name": "tags", "type": "array", "items": {"type": "string"},
+                        "collectionFormat": "semicolons"}],
+                "responses": {"204": {"description": "Added."}}}}},
+            "definitions": {"Order": {"type": "object", "properties": {
+                "lines": {"type": "array", "xml": {"wrapped": false}, "items": {"type": "string", "xml": {"name": "line"}}},
+                "extras": {"type": "array", "xml": {"wrapped": false}, "items": {"type": "string", "xml": {"name": "line"}}}}}}});
+        let text = doc.to_string();
+        let path = std::path::PathBuf::from("orders.json");
+        let opts = crate::emit::Options::default();
+        super::generate_from(&[path], &opts, &|_| Ok(text.clone())).unwrap_or_else(|d| panic!("{:?}", d.0))
+    }
+
+    /// A warning about a Swagger 2.0 document points where the document is written, not into its 3.0 upgrade: at
+    /// `definitions`, and at the parameter by its place among all parameters, the body included.
+    #[test]
+    fn a_warning_in_a_swagger_document_points_where_it_is_written() {
+        let made = upgraded_orders();
+        let pointers: Vec<&str> = made.diagnostics.iter().map(|d| d.pointer.as_str()).collect();
+        assert!(pointers.contains(&"/definitions/Order"), "{pointers:?}");
+        assert!(pointers.contains(&"/paths/~1orders/post/parameters/1/collectionFormat"), "{pointers:?}");
+    }
+
+    /// A generated item of a Swagger 2.0 document points where the document is written: `Order` at `definitions`.
+    #[test]
+    fn an_item_of_a_swagger_document_points_where_it_is_written() {
+        let made = upgraded_orders();
+        let pointers: Vec<&str> =
+            made.items.iter().filter_map(|i| i.pointer.as_ref()).map(super::Pointer::as_str).collect();
+        assert!(pointers.contains(&"/definitions/Order"), "{pointers:?}");
+        assert!(!pointers.iter().any(|p| p.starts_with("/components/")), "{pointers:?}");
     }
 
     #[test]

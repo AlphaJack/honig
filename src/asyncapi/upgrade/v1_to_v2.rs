@@ -17,9 +17,9 @@
 
 use serde_json::{Map, Value, json};
 
-use super::Move;
 use crate::diag::Diagnostics;
 use crate::json::{Keyword, Member, Pointer, join};
+use crate::upgrade::Move;
 
 type Obj = Map<String, Value>;
 

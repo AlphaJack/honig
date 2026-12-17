@@ -27,10 +27,12 @@ use crate::walk::Obj;
 const DEFAULT_MEDIA: &str = "application/json";
 use crate::json::Pointer;
 use crate::spec::SWAGGER_METHODS as METHODS;
+use crate::upgrade::Move;
 
-pub(super) fn upgrade(doc: Value, diags: &mut Diagnostics) -> Value {
-    let Value::Object(src) = doc else { return doc };
-    let mut cx = Cx { src: &src, diags };
+/// Returns `doc` as a 3.0 document, with the values that moved.
+pub(super) fn upgrade(doc: Value, diags: &mut Diagnostics) -> (Value, Vec<Move>) {
+    let Value::Object(src) = doc else { return (doc, vec![]) };
+    let mut cx = Cx { src: &src, diags, moves: vec![] };
     let mut out = Obj::new();
     out.insert(Member::OpenApi.as_str().into(), json!("3.0.3"));
     if let Some(v) = src.keyword(Member::Info) {
@@ -55,45 +57,7 @@ pub(super) fn upgrade(doc: Value, diags: &mut Diagnostics) -> Value {
         out.insert(Member::Paths.as_str().into(), Value::Object(new_paths));
     }
 
-    let mut comps = Obj::new();
-    if let Some(Value::Object(defs)) = src.keyword(Member::Definitions) {
-        let schemas: Obj = defs.iter().map(|(k, s)| (k.clone(), schema(s))).collect();
-        comps.insert(Member::Schemas.as_str().into(), Value::Object(schemas));
-    }
-    if let Some(Value::Object(resps)) = src.keyword(Member::Responses) {
-        let r: Obj = resps.iter().map(|(k, r)| (k.clone(), Cx::response(r, &global_produces))).collect();
-        comps.insert(Member::Responses.as_str().into(), Value::Object(r));
-    }
-    if let Some(Value::Object(params)) = src.keyword(Member::Parameters) {
-        let mut ps = Obj::new();
-        let mut bodies = Obj::new();
-        for (k, p) in params {
-            match p.keyword(Member::In).and_then(Value::as_str) {
-                Some("body") => {
-                    bodies.insert(k.clone(), body_request(p, &global_consumes));
-                }
-                // formData parameters cannot stand alone in 3.0; they are
-                // inlined into each operation's form body instead.
-                Some("formData") => {}
-                _ => {
-                    ps.insert(k.clone(), cx.parameter(p, &join(&Pointer::from_escaped("/parameters"), k)));
-                }
-            }
-        }
-        if !ps.is_empty() {
-            comps.insert(Member::Parameters.as_str().into(), Value::Object(ps));
-        }
-        if !bodies.is_empty() {
-            comps.insert(Member::RequestBodies.as_str().into(), Value::Object(bodies));
-        }
-    }
-    if let Some(Value::Object(defs)) = src.keyword(Member::SecurityDefinitions) {
-        let s: Obj = defs
-            .iter()
-            .map(|(k, d)| (k.clone(), cx.security_scheme(d, &join(&Pointer::from_escaped("/securityDefinitions"), k))))
-            .collect();
-        comps.insert(Member::SecuritySchemes.as_str().into(), Value::Object(s));
-    }
+    let comps = cx.components(&global_consumes, &global_produces);
     if !comps.is_empty() {
         out.insert(Member::Components.as_str().into(), Value::Object(comps));
     }
@@ -106,15 +70,117 @@ pub(super) fn upgrade(doc: Value, diags: &mut Diagnostics) -> Value {
 
     let mut out = Value::Object(out);
     rewrite_refs(&mut out, &src);
-    out
+    let moves = cx.moves;
+    (out, moves)
 }
+
+/// A 2.0 parameter and where it is written.
+type Written = (Pointer, Value);
 
 struct Cx<'a> {
     src: &'a Obj,
     diags: &'a mut Diagnostics,
+    /// The values that moved: where the 2.0 document has them and where the 3.0 document has them.
+    moves: Vec<Move>,
 }
 
 impl Cx<'_> {
+    /// Returns the 3.0 `components` of the 2.0 `definitions`, `responses`, `parameters` and `securityDefinitions`.
+    fn components(&mut self, consumes: &[String], produces: &[String]) -> Obj {
+        let mut comps = Obj::new();
+        if let Some(Value::Object(defs)) = self.src.keyword(Member::Definitions) {
+            let schemas: Obj = defs.iter().map(|(k, s)| (k.clone(), schema(s))).collect();
+            self.moved_members(Member::Definitions, &[Member::Components, Member::Schemas], defs);
+            comps.insert(Member::Schemas.as_str().into(), Value::Object(schemas));
+        }
+        if let Some(Value::Object(resps)) = self.src.keyword(Member::Responses) {
+            let mut r = Obj::new();
+            for (k, resp) in resps {
+                let out = Self::response(resp, produces);
+                let from = join(&Pointer::from_escaped("/responses"), k);
+                self.response_moves(&from, &join(&Pointer::from_escaped("/components/responses"), k), resp, &out);
+                r.insert(k.clone(), out);
+            }
+            comps.insert(Member::Responses.as_str().into(), Value::Object(r));
+        }
+        if let Some(Value::Object(params)) = self.src.keyword(Member::Parameters) {
+            let mut ps = Obj::new();
+            let mut bodies = Obj::new();
+            for (k, p) in params {
+                let from = join(&Pointer::from_escaped("/parameters"), k);
+                match p.keyword(Member::In).and_then(Value::as_str) {
+                    Some("body") => {
+                        let body = body_request(p, consumes);
+                        self.body_moves(&from, &join(&Pointer::from_escaped("/components/requestBodies"), k), &body);
+                        bodies.insert(k.clone(), body);
+                    }
+                    // formData parameters cannot stand alone in 3.0; they are
+                    // inlined into each operation's form body instead.
+                    Some("formData") => {}
+                    _ => {
+                        let to = join(&Pointer::from_escaped("/components/parameters"), k);
+                        self.moves.push((from.clone(), to.clone()));
+                        self.moves.push((from, join(&to, Member::Schema.as_str())));
+                        ps.insert(k.clone(), self.parameter(p, &to));
+                    }
+                }
+            }
+            if !ps.is_empty() {
+                comps.insert(Member::Parameters.as_str().into(), Value::Object(ps));
+            }
+            if !bodies.is_empty() {
+                comps.insert(Member::RequestBodies.as_str().into(), Value::Object(bodies));
+            }
+        }
+        if let Some(Value::Object(defs)) = self.src.keyword(Member::SecurityDefinitions) {
+            self.moved_members(Member::SecurityDefinitions, &[Member::Components, Member::SecuritySchemes], defs);
+            let s: Obj = defs
+                .iter()
+                .map(|(k, d)| {
+                    (k.clone(), self.security_scheme(d, &join(&Pointer::from_escaped("/securityDefinitions"), k)))
+                })
+                .collect();
+            comps.insert(Member::SecuritySchemes.as_str().into(), Value::Object(s));
+        }
+        comps
+    }
+
+    /// Records that each member of `members`, under `from` in the 2.0 document, is under `to` in the 3.0 document.
+    fn moved_members(&mut self, from: Member, to: &[Member], members: &Obj) {
+        let from = join(&Pointer::root(), from.as_str());
+        let to = to.iter().fold(Pointer::root(), |at, m| join(&at, m.as_str()));
+        for k in members.keys() {
+            self.moves.push((join(&from, k), join(&to, k)));
+        }
+    }
+
+    /// Records where the 2.0 response `src` at `from` moved in the 3.0 response `out` at `to`: its `schema` into each
+    /// media type of `content`, and each header into the `schema` of its 3.0 header.
+    fn response_moves(&mut self, from: &Pointer, to: &Pointer, src: &Value, out: &Value) {
+        self.moves.push((from.clone(), to.clone()));
+        if src.keyword(Member::Schema).is_some() {
+            for media in media_types(out) {
+                let at = join(&join(to, Member::Content.as_str()), media);
+                self.moves.push((join(from, Member::Schema.as_str()), join(&at, Member::Schema.as_str())));
+            }
+        }
+        for name in src.keyword(Member::Headers).and_then(Value::as_object).into_iter().flat_map(Obj::keys) {
+            let (from, to) =
+                (join(&join(from, Member::Headers.as_str()), name), join(&join(to, Member::Headers.as_str()), name));
+            self.moves.push((from, join(&to, Member::Schema.as_str())));
+        }
+    }
+
+    /// Records where the 2.0 `body` parameter at `from` moved in the 3.0 request body `body` at `to`: its `schema`
+    /// into each media type of `content`.
+    fn body_moves(&mut self, from: &Pointer, to: &Pointer, body: &Value) {
+        self.moves.push((from.clone(), to.clone()));
+        for media in media_types(body) {
+            let at = join(&join(to, Member::Content.as_str()), media);
+            self.moves.push((join(from, Member::Schema.as_str()), join(&at, Member::Schema.as_str())));
+        }
+    }
+
     fn servers(&self) -> Option<Value> {
         let host = self.src.keyword(Member::Host).and_then(Value::as_str);
         let base = self.src.keyword(Member::BasePath).and_then(Value::as_str).unwrap_or("");
@@ -142,7 +208,7 @@ impl Cx<'_> {
             out.insert(Member::Ref.as_str().into(), r.clone());
         }
         // Path-level body/formData parameters must move into each operation.
-        let (path_params, path_body_params) = self.split_params(item.keyword(Member::Parameters));
+        let (path_params, path_body_params) = self.split_params(item.keyword(Member::Parameters), ptr);
         if let Some(ps) = &path_params {
             let converted = self.parameters(ps, ptr);
             out.insert(Member::Parameters.as_str().into(), Value::Array(converted));
@@ -157,17 +223,19 @@ impl Cx<'_> {
         Value::Object(out)
     }
 
-    /// Splits a parameter list into (non-body params, body + formData params).
-    /// References to global body/formData parameters are resolved here.
-    fn split_params(&self, params: Option<&Value>) -> (Option<Vec<Value>>, Vec<Value>) {
+    /// Splits the parameter list of the path item or operation at `ptr` into (non-body params, body + formData
+    /// params), each with where it is written. References to global body/formData parameters are resolved here.
+    fn split_params(&self, params: Option<&Value>, ptr: &Pointer) -> (Option<Vec<Written>>, Vec<Written>) {
         let Some(Value::Array(ps)) = params else { return (None, vec![]) };
+        let at = join(ptr, Member::Parameters.as_str());
         let mut plain = vec![];
         let mut body = vec![];
-        for p in ps {
+        for (i, p) in ps.iter().enumerate() {
+            let written = (join(&at, &i.to_string()), p.clone());
             let resolved = self.resolve_param(p);
             match resolved.and_then(|r| r.keyword(Member::In)).and_then(Value::as_str) {
-                Some("body" | "formData") => body.push(p.clone()),
-                _ => plain.push(p.clone()),
+                Some("body" | "formData") => body.push(written),
+                _ => plain.push(written),
             }
         }
         (Some(plain), body)
@@ -187,7 +255,7 @@ impl Cx<'_> {
         &mut self,
         op: &Value,
         ptr: &Pointer,
-        path_body: &[Value],
+        path_body: &[Written],
         consumes: &[String],
         produces: &[String],
     ) -> Value {
@@ -201,12 +269,12 @@ impl Cx<'_> {
             }
         }
 
-        let (params, mut body_params) = self.split_params(op.keyword(Member::Parameters));
+        let (params, mut body_params) = self.split_params(op.keyword(Member::Parameters), ptr);
         // Operation-level parameters override path-level ones with the same name+in.
         for pb in path_body {
             let name_in = |p: &Value| (p.keyword(Member::Name).cloned(), p.keyword(Member::In).cloned());
-            let key = self.resolve_param(pb).map(name_in);
-            let overridden = body_params.iter().any(|b| self.resolve_param(b).map(name_in) == key);
+            let key = self.resolve_param(&pb.1).map(name_in);
+            let overridden = body_params.iter().any(|(_, b)| self.resolve_param(b).map(name_in) == key);
             if !overridden {
                 body_params.push(pb.clone());
             }
@@ -217,7 +285,9 @@ impl Cx<'_> {
                 out.insert(Member::Parameters.as_str().into(), Value::Array(converted));
             }
         }
-        if let Some(rb) = self.request_body(&body_params, &consumes) {
+        let bodies: Vec<Value> = body_params.iter().map(|(_, p)| p.clone()).collect();
+        if let Some(rb) = self.request_body(&bodies, &consumes) {
+            self.request_body_moves(&body_params, &join(ptr, Member::RequestBody.as_str()), &rb);
             out.insert(Member::RequestBody.as_str().into(), rb);
         }
         if let Some(Value::Object(resps)) = op.keyword(Member::Responses) {
@@ -226,7 +296,10 @@ impl Cx<'_> {
                 if code.starts_with("x-") {
                     r.insert(code.clone(), resp.clone());
                 } else {
-                    r.insert(code.clone(), Self::response(resp, &produces));
+                    let response = Self::response(resp, &produces);
+                    let at = join(&join(ptr, Member::Responses.as_str()), code);
+                    self.response_moves(&at, &at, resp, &response);
+                    r.insert(code.clone(), response);
                 }
             }
             out.insert(Member::Responses.as_str().into(), Value::Object(r));
@@ -317,10 +390,37 @@ impl Cx<'_> {
         Some(rb)
     }
 
-    /// Each parameter of `ps` at `ptr/parameters/<i>` in 3.0 form.
-    fn parameters(&mut self, ps: &[Value], ptr: &Pointer) -> Vec<Value> {
+    /// Records where the body or form parameters `params`, each with where it is written, moved in the request body
+    /// `body` at `to`: a `body` parameter is the request body, each form parameter a property of its schema.
+    fn request_body_moves(&mut self, params: &[Written], to: &Pointer, body: &Value) {
+        for (from, p) in params {
+            let resolved = self.resolve_param(p).cloned().unwrap_or_default();
+            match resolved.keyword(Member::In).and_then(Value::as_str) {
+                Some("body") => self.body_moves(from, to, body),
+                Some("formData") => {
+                    let name = resolved.keyword(Member::Name).and_then(Value::as_str).unwrap_or_default();
+                    for media in media_types(body) {
+                        let schema = join(&join(&join(to, Member::Content.as_str()), media), Member::Schema.as_str());
+                        self.moves.push((from.clone(), join(&join(&schema, Keyword::Properties.as_str()), name)));
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+
+    /// Each parameter of `ps`, with where it is written, at `ptr/parameters/<i>` in 3.0 form: its type moves into
+    /// `schema`.
+    fn parameters(&mut self, ps: &[Written], ptr: &Pointer) -> Vec<Value> {
         let ptr = join(ptr, Member::Parameters.as_str());
-        ps.iter().enumerate().map(|(i, p)| self.parameter(p, &join(&ptr, &i.to_string()))).collect()
+        let mut out = Vec::with_capacity(ps.len());
+        for (i, (from, p)) in ps.iter().enumerate() {
+            let to = join(&ptr, &i.to_string());
+            self.moves.push((from.clone(), to.clone()));
+            self.moves.push((from.clone(), join(&to, Member::Schema.as_str())));
+            out.push(self.parameter(p, &to));
+        }
+        out
     }
 
     fn parameter(&mut self, p: &Value, ptr: &Pointer) -> Value {
@@ -595,6 +695,11 @@ fn schema(s: &Value) -> Value {
     }
 }
 
+/// Returns the media types of the `content` of the 3.0 request body or response `v`.
+fn media_types(v: &Value) -> impl Iterator<Item = &String> {
+    v.keyword(Member::Content).and_then(Value::as_object).into_iter().flat_map(Obj::keys)
+}
+
 fn media_list(v: Option<&Value>) -> Vec<String> {
     v.and_then(Value::as_array).map(|a| json::strings(a)).unwrap_or_default()
 }
@@ -665,7 +770,7 @@ mod tests {
     use super::*;
 
     fn up(doc: Value) -> Value {
-        upgrade(doc, &mut Diagnostics::default())
+        upgrade(doc, &mut Diagnostics::default()).0
     }
 
     /// A shared body parameter becomes a request body and a shared form field none: 3.0 has neither as a parameter.

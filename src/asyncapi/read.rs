@@ -7,9 +7,9 @@
 
 use serde_json::{Map, Value, json};
 
-use super::upgrade::Move;
 use crate::diag::Diagnostics;
 use crate::json::{Fields, Keyword, Member, Pointer, join, unescape_token};
+use crate::upgrade::Move;
 
 /// A channel: the messages that go over one address.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -679,7 +679,7 @@ fn openapi_30(schema: &Value, diags: &mut Diagnostics) -> Value {
         Member::Components.as_str(): { Member::Schemas.as_str(): { WRAPPED: schema } },
     });
     crate::upgrade::to_v32(doc, diags)
-        .and_then(|d| d.pointer(&format!("/components/schemas/{WRAPPED}")).cloned())
+        .and_then(|(d, _)| d.pointer(&format!("/components/schemas/{WRAPPED}")).cloned())
         .unwrap_or_else(|| json!({}))
 }
 

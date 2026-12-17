@@ -19,6 +19,24 @@ use crate::diag::Diagnostics;
 use crate::json::{Doc, Fields, Keyword, Member, Pointer, join, pointer};
 use crate::version::Version;
 
+/// A value that an upgrade moved: where it was and where it is.
+pub(crate) type Move = (Pointer, Pointer);
+
+/// Returns `pointer`, into the document that `steps` upgraded, as a pointer into the document as written. `None` when
+/// no step moved it.
+pub(crate) fn written(pointer: &Pointer, steps: &[Vec<Move>]) -> Option<Pointer> {
+    steps.iter().rev().fold(None, |back: Option<Pointer>, moves| {
+        let at = back.as_ref().unwrap_or(pointer);
+        moved(at, moves.iter().map(|(from, to)| (to, from))).or(back)
+    })
+}
+
+/// Returns `pointer` moved by the longest of `moves` that it is under. `None` when it is under none.
+pub(crate) fn moved<'m>(pointer: &Pointer, moves: impl Iterator<Item = (&'m Pointer, &'m Pointer)>) -> Option<Pointer> {
+    let (from, to) = moves.filter(|(from, _)| pointer.starts_with(from)).max_by_key(|(from, _)| from.as_str().len())?;
+    Some(to.concat(&Pointer::from_escaped(pointer.as_str().strip_prefix(from.as_str())?)))
+}
+
 /// Detects the version from the `swagger` / `openapi` field.
 pub(crate) fn detect(value: &Value, diags: &mut Diagnostics) -> Option<Version> {
     let Some(obj) = value.as_object() else {
@@ -116,8 +134,8 @@ fn inline_path_refs(v: &mut Value, original: &Value, inlining: &mut Vec<String>)
     }
 }
 
-/// Upgrades to 3.2. Returns `None` if the document cannot be upgraded.
-pub(crate) fn to_v32(value: Value, diags: &mut Diagnostics) -> Option<Value> {
+/// Upgrades to 3.2, with the values that each step moved. Returns `None` if the document cannot be upgraded.
+pub(crate) fn to_v32(value: Value, diags: &mut Diagnostics) -> Option<(Value, Vec<Vec<Move>>)> {
     let mut v = value;
     let source = detect(&v, diags)?;
     normalize_booleans(&mut v, diags);
@@ -126,19 +144,24 @@ pub(crate) fn to_v32(value: Value, diags: &mut Diagnostics) -> Option<Value> {
         inline_path_refs(&mut v, &original, &mut vec![]);
     }
     let mut version = source;
+    let mut steps = vec![];
     if version == Version::V32 {
         v = v31_to_v32::repair_all(v, diags);
     }
     while version != Version::V32 {
         (v, version) = match version {
-            Version::V20 => (v20_to_v30::upgrade(v, diags), Version::V30),
+            Version::V20 => {
+                let (v30, moves) = v20_to_v30::upgrade(v, diags);
+                steps.push(moves);
+                (v30, Version::V30)
+            }
             Version::V30 => (v30_to_v31::upgrade(v, diags), Version::V31),
             Version::V31 | Version::V32 => (v31_to_v32::upgrade(v, diags), Version::V32),
         };
     }
     crate::validate::enum_type::drop_refused(&mut v, diags);
     crate::validate::default_value::drop_refused(&mut v, source, diags);
-    Some(recursive_refs(v, diags))
+    Some((recursive_refs(v, diags), steps))
 }
 
 /// Rewrites JSON Schema 2019-09 `$recursiveRef: "#"` as a `$ref` to the schema that it
@@ -333,7 +356,7 @@ mod tests {
             }
         });
         let mut d = Diagnostics::default();
-        let up = to_v32(doc, &mut d).unwrap();
+        let (up, _) = to_v32(doc, &mut d).unwrap();
         let orders = &up["paths"]["/orders"]["get"];
         assert_eq!(orders["deprecated"], false);
         assert_eq!(orders["responses"]["200"]["description"], "in stock");
@@ -353,7 +376,7 @@ mod tests {
             }}}
         });
         let mut d = Diagnostics::default();
-        let up = to_v32(doc, &mut d).unwrap();
+        let (up, _) = to_v32(doc, &mut d).unwrap();
         let child = &up["components"]["schemas"]["Category"]["properties"]["child"];
         assert!(child.get("allOf").is_none(), "{child:#}");
     }
@@ -373,7 +396,7 @@ mod tests {
             }}}}}
         });
         let mut d = Diagnostics::default();
-        let up = to_v32(doc, &mut d).unwrap();
+        let (up, _) = to_v32(doc, &mut d).unwrap();
         let op = &up["paths"]["/a"]["post"]["callbacks"]["done"]["{$request.body#/url}"]["post"];
         assert_eq!(op["requestBody"]["content"]["application/json"]["schema"], json!({"type": ["string", "null"]}));
         let note = &up["paths"]["/a"]["post"]["callbacks"]["done"]["x-note"];
@@ -392,7 +415,7 @@ mod tests {
             }}}}}}
         });
         let mut d = Diagnostics::default();
-        let up = to_v32(doc, &mut d).unwrap();
+        let (up, _) = to_v32(doc, &mut d).unwrap();
         let h = &up["paths"]["/a"]["get"]["responses"]["200"]["headers"]["X-A"];
         assert_eq!(h, &json!({"schema": {"type": "string"}}));
     }
@@ -408,7 +431,7 @@ mod tests {
             }}}
         });
         let mut d = Diagnostics::default();
-        let up = to_v32(doc, &mut d).unwrap();
+        let (up, _) = to_v32(doc, &mut d).unwrap();
         let p = &up["paths"]["/a"]["get"]["parameters"][0];
         assert_eq!((p["name"].clone(), p["required"].clone()), (json!("y"), json!(true)));
         // Example data is left alone.
@@ -430,7 +453,7 @@ mod tests {
             }}}
         });
         let mut d = Diagnostics::default();
-        let up = to_v32(doc, &mut d).unwrap();
+        let (up, _) = to_v32(doc, &mut d).unwrap();
         assert_eq!(up["openapi"], "3.2.0");
         assert_eq!(up["paths"]["/a"]["get"]["parameters"][0]["schema"]["type"], json!(["integer", "null"]));
         crate::spec::from_value(up).unwrap();

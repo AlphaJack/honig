@@ -22,9 +22,9 @@
 
 use serde_json::{Map, Value, json};
 
-use super::Move;
 use crate::diag::Diagnostics;
 use crate::json::{Fields, Keyword, Member, Pointer, escape_token, join};
+use crate::upgrade::Move;
 
 type Obj = Map<String, Value>;
 
