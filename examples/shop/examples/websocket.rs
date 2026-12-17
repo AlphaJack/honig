@@ -29,7 +29,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // The handshake carries the session cookie as a request does, and so does each reconnect.
     let mut chat = visitor.with_session("s-ann".to_owned()).open_support().await?;
     let text = "Is the acacia honey raw?";
-    let received = chat.ask_question(&types::Question::builder().text(text).build()?).await?;
+    let received = chat.ask_question(types::Question::builder().text(text).build()?).await?;
     println!("asked:             question {} from Ann: \"{text}\"", received.id);
 
     // A member of the staff answers over HTTP, and the shop pushes the answer to the shopper's connection.

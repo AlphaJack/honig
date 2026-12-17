@@ -114,11 +114,11 @@ impl OrdersClient {
     /// The message does not encode, or the connection closed before the reply came.
     pub async fn receive_subscribe(
         &mut self,
-        message: &types::Subscribe,
+        message: types::Subscribe,
     ) -> Result<types::Subscribed, ::honig::ClientError> {
         self.0
             .request(
-                message,
+                &message,
                 None,
                 None,
                 ::honig::websocket::decode_json::<types::OrdersServerMessage>,
