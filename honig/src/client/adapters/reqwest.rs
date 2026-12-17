@@ -26,7 +26,7 @@ impl Execute for reqwest::Client {
         _: http::Extensions,
     ) -> impl Future<Output = Result<reqwest::Response, ClientError>> + MaybeSend {
         let sent = Self::execute(self, req);
-        async move { sent.await.map_err(ClientError::transport) }
+        async move { sent.await.map_err(transport) }
     }
 }
 
@@ -80,9 +80,14 @@ impl<C: Execute> ReqwestTransport<C> {
             let (mut head, body) = req.into_parts();
             let extensions = std::mem::take(&mut head.extensions);
             let req = http::Request::from_parts(head, imp::body(body).await?);
-            client.execute(reqwest::Request::try_from(req).map_err(ClientError::transport)?, extensions).await
+            client.execute(reqwest::Request::try_from(req).map_err(transport)?, extensions).await
         }
     }
+}
+
+/// Returns the failure of reqwest without its URL, whose query may contain an API key.
+pub(crate) fn transport(e: reqwest::Error) -> ClientError {
+    ClientError::transport(e.without_url())
 }
 
 /// Returns the status and headers of `resp` around `body`.

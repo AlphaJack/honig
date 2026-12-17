@@ -11,8 +11,8 @@ use honig::__private::Requirement;
 use honig::__private::body_response;
 use honig::__private::new_request;
 use honig::__private::unbase64;
-use honig::OAuthClient;
 use honig::http::{HeaderValue, StatusCode};
+use honig::{ClientError, OAuthClient, ReqwestTransport};
 use std::sync::{Arc, Mutex};
 
 use e2e::v32_security::api::{
@@ -532,4 +532,16 @@ async fn a_password_flow_refreshes_at_its_token_url() {
     assert_eq!(token.access_token, "first");
     let renewed = api::oauth::staff::exchange_refresh_token(&client, &app, "r-1").await.unwrap();
     assert_eq!(renewed.access_token, "renewed");
+}
+
+/// An API key in the query is in the URL of the request, and a transport error leaves that URL out. Its text says
+/// `transport error` once.
+#[tokio::test]
+async fn a_transport_error_leaves_out_the_key_in_the_query() {
+    let client = api::Client::new("http://127.0.0.1:9", ReqwestTransport::new()).unwrap();
+    let error = client.with_query_key("SECRET-KEY-123").login().await.unwrap_err();
+    let text = error.to_string();
+    assert!(matches!(error, ClientError::Transport(_)), "{text}");
+    assert!(!text.contains("SECRET-KEY-123"), "{text}");
+    assert_eq!(text.matches("transport error").count(), 1, "{text}");
 }
