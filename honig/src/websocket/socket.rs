@@ -117,9 +117,16 @@ impl Sender {
     /// # Errors
     /// The connection is gone.
     pub async fn close(&mut self, frame: CloseFrame) -> Result<(), SocketError> {
+        closing(&frame);
         let mask = next_mask(&mut self.masks)?;
         self.out.frame(true, Opcode::Close, &close_payload(&frame), mask).await
     }
+}
+
+/// Records that this end closes its socket with `frame`.
+fn closing(frame: &CloseFrame) {
+    let (code, reason) = (frame.code().as_u16(), frame.reason());
+    tracing::info!(websocket.close.code = code, websocket.close.reason = reason, "this end closes the WebSocket");
 }
 
 /// Returns the payload of a close frame: its code, then its reason (section 5.5.1).
@@ -182,6 +189,13 @@ impl Socket {
                 }
                 Ok(Some(Event::Pong)) => continue,
                 Ok(Some(Event::Close(frame))) => {
+                    let code = frame.as_ref().map(|f| f.code().as_u16());
+                    let reason = frame.as_ref().map(CloseFrame::reason);
+                    tracing::info!(
+                        websocket.close.code = code,
+                        websocket.close.reason = reason,
+                        "the peer closed the WebSocket"
+                    );
                     // Section 5.5.1: answer with the code received, then the connection ends.
                     if !self.out.close_sent() {
                         let code = frame.as_ref().map(|f| f.code().as_u16().to_be_bytes());
@@ -193,6 +207,8 @@ impl Socket {
                 }
                 Ok(None) => {}
                 Err(Violation { code, reason }) => {
+                    let close = code.as_u16();
+                    tracing::warn!(websocket.close.code = close, reason, "the peer broke the WebSocket protocol");
                     self.close(CloseFrame::new(code, reason)).await;
                     self.finish();
                     return Some(Err(SocketError::Protocol(code, reason)));
@@ -236,6 +252,7 @@ impl Socket {
 
     /// Starts the closing handshake. [`Socket::recv`] then returns `None` once the peer answers.
     pub async fn close(&mut self, frame: CloseFrame) {
+        closing(&frame);
         let _ignored = self.write(true, Opcode::Close, &close_payload(&frame)).await;
     }
 

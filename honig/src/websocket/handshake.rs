@@ -263,8 +263,9 @@ impl Accepted {
         super::Sender::new(self.out.clone(), false)
     }
 
-    /// Returns the answer that opens the WebSocket: its body runs `session` on the socket. Each pattern match of
-    /// `session` takes at most the `max_pattern_time` in force here, that of the server.
+    /// Returns the answer that opens the WebSocket: its body runs `session` on the socket, in a `websocket` span
+    /// that follows from the span of the request. The span outlives the request, which closes as the socket opens.
+    /// Each pattern match of `session` takes at most the `max_pattern_time` in force here, that of the server.
     #[must_use]
     pub fn open<F, Fut>(self, max_message: usize, session: F) -> crate::Response
     where
@@ -272,7 +273,10 @@ impl Accepted {
         Fut: Future<Output = ()> + crate::transport::MaybeSend + 'static,
     {
         let limit = crate::pattern_time::limit();
-        let session = move |socket| crate::pattern_time::limited(limit, session(socket));
+        let span = tracing::info_span!("websocket", "otel.name" = "websocket");
+        span.follows_from(tracing::Span::current());
+        let session =
+            move |socket| tracing::Instrument::instrument(crate::pattern_time::limited(limit, session(socket)), span);
         let body = super::socket::session(self.inbound, (self.out, self.frames), max_message, session);
         self.head.body(body).unwrap_or_else(|_invalid_head| HandshakeError::NotWebSocket.response())
     }
@@ -457,5 +461,93 @@ mod tests {
         };
         assert!(is_upgrade(&connect("websocket")));
         assert!(!is_upgrade(&connect("connect-udp")));
+    }
+
+    /// Records each event as `span: message code`, the span being the one entered or `-`.
+    #[cfg(feature = "server")]
+    #[derive(Clone, Default)]
+    struct Events {
+        spans: std::sync::Arc<std::sync::Mutex<Vec<&'static str>>>,
+        entered: std::sync::Arc<std::sync::Mutex<Vec<u64>>>,
+        lines: std::sync::Arc<std::sync::Mutex<Vec<String>>>,
+    }
+
+    #[cfg(feature = "server")]
+    impl tracing::Subscriber for Events {
+        fn enabled(&self, _: &tracing::Metadata<'_>) -> bool {
+            true
+        }
+        fn new_span(&self, span: &tracing::span::Attributes<'_>) -> tracing::span::Id {
+            let mut spans = locked(&self.spans);
+            spans.push(span.metadata().name());
+            tracing::span::Id::from_u64(u64::try_from(spans.len()).unwrap_or(u64::MAX))
+        }
+        fn record(&self, _: &tracing::span::Id, _: &tracing::span::Record<'_>) {}
+        fn record_follows_from(&self, _: &tracing::span::Id, _: &tracing::span::Id) {}
+        fn event(&self, event: &tracing::Event<'_>) {
+            struct Fields(String, String);
+            impl tracing::field::Visit for Fields {
+                fn record_debug(&mut self, field: &tracing::field::Field, value: &dyn fmt::Debug) {
+                    match field.name() {
+                        "message" => self.0 = format!("{value:?}"),
+                        "websocket.close.code" => self.1 = format!("{value:?}"),
+                        _ => {}
+                    }
+                }
+            }
+            let mut fields = Fields(String::new(), String::new());
+            event.record(&mut fields);
+            let entered = locked(&self.entered).last().and_then(|id| usize::try_from(*id).ok());
+            let span = entered.and_then(|id| locked(&self.spans).get(id - 1).copied()).unwrap_or("-");
+            locked(&self.lines).push(format!("{span}: {} {}", fields.0, fields.1));
+        }
+        fn enter(&self, span: &tracing::span::Id) {
+            locked(&self.entered).push(span.into_u64());
+        }
+        fn exit(&self, _: &tracing::span::Id) {
+            locked(&self.entered).pop();
+        }
+    }
+
+    /// Returns what `mutex` guards, also after a panic of a test that held it.
+    #[cfg(feature = "server")]
+    fn locked<T>(mutex: &std::sync::Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+        mutex.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
+    /// A message past the limit of the server is recorded in the span of its socket: the violation, then the close
+    /// that answers it. The client records the close it got.
+    #[cfg(feature = "server")]
+    #[test]
+    fn what_happens_on_a_socket_is_recorded_in_its_span() {
+        const LIMIT: usize = 16;
+        const CLIENT_LIMIT: usize = 1 << 16;
+        let events = Events::default();
+        let _default = tracing::subscriber::set_default(events.clone());
+        crate::block_on(async {
+            let server = tower::service_fn(|mut req: crate::Request| async move {
+                let accepted = match accept_socket(&mut req) {
+                    Ok(accepted) => accepted,
+                    Err(refused) => return Ok::<_, std::convert::Infallible>(refused),
+                };
+                Ok(accepted.open(LIMIT, |mut socket| async move { while socket.recv().await.is_some() {} }))
+            });
+            let (mut req, mut opening) =
+                open("http://shop.example.com/stock".parse().unwrap(), Version::HTTP_11).unwrap();
+            *req.body_mut() = opening.frames().unwrap();
+            let (head, body) = tower::ServiceExt::oneshot(server, req).await.unwrap().into_parts();
+            let mut socket = opening.finish(&head, body.into_stream(), CLIENT_LIMIT).unwrap().0;
+            socket.send(super::super::Message::Text("restocked".repeat(LIMIT))).await.unwrap();
+            while socket.recv().await.is_some() {}
+        });
+        let lines = events.lines.lock().unwrap().clone();
+        assert_eq!(
+            lines,
+            [
+                "websocket: the peer broke the WebSocket protocol 1009",
+                "websocket: this end closes the WebSocket 1009",
+                "-: the peer closed the WebSocket 1009",
+            ]
+        );
     }
 }
