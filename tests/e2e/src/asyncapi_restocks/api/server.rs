@@ -91,6 +91,7 @@ static ROUTES: &[Node] = &[
     node(&[], &[], 2, Node::NONE),
     node(&[], &[], Node::NONE, 0),
 ];
+static BASE_PATHS: &[&str] = &["/v2"];
 pub struct Routes<A>(std::sync::Arc<A>);
 impl<A> std::fmt::Debug for Routes<A> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -129,7 +130,16 @@ impl<A: Api> Operations for Routes<A> {
     ) -> Result<(Operation, Spans), ::honig::Rejection> {
         let path = normalize_path(path);
         let path: &str = &path;
-        let found = __private::route(ROUTES, path);
+        let found = BASE_PATHS
+            .iter()
+            .find_map(|b| {
+                path
+                    .strip_prefix(b)
+                    .filter(|rest| rest.is_empty() || rest.starts_with('/'))
+            })
+            .map(|rest| if rest.is_empty() { "/" } else { rest })
+            .and_then(|rest| __private::route(ROUTES, rest))
+            .or_else(|| __private::route(ROUTES, path));
         let Some((methods, captures)) = found
             .and_then(|(leaf, captures)| Some((*METHODS.get(leaf)?, captures))) else {
             return Err(__private::refuse(METHODS, method, ::honig::Rejection::NotFound));

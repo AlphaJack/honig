@@ -58,6 +58,16 @@ async fn the_server_receives_publish_and_sends_subscribe() {
     assert_eq!(serde_json::from_str::<types::Restocked>(&restocked).unwrap(), types::Restocked::new("A-17", 17));
 }
 
+/// The server URL `wss://shop.example.com/v2` puts each address under `/v2`, as the path of an HTTP server does.
+#[tokio::test]
+async fn a_socket_opens_under_the_path_of_its_server() {
+    let mut socket = connect("/v2/restocks/south").await.unwrap();
+    let restock = r#"{"type":"restock","productId":"A-17","quantity":1}"#;
+    socket.send(Message::Text(restock.to_owned())).await.unwrap();
+    let Some(Ok(Message::Text(restocked))) = socket.recv().await else { panic!("nothing sent") };
+    assert_eq!(serde_json::from_str::<types::Restocked>(&restocked).unwrap(), types::Restocked::new("A-17", 6));
+}
+
 /// The parameter's schema `enum` is the enum of the address: a warehouse outside it never reaches the handshake method.
 #[tokio::test]
 async fn an_unknown_warehouse_is_refused() {
