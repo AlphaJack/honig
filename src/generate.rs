@@ -250,9 +250,7 @@ pub fn print(loaded: &Loaded, built: Ir, trees: Trees, opts: &Options) -> Result
 /// Returns `items` with each pointer into the `OpenAPI` form of an AsyncAPI description moved to where it is written.
 fn located(messaging: &crate::asyncapi::Messaging, mut items: Vec<rust::Item>) -> Vec<rust::Item> {
     for item in &mut items {
-        if let Some((pointer, _)) = item.pointer.as_ref().and_then(|p| messaging.written(p)) {
-            item.pointer = Some(pointer);
-        }
+        item.pointer = item.pointer.take().map(|p| messaging.written(&p, None).0);
     }
     items
 }
@@ -350,10 +348,9 @@ mod tests {
         assert!(!pointers.iter().any(|p| p.starts_with("/components/schemas/")), "{pointers:?}");
     }
 
-    /// A warning about an upgraded 2.x document points where the document is written, not into the 3.0 document that
-    /// Honig reads: at the `subscribe` message and a payload under it.
-    #[test]
-    fn a_warning_in_an_upgraded_document_points_where_it_is_written() {
+    /// Generates a 2.6 document whose `subscribe` message has headers, which WebSocket messages leave out, and an
+    /// enum payload.
+    fn upgraded_stock() -> super::Generated {
         let doc = serde_json::json!({"asyncapi": "2.6.0", "info": {"title": "Stock", "version": "1"},
             "servers": {"shop": {"url": "shop.example.com", "protocol": "wss"}},
             "channels": {"stock": {"subscribe": {"operationId": "sendLevel", "message": {
@@ -362,10 +359,27 @@ mod tests {
         let text = doc.to_string();
         let path = std::path::PathBuf::from("stock.json");
         let opts = crate::emit::Options::default();
-        let made = super::generate_from(&[path], &opts, &|_| Ok(text.clone())).unwrap_or_else(|d| panic!("{:?}", d.0));
+        super::generate_from(&[path], &opts, &|_| Ok(text.clone())).unwrap_or_else(|d| panic!("{:?}", d.0))
+    }
+
+    /// A warning about an upgraded 2.x document points where the document is written, not into the 3.0 document that
+    /// Honig reads: at the `subscribe` message and a payload under it.
+    #[test]
+    fn a_warning_in_an_upgraded_document_points_where_it_is_written() {
+        let made = upgraded_stock();
         let pointers: Vec<&str> = made.diagnostics.iter().map(|d| d.pointer.as_str()).collect();
         assert!(pointers.contains(&"/channels/stock/subscribe/message/headers"), "{pointers:?}");
         assert!(pointers.contains(&"/channels/stock/subscribe/message/payload/x-enum-varnames"), "{pointers:?}");
+    }
+
+    /// A generated item of an upgraded 2.x document points where the document is written: the type of the payload at
+    /// the payload under `subscribe`.
+    #[test]
+    fn an_item_of_an_upgraded_document_points_where_it_is_written() {
+        let made = upgraded_stock();
+        let pointers: Vec<&str> =
+            made.items.iter().filter_map(|i| i.pointer.as_ref()).map(super::Pointer::as_str).collect();
+        assert!(pointers.contains(&"/channels/stock/subscribe/message/payload"), "{pointers:?}");
     }
 
     #[test]

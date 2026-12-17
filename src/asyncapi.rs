@@ -79,22 +79,25 @@ impl Messaging {
     /// upgraded description then points where the description is written.
     pub(crate) fn locate(&self, diags: &mut Diagnostics) {
         for d in &mut diags.0 {
-            if let Some((pointer, file)) = self.written(&d.pointer) {
-                d.pointer = pointer;
-                d.file = file;
-            }
-            let upgraded = self.upgraded.iter().filter(|u| u.file == d.file);
-            if let Some(written) = upgraded.into_iter().find_map(|u| upgrade::written(&d.pointer, &u.steps)) {
-                d.pointer = written;
-            }
+            (d.pointer, d.file) = self.written(&d.pointer, d.file.take());
         }
     }
 
-    /// Returns where `pointer` of the `OpenAPI` document is written in the AsyncAPI description, and its file when
-    /// there are several: inside a payload that Honig moved under `components/schemas` it is inside the payload, the
-    /// union of a socket's messages is its channel, and inside an `OpenAPI` operation of an HTTP channel it is its
+    /// Returns where `pointer` of the `OpenAPI` document, of `file` when there are several, is written in the AsyncAPI
+    /// description, and its file. A pointer into an upgraded 1.x or 2.x description is where that description is
+    /// written.
+    pub(crate) fn written(&self, pointer: &Pointer, file: Option<Box<str>>) -> (Pointer, Option<Box<str>>) {
+        let (pointer, file) = self.placed(pointer).unwrap_or_else(|| (pointer.clone(), file));
+        let mut upgraded = self.upgraded.iter().filter(|u| u.file == file);
+        let written = upgraded.find_map(|u| upgrade::written(&pointer, &u.steps));
+        (written.unwrap_or(pointer), file)
+    }
+
+    /// Returns where `pointer` of the `OpenAPI` document is in the 3.0 form of the AsyncAPI description, and its file
+    /// when there are several: inside a payload that Honig moved under `components/schemas` it is inside the payload,
+    /// the union of a socket's messages is its channel, and inside an `OpenAPI` operation of an HTTP channel it is its
     /// AsyncAPI operation. `None` for any other pointer.
-    pub(crate) fn written(&self, pointer: &Pointer) -> Option<(Pointer, Option<Box<str>>)> {
+    fn placed(&self, pointer: &Pointer) -> Option<(Pointer, Option<Box<str>>)> {
         let moved = self.messages().find_map(|m| {
             let written = m.payload.as_ref()?;
             let at = crate::json::join(&Pointer::from_escaped("/components/schemas"), &m.schema);
