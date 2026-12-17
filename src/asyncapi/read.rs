@@ -8,7 +8,7 @@
 use serde_json::{Map, Value, json};
 
 use crate::diag::Diagnostics;
-use crate::json::{Pointer, join, unescape_token};
+use crate::json::{Fields, Keyword, Member, Pointer, join, unescape_token};
 
 /// A channel: the messages that go over one address.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -151,7 +151,7 @@ pub(crate) struct Reply {
 
 /// Returns whether `doc` is an AsyncAPI document.
 pub(crate) fn is_asyncapi(doc: &Value) -> bool {
-    doc.get("asyncapi").is_some()
+    doc.has(Member::AsyncApi)
 }
 
 /// Returns `doc` as an `OpenAPI` 3.2 document and its channels. `None` when Honig reads no document of its version.
@@ -160,13 +160,13 @@ pub(crate) fn read(doc: &Value, diags: &mut Diagnostics) -> Option<(Value, Vec<C
     let doc: &Value = &upgraded;
     let mut reader =
         Reader { doc, schemas: Map::new(), schemes: Map::new(), servers: std::collections::BTreeMap::new(), diags };
-    for (name, schema) in crate::json::members(doc.pointer("/components").unwrap_or(&Value::Null), "schemas") {
+    for (name, schema) in crate::json::members(doc.pointer("/components").unwrap_or(&Value::Null), Member::Schemas) {
         let at = join(&Pointer::from_escaped("/components/schemas"), name);
         let schema = schema_2020(schema, &at, reader.diags);
         reader.schemas.insert(name.clone(), schema);
     }
     let mut channels = vec![];
-    for (key, channel) in crate::json::members(doc, "channels") {
+    for (key, channel) in crate::json::members(doc, Member::Channels) {
         if let Some(mut channel) = reader.channel(key, channel) {
             let (name, mut n) = (schema_name(key), 1);
             channel.key.clone_from(&name);
@@ -177,17 +177,26 @@ pub(crate) fn read(doc: &Value, diags: &mut Diagnostics) -> Option<(Value, Vec<C
             channels.push(channel);
         }
     }
-    let mut info = doc.get("info").cloned().unwrap_or_else(|| json!({}));
+    let mut info = doc.keyword(Member::Info).cloned().unwrap_or_else(|| json!({}));
     if let Some(info) = info.as_object_mut() {
-        info.retain(|k, _| {
-            ["title", "version", "description", "contact", "license", "termsOfService"].contains(&k.as_str())
-        });
+        let kept = [
+            Member::Title,
+            Member::Version,
+            Member::Description,
+            Member::Contact,
+            Member::License,
+            Member::TermsOfService,
+        ];
+        info.retain(|k, _| Member::of(k).is_some_and(|m| kept.contains(&m)));
     }
     let openapi = json!({
-        "openapi": "3.2.0",
-        "info": info,
-        "paths": {},
-        "components": { "schemas": reader.schemas, "securitySchemes": reader.schemes },
+        Member::OpenApi.as_str(): "3.2.0",
+        Member::Info.as_str(): info,
+        Member::Paths.as_str(): {},
+        Member::Components.as_str(): {
+            Member::Schemas.as_str(): reader.schemas,
+            Member::SecuritySchemes.as_str(): reader.schemes,
+        },
     });
     Some((openapi, channels))
 }
@@ -196,35 +205,35 @@ pub(crate) fn read(doc: &Value, diags: &mut Diagnostics) -> Option<(Value, Vec<C
 /// `None` for a credential that no HTTP request carries, such as a broker's user and password.
 fn http_scheme(scheme: &Value) -> Option<Value> {
     let mut out = Map::new();
-    let kind = match scheme.get("type").and_then(Value::as_str)? {
+    let kind = match scheme.keyword(Member::Type).and_then(Value::as_str)? {
         "httpApiKey" => {
-            out.insert("name".to_owned(), scheme.get("name")?.clone());
-            out.insert("in".to_owned(), scheme.get("in")?.clone());
+            out.insert(Member::Name.as_str().to_owned(), scheme.keyword(Member::Name)?.clone());
+            out.insert(Member::In.as_str().to_owned(), scheme.keyword(Member::In)?.clone());
             "apiKey"
         }
         "http" => {
-            out.insert("scheme".to_owned(), scheme.get("scheme")?.clone());
+            out.insert(Member::Scheme.as_str().to_owned(), scheme.keyword(Member::Scheme)?.clone());
             "http"
         }
         "oauth2" => {
-            let mut flows = scheme.get("flows")?.clone();
+            let mut flows = scheme.keyword(Member::Flows)?.clone();
             for flow in flows.as_object_mut()?.values_mut().filter_map(Value::as_object_mut) {
-                let scopes = flow.remove("availableScopes").unwrap_or_else(|| json!({}));
-                flow.insert("scopes".to_owned(), scopes);
+                let scopes = flow.remove(Member::AvailableScopes.as_str()).unwrap_or_else(|| json!({}));
+                flow.insert(Member::Scopes.as_str().to_owned(), scopes);
             }
-            out.insert("flows".to_owned(), flows);
+            out.insert(Member::Flows.as_str().to_owned(), flows);
             "oauth2"
         }
         "openIdConnect" => {
-            out.insert("openIdConnectUrl".to_owned(), scheme.get("openIdConnectUrl")?.clone());
+            out.insert(Member::OpenIdConnectUrl.as_str().to_owned(), scheme.keyword(Member::OpenIdConnectUrl)?.clone());
             "openIdConnect"
         }
         _ => return None,
     };
-    out.insert("type".to_owned(), json!(kind));
-    for key in ["description", "bearerFormat"] {
-        if let Some(v) = scheme.get(key) {
-            out.insert(key.to_owned(), v.clone());
+    out.insert(Member::Type.as_str().to_owned(), json!(kind));
+    for key in [Member::Description, Member::BearerFormat] {
+        if let Some(v) = scheme.keyword(key) {
+            out.insert(key.as_str().to_owned(), v.clone());
         }
     }
     Some(Value::Object(out))
@@ -254,7 +263,7 @@ impl Reader<'_, '_> {
         for (i, item) in list.iter().enumerate() {
             let item_at = join(at, &i.to_string());
             let name = item
-                .get("$ref")
+                .keyword(Member::Ref)
                 .and_then(Value::as_str)
                 .and_then(|r| r.strip_prefix("#/components/securitySchemes/"))
                 .filter(|n| !n.contains('/'))
@@ -269,7 +278,7 @@ impl Reader<'_, '_> {
             };
             let Some((scheme, scheme_at)) = self.resolve(item, &item_at) else { continue };
             let Some(openapi) = http_scheme(&scheme) else {
-                let kind = scheme.get("type").and_then(Value::as_str).unwrap_or_default();
+                let kind = scheme.keyword(Member::Type).and_then(Value::as_str).unwrap_or_default();
                 self.diags.warning(
                     scheme_at,
                     format!(
@@ -278,7 +287,8 @@ impl Reader<'_, '_> {
                 );
                 continue;
             };
-            let scopes = crate::json::array(&scheme, "scopes").filter_map(Value::as_str).map(str::to_owned).collect();
+            let scopes =
+                crate::json::array(&scheme, Member::Scopes).filter_map(Value::as_str).map(str::to_owned).collect();
             self.schemes.insert(name.clone(), openapi);
             schemes.push((name, scopes));
         }
@@ -289,10 +299,12 @@ impl Reader<'_, '_> {
     fn resolve(&mut self, value: &Value, at: &Pointer) -> Option<(Value, Pointer)> {
         let (mut value, mut at) = (value.clone(), at.clone());
         for _ in 0..MAX_REF_HOPS {
-            let Some(reference) = value.get("$ref").and_then(Value::as_str) else { return Some((value, at)) };
+            let Some(reference) = value.keyword(Member::Ref).and_then(Value::as_str) else {
+                return Some((value, at));
+            };
             let Some(pointer) = reference.strip_prefix('#') else {
                 self.diags.error(
-                    join(&at, "$ref"),
+                    join(&at, Member::Ref.as_str()),
                     format!(
                         "`{reference}` is not loaded: Honig loads files, and `http(s)` URLs with the `remote-refs` feature"
                     ),
@@ -300,7 +312,7 @@ impl Reader<'_, '_> {
                 return None;
             };
             let Some(target) = self.doc.pointer(pointer) else {
-                self.diags.error(join(&at, "$ref"), format!("`{reference}` does not resolve"));
+                self.diags.error(join(&at, Member::Ref.as_str()), format!("`{reference}` does not resolve"));
                 return None;
             };
             (value, at) = (target.clone(), Pointer::from_escaped(pointer));
@@ -312,16 +324,16 @@ impl Reader<'_, '_> {
     /// Returns `object` at `at` with its `traits` merged in (AsyncAPI 3.1 "Traits Merge Mechanism"): each trait in
     /// order by JSON Merge Patch (RFC 7386), and no trait over a field of the object itself.
     fn with_traits(&mut self, object: Value, at: &Pointer) -> Value {
-        let Some(Value::Array(traits)) = object.get("traits") else { return object };
+        let Some(Value::Array(traits)) = object.keyword(Member::Traits) else { return object };
         let mut merged = json!({});
         for (i, t) in traits.iter().enumerate() {
-            if let Some((t, _)) = self.resolve(t, &join(&join(at, "traits"), &i.to_string())) {
+            if let Some((t, _)) = self.resolve(t, &join(&join(at, Member::Traits.as_str()), &i.to_string())) {
                 merge_patch(&mut merged, &t);
             }
         }
         let mut own = object;
         if let Some(own) = own.as_object_mut() {
-            own.remove("traits");
+            own.remove(Member::Traits.as_str());
         }
         merge_patch(&mut merged, &own);
         merged
@@ -329,13 +341,13 @@ impl Reader<'_, '_> {
 
     /// Returns the servers `channel` at `at` runs on: those it lists, or every server when it lists none.
     fn servers(&mut self, channel: &Value, at: &Pointer) -> Vec<Server> {
-        let listed: Vec<(Value, Pointer)> = match channel.get("servers").and_then(Value::as_array) {
+        let listed: Vec<(Value, Pointer)> = match channel.keyword(Member::Servers).and_then(Value::as_array) {
             Some(listed) => listed
                 .iter()
                 .enumerate()
-                .map(|(i, s)| (s.clone(), join(&join(at, "servers"), &i.to_string())))
+                .map(|(i, s)| (s.clone(), join(&join(at, Member::Servers.as_str()), &i.to_string())))
                 .collect(),
-            None => crate::json::members(self.doc, "servers")
+            None => crate::json::members(self.doc, Member::Servers)
                 .map(|(k, s)| (s.clone(), join(&Pointer::from_escaped("/servers"), k)))
                 .collect(),
         };
@@ -347,15 +359,17 @@ impl Reader<'_, '_> {
                 continue;
             }
             let key = s_at.as_str().strip_prefix("/servers/").map(unescape_token).unwrap_or_default();
-            let protocol = s.get("protocol").and_then(Value::as_str).unwrap_or_default().to_ascii_lowercase();
+            let protocol = s.keyword(Member::Protocol).and_then(Value::as_str).unwrap_or_default().to_ascii_lowercase();
             let requests = PROTOCOLS.contains(&protocol.as_str()) || HTTP_PROTOCOLS.contains(&protocol.as_str());
-            let security =
-                s.get("security").filter(|_| requests).and_then(|l| self.security(l, &join(&s_at, "security")));
-            let text = |key: &str| s.get(key).and_then(Value::as_str).unwrap_or_default().to_owned();
-            let (host, pathname) = (text("host"), text("pathname"));
+            let security = s
+                .keyword(Member::Security)
+                .filter(|_| requests)
+                .and_then(|l| self.security(l, &join(&s_at, Member::Security.as_str())));
+            let text = |key: Member| s.keyword(key).and_then(Value::as_str).unwrap_or_default().to_owned();
+            let (host, pathname) = (text(Member::Host), text(Member::Pathname));
             let mut variables = Map::new();
-            for (name, v) in crate::json::members(&s, "variables") {
-                if let Some((v, _)) = self.resolve(v, &join(&join(&s_at, "variables"), name)) {
+            for (name, v) in crate::json::members(&s, Member::Variables) {
+                if let Some((v, _)) = self.resolve(v, &join(&join(&s_at, Member::Variables.as_str()), name)) {
                     variables.insert(name.clone(), v);
                 }
             }
@@ -370,23 +384,26 @@ impl Reader<'_, '_> {
     fn channel(&mut self, key: &str, channel: &Value) -> Option<Channel> {
         let at = join(&Pointer::from_escaped("/channels"), key);
         let (channel, at) = self.resolve(channel, &at)?;
-        let mut bindings = channel.get("bindings").cloned().unwrap_or(Value::Null);
-        if let Some((resolved, _)) = self.resolve(&bindings, &join(&at, "bindings")) {
+        let mut bindings = channel.keyword(Member::Bindings).cloned().unwrap_or(Value::Null);
+        if let Some((resolved, _)) = self.resolve(&bindings, &join(&at, Member::Bindings.as_str())) {
             bindings = resolved;
         }
         if let Some(each) = bindings.as_object_mut() {
             for (protocol, binding) in each.iter_mut() {
-                if let Some((resolved, _)) = self.resolve(binding, &join(&join(&at, "bindings"), protocol)) {
+                if let Some((resolved, _)) =
+                    self.resolve(binding, &join(&join(&at, Member::Bindings.as_str()), protocol))
+                {
                     *binding = resolved;
                 }
             }
         }
-        let parameters = crate::json::members(&channel, "parameters")
+        let parameters = crate::json::members(&channel, Member::Parameters)
             .filter_map(|(name, p)| {
-                let (parameter, parameter_at) = self.resolve(p, &join(&join(&at, "parameters"), name))?;
-                if parameter.get("location").is_some() {
+                let (parameter, parameter_at) =
+                    self.resolve(p, &join(&join(&at, Member::Parameters.as_str()), name))?;
+                if parameter.has(Member::Location) {
                     self.diags.warning(
-                        join(&parameter_at, "location"),
+                        join(&parameter_at, Member::Location.as_str()),
                         "the caller fills in an address parameter: the value at its `location` is left out",
                     );
                 }
@@ -396,7 +413,10 @@ impl Reader<'_, '_> {
         let mut read = Channel {
             key: key.to_owned(),
             pointer: at.clone(),
-            address: channel.get("address").and_then(Value::as_str).map(|a| format!("/{}", a.trim_start_matches('/'))),
+            address: channel
+                .keyword(Member::Address)
+                .and_then(Value::as_str)
+                .map(|a| format!("/{}", a.trim_start_matches('/'))),
             servers: self.servers(&channel, &at),
             bindings,
             parameters,
@@ -414,7 +434,7 @@ impl Reader<'_, '_> {
     /// Returns the operations whose channel is at `at`, each with its pointer and its traits merged in.
     fn operations_of(&mut self, at: &Pointer) -> Vec<(Pointer, Value)> {
         let doc = self.doc;
-        let ops: Vec<(Value, Pointer)> = crate::json::members(doc, "operations")
+        let ops: Vec<(Value, Pointer)> = crate::json::members(doc, Member::Operations)
             .filter_map(|(k, op)| self.resolve(op, &join(&Pointer::from_escaped("/operations"), k)))
             .filter(|(op, _)| {
                 op.pointer("/channel/$ref")
@@ -427,29 +447,36 @@ impl Reader<'_, '_> {
 
     /// Adds the messages of the operation `op` at `at` to `channel`.
     fn operation(&mut self, channel: &mut Channel, op: &Value, at: &Pointer) {
-        let receives = match op.get("action").and_then(Value::as_str) {
+        let receives = match op.keyword(Member::Action).and_then(Value::as_str) {
             Some("receive") => true,
             Some("send") => false,
             other => {
-                self.diags.error(join(at, "action"), format!("`action` is `send` or `receive`, not {other:?}"));
+                self.diags.error(
+                    join(at, Member::Action.as_str()),
+                    format!("`action` is `send` or `receive`, not {other:?}"),
+                );
                 return;
             }
         };
         let requests = channel.servers.iter().any(|s| s.is_websocket() || s.is_http());
-        let security = op.get("security").filter(|_| requests).and_then(|l| self.security(l, &join(at, "security")));
-        let messages = self.messages(op.get("messages"), &join(at, "messages"), &channel.pointer);
-        let answers = match op.get("reply") {
-            Some(reply) => match self.resolve(reply, &join(at, "reply")) {
+        let security = op
+            .keyword(Member::Security)
+            .filter(|_| requests)
+            .and_then(|l| self.security(l, &join(at, Member::Security.as_str())));
+        let messages =
+            self.messages(op.keyword(Member::Messages), &join(at, Member::Messages.as_str()), &channel.pointer);
+        let answers = match op.keyword(Member::Reply) {
+            Some(reply) => match self.resolve(reply, &join(at, Member::Reply.as_str())) {
                 Some((reply, reply_at)) => {
-                    if reply.get("address").is_some() {
+                    if reply.has(Member::Address) {
                         self.diags.warning(
-                            join(&reply_at, "address"),
+                            join(&reply_at, Member::Address.as_str()),
                             "a reply goes back over the connection of its request: its `address` is left out",
                         );
                     }
                     let over = reply.pointer("/channel/$ref").and_then(Value::as_str).and_then(|r| r.strip_prefix('#'));
                     let over = over.map_or_else(|| channel.pointer.clone(), Pointer::from_escaped);
-                    self.messages(reply.get("messages"), &join(&reply_at, "messages"), &over)
+                    self.messages(reply.keyword(Member::Messages), &join(&reply_at, Member::Messages.as_str()), &over)
                 }
                 None => vec![],
             },
@@ -472,14 +499,17 @@ impl Reader<'_, '_> {
         }
         channel.operations.push(Operation {
             key: at.last_token(),
-            doc: ["summary", "description"].iter().find_map(|k| op.get(*k).and_then(Value::as_str)).map(str::to_owned),
+            doc: [Member::Summary, Member::Description]
+                .into_iter()
+                .find_map(|k| op.keyword(k).and_then(Value::as_str))
+                .map(str::to_owned),
             receives,
-            reply: op.get("reply").is_some(),
+            reply: op.has(Member::Reply),
             security,
             messages: messages.iter().map(|m| m.schema.clone()).collect(),
             http: op
                 .pointer("/bindings/http")
-                .and_then(|b| Some(self.resolve(b, &join(&join(at, "bindings"), "http"))?.0)),
+                .and_then(|b| Some(self.resolve(b, &join(&join(at, Member::Bindings.as_str()), "http"))?.0)),
         });
         if !answers.is_empty() {
             for m in &messages {
@@ -496,8 +526,8 @@ impl Reader<'_, '_> {
     fn messages(&mut self, refs: Option<&Value>, at: &Pointer, channel: &Pointer) -> Vec<Message> {
         let listed: Vec<(Value, Pointer)> = match refs.and_then(Value::as_array) {
             Some(refs) => refs.iter().enumerate().map(|(i, r)| (r.clone(), join(at, &i.to_string()))).collect(),
-            None => crate::json::members(self.doc.pointer(channel.as_str()).unwrap_or(&Value::Null), "messages")
-                .map(|(k, m)| (m.clone(), join(&join(channel, "messages"), k)))
+            None => crate::json::members(self.doc.pointer(channel.as_str()).unwrap_or(&Value::Null), Member::Messages)
+                .map(|(k, m)| (m.clone(), join(&join(channel, Member::Messages.as_str()), k)))
                 .collect(),
         };
         listed.into_iter().filter_map(|(m, m_at)| self.message(&m, &m_at)).collect()
@@ -509,28 +539,31 @@ impl Reader<'_, '_> {
         let message = self.with_traits(message, &at);
         let name = message_name(&at);
         let content = message
-            .get("contentType")
-            .or_else(|| self.doc.get("defaultContentType"))
+            .keyword(Member::ContentType)
+            .or_else(|| self.doc.keyword(Member::DefaultContentType))
             .and_then(Value::as_str)
             .unwrap_or("application/json");
         let (kind, media) = (kind_of(content), content.to_owned());
-        let headers = message.get("headers").map(|h| {
-            let at = join(&at, "headers");
+        let headers = message.keyword(Member::Headers).map(|h| {
+            let at = join(&at, Member::Headers.as_str());
             let schema = self.payload(h, &at);
             (at, schema)
         });
-        let http = message.pointer("/bindings/http").map(|_| join(&join(&at, "bindings"), "http"));
+        let http = message.pointer("/bindings/http").map(|_| join(&join(&at, Member::Bindings.as_str()), "http"));
         let correlation = self.correlation(&message, &at);
-        let examples = crate::json::array(&message, "examples")
+        let examples = crate::json::array(&message, Member::Examples)
             .enumerate()
             .filter_map(|(i, e)| {
-                Some((join(&join(&join(&at, "examples"), &i.to_string()), "payload"), e.get("payload")?.clone()))
+                Some((
+                    join(&join(&join(&at, Member::Examples.as_str()), &i.to_string()), Member::Payload.as_str()),
+                    e.keyword(Member::Payload)?.clone(),
+                ))
             })
             .collect();
         let mut header_examples = vec![];
-        for (i, e) in crate::json::array(&message, "examples").enumerate() {
-            let at = join(&join(&join(&at, "examples"), &i.to_string()), "headers");
-            for (name, v) in crate::json::members(e, "headers") {
+        for (i, e) in crate::json::array(&message, Member::Examples).enumerate() {
+            let at = join(&join(&join(&at, Member::Examples.as_str()), &i.to_string()), Member::Headers.as_str());
+            for (name, v) in crate::json::members(e, Member::Headers) {
                 header_examples.push((join(&at, name), name.clone(), v.clone()));
             }
         }
@@ -550,16 +583,16 @@ impl Reader<'_, '_> {
         if kind != Kind::Json {
             return Some(read(name, None));
         }
-        let payload = message.get("payload").cloned().unwrap_or_else(|| json!({}));
+        let payload = message.keyword(Member::Payload).cloned().unwrap_or_else(|| json!({}));
         if let Some(target) = payload
-            .get("$ref")
+            .keyword(Member::Ref)
             .and_then(Value::as_str)
             .and_then(|r| r.strip_prefix("#/components/schemas/"))
             .filter(|t| !t.contains('/'))
         {
             return Some(read(unescape_token(target), None));
         }
-        let schema = self.payload(&payload, &join(&at, "payload"));
+        let schema = self.payload(&payload, &join(&at, Member::Payload.as_str()));
         // A schema of the message's name may be another: the payload then takes the next free number.
         let (mut unique, mut n) = (name.clone(), 1);
         while self.schemas.get(&unique).is_some_and(|taken| *taken != schema) {
@@ -567,22 +600,22 @@ impl Reader<'_, '_> {
             unique = format!("{name}{n}");
         }
         self.schemas.insert(unique.clone(), schema);
-        Some(read(unique, Some(join(&at, "payload"))))
+        Some(read(unique, Some(join(&at, Member::Payload.as_str()))))
     }
 
     /// Returns the payload at `at` as a JSON Schema 2020-12 schema. A schema format Honig does not read warns, and its
     /// payload is any JSON value.
     fn payload(&mut self, payload: &Value, at: &Pointer) -> Value {
-        let Some(format) = payload.get("schemaFormat").and_then(Value::as_str) else {
+        let Some(format) = payload.keyword(Member::SchemaFormat).and_then(Value::as_str) else {
             return schema_2020(payload, at, self.diags);
         };
-        let schema = payload.get("schema").cloned().unwrap_or_else(|| json!({}));
+        let schema = payload.keyword(Member::Schema).cloned().unwrap_or_else(|| json!({}));
         match format_of(format) {
-            Some(Format::JsonSchema) => schema_2020(&schema, &join(at, "schema"), self.diags),
+            Some(Format::JsonSchema) => schema_2020(&schema, &join(at, Member::Schema.as_str()), self.diags),
             Some(Format::OpenApi30) => openapi_30(&schema, self.diags),
             None => {
                 self.diags.warning(
-                    join(at, "schemaFormat"),
+                    join(at, Member::SchemaFormat.as_str()),
                     format!("Honig reads no `{format}` schemas: this payload is any JSON value"),
                 );
                 json!({})
@@ -592,14 +625,14 @@ impl Reader<'_, '_> {
 
     /// Returns the pointer into the payload of `message`'s correlation ID.
     fn correlation(&mut self, message: &Value, at: &Pointer) -> Option<String> {
-        let id = message.get("correlationId")?;
-        let (id, id_at) = self.resolve(id, &join(at, "correlationId"))?;
-        let location = id.get("location").and_then(Value::as_str)?;
+        let id = message.keyword(Member::CorrelationId)?;
+        let (id, id_at) = self.resolve(id, &join(at, Member::CorrelationId.as_str()))?;
+        let location = id.keyword(Member::Location).and_then(Value::as_str)?;
         if let Some(pointer) = location.strip_prefix("$message.payload#") {
             return Some(pointer.to_owned());
         }
         self.diags.warning(
-            join(&id_at, "location"),
+            join(&id_at, Member::Location.as_str()),
             format!("Honig matches replies by a correlation ID in the payload, not at `{location}`"),
         );
         None
@@ -628,10 +661,10 @@ fn format_of(format: &str) -> Option<Format> {
 /// Returns the `OpenAPI` 3.0 schema `schema` as JSON Schema 2020-12, upgraded as a 3.0 document's schemas are.
 fn openapi_30(schema: &Value, diags: &mut Diagnostics) -> Value {
     let doc = json!({
-        "openapi": "3.0.3",
-        "info": { "title": "", "version": "" },
-        "paths": {},
-        "components": { "schemas": { "payload": schema } },
+        Member::OpenApi.as_str(): "3.0.3",
+        Member::Info.as_str(): { Member::Title.as_str(): "", Member::Version.as_str(): "" },
+        Member::Paths.as_str(): {},
+        Member::Components.as_str(): { Member::Schemas.as_str(): { "payload": schema } },
     });
     crate::upgrade::to_v32(doc, diags)
         .and_then(|d| d.pointer("/components/schemas/payload").cloned())
@@ -695,7 +728,7 @@ pub(crate) fn schema_2020(schema: &Value, at: &Pointer, diags: &mut Diagnostics)
 fn upgrade_schema(schema: &mut Value, at: &Pointer, parent: &str, diags: &mut Diagnostics) {
     match schema {
         Value::Object(obj) => {
-            if let Some(Value::String(reference)) = obj.get_mut("$ref") {
+            if let Some(Value::String(reference)) = obj.get_mut(Keyword::Ref.as_str()) {
                 if let Some(rest) =
                     reference.strip_prefix("#/components/messages/").and_then(|r| r.strip_suffix("/payload"))
                 {
@@ -704,31 +737,31 @@ fn upgrade_schema(schema: &mut Value, at: &Pointer, parent: &str, diags: &mut Di
                     *reference = format!("#/$defs/{rest}");
                 } else if !reference.starts_with("#/components/schemas/") {
                     diags.warning(
-                        join(at, "$ref"),
+                        join(at, Keyword::Ref.as_str()),
                         format!(
                             "Honig resolves schema references under `#/components/schemas` only, not `{reference}`"
                         ),
                     );
                 }
             }
-            if let Some(defs) = obj.remove("definitions") {
-                obj.entry("$defs").or_insert(defs);
+            if let Some(defs) = obj.remove(Keyword::Definitions.as_str()) {
+                obj.entry(Keyword::Defs.as_str()).or_insert(defs);
             }
-            if let Some(Value::Array(tuple)) = obj.get("items").cloned() {
-                obj.insert("prefixItems".to_owned(), Value::Array(tuple));
-                match obj.remove("additionalItems") {
-                    Some(rest) => obj.insert("items".to_owned(), rest),
-                    None => obj.remove("items"),
+            if let Some(Value::Array(tuple)) = obj.keyword(Keyword::Items).cloned() {
+                obj.insert(Keyword::PrefixItems.as_str().to_owned(), Value::Array(tuple));
+                match obj.remove(Keyword::AdditionalItems.as_str()) {
+                    Some(rest) => obj.insert(Keyword::Items.as_str().to_owned(), rest),
+                    None => obj.remove(Keyword::Items.as_str()),
                 };
             }
-            if let Some(Value::Object(deps)) = obj.remove("dependencies") {
+            if let Some(Value::Object(deps)) = obj.remove(Keyword::Dependencies.as_str()) {
                 let (required, schemas): (Map<String, Value>, Map<String, Value>) =
                     deps.into_iter().partition(|(_, v)| v.is_array());
                 if !required.is_empty() {
-                    obj.insert("dependentRequired".to_owned(), Value::Object(required));
+                    obj.insert(Keyword::DependentRequired.as_str().to_owned(), Value::Object(required));
                 }
                 if !schemas.is_empty() {
-                    obj.insert("dependentSchemas".to_owned(), Value::Object(schemas));
+                    obj.insert(Keyword::DependentSchemas.as_str().to_owned(), Value::Object(schemas));
                 }
             }
             for (k, v) in obj.iter_mut() {
