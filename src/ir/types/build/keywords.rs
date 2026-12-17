@@ -11,6 +11,7 @@ use crate::ir::names::{Name, reserved, unique_sorted};
 use crate::json;
 use crate::json::Pointer;
 use crate::json::join;
+use crate::json::{Category, Fields, Keyword};
 
 /// The longest array `minItems == maxItems` makes a fixed `[T; N]`: std implements the traits up to 32.
 pub(super) const MAX_FIXED_LEN: usize = 32;
@@ -23,24 +24,6 @@ pub(super) const MAX_SCHEMA_DEPTH: usize = 8;
 pub(super) const MAX_TYPE_DEPTH: usize = 48;
 /// The most `prefixItems` a tuple accepts: std implements the traits up to 12.
 pub(super) const MAX_TUPLE: usize = 12;
-
-/// Keywords that a typed check covers only in some shapes: in any other, generation stops and says so.
-pub(crate) const UNTYPED_KEYWORDS: [&str; 14] = [
-    "contains",
-    "minContains",
-    "maxContains",
-    "patternProperties",
-    "propertyNames",
-    "dependentRequired",
-    "dependentSchemas",
-    "if",
-    "then",
-    "else",
-    "not",
-    "unevaluatedProperties",
-    "unevaluatedItems",
-    "dependencies",
-];
 
 impl Constraints {
     /// Returns the constraints of an array's items: none when it states none.
@@ -92,31 +75,31 @@ impl Constraints {
 
     /// Keywords of one schema object without `$ref` and `allOf`.
     pub(super) fn own(s: &Value) -> Self {
-        let u = |k: &str| count_of(s, k);
-        let n = |k: &str| s.get(k).and_then(Value::as_number).cloned();
+        let u = |k: Keyword| count_of(s, k);
+        let n = |k: Keyword| s.keyword(k).and_then(Value::as_number).cloned();
         Self {
-            min_length: u("minLength"),
-            max_length: u("maxLength"),
-            pattern: s.get("pattern").and_then(Value::as_str).map(String::from),
-            minimum: n("minimum"),
-            maximum: n("maximum"),
-            exclusive_minimum: n("exclusiveMinimum"),
-            exclusive_maximum: n("exclusiveMaximum"),
-            multiple_of: n("multipleOf"),
-            min_items: u("minItems"),
-            max_items: u("maxItems"),
-            unique_items: s.get("uniqueItems") == Some(&Value::Bool(true)),
+            min_length: u(Keyword::MinLength),
+            max_length: u(Keyword::MaxLength),
+            pattern: s.keyword(Keyword::Pattern).and_then(Value::as_str).map(String::from),
+            minimum: n(Keyword::Minimum),
+            maximum: n(Keyword::Maximum),
+            exclusive_minimum: n(Keyword::ExclusiveMinimum),
+            exclusive_maximum: n(Keyword::ExclusiveMaximum),
+            multiple_of: n(Keyword::MultipleOf),
+            min_items: u(Keyword::MinItems),
+            max_items: u(Keyword::MaxItems),
+            unique_items: s.keyword(Keyword::UniqueItems) == Some(&Value::Bool(true)),
             never: *s == Value::Bool(false),
-            min_properties: u("minProperties"),
-            max_properties: u("maxProperties"),
-            decimal128: s.get("format").and_then(Value::as_str) == Some("decimal128")
+            min_properties: u(Keyword::MinProperties),
+            max_properties: u(Keyword::MaxProperties),
+            decimal128: s.keyword(Keyword::Format).and_then(Value::as_str) == Some("decimal128")
                 && s.as_object().is_some_and(|o| type_set(o).0.iter().any(|t| t == "number")),
             items: None,
             property_names: None,
             closes: false,
             dependent_required: vec![],
             // A struct stores the names that it declares. A map has none: its names are checked.
-            required: if json::object(s, "properties").is_none_or(serde_json::Map::is_empty) {
+            required: if json::object(s, Keyword::Properties).is_none_or(serde_json::Map::is_empty) {
                 required_names(s).map(str::to_owned).collect()
             } else {
                 vec![]
@@ -186,7 +169,7 @@ pub(super) fn typed_object_keywords(s: &Value, c: &mut Constraints) -> (bool, bo
     let typed = (dependents.is_some(), names.is_some(), pattern.is_some());
     // Without `type` the value may be any, or the union of an implied shape: the JSON object is checked.
     match dependents {
-        Some((d, undeclared)) if undeclared || s.get("type").is_none() => c.json_dependents = d,
+        Some((d, undeclared)) if undeclared || s.keyword(Keyword::Type).is_none() => c.json_dependents = d,
         Some((d, _)) => c.dependent_required = d,
         None => {}
     }
@@ -200,7 +183,7 @@ pub(super) fn typed_object_keywords(s: &Value, c: &mut Constraints) -> (bool, bo
 /// schema of `type: object` without a union of its own does: on any other the conditions are checks of their schemas.
 pub(super) fn typed_conditional(s: &Value) -> bool {
     s.as_object().is_some_and(|o| {
-        is_object(o) && !o.contains_key("oneOf") && !o.contains_key("anyOf") && conditional_union(o).is_some()
+        is_object(o) && !o.has(Keyword::OneOf) && !o.has(Keyword::AnyOf) && conditional_union(o).is_some()
     })
 }
 
@@ -208,8 +191,10 @@ pub(super) fn typed_conditional(s: &Value) -> bool {
 /// `items: false`) is, and so is `items` without `type`: the union of the implied shape stores the list, the check each
 /// item.
 pub(super) fn checked_items(s: &Value) -> bool {
-    let typeless_items = s.get("type").is_none() && s.get("items").is_some_and(Value::is_object);
-    s.get("prefixItems").is_some() || s.get("items") == Some(&Value::Bool(false)) || typeless_items
+    let typeless_items = s.keyword(Keyword::Type).is_none() && s.keyword(Keyword::Items).is_some_and(Value::is_object);
+    s.keyword(Keyword::PrefixItems).is_some()
+        || s.keyword(Keyword::Items) == Some(&Value::Bool(false))
+        || typeless_items
 }
 
 /// Returns why no generated check covers `s`: its keywords that no type carries, and a `$dynamicRef` that varies
@@ -217,21 +202,24 @@ pub(super) fn checked_items(s: &Value) -> bool {
 pub(super) fn untyped(s: &Value, dynamic: bool, conditional_key: &dyn Fn(&str) -> bool) -> Vec<&'static str> {
     let reason = "a `$dynamicRef` whose anchor another resource that reaches it declares";
     (s.as_object().into_iter())
-        .flat_map(|o| UNTYPED_KEYWORDS.iter().filter(|k| o.contains_key(**k) && !conditional_key(k) && applies(o, k)))
-        .copied()
+        .flat_map(|o| {
+            Keyword::all(Category::Untyped).filter(|k| o.has(*k) && !conditional_key(k.as_str()) && applies(o, *k))
+        })
+        .map(Keyword::as_str)
         .chain(dynamic.then_some(reason))
         .collect()
 }
 
 /// Can keyword `k` of `o` judge a value? A keyword of objects or arrays only (JSON Schema 2020-12 section 7.6) passes
 /// every value of another kind, so beside a `type` that lists no such kind it is no assertion and needs no check.
-fn applies(o: &serde_json::Map<String, Value>, k: &str) -> bool {
-    let kind = match k {
-        "contains" | "minContains" | "maxContains" | "unevaluatedItems" => "array",
-        "if" | "then" | "else" | "not" => return true,
-        _ => "object",
-    };
-    let types: Vec<String> = match o.get("type") {
+fn applies(o: &serde_json::Map<String, Value>, k: Keyword) -> bool {
+    if matches!(k, Keyword::If | Keyword::Then | Keyword::Else | Keyword::Not) {
+        return true;
+    }
+    let array =
+        matches!(k, Keyword::Contains | Keyword::MinContains | Keyword::MaxContains | Keyword::UnevaluatedItems);
+    let kind = if array { "array" } else { "object" };
+    let types: Vec<String> = match o.keyword(Keyword::Type) {
         Some(Value::String(t)) => vec![t.clone()],
         Some(Value::Array(ts)) => json::strings(ts),
         _ => return true,
@@ -247,7 +235,7 @@ pub(super) fn is_object(o: &serde_json::Map<String, Value>) -> bool {
 /// Whether the schema `o` may accept a value of kind `kind`: its `type` lists it, or it has no `type`. Without one, its
 /// value is a `serde_json::Value`, whose checks apply a keyword to values of its kind only.
 pub(super) fn may_be(o: &serde_json::Map<String, Value>, kind: &str) -> bool {
-    !o.contains_key("type") || type_set(o).0.iter().any(|t| t == kind)
+    !o.has(Keyword::Type) || type_set(o).0.iter().any(|t| t == kind)
 }
 
 /// Returns the pattern of `s` when it is a map that generated code represents whole: `type: object` with one
@@ -255,9 +243,9 @@ pub(super) fn may_be(o: &serde_json::Map<String, Value>, kind: &str) -> bool {
 /// schema ([`super::Builder::scalar`]), so each value decodes as that schema, and every name must match the pattern.
 pub(super) fn typed_pattern_map(s: &Value) -> Option<String> {
     let o = s.as_object().filter(|o| is_object(o))?;
-    let patterns = o.get("patternProperties")?.as_object().filter(|p| p.len() == 1)?;
-    let closed = o.get("additionalProperties") == Some(&Value::Bool(false));
-    (closed && !o.contains_key("properties")).then(|| patterns.keys().next().cloned()).flatten()
+    let patterns = o.keyword(Keyword::PatternProperties)?.as_object().filter(|p| p.len() == 1)?;
+    let closed = o.keyword(Keyword::AdditionalProperties) == Some(&Value::Bool(false));
+    (closed && !o.has(Keyword::Properties)).then(|| patterns.keys().next().cloned()).flatten()
 }
 
 /// Returns `patternProperties` of `s` when its struct stores them ([`crate::ir::types::Struct::patterns`]): an object,
@@ -269,8 +257,9 @@ pub(super) fn struct_patterns(s: &Value) -> Option<&serde_json::Map<String, Valu
     if typed_pattern_map(s).is_some() {
         return None;
     }
-    let typed_extra = matches!(o.get("additionalProperties"), None | Some(Value::Bool(_) | Value::Object(_)));
-    let patterns = o.get("patternProperties")?.as_object().filter(|p| !p.is_empty())?;
+    let typed_extra =
+        matches!(o.keyword(Keyword::AdditionalProperties), None | Some(Value::Bool(_) | Value::Object(_)));
+    let patterns = o.keyword(Keyword::PatternProperties)?.as_object().filter(|p| !p.is_empty())?;
     (typed_extra && patterns.keys().all(|p| regex(p).is_some())).then_some(patterns)
 }
 
@@ -285,8 +274,8 @@ pub(super) fn regex(pattern: &str) -> Option<corvus_regex_ecma262::Regex> {
 /// run-time check of the whole schema.
 pub(super) fn typed_patterns(s: &Value) -> Option<&serde_json::Map<String, Value>> {
     let o = s.as_object().filter(|o| may_be(o, "object"))?;
-    let extra = o.get("additionalProperties");
-    o.get("patternProperties")?.as_object().filter(|_| extra.is_none_or(|e| e.is_boolean() || e.is_object()))
+    let extra = o.keyword(Keyword::AdditionalProperties);
+    o.keyword(Keyword::PatternProperties)?.as_object().filter(|_| extra.is_none_or(|e| e.is_boolean() || e.is_object()))
 }
 
 /// Returns `propertyNames` of `s` when generated code checks it: a schema of `pattern`, `minLength` and `maxLength`
@@ -295,7 +284,7 @@ pub(super) fn typed_patterns(s: &Value) -> Option<&serde_json::Map<String, Value
 pub(super) fn typed_property_names(s: &Value) -> Option<Box<Constraints>> {
     // Only an object has names to check: a schema without `type: object` may accept any value, which no map stores.
     s.as_object().filter(|o| is_object(o))?;
-    let names = s.get("propertyNames")?.as_object()?;
+    let names = s.keyword(Keyword::PropertyNames)?.as_object()?;
     json::text_only(names).then(|| Box::new(Constraints::own(&Value::Object(names.clone()))))
 }
 
@@ -306,12 +295,12 @@ pub(super) type Dependents = Vec<(String, Vec<String>)>;
 /// not declare. Its struct keeps such a name, which is checked on the JSON object then. A map or a value without `type`
 /// keeps every name. `None` leaves it to the run-time check of the whole schema.
 pub(super) fn typed_dependents(s: &Value) -> Option<(Dependents, bool)> {
-    let deps = s.get("dependentRequired")?.as_object()?;
+    let deps = s.keyword(Keyword::DependentRequired)?.as_object()?;
     if !s.as_object().is_some_and(|o| may_be(o, "object")) {
         return None;
     }
     // Without properties the value is a map or a `serde_json::Value`, which keeps every name it was sent.
-    let props = json::object(s, "properties").filter(|p| !p.is_empty());
+    let props = json::object(s, Keyword::Properties).filter(|p| !p.is_empty());
     let mut out = vec![];
     let mut undeclared = false;
     for (name, needs) in deps {
@@ -326,24 +315,26 @@ pub(super) fn typed_dependents(s: &Value) -> Option<(Dependents, bool)> {
 /// Returns the names that `dependentRequired` or `dependentSchemas` of `o` uses: each that triggers one, and each
 /// that one requires. Their struct fields fill in no default, so that their absence shows.
 pub(super) fn dependent_names(o: &serde_json::Map<String, Value>) -> BTreeSet<&str> {
-    let required = json::object(o, "dependentRequired").into_iter().flatten();
+    let required = json::object(o, Keyword::DependentRequired).into_iter().flatten();
     let needs = required.clone().flat_map(|(_, v)| json::strs(v.as_array().map_or(&[][..], Vec::as_slice)));
-    let triggers = required.chain(json::object(o, "dependentSchemas").into_iter().flatten()).map(|(k, _)| k.as_str());
+    let triggers =
+        required.chain(json::object(o, Keyword::DependentSchemas).into_iter().flatten()).map(|(k, _)| k.as_str());
     triggers.chain(needs).collect()
 }
 
 /// Returns `dependentSchemas` of `s`: generated code checks each.
 pub(super) fn typed_dependent_schemas(s: &Value) -> Option<&serde_json::Map<String, Value>> {
-    s.get("dependentSchemas")?.as_object()
+    s.keyword(Keyword::DependentSchemas)?.as_object()
 }
 
 /// Returns a property schema's `example` and `examples` (an array in JSON Schema).
 pub(crate) fn property_examples(prop: &Value, ptr: &Pointer) -> Vec<(Pointer, Value)> {
     // A default is a value of the schema too: the test of the documented examples checks it with them.
-    let mut out: Vec<(Pointer, Value)> =
-        (["example", "default"].iter()).filter_map(|k| prop.get(*k).map(|v| (join(ptr, k), v.clone()))).collect();
-    for (i, v) in json::items(prop.get("examples")) {
-        out.push((join(&join(ptr, "examples"), &i.to_string()), v.clone()));
+    let mut out: Vec<(Pointer, Value)> = ([Keyword::Example, Keyword::Default].iter())
+        .filter_map(|k| prop.keyword(*k).map(|v| (join(ptr, k.as_str()), v.clone())))
+        .collect();
+    for (i, v) in json::items(prop.keyword(Keyword::Examples)) {
+        out.push((join(&join(ptr, Keyword::Examples.as_str()), &i.to_string()), v.clone()));
     }
     out
 }
@@ -363,9 +354,9 @@ pub(crate) fn value_kind(v: &Value) -> JsonKind {
 
 /// Returns `minItems == maxItems == N` for N from 1 to 32. It is an array of exactly N items.
 pub(crate) fn fixed_len(o: &serde_json::Map<String, Value>) -> Option<usize> {
-    let min = o.get("minItems").and_then(json::count)?;
+    let min = o.keyword(Keyword::MinItems).and_then(json::count)?;
     let n = usize::try_from(min).ok().filter(|n| (1..=MAX_FIXED_LEN).contains(n))?;
-    (o.get("maxItems").and_then(Value::as_u64) == Some(min)).then_some(n)
+    (o.keyword(Keyword::MaxItems).and_then(Value::as_u64) == Some(min)).then_some(n)
 }
 
 /// Returns a string `format` with a type of its own.
@@ -395,23 +386,41 @@ pub(crate) fn checked_scalar(o: &serde_json::Map<String, Value>) -> bool {
     let (types, _) = type_set(o);
     let mut non_null = types.iter().filter(|t| *t != "null");
     let (Some(t), None) = (non_null.next(), non_null.next()) else { return false };
-    let shaped = ["oneOf", "anyOf", "allOf", "enum", "const", "if", "not", "contentEncoding", "contentMediaType"]
-        .iter()
-        .any(|k| o.contains_key(*k));
+    let shaped = [
+        Keyword::OneOf,
+        Keyword::AnyOf,
+        Keyword::AllOf,
+        Keyword::Enum,
+        Keyword::Const,
+        Keyword::If,
+        Keyword::Not,
+        Keyword::ContentEncoding,
+        Keyword::ContentMediaType,
+    ]
+    .iter()
+    .any(|k| o.has(*k));
     if shaped {
         return false;
     }
-    let format = o.get("format").and_then(Value::as_str);
+    let format = o.keyword(Keyword::Format).and_then(Value::as_str);
     match t.as_str() {
         "string" => {
             let typed_format = format.is_some_and(|f| string_format(f).is_some() || matches!(f, "binary" | "byte"));
             !typed_format
-                && (o.get("pattern").is_some_and(Value::is_string)
-                    || ["minLength", "maxLength"].iter().any(|k| o.get(*k).and_then(json::count).is_some()))
+                && (o.keyword(Keyword::Pattern).is_some_and(Value::is_string)
+                    || [Keyword::MinLength, Keyword::MaxLength]
+                        .iter()
+                        .any(|k| o.keyword(*k).and_then(json::count).is_some()))
         }
-        "integer" | "number" => ["minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum", "multipleOf"]
-            .iter()
-            .any(|k| o.get(*k).is_some_and(Value::is_number)),
+        "integer" | "number" => [
+            Keyword::Minimum,
+            Keyword::Maximum,
+            Keyword::ExclusiveMinimum,
+            Keyword::ExclusiveMaximum,
+            Keyword::MultipleOf,
+        ]
+        .iter()
+        .any(|k| o.keyword(*k).is_some_and(Value::is_number)),
         _ => false,
     }
 }
@@ -419,14 +428,16 @@ pub(crate) fn checked_scalar(o: &serde_json::Map<String, Value>) -> bool {
 /// Returns a `const` with a type of its own: a unit struct that decodes only its value. That is any value but `null`.
 pub(super) fn typed_const(o: &serde_json::Map<String, Value>) -> Option<&Value> {
     // `enum` with one value says what `const` does: `enum: [true]` is a flag that may only be `true`.
-    let one_value = || match o.get("enum")?.as_array()?.as_slice() {
-        [v] if !o.contains_key("const") => Some(v),
+    let one_value = || match o.keyword(Keyword::Enum)?.as_array()?.as_slice() {
+        [v] if !o.has(Keyword::Const) => Some(v),
         _ => None,
     };
-    let c = o.get("const").or_else(one_value).filter(|c| !c.is_null())?;
+    let c = o.keyword(Keyword::Const).or_else(one_value).filter(|c| !c.is_null())?;
     // Composition, conditions and object shapes keep their own typing. A `const` beside an `enum` is both.
-    let shaped = ["oneOf", "anyOf", "allOf", "properties", "if", "not"].iter().any(|k| o.contains_key(*k))
-        || (o.contains_key("const") && o.contains_key("enum"));
+    let shaped = [Keyword::OneOf, Keyword::AnyOf, Keyword::AllOf, Keyword::Properties, Keyword::If, Keyword::Not]
+        .iter()
+        .any(|k| o.has(*k))
+        || (o.has(Keyword::Const) && o.has(Keyword::Enum));
     (!shaped).then_some(c)
 }
 
@@ -434,22 +445,29 @@ pub(super) fn typed_const(o: &serde_json::Map<String, Value>) -> Option<&Value> 
 /// unit struct that decodes only its value, so the union decodes only a listed value. `null` is `{type: null}`. `None`
 /// when a `type` beside it would refuse a listed value, or another keyword beside it shapes the value.
 pub(super) fn values_union(o: &serde_json::Map<String, Value>) -> Option<serde_json::Map<String, Value>> {
-    let values = o.get("enum")?.as_array().filter(|v| !v.is_empty())?;
+    let values = o.keyword(Keyword::Enum)?.as_array().filter(|v| !v.is_empty())?;
     let (types, _) = type_set(o);
     let allowed = |v: &Value| {
         let kind = value_kind(v).keyword().unwrap_or_default();
         types.is_empty() || types.iter().any(|t| t == kind || (t == "number" && kind == "integer"))
     };
-    let kept = |k: &str| k == "enum" || k == "type" || annotation(k);
+    let kept = |k: &str| matches!(Keyword::of(k), Some(Keyword::Enum | Keyword::Type)) || annotation(k);
     if !values.iter().all(allowed) || !o.keys().all(|k| kept(k)) {
         return None;
     }
-    let branches = values
+    let branches = values.iter().map(|v| {
+        if v.is_null() {
+            serde_json::json!({Keyword::Type.as_str(): "null"})
+        } else {
+            serde_json::json!({Keyword::Const.as_str(): v})
+        }
+    });
+    let mut u: serde_json::Map<String, Value> = o
         .iter()
-        .map(|v| if v.is_null() { serde_json::json!({"type": "null"}) } else { serde_json::json!({"const": v}) });
-    let mut u: serde_json::Map<String, Value> =
-        o.iter().filter(|(k, _)| !matches!(k.as_str(), "enum" | "type")).map(|(k, v)| (k.clone(), v.clone())).collect();
-    u.insert("anyOf".into(), Value::Array(branches.collect()));
+        .filter(|(k, _)| !matches!(Keyword::of(k), Some(Keyword::Enum | Keyword::Type)))
+        .map(|(k, v)| (k.clone(), v.clone()))
+        .collect();
+    u.insert(Keyword::AnyOf.as_str().into(), Value::Array(branches.collect()));
     Some(u)
 }
 
@@ -461,11 +479,11 @@ pub(super) fn untyped_values(o: &serde_json::Map<String, Value>) -> bool {
     typed_const(o).is_none()
         && values_union(o).is_none()
         && ((o
-            .get("enum")
+            .keyword(Keyword::Enum)
             .and_then(Value::as_array)
             .is_some_and(|e| e.iter().all(Value::is_null) || e.iter().any(untyped))
             && int_enum_values(o).is_none())
-            || o.get("const").is_some_and(untyped))
+            || o.keyword(Keyword::Const).is_some_and(untyped))
 }
 
 /// Adds property `name` of schema `schema` to `props`. A property that another `allOf` member declared already must
@@ -474,7 +492,7 @@ pub(super) fn both(props: &mut serde_json::Map<String, Value>, name: &str, schem
     match props.get_mut(name) {
         Some(existing) if existing == schema || implied(schema, existing) => {}
         Some(existing) if implied(existing, schema) => *existing = schema.clone(),
-        Some(existing) => *existing = serde_json::json!({"allOf": [existing.take(), schema.clone()]}),
+        Some(existing) => *existing = serde_json::json!({Keyword::AllOf.as_str(): [existing.take(), schema.clone()]}),
         None => {
             props.insert(name.to_owned(), schema.clone());
         }
@@ -486,7 +504,7 @@ pub(super) fn both(props: &mut serde_json::Map<String, Value>, name: &str, schem
 /// `{const: image}` implies `{type: string}`, and `{type: string, maxLength: 5}` implies `{type: [string, null]}`.
 pub(super) fn implied(wide: &Value, narrow: &Value) -> bool {
     let (Some(w), Some(n)) = (wide.as_object(), narrow.as_object()) else { return false };
-    if w.keys().any(|k| k != "type" && !annotation(k)) {
+    if w.keys().any(|k| Keyword::of(k) != Some(Keyword::Type) && !annotation(k)) {
         return false;
     }
     let (wide_types, _) = type_set(w);
@@ -505,34 +523,9 @@ pub(super) fn implied(wide: &Value, narrow: &Value) -> bool {
     };
     let (narrow_types, _) = type_set(n);
     (!narrow_types.is_empty() && narrow_types.iter().all(|t| wide_types.contains(t)))
-        || n.get("const").is_some_and(of_type)
-        || n.get("enum").and_then(Value::as_array).is_some_and(|e| !e.is_empty() && e.iter().all(of_type))
+        || n.keyword(Keyword::Const).is_some_and(of_type)
+        || n.keyword(Keyword::Enum).and_then(Value::as_array).is_some_and(|e| !e.is_empty() && e.iter().all(of_type))
 }
-
-/// Keywords that assert something about a value whatever its type.
-pub(super) const ASSERTIONS: [&str; 20] = [
-    // Asserted (JSON Schema 2020-12 section 7.2.1 allows it): a value of another kind passes.
-    "format",
-    "minimum",
-    "maximum",
-    "exclusiveMinimum",
-    "exclusiveMaximum",
-    "multipleOf",
-    "minLength",
-    "maxLength",
-    "pattern",
-    "minItems",
-    "maxItems",
-    "uniqueItems",
-    "minProperties",
-    "maxProperties",
-    "required",
-    "enum",
-    "const",
-    "additionalProperties",
-    "items",
-    "prefixItems",
-];
 
 /// Returns whether a schema without `type` still asserts something: `{minimum: 1.1}`, `{enum: []}` or `false`. Its
 /// value is `serde_json::Value`, whose type checks nothing. So the whole schema is checked at run time. A keyword such
@@ -543,15 +536,15 @@ pub(super) fn typeless_assertions(s: &Value) -> bool {
     let Value::Object(o) = s else { return false };
     // The union of an implied shape carries its own keywords (an `Array` or `Object` variant and `Other`), and checks
     // the others beside them by kind.
-    !o.contains_key("type")
+    !o.has(Keyword::Type)
         && inferred_kind(o).is_none()
-        && json::object(o, "properties").is_none_or(serde_json::Map::is_empty)
-        && ASSERTIONS.iter().any(|k| o.contains_key(*k))
+        && json::object(o, Keyword::Properties).is_none_or(serde_json::Map::is_empty)
+        && Keyword::all(Category::Asserts).any(|k| o.has(k))
 }
 
 /// Returns the count that keyword `k` of `s` sets (`minLength`, `maxContains`, ...).
-pub(super) fn count_of(s: &Value, k: &str) -> Option<u64> {
-    s.get(k).and_then(json::count)
+pub(super) fn count_of(s: &Value, k: Keyword) -> Option<u64> {
+    s.keyword(k).and_then(json::count)
 }
 
 /// Does schema `s` accept every value: `true`, or an object of annotations only (`{}`, `{$comment: ...}`)?
@@ -567,12 +560,12 @@ pub(super) fn asserts_nothing(s: &Value) -> bool {
 /// object and `format` for a string, each checked by its kind.
 pub(super) fn scoped_keywords(s: &Value, c: &mut Constraints) {
     c.required = required_names(s).map(str::to_owned).collect();
-    c.format = s.get("format").and_then(Value::as_str).map(str::to_owned);
+    c.format = s.keyword(Keyword::Format).and_then(Value::as_str).map(str::to_owned);
 }
 
 /// Returns the names in `required` of `s`.
 pub(super) fn required_names(s: &Value) -> impl Iterator<Item = &str> {
-    json::strs(s.get("required").and_then(Value::as_array).map_or(&[][..], Vec::as_slice))
+    json::strs(s.keyword(Keyword::Required).and_then(Value::as_array).map_or(&[][..], Vec::as_slice))
 }
 
 /// Returns the keywords beside a `oneOf` or `anyOf` as a schema of their own: they apply to whichever branch matches,
@@ -581,11 +574,29 @@ pub(super) fn beside_union(s: &Value) -> Option<Value> {
     let o = s.as_object()?;
     let union = union_keyword(o).is_some();
     let quiet = |k: &str| {
-        matches!(k, "oneOf" | "anyOf" | "discriminator" | "description" | "title" | "example" | "examples")
-            || matches!(k, "deprecated" | "default" | "nullable")
-            // They see what the branches evaluate: the schema with the union checks them.
-            || matches!(k, "unevaluatedProperties" | "unevaluatedItems")
-            || k.starts_with("x-")
+        use Keyword::{
+            AnyOf, Default, Deprecated, Description, Discriminator, Example, Examples, Nullable, OneOf, Title,
+        };
+        use Keyword::{UnevaluatedItems, UnevaluatedProperties};
+        // `unevaluatedProperties` and `unevaluatedItems` see what the branches evaluate: the schema with the union
+        // checks them.
+        matches!(
+            Keyword::of(k),
+            Some(
+                OneOf
+                    | AnyOf
+                    | Discriminator
+                    | Description
+                    | Title
+                    | Example
+                    | Examples
+                    | Deprecated
+                    | Default
+                    | Nullable
+                    | UnevaluatedProperties
+                    | UnevaluatedItems
+            )
+        ) || k.starts_with("x-")
     };
     let beside: serde_json::Map<String, Value> =
         o.iter().filter(|(k, _)| !quiet(k)).map(|(k, v)| (k.clone(), v.clone())).collect();
@@ -593,16 +604,16 @@ pub(super) fn beside_union(s: &Value) -> Option<Value> {
 }
 
 /// Returns the keyword of the union that `o` contains: `oneOf` or `anyOf` with a list of branches.
-pub(super) fn union_keyword(o: &serde_json::Map<String, Value>) -> Option<&'static str> {
-    ["oneOf", "anyOf"].into_iter().find(|k| o.get(*k).is_some_and(Value::is_array))
+pub(super) fn union_keyword(o: &serde_json::Map<String, Value>) -> Option<Keyword> {
+    [Keyword::OneOf, Keyword::AnyOf].into_iter().find(|k| o.keyword(*k).is_some_and(Value::is_array))
 }
 
 /// Puts the `enum` and `const` of `s` into `c` when no Rust type represents their values: the value is compared as
 /// JSON.
 pub(super) fn untyped_value_checks(s: &Value, c: &mut Constraints) {
     if let Some(o) = s.as_object().filter(|o| untyped_values(o)) {
-        c.enum_values = o.get("enum").and_then(Value::as_array).cloned();
-        c.const_value = o.get("const").cloned();
+        c.enum_values = o.keyword(Keyword::Enum).and_then(Value::as_array).cloned();
+        c.const_value = o.keyword(Keyword::Const).cloned();
     }
 }
 
@@ -619,12 +630,13 @@ pub(super) trait Evaluation: Default {
 
 impl Evaluation for Evaluated {
     fn own(o: &serde_json::Map<String, Value>, depth: usize, _: &dyn Fn(&Value) -> usize) -> Self {
-        let keys = |k: &str| o.get(k).and_then(Value::as_object).into_iter().flat_map(serde_json::Map::keys).cloned();
+        let keys =
+            |k: Keyword| o.keyword(k).and_then(Value::as_object).into_iter().flat_map(serde_json::Map::keys).cloned();
         Self {
-            names: keys("properties").collect(),
-            patterns: keys("patternProperties").collect(),
+            names: keys(Keyword::Properties).collect(),
+            patterns: keys(Keyword::PatternProperties).collect(),
             // `unevaluatedProperties` further in evaluates every name that its own schema leaves.
-            all: o.contains_key("additionalProperties") || (depth > 0 && o.contains_key("unevaluatedProperties")),
+            all: o.has(Keyword::AdditionalProperties) || (depth > 0 && o.has(Keyword::UnevaluatedProperties)),
             branches: vec![],
         }
     }
@@ -644,9 +656,9 @@ impl Evaluation for Evaluated {
 impl Evaluation for EvaluatedItems {
     fn own(o: &serde_json::Map<String, Value>, depth: usize, index: &dyn Fn(&Value) -> usize) -> Self {
         Self {
-            prefix: o.get("prefixItems").and_then(Value::as_array).map_or(0, Vec::len),
-            all: o.contains_key("items") || (depth > 0 && o.contains_key("unevaluatedItems")),
-            contains: o.get("contains").map(index).into_iter().collect(),
+            prefix: o.keyword(Keyword::PrefixItems).and_then(Value::as_array).map_or(0, Vec::len),
+            all: o.has(Keyword::Items) || (depth > 0 && o.has(Keyword::UnevaluatedItems)),
+            contains: o.keyword(Keyword::Contains).map(index).into_iter().collect(),
             branches: vec![],
         }
     }
@@ -666,21 +678,21 @@ impl Evaluation for EvaluatedItems {
 /// Collects each reference under one of `keys` (`$ref`, `$dynamicRef`) of `s` and the subschemas that apply to its
 /// value into `out`. Data such as `enum` contains none. `$defs` applies only where a reference reaches it, and that
 /// reference is collected.
-pub(super) fn references<'s>(s: &'s Value, keys: &[&str], out: &mut Vec<&'s str>) {
+pub(super) fn references<'s>(s: &'s Value, keys: &[Keyword], out: &mut Vec<&'s str>) {
     match s {
         Value::Object(o) => {
-            out.extend(keys.iter().filter_map(|k| o.get(*k).and_then(Value::as_str)));
+            out.extend(keys.iter().filter_map(|k| o.keyword(*k).and_then(Value::as_str)));
             for (k, v) in o {
-                match k.as_str() {
-                    "enum" | "const" | "default" | "examples" | "example" | "$defs" | "definitions" => {}
+                match Keyword::of(k) {
+                    Some(k) if k.is(Category::Data) || matches!(k, Keyword::Defs | Keyword::Definitions) => {}
                     // A map of names to schemas: a name such as `$defs` is no keyword there.
-                    "properties" | "patternProperties" | "dependentSchemas" => {
+                    Some(k) if k.is(Category::SchemaMap) => {
                         v.as_object()
                             .into_iter()
                             .flat_map(serde_json::Map::values)
                             .for_each(|x| references(x, keys, out));
                     }
-                    _ => references(v, keys, out),
+                    Some(_) | None => references(v, keys, out),
                 }
             }
         }
@@ -693,21 +705,22 @@ pub(super) fn references<'s>(s: &'s Value, keys: &[&str], out: &mut Vec<&'s str>
 /// `additionalProperties` or `patternProperties`, `array` for `items` or `prefixItems`. `None` with a `type`, or when
 /// a composition (`allOf`, `oneOf`, `anyOf`, `$ref`) or a value list (`enum`, `const`) decides the type instead.
 pub(super) fn inferred_kind(o: &serde_json::Map<String, Value>) -> Option<&'static str> {
-    let decided = ["type", "allOf", "oneOf", "anyOf", "$ref", "enum", "const"];
-    if decided.iter().any(|k| o.contains_key(*k)) {
+    let decided =
+        [Keyword::Type, Keyword::AllOf, Keyword::OneOf, Keyword::AnyOf, Keyword::Ref, Keyword::Enum, Keyword::Const];
+    if decided.iter().any(|k| o.has(*k)) {
         return None;
     }
-    if ["properties", "additionalProperties", "patternProperties"].iter().any(|k| o.contains_key(*k)) {
+    if [Keyword::Properties, Keyword::AdditionalProperties, Keyword::PatternProperties].iter().any(|k| o.has(*k)) {
         return Some("object");
     }
-    ["items", "prefixItems"].iter().any(|k| o.contains_key(*k)).then_some("array")
+    [Keyword::Items, Keyword::PrefixItems].iter().any(|k| o.has(*k)).then_some("array")
 }
 
 /// Returns the `default` of a parameter's schema when it is a plain literal (string, number or bool). It is written into
 /// the code as it is: one of the wrong type does not compile, and one that breaks a keyword of its schema fails the test
 /// of the documented examples, where it is checked as one ([`property_examples`]).
 pub(crate) fn literal_default(s: &Value) -> Option<Value> {
-    s.get("default").filter(|d| json::is_scalar(d)).cloned()
+    s.keyword(Keyword::Default).filter(|d| json::is_scalar(d)).cloned()
 }
 
 /// Returns a media type whose content is bytes and not text. It is not `text/*`, JSON or XML.
@@ -717,10 +730,12 @@ pub(crate) fn binary_media(media: &str) -> bool {
 
 /// Returns `{type: string, contentMediaType: <json>, contentSchema: S}`: S carried as JSON text.
 pub(crate) fn json_string_schema(o: &serde_json::Map<String, Value>) -> Option<&Value> {
-    let json = MediaKind::of(o.get("contentMediaType")?.as_str()?) == MediaKind::Json;
-    (json && o.get("contentEncoding").is_none() && o.get("type").and_then(Value::as_str).is_none_or(|t| t == "string"))
-        .then(|| o.get("contentSchema"))
-        .flatten()
+    let json = MediaKind::of(o.keyword(Keyword::ContentMediaType)?.as_str()?) == MediaKind::Json;
+    (json
+        && o.keyword(Keyword::ContentEncoding).is_none()
+        && o.keyword(Keyword::Type).and_then(Value::as_str).is_none_or(|t| t == "string"))
+    .then(|| o.keyword(Keyword::ContentSchema))
+    .flatten()
 }
 
 /// Returns the values of an `enum` that becomes an integer enum type. Every non-null value is an `i64`. The only `type`
@@ -730,8 +745,13 @@ pub(crate) fn int_enum_values(o: &serde_json::Map<String, Value>) -> Option<Vec<
     if !types.iter().all(|t| t == "integer" || t == "null") {
         return None;
     }
-    let ints =
-        o.get("enum")?.as_array()?.iter().filter(|v| !v.is_null()).map(Value::as_i64).collect::<Option<Vec<i64>>>()?;
+    let ints = o
+        .keyword(Keyword::Enum)?
+        .as_array()?
+        .iter()
+        .filter(|v| !v.is_null())
+        .map(Value::as_i64)
+        .collect::<Option<Vec<i64>>>()?;
     (!ints.is_empty()).then_some(ints)
 }
 
@@ -761,41 +781,23 @@ pub(crate) fn int_enum(o: &serde_json::Map<String, Value>, values: &[i64]) -> Ki
     Kind::IntEnum(unique_sorted(bases, &mut taken).into_iter().zip(values.iter().copied()).collect())
 }
 
-/// Keywords besides the descriptive ones ([`json::describes`]) that never change the type.
-const TYPE_NEUTRAL: &[&str] = &[
-    "default",
-    "readOnly",
-    "writeOnly",
-    "$schema",
-    "$id",
-    "$anchor",
-    "$dynamicAnchor",
-    "xml",
-    "format",
-    "discriminator",
-    "$defs",
-    "definitions",
-    "contentMediaType",
-    "contentEncoding",
-];
-
-/// Does `key` never change the type: it describes the schema or is one of [`TYPE_NEUTRAL`]?
+/// Does `key` never change the type: it describes the schema or is of [`Category::TypeNeutral`]?
 pub(crate) fn annotation(key: &str) -> bool {
-    json::describes(key) || TYPE_NEUTRAL.contains(&key)
+    json::describes(key) || Keyword::of(key).is_some_and(|k| k.is(Category::TypeNeutral))
 }
 
 pub(crate) fn type_set(o: &serde_json::Map<String, Value>) -> (Vec<String>, bool) {
-    let mut types: Vec<String> = match o.get("type") {
+    let mut types: Vec<String> = match o.keyword(Keyword::Type) {
         Some(Value::String(t)) => vec![t.clone()],
         Some(Value::Array(ts)) => json::strings(ts),
         _ => vec![],
     };
     if types.is_empty() {
-        if o.contains_key("properties") || o.contains_key("additionalProperties") {
+        if o.has(Keyword::Properties) || o.has(Keyword::AdditionalProperties) {
             types.push("object".into());
-        } else if o.contains_key("items") || o.contains_key("prefixItems") {
+        } else if o.has(Keyword::Items) || o.has(Keyword::PrefixItems) {
             types.push("array".into());
-        } else if let Some(Value::Array(values)) = o.get("enum") {
+        } else if let Some(Value::Array(values)) = o.keyword(Keyword::Enum) {
             // Each value's own type, once, in the order of the values. `null` is `nullable` below.
             for v in values {
                 let Some(t) = value_kind(v).keyword().filter(|_| !v.is_null()) else { continue };
@@ -807,16 +809,16 @@ pub(crate) fn type_set(o: &serde_json::Map<String, Value>) -> (Vec<String>, bool
     }
     // `enum: [null]` allows `null` alone, whatever else `type` lists beside `null`: OpenAPI 3.0 writes "only null" as
     // `nullable: true` with `enum: [null]`.
-    let null_only = json::array(o, "enum").next().is_some() && json::array(o, "enum").all(Value::is_null);
+    let null_only = json::array(o, Keyword::Enum).next().is_some() && json::array(o, Keyword::Enum).all(Value::is_null);
     if null_only && (types.is_empty() || types.iter().any(|t| t == "null")) {
         types = vec!["null".to_owned()];
     }
     let nullable = types.iter().any(|t| t == "null")
-        || json::array(o, "enum").any(Value::is_null)
-        || o.get("oneOf")
-            .or_else(|| o.get("anyOf"))
+        || json::array(o, Keyword::Enum).any(Value::is_null)
+        || o.keyword(Keyword::OneOf)
+            .or_else(|| o.keyword(Keyword::AnyOf))
             .and_then(Value::as_array)
-            .is_some_and(|bs| bs.iter().any(|b| b.get("type").and_then(Value::as_str) == Some("null")));
+            .is_some_and(|bs| bs.iter().any(|b| b.keyword(Keyword::Type).and_then(Value::as_str) == Some("null")));
     (types, nullable)
 }
 
@@ -824,8 +826,8 @@ pub(crate) fn type_set(o: &serde_json::Map<String, Value>) -> (Vec<String>, bool
 /// has each name.
 pub(super) fn required_only(s: &Value) -> Option<Vec<String>> {
     let o = s.as_object()?;
-    let names = o.get("required")?.as_array()?;
-    o.keys().all(|k| k == "required" || annotation(k)).then(|| json::strings(names))
+    let names = o.keyword(Keyword::Required)?.as_array()?;
+    o.keys().all(|k| Keyword::of(k) == Some(Keyword::Required) || annotation(k)).then(|| json::strings(names))
 }
 
 #[cfg(test)]
@@ -868,12 +870,12 @@ mod tests {
     #[test]
     fn a_keyword_of_one_kind_applies_beside_a_type_of_that_kind() {
         let text = json!({"type": "string"});
-        assert!(applies(obj(&text), "if"));
-        assert!(!applies(obj(&text), "properties"));
-        assert!(!applies(obj(&json!({"type": ["string", "integer"]})), "properties"));
-        assert!(applies(obj(&json!({"type": ["string", "object"]})), "properties"));
-        assert!(applies(obj(&json!({"type": ["string", "array"]})), "contains"));
-        assert!(applies(obj(&json!({"minLength": 1})), "properties"));
+        assert!(applies(obj(&text), Keyword::If));
+        assert!(!applies(obj(&text), Keyword::Properties));
+        assert!(!applies(obj(&json!({"type": ["string", "integer"]})), Keyword::Properties));
+        assert!(applies(obj(&json!({"type": ["string", "object"]})), Keyword::Properties));
+        assert!(applies(obj(&json!({"type": ["string", "array"]})), Keyword::Contains));
+        assert!(applies(obj(&json!({"minLength": 1})), Keyword::Properties));
     }
 
     #[test]
@@ -970,7 +972,7 @@ mod tests {
         let s = json!({"properties": {"enum": {"$ref": "#/a"}, "line": {"items": {"$ref": "#/b"}}},
             "enum": [{"$ref": "#/c"}], "$defs": {"d": {"$ref": "#/d"}}, "allOf": [{"$ref": "#/e"}]});
         let mut out = vec![];
-        references(&s, &["$ref"], &mut out);
+        references(&s, &[Keyword::Ref], &mut out);
         out.sort_unstable();
         assert_eq!(out, ["#/a", "#/b", "#/e"]);
     }

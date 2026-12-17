@@ -6,21 +6,19 @@ use super::names::Name;
 use super::types::{Builder, Kind, Leaf, Ty};
 use crate::json::Pointer;
 use crate::json::join;
+use crate::json::{Category, Fields, Keyword};
 
 pub(crate) use super::encoding::MediaKind;
 
-/// The keywords that the type of a schema carries for a string: a text body with one of them takes that type.
-const TEXT_KEYWORDS: [&str; 5] = ["minLength", "maxLength", "pattern", "enum", "const"];
-
-/// Is any of [`TEXT_KEYWORDS`] in `schema`, or a string `format` that a type parses?
+/// Is a keyword of [`Category::Text`] in `schema`, or a string `format` that a type parses?
 pub(crate) fn limits_text(schema: Option<&Value>) -> bool {
     schema.is_some_and(|s| {
-        TEXT_KEYWORDS.iter().any(|k| s.get(*k).is_some())
+        Keyword::all(Category::Text).any(|k| s.has(k))
             || s.get("format").and_then(Value::as_str).and_then(crate::ir::types::string_format).is_some()
     })
 }
 
-/// Warns about each of [`TEXT_KEYWORDS`] in the schema of a binary body: the body is bytes, which no check of the keyword
+/// Warns about each keyword of [`Category::Text`] in the schema of a binary body: the body is bytes, which no check of the keyword
 /// reads.
 pub(crate) fn unchecked_keywords(
     b: &mut Builder<'_>,
@@ -41,7 +39,7 @@ pub(crate) fn unchecked_keywords(
     if kind != MediaKind::Bytes {
         return;
     }
-    for key in TEXT_KEYWORDS.iter().filter(|k| schema.is_some_and(|s| s.get(**k).is_some())) {
+    for key in Keyword::all(Category::Text).filter(|k| schema.is_some_and(|s| s.has(*k))).map(Keyword::as_str) {
         b.diags.warning(
             join(ptr, key),
             format!("`{key}` is not checked on a `{media}` body: it is bytes. Remove `{key}`"),

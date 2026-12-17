@@ -1,0 +1,209 @@
+//! The keywords of a schema: JSON Schema 2020-12, the OpenAPI dialect and the older drafts that an upgrade reads. Each
+//! name is written once, in the call of `keywords!` below.
+
+/// Declares [`Keyword`] with the variant and the name of each keyword.
+macro_rules! keywords {
+    ($($variant:ident = $name:literal,)*) => {
+        /// A keyword of a schema, by its name in the document.
+        #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+        pub(crate) enum Keyword {
+            $(#[doc = concat!("`", $name, "`.")] $variant,)*
+        }
+
+        impl Keyword {
+            /// Every keyword, in declaration order.
+            pub(crate) const ALL: &[Self] = &[$(Self::$variant,)*];
+
+            /// Returns the name of the keyword in the document.
+            pub(crate) const fn as_str(self) -> &'static str {
+                match self {
+                    $(Self::$variant => $name,)*
+                }
+            }
+
+            /// Returns the keyword whose name is `name`.
+            pub(crate) fn of(name: &str) -> Option<Self> {
+                match name {
+                    $($name => Some(Self::$variant),)*
+                    _ => None,
+                }
+            }
+        }
+    };
+}
+
+keywords! {
+    MetaSchema = "$schema",
+    Id = "$id",
+    Ref = "$ref",
+    Anchor = "$anchor",
+    DynamicRef = "$dynamicRef",
+    DynamicAnchor = "$dynamicAnchor",
+    Vocabulary = "$vocabulary",
+    Comment = "$comment",
+    Defs = "$defs",
+    AllOf = "allOf",
+    AnyOf = "anyOf",
+    OneOf = "oneOf",
+    Not = "not",
+    If = "if",
+    Then = "then",
+    Else = "else",
+    DependentSchemas = "dependentSchemas",
+    PrefixItems = "prefixItems",
+    Items = "items",
+    Contains = "contains",
+    Properties = "properties",
+    PatternProperties = "patternProperties",
+    AdditionalProperties = "additionalProperties",
+    PropertyNames = "propertyNames",
+    UnevaluatedItems = "unevaluatedItems",
+    UnevaluatedProperties = "unevaluatedProperties",
+    Type = "type",
+    Enum = "enum",
+    Const = "const",
+    MultipleOf = "multipleOf",
+    Maximum = "maximum",
+    ExclusiveMaximum = "exclusiveMaximum",
+    Minimum = "minimum",
+    ExclusiveMinimum = "exclusiveMinimum",
+    MaxLength = "maxLength",
+    MinLength = "minLength",
+    Pattern = "pattern",
+    MaxItems = "maxItems",
+    MinItems = "minItems",
+    UniqueItems = "uniqueItems",
+    MaxContains = "maxContains",
+    MinContains = "minContains",
+    MaxProperties = "maxProperties",
+    MinProperties = "minProperties",
+    Required = "required",
+    DependentRequired = "dependentRequired",
+    Format = "format",
+    ContentEncoding = "contentEncoding",
+    ContentMediaType = "contentMediaType",
+    ContentSchema = "contentSchema",
+    Title = "title",
+    Description = "description",
+    Default = "default",
+    Deprecated = "deprecated",
+    ReadOnly = "readOnly",
+    WriteOnly = "writeOnly",
+    Examples = "examples",
+    Discriminator = "discriminator",
+    Xml = "xml",
+    ExternalDocs = "externalDocs",
+    Example = "example",
+    Definitions = "definitions",
+    Dependencies = "dependencies",
+    RecursiveRef = "$recursiveRef",
+    RecursiveAnchor = "$recursiveAnchor",
+    Nullable = "nullable",
+    Summary = "summary",
+    Schemas = "schemas",
+    Responses = "responses",
+}
+
+/// What the generator knows about a keyword: [`Keyword::is`] tells whether a keyword is in a category.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Category {
+    /// Describes a schema and asserts nothing about its value.
+    Descriptive,
+    /// Text for the reader alone: no example and no flag. A member of a union group may carry it beside its `anyOf`.
+    Prose,
+    /// Never changes the type, beside the descriptive keywords.
+    TypeNeutral,
+    /// Asserts something about a value whatever its type: a schema without `type` that has one is checked at run time.
+    Asserts,
+    /// A typed check covers it only in some shapes: in any other, generation stops and says so.
+    Untyped,
+    /// The type of a schema carries it for a string: a text body with one of them takes that type.
+    Text,
+    /// Its value is literal data, not a schema.
+    Data,
+    /// Its value is a map of names to schemas: a name such as `default` is no keyword there.
+    SchemaMap,
+    /// Its value is a list of schemas.
+    SchemaList,
+    /// Its value is one schema.
+    SchemaValue,
+}
+
+impl Keyword {
+    /// Is the keyword in category `c`?
+    pub(crate) fn is(self, c: Category) -> bool {
+        self.categories().contains(&c)
+    }
+
+    /// Returns each keyword of category `c`, in declaration order.
+    pub(crate) fn all(c: Category) -> impl Iterator<Item = Self> {
+        Self::ALL.iter().copied().filter(move |k| k.is(c))
+    }
+
+    /// Returns the categories of the keyword. A new keyword does not compile until it has an arm here.
+    const fn categories(self) -> &'static [Category] {
+        match self {
+            Self::MetaSchema
+            | Self::Id
+            | Self::Anchor
+            | Self::DynamicAnchor
+            | Self::ContentEncoding
+            | Self::ContentMediaType
+            | Self::ReadOnly
+            | Self::WriteOnly
+            | Self::Discriminator
+            | Self::Xml => &[Category::TypeNeutral],
+            Self::Ref
+            | Self::DynamicRef
+            | Self::Vocabulary
+            | Self::Type
+            | Self::RecursiveRef
+            | Self::RecursiveAnchor
+            | Self::Nullable
+            | Self::Schemas
+            | Self::Responses => &[],
+            Self::Comment | Self::Title | Self::Description => &[Category::Descriptive, Category::Prose],
+            Self::Defs | Self::Definitions => &[Category::TypeNeutral, Category::SchemaMap],
+            Self::AllOf | Self::AnyOf | Self::OneOf => &[Category::SchemaList],
+            Self::Not
+            | Self::If
+            | Self::Then
+            | Self::Else
+            | Self::Contains
+            | Self::PropertyNames
+            | Self::UnevaluatedItems
+            | Self::UnevaluatedProperties => &[Category::Untyped, Category::SchemaValue],
+            Self::DependentSchemas | Self::PatternProperties => &[Category::Untyped, Category::SchemaMap],
+            Self::PrefixItems => &[Category::Asserts, Category::SchemaList],
+            Self::Items | Self::AdditionalProperties => &[Category::Asserts, Category::SchemaValue],
+            Self::Properties => &[Category::SchemaMap],
+            Self::Enum | Self::Const => &[Category::Asserts, Category::Text, Category::Data],
+            Self::MultipleOf
+            | Self::Maximum
+            | Self::ExclusiveMaximum
+            | Self::Minimum
+            | Self::ExclusiveMinimum
+            | Self::MaxItems
+            | Self::MinItems
+            | Self::UniqueItems
+            | Self::MaxProperties
+            | Self::MinProperties
+            | Self::Required => &[Category::Asserts],
+            Self::MaxLength | Self::MinLength | Self::Pattern => &[Category::Asserts, Category::Text],
+            Self::MaxContains | Self::MinContains | Self::DependentRequired | Self::Dependencies => {
+                &[Category::Untyped]
+            }
+            Self::Format => &[Category::TypeNeutral, Category::Asserts],
+            Self::ContentSchema => &[Category::SchemaValue],
+            Self::Default => &[Category::TypeNeutral, Category::Data],
+            Self::Deprecated | Self::ExternalDocs | Self::Summary => &[Category::Descriptive],
+            Self::Examples | Self::Example => &[Category::Descriptive, Category::Data],
+        }
+    }
+}
+
+impl AsRef<str> for Keyword {
+    fn as_ref(&self) -> &str {
+        self.as_str()
+    }
+}
