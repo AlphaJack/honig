@@ -247,10 +247,14 @@ pub fn print(loaded: &Loaded, built: Ir, trees: Trees, opts: &Options) -> Result
     })
 }
 
-/// Returns `items` with each pointer into the `OpenAPI` 3.2 form of a description moved to where it is written.
+/// Returns `items` with each pointer into the `OpenAPI` 3.2 form of a description moved to where it is written. An
+/// item that an overlay added has none: it is not written in a description.
 fn located(messaging: &crate::asyncapi::Messaging, mut items: Vec<rust::Item>) -> Vec<rust::Item> {
     for item in &mut items {
-        item.pointer = item.pointer.take().map(|p| messaging.written(&p, None).0);
+        let written = item.pointer.take().map(|p| messaging.written(&p, None));
+        #[cfg(feature = "overlays")]
+        let written = written.filter(|(_, file)| !messaging.is_overlay(file.as_deref()));
+        item.pointer = written.map(|(p, _)| p);
     }
     items
 }
@@ -436,6 +440,51 @@ mod tests {
             .unwrap_or_else(|d| panic!("{:?}", d.0));
         let pointers: Vec<&str> = made.diagnostics.iter().map(|d| d.pointer.as_str()).collect();
         assert!(pointers.contains(&"/components/schemas/Line/items/0/nullable"), "{pointers:?}");
+    }
+
+    /// Generates a 3.1 document whose second query parameter allows `nullable`, with an overlay that removes the
+    /// first one, adds a `nullable` property to `Order` and adds a `Receipt` schema.
+    #[cfg(feature = "overlays")]
+    fn overlaid_orders() -> super::Generated {
+        let nullable = serde_json::json!({"type": "integer", "nullable": true});
+        let doc = serde_json::json!({"openapi": "3.1.0", "info": {"title": "Shop", "version": "1"},
+            "paths": {"/orders": {"get": {"operationId": "listOrders",
+                "parameters": [{"in": "query", "name": "page", "schema": {"type": "integer"}},
+                    {"in": "query", "name": "size", "schema": nullable}],
+                "responses": {"200": {"description": "The orders.",
+                    "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Order"}}}}}}}},
+            "components": {"schemas": {"Order": {"type": "object", "properties": {"id": {"type": "string"}}}}}});
+        let overlay = serde_json::json!({"overlay": "1.1.0", "info": {"title": "Receipts", "version": "1"},
+            "actions": [{"target": "$.paths['/orders'].get.parameters[0]", "remove": true},
+                {"target": "$.components.schemas.Order.properties", "update": {"note": {"type": "string", "nullable": true}}},
+                {"target": "$.components.schemas", "update": {"Receipt": {"type": "object",
+                    "properties": {"total": {"type": "integer"}}}}}]});
+        let opts = crate::emit::Options { overlays: vec!["receipts.json".into()], ..crate::emit::Options::default() };
+        let read = |p: &std::path::Path| Ok(if p.ends_with("receipts.json") { &overlay } else { &doc }.to_string());
+        super::generate_from(&["orders.json".into()], &opts, &read).unwrap_or_else(|d| panic!("{:?}", d.0))
+    }
+
+    /// A warning inside what an overlay added points into the overlay, and one after an array item that it removed
+    /// points where the item is written.
+    #[cfg(feature = "overlays")]
+    #[test]
+    fn a_warning_in_an_overlaid_document_points_where_it_is_written() {
+        let made = overlaid_orders();
+        let places: Vec<(&str, Option<&str>)> =
+            made.diagnostics.iter().map(|d| (d.pointer.as_str(), d.file.as_deref())).collect();
+        assert!(places.contains(&("/actions/1/update/note/nullable", Some("receipts.json"))), "{places:?}");
+        assert!(places.contains(&("/paths/~1orders/get/parameters/1/schema/nullable", None)), "{places:?}");
+    }
+
+    /// A generated item that an overlay added has no pointer: no description has it.
+    #[cfg(feature = "overlays")]
+    #[test]
+    fn an_item_that_an_overlay_added_has_no_pointer() {
+        let made = overlaid_orders();
+        let receipt = made.items.iter().find(|i| i.name == "Receipt").expect("Receipt is generated");
+        assert_eq!(receipt.pointer, None);
+        let order = made.items.iter().find(|i| i.name == "Order").expect("Order is generated");
+        assert_eq!(order.pointer.as_ref().map(super::Pointer::as_str), Some("/components/schemas/Order"));
     }
 
     #[test]
