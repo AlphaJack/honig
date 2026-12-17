@@ -10,10 +10,9 @@ use serde_json::{Map, Value};
 
 use crate::diag::Diagnostics;
 use crate::json;
-use crate::json::{Fields, Keyword, Member, each_object, join, pointer};
-
-use crate::json::Pointer;
+use crate::json::{Fields, Keyword, Member, Pointer, each_object, join, pointer};
 use crate::spec::SWAGGER_METHODS as METHODS;
+
 const SCHEMES: &[&str] = &["http", "https", "ws", "wss"];
 const LOCATIONS: &[&str] = &["query", "header", "path", "formData", "body"];
 const PARAM_TYPES: &[&str] = &["string", "number", "integer", "boolean", "array", "file"];

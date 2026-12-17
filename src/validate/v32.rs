@@ -11,6 +11,7 @@ use serde_json::Value;
 use crate::diag::Diagnostics;
 use crate::json::Doc;
 use crate::json::join;
+use crate::json::{Fields, Keyword, Member};
 use crate::version::Version;
 
 use crate::json::Pointer;
@@ -108,7 +109,7 @@ impl V<'_> {
             let ptr = join(&Pointer::from_escaped("/tags"), &i.to_string());
             self.unknown(&t.extra, &ptr);
             if !tag_names.insert(t.name.as_str()) {
-                self.diags.error(join(&ptr, "name"), format!("duplicate tag `{}`", t.name));
+                self.diags.error(join(&ptr, Member::Name.as_str()), format!("duplicate tag `{}`", t.name));
             }
         }
         // Tag `parent` is 3.2; older documents get one `newer_fields` error instead.
@@ -147,7 +148,7 @@ impl V<'_> {
             if !self.op_ids.contains_key(&id) {
                 // Warning: the description may span documents this file does not include.
                 self.diags.warning(
-                    join(&ptr, "operationId"),
+                    join(&ptr, Member::OperationId.as_str()),
                     format!("no operation has operationId `{id}`. Fix the `operationId` of the link"),
                 );
             }
@@ -222,21 +223,23 @@ impl V<'_> {
             while let Some((before, after)) = url.clone().split_once('{') {
                 let Some((var, tail)) = after.split_once('}') else { break };
                 if !seen.insert(var.to_owned()) {
-                    self.diags.error(join(&ptr, "url"), format!("server variable `{var}` appears twice"));
+                    self.diags
+                        .error(join(&ptr, Member::Url.as_str()), format!("server variable `{var}` appears twice"));
                 }
                 url = format!("{before}x{tail}");
             }
             if url.contains('?') || url.contains('#') {
-                self.diags.error(join(&ptr, "url"), "a server URL must not have a query or a fragment");
+                self.diags.error(join(&ptr, Member::Url.as_str()), "a server URL must not have a query or a fragment");
             }
             for (name, var) in s.variables.iter().flatten() {
-                let vptr = join(&join(&ptr, "variables"), name);
+                let vptr = join(&join(&ptr, Member::Variables.as_str()), name);
                 self.unknown(&var.extra, &vptr);
                 if let Some(values) = &var.enum_values {
                     if values.is_empty() {
-                        self.diags.error(join(&vptr, "enum"), "`enum` must not be empty");
+                        self.diags.error(join(&vptr, Keyword::Enum.as_str()), "`enum` must not be empty");
                     } else if !values.contains(&var.default) {
-                        self.diags.error(join(&vptr, "default"), "`default` must be one of the `enum` values");
+                        self.diags
+                            .error(join(&vptr, Member::Default.as_str()), "`default` must be one of the `enum` values");
                     }
                 }
             }
@@ -270,25 +273,28 @@ impl V<'_> {
         let base = &Pointer::from_escaped("/components");
         self.unknown(&c.extra, base);
         macro_rules! names {
-            ($field:ident, $key:literal) => {
+            ($field:ident, $key:expr) => {
                 for (name, _) in c.$field.iter().flatten() {
                     if !is_component_name(name) {
-                        self.diags.error(join(&join(base, $key), name), "component names may only use `A-Za-z0-9.-_`");
+                        self.diags.error(
+                            join(&join(base, $key.as_str()), name),
+                            "component names may only use `A-Za-z0-9.-_`",
+                        );
                     }
                 }
             };
         }
-        names!(schemas, "schemas");
-        names!(responses, "responses");
-        names!(parameters, "parameters");
-        names!(examples, "examples");
-        names!(request_bodies, "requestBodies");
-        names!(headers, "headers");
-        names!(security_schemes, "securitySchemes");
-        names!(links, "links");
-        names!(callbacks, "callbacks");
-        names!(path_items, "pathItems");
-        names!(media_types, "mediaTypes");
+        names!(schemas, Member::Schemas);
+        names!(responses, Member::Responses);
+        names!(parameters, Member::Parameters);
+        names!(examples, Member::Examples);
+        names!(request_bodies, Member::RequestBodies);
+        names!(headers, Member::Headers);
+        names!(security_schemes, Member::SecuritySchemes);
+        names!(links, Member::Links);
+        names!(callbacks, Member::Callbacks);
+        names!(path_items, Member::PathItems);
+        names!(media_types, Member::MediaTypes);
         for (k, s) in c.schemas.iter().flatten() {
             self.schema(s, &join(&Pointer::from_escaped("/components/schemas"), k));
         }
@@ -336,7 +342,7 @@ impl V<'_> {
             && r.starts_with('#')
             && self.resolved.get(r).is_none()
         {
-            self.diags.error(join(ptr, "$ref"), format!("`{r}` does not resolve"));
+            self.diags.error(join(ptr, Member::Ref.as_str()), format!("`{r}` does not resolve"));
         }
     }
 
@@ -360,9 +366,9 @@ impl V<'_> {
     fn path_item(&mut self, item: &PathItem, ptr: &Pointer, template: Option<&str>, schemes: &BTreeSet<String>) {
         self.unknown(&item.extra, ptr);
         self.check_ref(item.reference.as_deref(), ptr);
-        self.servers(item.servers.as_deref(), &join(ptr, "servers"));
+        self.servers(item.servers.as_deref(), &join(ptr, Member::Servers.as_str()));
         for (k, _) in item.additional_operations.iter().flatten() {
-            let at = join(&join(ptr, "additionalOperations"), k);
+            let at = join(&join(ptr, Member::AdditionalOperations.as_str()), k);
             if METHODS.contains(&k.to_ascii_lowercase().as_str()) {
                 self.diags.error(at, format!("`{k}` must use the fixed `{}` field", k.to_ascii_lowercase()));
             } else if Method::from_bytes(k.as_bytes()).is_err() {
@@ -375,13 +381,13 @@ impl V<'_> {
             }
         }
         let shared = item.parameters.as_deref().unwrap_or_default();
-        self.params(shared, &join(ptr, "parameters"));
-        self.querystring_rules(shared, &[], &join(ptr, "parameters"));
+        self.params(shared, &join(ptr, Member::Parameters.as_str()));
+        self.querystring_rules(shared, &[], &join(ptr, Member::Parameters.as_str()));
         for (method, op) in item.operations() {
             let optr = if METHODS.contains(&method.to_ascii_lowercase().as_str()) {
                 join(ptr, &method.to_ascii_lowercase())
             } else {
-                join(&join(ptr, "additionalOperations"), method)
+                join(&join(ptr, Member::AdditionalOperations.as_str()), method)
             };
             self.operation(op, &optr, shared, template, schemes);
         }
@@ -399,20 +405,20 @@ impl V<'_> {
         if let Some(id) = &op.operation_id
             && let Some(prev) = self.op_ids.insert(id.clone(), ptr.clone())
         {
-            self.diags.error(join(ptr, "operationId"), shared_operation_id(id, &prev));
+            self.diags.error(join(ptr, Member::OperationId.as_str()), shared_operation_id(id, &prev));
         }
         let own = op.parameters.as_deref().unwrap_or_default();
-        self.params(own, &join(ptr, "parameters"));
-        self.querystring_rules(shared, own, &join(ptr, "parameters"));
+        self.params(own, &join(ptr, Member::Parameters.as_str()));
+        self.querystring_rules(shared, own, &join(ptr, Member::Parameters.as_str()));
         if let Some(t) = template {
             self.path_params(t, shared, own, ptr);
         }
         if let Some(b) = &op.request_body {
-            self.ref_or(b, &join(ptr, "requestBody"), Self::request_body);
+            self.ref_or(b, &join(ptr, Member::RequestBody.as_str()), Self::request_body);
         }
         for (code, r) in op.responses.iter().flat_map(Entries::iter) {
-            let rptr = join(&join(ptr, "responses"), code);
-            let valid = code == "default" || {
+            let rptr = join(&join(ptr, Member::Responses.as_str()), code);
+            let valid = code == Member::Default.as_str() || {
                 let b = code.as_bytes();
                 b.len() == crate::validate::STATUS_DIGITS
                     && b[0].is_ascii_digit()
@@ -423,10 +429,10 @@ impl V<'_> {
             }
             self.ref_or(r, &rptr, Self::response);
         }
-        self.security(op.security.as_deref(), schemes, &join(ptr, "security"));
-        self.servers(op.servers.as_deref(), &join(ptr, "servers"));
+        self.security(op.security.as_deref(), schemes, &join(ptr, Member::Security.as_str()));
+        self.servers(op.servers.as_deref(), &join(ptr, Member::Servers.as_str()));
         for (k, cb) in op.callbacks.iter().flatten() {
-            let cptr = join(&join(ptr, "callbacks"), k);
+            let cptr = join(&join(ptr, Member::Callbacks.as_str()), k);
             match cb {
                 RefOr::Item(cb) => {
                     for (expr, item) in cb.iter() {
@@ -506,24 +512,22 @@ impl V<'_> {
         let Ok(mut v) = serde_json::to_value(s) else { return false };
         // Every link of the chain once: a `$ref` met again is a cycle, which has no `type` to find.
         let mut seen = BTreeSet::new();
-        while let Some(r) = v.get("$ref").and_then(Value::as_str).map(str::to_owned) {
+        while let Some(r) = v.keyword(Member::Ref).and_then(Value::as_str).map(str::to_owned) {
             match self.resolved.get(&r).filter(|_| seen.insert(r.clone())) {
                 Some(target) => v = target.clone(),
                 None => break,
             }
         }
         let composite = |t: &Value| matches!(t.as_str(), Some("array" | "object"));
-        match v.get("type") {
+        match v.keyword(Member::Type) {
             Some(Value::Array(ts)) => ts.iter().any(composite),
             Some(t) => composite(t),
             None => false,
         }
     }
 
-    fn parameter(&mut self, p: &Parameter, ptr: &Pointer) {
-        self.unknown(&p.extra, ptr);
-        // 3.2 section 4.12.5 Style Values: "Combinations not represented in this
-        // table are not permitted."
+    /// 3.2 section 4.12.5 Style Values: "Combinations not represented in this table are not permitted."
+    fn parameter_style(&mut self, p: &Parameter, ptr: &Pointer) {
         if let Some(style) = p.style {
             use ParameterLocation as L;
             use ParameterStyle as S;
@@ -536,7 +540,7 @@ impl V<'_> {
             };
             if !allowed.contains(&p.location) {
                 self.diags.error(
-                    join(ptr, "style"),
+                    join(ptr, Member::Style.as_str()),
                     format!(
                         "style {} is not allowed for `in: {}` parameters",
                         serde_json::to_string(&style).unwrap_or_default(),
@@ -545,29 +549,43 @@ impl V<'_> {
                 );
             }
         }
+    }
+
+    fn parameter(&mut self, p: &Parameter, ptr: &Pointer) {
+        self.unknown(&p.extra, ptr);
+        self.parameter_style(p, ptr);
         match p.location {
             ParameterLocation::Path => {
                 // A spec MUST. But the official schema (and many real specs) tolerate it.
                 if p.required != Some(true) {
-                    self.diags
-                        .warning(join(ptr, "required"), "a path parameter is always required. Add `required: true`");
+                    self.diags.warning(
+                        join(ptr, Member::Required.as_str()),
+                        "a path parameter is always required. Add `required: true`",
+                    );
                 }
                 if p.name.contains(['{', '}']) {
-                    self.diags.error(join(ptr, "name"), "path parameter names cannot contain `{` or `}`");
+                    self.diags
+                        .error(join(ptr, Member::Name.as_str()), "path parameter names cannot contain `{` or `}`");
                 }
             }
             ParameterLocation::Header => {
                 if !is_token(&p.name) {
-                    self.diags.error(join(ptr, "name"), format!("`{}` is not a valid header name", p.name));
+                    self.diags
+                        .error(join(ptr, Member::Name.as_str()), format!("`{}` is not a valid header name", p.name));
                 }
                 if p.allow_reserved.is_some() {
-                    self.diags
-                        .error(join(ptr, "allowReserved"), "`allowReserved` is not allowed for header parameters");
+                    self.diags.error(
+                        join(ptr, Member::AllowReserved.as_str()),
+                        "`allowReserved` is not allowed for header parameters",
+                    );
                 }
             }
             ParameterLocation::Cookie => {
                 if p.style == Some(ParameterStyle::Cookie) && p.allow_reserved.is_some() {
-                    self.diags.error(join(ptr, "allowReserved"), "`allowReserved` is not allowed with `style: cookie`");
+                    self.diags.error(
+                        join(ptr, Member::AllowReserved.as_str()),
+                        "`allowReserved` is not allowed with `style: cookie`",
+                    );
                 }
                 // 3.2.1 section 4.12.5.3: "The Cookie header prohibits unencoded commas,
                 // therefore `explode: false` is invalid with `in: cookie`". An
@@ -577,9 +595,9 @@ impl V<'_> {
                     let msg = "`explode: false` joins items with commas, which the Cookie header forbids. Set \
                                `explode: true`";
                     if self.version == Version::V32 {
-                        self.diags.error(join(ptr, "explode"), msg);
+                        self.diags.error(join(ptr, Member::Explode.as_str()), msg);
                     } else {
-                        self.diags.warning(join(ptr, "explode"), msg);
+                        self.diags.warning(join(ptr, Member::Explode.as_str()), msg);
                     }
                 }
             }
@@ -595,7 +613,7 @@ impl V<'_> {
             (None, None) => self.diags.error(ptr, "a parameter needs `schema` or `content`"),
             (None, Some(c)) => {
                 if c.len() != 1 {
-                    self.diags.error(join(ptr, "content"), "`content` must have exactly one entry");
+                    self.diags.error(join(ptr, Member::Content.as_str()), "`content` must have exactly one entry");
                 }
                 if p.style.is_some() || p.explode.is_some() || p.allow_reserved.is_some() {
                     self.diags.error(ptr, "`style`, `explode` and `allowReserved` cannot be used with `content`");
@@ -604,7 +622,7 @@ impl V<'_> {
             _ => {}
         }
         if let Some(s) = &p.schema {
-            self.schema(s, &join(ptr, "schema"));
+            self.schema(s, &join(ptr, Member::Schema.as_str()));
         }
         self.examples(p.example.as_ref(), p.examples.as_ref(), ptr);
         self.content(p.content.as_ref(), ptr);
@@ -613,13 +631,13 @@ impl V<'_> {
     fn header(&mut self, h: &Header<MediaType>, ptr: &Pointer) {
         self.unknown(&h.extra, ptr);
         if h.style.is_some_and(|s| s != ParameterStyle::Simple) {
-            self.diags.error(join(ptr, "style"), "header `style` must be `simple`");
+            self.diags.error(join(ptr, Member::Style.as_str()), "header `style` must be `simple`");
         }
         if h.schema.is_some() && h.content.is_some() {
             self.diags.error(ptr, "`schema` and `content` are mutually exclusive");
         }
         if let Some(s) = &h.schema {
-            self.schema(s, &join(ptr, "schema"));
+            self.schema(s, &join(ptr, Member::Schema.as_str()));
         }
         self.examples(h.example.as_ref(), h.examples.as_ref(), ptr);
         self.content(h.content.as_ref(), ptr);
@@ -627,7 +645,7 @@ impl V<'_> {
 
     fn headers(&mut self, hs: Option<&Map<RefOr<Header<MediaType>>>>, ptr: &Pointer) {
         for (name, h) in hs.into_iter().flatten() {
-            let hptr = join(&join(ptr, "headers"), name);
+            let hptr = join(&join(ptr, Member::Headers.as_str()), name);
             if !is_token(name) {
                 self.diags.error(&hptr, format!("`{name}` is not a valid header name"));
             }
@@ -640,21 +658,21 @@ impl V<'_> {
             self.diags.error(ptr, "`example` and `examples` are mutually exclusive");
         }
         for (k, e) in examples.into_iter().flatten() {
-            self.ref_or(e, &join(&join(ptr, "examples"), k), Self::example);
+            self.ref_or(e, &join(&join(ptr, Member::Examples.as_str()), k), Self::example);
         }
     }
 
     fn example(&mut self, e: &Example, ptr: &Pointer) {
         self.unknown(&e.extra, ptr);
         let pairs = [
-            (e.value.is_some(), e.external_value.is_some(), "value", "externalValue"),
-            (e.value.is_some(), e.data_value.is_some(), "value", "dataValue"),
-            (e.value.is_some(), e.serialized_value.is_some(), "value", "serializedValue"),
-            (e.serialized_value.is_some(), e.external_value.is_some(), "serializedValue", "externalValue"),
+            (e.value.is_some(), e.external_value.is_some(), Member::Value, Member::ExternalValue),
+            (e.value.is_some(), e.data_value.is_some(), Member::Value, Member::DataValue),
+            (e.value.is_some(), e.serialized_value.is_some(), Member::Value, Member::SerializedValue),
+            (e.serialized_value.is_some(), e.external_value.is_some(), Member::SerializedValue, Member::ExternalValue),
         ];
         for (a, b, an, bn) in pairs {
             if a && b {
-                self.diags.error(ptr, format!("`{an}` and `{bn}` are mutually exclusive"));
+                self.diags.error(ptr, format!("`{}` and `{}` are mutually exclusive", an.as_str(), bn.as_str()));
             }
         }
     }
@@ -672,7 +690,7 @@ impl V<'_> {
         self.headers(r.headers.as_ref(), ptr);
         self.content(r.content.as_ref(), ptr);
         for (k, l) in r.links.iter().flatten() {
-            self.ref_or(l, &join(&join(ptr, "links"), k), Self::link);
+            self.ref_or(l, &join(&join(ptr, Member::Links.as_str()), k), Self::link);
         }
     }
 
@@ -688,7 +706,7 @@ impl V<'_> {
 
     fn content(&mut self, c: Option<&Map<RefOr<MediaType>>>, ptr: &Pointer) {
         for (k, m) in c.into_iter().flatten() {
-            self.ref_or(m, &join(&join(ptr, "content"), k), Self::media_type);
+            self.ref_or(m, &join(&join(ptr, Member::Content.as_str()), k), Self::media_type);
         }
     }
 
@@ -697,20 +715,20 @@ impl V<'_> {
         if m.encoding.is_some() && (m.prefix_encoding.is_some() || m.item_encoding.is_some()) {
             self.diags.error(ptr, "`encoding` cannot be combined with `prefixEncoding` or `itemEncoding`");
         }
-        for (key, schema) in [("schema", &m.schema), ("itemSchema", &m.item_schema)] {
+        for (key, schema) in [(Member::Schema, &m.schema), (Member::ItemSchema, &m.item_schema)] {
             if let Some(schema) = schema {
-                self.schema(schema, &join(ptr, key));
+                self.schema(schema, &join(ptr, key.as_str()));
             }
         }
         self.examples(m.example.as_ref(), m.examples.as_ref(), ptr);
         for (k, e) in m.encoding.iter().flatten() {
-            self.encoding(e, &join(&join(ptr, "encoding"), k));
+            self.encoding(e, &join(&join(ptr, Member::Encoding.as_str()), k));
         }
         for (i, e) in indexed(m.prefix_encoding.as_deref()) {
-            self.encoding(e, &join(&join(ptr, "prefixEncoding"), &i.to_string()));
+            self.encoding(e, &join(&join(ptr, Member::PrefixEncoding.as_str()), &i.to_string()));
         }
         if let Some(e) = &m.item_encoding {
-            self.encoding(e, &join(ptr, "itemEncoding"));
+            self.encoding(e, &join(ptr, Member::ItemEncoding.as_str()));
         }
     }
 
@@ -721,27 +739,27 @@ impl V<'_> {
         }
         self.headers(e.headers.as_ref(), ptr);
         for (k, inner) in e.encoding.iter().flatten() {
-            self.encoding(inner, &join(&join(ptr, "encoding"), k));
+            self.encoding(inner, &join(&join(ptr, Member::Encoding.as_str()), k));
         }
         for (i, inner) in indexed(e.prefix_encoding.as_deref()) {
-            self.encoding(inner, &join(&join(ptr, "prefixEncoding"), &i.to_string()));
+            self.encoding(inner, &join(&join(ptr, Member::PrefixEncoding.as_str()), &i.to_string()));
         }
         if let Some(inner) = &e.item_encoding {
-            self.encoding(inner, &join(ptr, "itemEncoding"));
+            self.encoding(inner, &join(ptr, Member::ItemEncoding.as_str()));
         }
     }
 
     fn security_scheme(&mut self, s: &SecurityScheme, ptr: &Pointer) {
         self.unknown(&s.extra, ptr);
-        let need = |v: &mut Self, ok: bool, field: &str| {
+        let need = |v: &mut Self, ok: bool, field: Member| {
             if !ok {
-                v.diags.error(ptr, format!("`{field}` is required for this security scheme type"));
+                v.diags.error(ptr, format!("`{}` is required for this security scheme type", field.as_str()));
             }
         };
         match s.kind {
             SecuritySchemeType::ApiKey => {
-                need(self, s.name.is_some(), "name");
-                need(self, s.location.is_some(), "in");
+                need(self, s.name.is_some(), Member::Name);
+                need(self, s.location.is_some(), Member::In);
                 if let Some(place) =
                     s.location.as_ref().filter(|p| !matches!(p.as_str(), "header" | "query" | "cookie"))
                 {
@@ -749,13 +767,13 @@ impl V<'_> {
                         .error(ptr, format!("`in` is `{place}`: an API key goes in `header`, `query` or `cookie`"));
                 }
             }
-            SecuritySchemeType::Http => need(self, s.scheme.is_some(), "scheme"),
-            SecuritySchemeType::OAuth2 => need(self, s.flows.is_some(), "flows"),
-            SecuritySchemeType::OpenIdConnect => need(self, s.open_id_connect_url.is_some(), "openIdConnectUrl"),
+            SecuritySchemeType::Http => need(self, s.scheme.is_some(), Member::Scheme),
+            SecuritySchemeType::OAuth2 => need(self, s.flows.is_some(), Member::Flows),
+            SecuritySchemeType::OpenIdConnect => need(self, s.open_id_connect_url.is_some(), Member::OpenIdConnectUrl),
             SecuritySchemeType::MutualTls => {}
         }
         if let Some(f) = &s.flows {
-            self.unknown(&f.extra, &join(ptr, "flows"));
+            self.unknown(&f.extra, &join(ptr, Member::Flows.as_str()));
         }
     }
 
@@ -764,7 +782,7 @@ impl V<'_> {
         let Schema::Object(o) = s else { return };
         self.check_ref(o.reference.as_deref(), ptr);
         if let Some(x) = &o.xml {
-            let xptr = join(ptr, "xml");
+            let xptr = join(ptr, Keyword::Xml.as_str());
             self.unknown(&x.extra, &xptr);
             if x.node_type.is_some() && (x.attribute.is_some() || x.wrapped.is_some()) {
                 self.diags.error(&xptr, "`nodeType` cannot be combined with `attribute` or `wrapped`");
@@ -772,53 +790,56 @@ impl V<'_> {
             if let Some(n) = &x.node_type
                 && !["element", "attribute", "text", "cdata", "none"].contains(&n.as_str())
             {
-                self.diags.error(join(&xptr, "nodeType"), format!("unknown nodeType `{n}`"));
+                self.diags.error(join(&xptr, Member::NodeType.as_str()), format!("unknown nodeType `{n}`"));
             }
         }
         if let Some(d) = &o.discriminator {
-            self.unknown(&d.extra, &join(ptr, "discriminator"));
+            self.unknown(&d.extra, &join(ptr, Keyword::Discriminator.as_str()));
             for (k, target) in d.mapping.iter().flatten() {
                 if target.starts_with('#') && self.resolved.get(target).is_none() {
                     self.diags.error(
-                        join(&join(&join(ptr, "discriminator"), "mapping"), k),
+                        join(&join(&join(ptr, Keyword::Discriminator.as_str()), Member::Mapping.as_str()), k),
                         format!("`{target}` does not resolve"),
                     );
                 }
             }
         }
         let subs = [
-            ("not", &o.not),
-            ("if", &o.if_),
-            ("then", &o.then),
-            ("else", &o.else_),
-            ("items", &o.items),
-            ("contains", &o.contains),
-            ("additionalProperties", &o.additional_properties),
-            ("propertyNames", &o.property_names),
-            ("unevaluatedProperties", &o.unevaluated_properties),
-            ("unevaluatedItems", &o.unevaluated_items),
-            ("contentSchema", &o.content_schema),
+            (Keyword::Not, &o.not),
+            (Keyword::If, &o.if_),
+            (Keyword::Then, &o.then),
+            (Keyword::Else, &o.else_),
+            (Keyword::Items, &o.items),
+            (Keyword::Contains, &o.contains),
+            (Keyword::AdditionalProperties, &o.additional_properties),
+            (Keyword::PropertyNames, &o.property_names),
+            (Keyword::UnevaluatedProperties, &o.unevaluated_properties),
+            (Keyword::UnevaluatedItems, &o.unevaluated_items),
+            (Keyword::ContentSchema, &o.content_schema),
         ];
         for (key, sub) in subs {
             if let Some(sub) = sub {
-                self.schema(sub, &join(ptr, key));
+                self.schema(sub, &join(ptr, key.as_str()));
             }
         }
-        for (key, list) in
-            [("allOf", &o.all_of), ("anyOf", &o.any_of), ("oneOf", &o.one_of), ("prefixItems", &o.prefix_items)]
-        {
+        for (key, list) in [
+            (Keyword::AllOf, &o.all_of),
+            (Keyword::AnyOf, &o.any_of),
+            (Keyword::OneOf, &o.one_of),
+            (Keyword::PrefixItems, &o.prefix_items),
+        ] {
             for (i, sub) in list.iter().flatten().enumerate() {
-                self.schema(sub, &join(&join(ptr, key), &i.to_string()));
+                self.schema(sub, &join(&join(ptr, key.as_str()), &i.to_string()));
             }
         }
         for (key, map) in [
-            ("properties", &o.properties),
-            ("patternProperties", &o.pattern_properties),
-            ("$defs", &o.defs),
-            ("dependentSchemas", &o.dependent_schemas),
+            (Keyword::Properties, &o.properties),
+            (Keyword::PatternProperties, &o.pattern_properties),
+            (Keyword::Defs, &o.defs),
+            (Keyword::DependentSchemas, &o.dependent_schemas),
         ] {
             for (k, sub) in map.iter().flatten() {
-                self.schema(sub, &join(&join(ptr, key), k));
+                self.schema(sub, &join(&join(ptr, key.as_str()), k));
             }
         }
     }

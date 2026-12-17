@@ -1,18 +1,33 @@
 //! A schema that no value of its type can meet: `{type: integer, minimum: 10, maximum: 5}`, `{type: string, minLength:
 //! 5, maxLength: 2}`. The generated type refuses every value, so the description cannot be what its author meant.
 
-use honig::__private::compare;
-use serde_json::{Number, Value};
 use std::cmp::Ordering;
 
-use crate::json::Pointer;
+use honig::__private::compare;
+use serde_json::{Number, Value};
+
+use crate::json::{Category, Fields, Keyword, Member, Pointer};
 use crate::walk::Obj;
 
+/// The members of an OpenAPI object whose value is a map of names: the next token of a pointer is a name there.
+const NAME_MAPS: &[Member] = &[
+    Member::Schemas,
+    Member::Headers,
+    Member::Content,
+    Member::Responses,
+    Member::Callbacks,
+    Member::PathItems,
+    Member::Links,
+    Member::Encoding,
+    Member::RequestBodies,
+    Member::Parameters,
+];
+
 /// The lower bounds of a number, each with whether it is exclusive.
-pub(super) const LOWS: [(&str, bool); 2] = [("minimum", false), ("exclusiveMinimum", true)];
+pub(super) const LOWS: [(Keyword, bool); 2] = [(Keyword::Minimum, false), (Keyword::ExclusiveMinimum, true)];
 
 /// The upper bounds of a number, each with whether it is exclusive.
-pub(super) const HIGHS: [(&str, bool); 2] = [("maximum", false), ("exclusiveMaximum", true)];
+pub(super) const HIGHS: [(Keyword, bool); 2] = [(Keyword::Maximum, false), (Keyword::ExclusiveMaximum, true)];
 
 /// Returns (pointer, message) for each schema of `root` that no value of its type meets, where a value must meet it.
 pub(crate) fn found(root: &Value) -> Vec<(Pointer, String)> {
@@ -30,26 +45,13 @@ fn must_meet(root: &Value, ptr: &Pointer) -> bool {
     let mut tokens = ptr.tokens();
     while let Some(t) = tokens.next() {
         let Some(next) = child(cur, &t) else { return true };
-        match t.as_str() {
-            "not"
-            | "if"
-            | "then"
-            | "else"
-            | "items"
-            | "prefixItems"
-            | "additionalProperties"
-            | "patternProperties"
-            | "propertyNames"
-            | "dependentSchemas"
-            | "unevaluatedItems"
-            | "unevaluatedProperties"
-            | "contentSchema" => {
-                return false;
-            }
-            "anyOf" | "oneOf" if next.as_array().is_some_and(|a| a.len() > 1) => return false,
-            "properties" => {
+        let keyword = Keyword::of(&t);
+        match keyword {
+            Some(k) if k.is(Category::Optional) => return false,
+            Some(Keyword::AnyOf | Keyword::OneOf) if next.as_array().is_some_and(|a| a.len() > 1) => return false,
+            Some(Keyword::Properties) => {
                 let Some(name) = tokens.next() else { return true };
-                let required = cur.get("required").and_then(Value::as_array);
+                let required = cur.keyword(Keyword::Required).and_then(Value::as_array);
                 if !required.is_some_and(|r| r.iter().any(|x| x.as_str() == Some(name.as_str()))) {
                     return false;
                 }
@@ -58,9 +60,9 @@ fn must_meet(root: &Value, ptr: &Pointer) -> bool {
                 continue;
             }
             // A map of names: the next token is a name, not a keyword.
-            "schemas" | "$defs" | "definitions" | "headers" | "content" | "responses" | "callbacks" | "pathItems"
-            | "links" | "encoding" | "requestBodies" | "parameters"
-                if next.is_object() =>
+            _ if next.is_object()
+                && (keyword.is_some_and(|k| k.is(Category::SchemaMap))
+                    || Member::of(&t).is_some_and(|m| NAME_MAPS.contains(&m))) =>
             {
                 let Some(name) = tokens.next() else { return true };
                 let Some(named) = next.get(&name) else { return true };
@@ -85,15 +87,15 @@ fn child<'v>(v: &'v Value, token: &str) -> Option<&'v Value> {
 
 /// Does the schema accept only values of `kinds`? It has a `type` and every type listed is one of them.
 fn only(s: &Obj, kinds: &[&str]) -> bool {
-    match s.get("type") {
+    match s.keyword(Keyword::Type) {
         Some(Value::String(t)) => kinds.contains(&t.as_str()),
         Some(Value::Array(ts)) => !ts.is_empty() && ts.iter().all(|t| t.as_str().is_some_and(|t| kinds.contains(&t))),
         _ => false,
     }
 }
 
-fn number(s: &Obj, key: &str) -> Option<Number> {
-    s.get(key).and_then(Value::as_number).cloned()
+fn number(s: &Obj, key: Keyword) -> Option<Number> {
+    s.keyword(key).and_then(Value::as_number).cloned()
 }
 
 /// Is the number `a` less than `b`? Exactly, as the runtime compares a value with a bound: an `f64` holds neither
@@ -129,7 +131,7 @@ enum End {
 }
 
 /// Returns an integer bound of `s` as the least or greatest value that it lets through: an exclusive one is one past it.
-fn whole(s: &Obj, key: &str, exclusive: bool, end: End) -> Option<i128> {
+fn whole(s: &Obj, key: Keyword, exclusive: bool, end: End) -> Option<i128> {
     let n = number(s, key)?;
     let v = n.as_i128()?;
     Some(match (exclusive, end) {
@@ -141,33 +143,45 @@ fn whole(s: &Obj, key: &str, exclusive: bool, end: End) -> Option<i128> {
 
 /// Pushes what is wrong with the bounds of `s`.
 fn rule(s: &Obj, ptr: &Pointer, out: &mut Vec<(Pointer, String)>) {
-    let members = |k: &str| s.get(k).and_then(Value::as_array);
-    if members("allOf").is_some_and(|m| m.contains(&Value::Bool(false))) {
-        out.push((crate::json::join(ptr, "allOf"), "`allOf` has a member `false`: no value meets it".to_owned()));
+    if s.keyword(Keyword::AllOf).and_then(Value::as_array).is_some_and(|m| m.contains(&Value::Bool(false))) {
+        out.push((
+            crate::json::join(ptr, Keyword::AllOf.as_str()),
+            "`allOf` has a member `false`: no value meets it".to_owned(),
+        ));
     }
-    for key in ["anyOf", "oneOf"] {
-        if members(key).is_some_and(|m| !m.is_empty() && m.iter().all(|b| *b == Value::Bool(false))) {
-            out.push((crate::json::join(ptr, key), format!("every branch of `{key}` is `false`: no value meets it")));
+    for key in [Keyword::AnyOf, Keyword::OneOf] {
+        let name = key.as_str();
+        if s.keyword(key)
+            .and_then(Value::as_array)
+            .is_some_and(|m| !m.is_empty() && m.iter().all(|b| *b == Value::Bool(false)))
+        {
+            out.push((crate::json::join(ptr, name), format!("every branch of `{name}` is `false`: no value meets it")));
         }
     }
-    if s.get("enum").and_then(Value::as_array).is_some_and(Vec::is_empty) {
-        out.push((crate::json::join(ptr, "enum"), "`enum: []` lists no value: no value meets it".to_owned()));
+    if s.keyword(Keyword::Enum).and_then(Value::as_array).is_some_and(Vec::is_empty) {
+        out.push((
+            crate::json::join(ptr, Keyword::Enum.as_str()),
+            "`enum: []` lists no value: no value meets it".to_owned(),
+        ));
     }
-    let mut pair = |min: &str, max: &str| {
+    let mut pair = |min: Keyword, max: Keyword| {
         if let Some((low, high)) = number(s, min).zip(number(s, max))
             && less(&high, &low)
         {
-            out.push((ptr.to_owned(), format!("`{min}` {low} is above `{max}` {high}: no value meets both")));
+            out.push((
+                ptr.to_owned(),
+                format!("`{}` {low} is above `{}` {high}: no value meets both", min.as_str(), max.as_str()),
+            ));
         }
     };
     if only(s, &["string"]) {
-        pair("minLength", "maxLength");
+        pair(Keyword::MinLength, Keyword::MaxLength);
     }
     if only(s, &["array"]) {
-        pair("minItems", "maxItems");
+        pair(Keyword::MinItems, Keyword::MaxItems);
     }
     if only(s, &["object"]) {
-        pair("minProperties", "maxProperties");
+        pair(Keyword::MinProperties, Keyword::MaxProperties);
     }
     if only(s, &["integer", "number"]) {
         // The lowest bound and the highest: an exclusive one at the same value leaves no number.
@@ -175,14 +189,17 @@ fn rule(s: &Obj, ptr: &Pointer, out: &mut Vec<(Pointer, String)>) {
             for (high, high_exclusive) in HIGHS {
                 let Some((l, h)) = number(s, low).zip(number(s, high)) else { continue };
                 if less(&h, &l) || (equal(&l, &h) && (low_exclusive || high_exclusive)) {
-                    out.push((ptr.to_owned(), format!("`{low}` {l} and `{high}` {h}: no value meets both")));
+                    out.push((
+                        ptr.to_owned(),
+                        format!("`{}` {l} and `{}` {h}: no value meets both", low.as_str(), high.as_str()),
+                    ));
                 }
             }
         }
     }
     if only(s, &["integer"]) {
         // The least and the greatest integer that the bounds let through, within the range of the `format`.
-        let range = s.get("format").and_then(Value::as_str).and_then(|f| format_range(f).map(|r| (f, r)));
+        let range = s.keyword(Keyword::Format).and_then(Value::as_str).and_then(|f| format_range(f).map(|r| (f, r)));
         let low = LOWS.into_iter().filter_map(|(key, exclusive)| whole(s, key, exclusive, End::Low)).max();
         let high = HIGHS.into_iter().filter_map(|(key, exclusive)| whole(s, key, exclusive, End::High)).min();
         if let Some((format, (lo, hi))) = range
@@ -191,7 +208,7 @@ fn rule(s: &Obj, ptr: &Pointer, out: &mut Vec<(Pointer, String)>) {
             out.push((ptr.to_owned(), format!("the bounds leave no value of `format: {format}` ({lo} to {hi})")));
         }
         // An integer `multipleOf`: the least multiple at or above the low bound is past the high one.
-        let step = number(s, "multipleOf").and_then(|m| m.as_i64()).filter(|m| *m > 0).map(i128::from);
+        let step = number(s, Keyword::MultipleOf).and_then(|m| m.as_i64()).filter(|m| *m > 0).map(i128::from);
         if let (Some(m), Some(l), Some(h)) = (step, low, high)
             && l <= h
             && l.div_euclid(m).checked_mul(m).map(|k| if k < l { k + m } else { k }).is_some_and(|k| k > h)

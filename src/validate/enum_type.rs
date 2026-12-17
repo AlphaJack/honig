@@ -5,7 +5,7 @@ use serde_json::Value;
 
 use crate::diag::Diagnostics;
 use crate::json;
-use crate::json::Pointer;
+use crate::json::{Fields, Keyword, Pointer};
 use crate::walk::{Obj, Visit};
 
 /// Returns (pointer, message) for each `enum` or `const` value of `root` that its `type` does not allow.
@@ -20,17 +20,20 @@ pub(crate) fn drop_refused(doc: &mut Value, diags: &mut Diagnostics) {
     struct Enums<'a>(&'a mut Diagnostics);
     impl Visit for Enums<'_> {
         fn schema(&mut self, s: &mut Obj, ptr: &Pointer) {
-            let Some(Value::Array(values)) = s.get("enum") else { return };
+            let Some(Value::Array(values)) = s.keyword(Keyword::Enum) else { return };
             let refused: Vec<usize> =
-                (0..values.len()).filter(|&i| type_refuses(s, "enum", &values[i]).is_some()).collect();
+                (0..values.len()).filter(|&i| type_refuses(s, Keyword::Enum, &values[i]).is_some()).collect();
             if refused.is_empty() || refused.len() == values.len() {
                 return;
             }
             for &i in &refused {
-                let why = type_refuses(s, "enum", &values[i]).unwrap_or_default();
-                self.0.warning(json::join(&json::join(ptr, "enum"), &i.to_string()), format!("left out: {why}"));
+                let why = type_refuses(s, Keyword::Enum, &values[i]).unwrap_or_default();
+                self.0.warning(
+                    json::join(&json::join(ptr, Keyword::Enum.as_str()), &i.to_string()),
+                    format!("left out: {why}"),
+                );
             }
-            if let Some(Value::Array(values)) = s.get_mut("enum") {
+            if let Some(Value::Array(values)) = s.get_mut(Keyword::Enum.as_str()) {
                 let mut i = 0;
                 values.retain(|_| {
                     i += 1;
@@ -67,18 +70,19 @@ fn shown(v: &Value) -> String {
 
 /// Pushes each `enum` or `const` value of `s` that its `type` does not allow.
 fn rule(s: &Obj, ptr: &Pointer, out: &mut Vec<(Pointer, String)>) {
-    let listed = json::array(s, "enum").map(|v| ("enum", v));
-    for (key, value) in listed.chain(s.get("const").map(|v| ("const", v))) {
+    let listed = json::array(s, Keyword::Enum).map(|v| (Keyword::Enum, v));
+    for (key, value) in listed.chain(s.keyword(Keyword::Const).map(|v| (Keyword::Const, v))) {
         if let Some(why) = type_refuses(s, key, value) {
-            out.push((json::join(ptr, key), why));
+            out.push((json::join(ptr, key.as_str()), why));
         }
     }
 }
 
 /// Returns why the `type` of `s` does not allow `value`, the value of its keyword `key`, with the fix. `None` when it
 /// allows it or `s` has no `type`.
-pub(super) fn type_refuses(s: &Obj, key: &str, value: &Value) -> Option<String> {
-    let types: Vec<&str> = match s.get("type") {
+pub(super) fn type_refuses(s: &Obj, key: Keyword, value: &Value) -> Option<String> {
+    let key = key.as_str();
+    let types: Vec<&str> = match s.keyword(Keyword::Type) {
         Some(Value::String(t)) => vec![t.as_str()],
         Some(Value::Array(ts)) => ts.iter().filter_map(Value::as_str).collect(),
         _ => return None,

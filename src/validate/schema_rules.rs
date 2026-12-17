@@ -1,7 +1,8 @@
 //! Rules for a schema that cannot be what its author meant.
 
-use crate::json::Pointer;
 use serde_json::Value;
+
+use crate::json::{Fields, Keyword, Pointer};
 
 /// Returns (pointer, message) for each schema of `root` that cannot be what its author meant: bounds that no value
 /// meets, an `enum` or `const` value that its `type` refuses, a `pattern` that does not compile.
@@ -117,9 +118,14 @@ fn differs(pattern: &str) -> Option<String> {
 /// pattern it cannot check would accept every value. With `unicode_only`, only those that compile without it; else
 /// the others.
 fn patterns(s: &crate::walk::Obj, ptr: &Pointer, out: &mut Vec<(Pointer, String)>, unicode_only: bool) {
-    let own = s.get("pattern").and_then(Value::as_str).map(|p| (crate::json::join(ptr, "pattern"), p));
-    let keys = s.get("patternProperties").and_then(Value::as_object).into_iter().flat_map(serde_json::Map::keys);
-    let keys = keys.map(|p| (crate::json::join(&crate::json::join(ptr, "patternProperties"), p), p.as_str()));
+    let own = s
+        .keyword(Keyword::Pattern)
+        .and_then(Value::as_str)
+        .map(|p| (crate::json::join(ptr, Keyword::Pattern.as_str()), p));
+    let keys =
+        s.keyword(Keyword::PatternProperties).and_then(Value::as_object).into_iter().flat_map(serde_json::Map::keys);
+    let keys =
+        keys.map(|p| (crate::json::join(&crate::json::join(ptr, Keyword::PatternProperties.as_str()), p), p.as_str()));
     for (at, p) in own.into_iter().chain(keys) {
         if let Some((e, compiles)) = pattern_error(p)
             && compiles == unicode_only
