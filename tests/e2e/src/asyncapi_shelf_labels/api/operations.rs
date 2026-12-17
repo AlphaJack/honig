@@ -17,7 +17,7 @@ pub mod labels_socket {
         /// # Errors
         /// The connection is closed, or the message does not encode.
         pub async fn send_label_image(
-            &mut self,
+            &self,
             message: ::honig::Bytes,
         ) -> Result<(), ::honig::websocket::SocketError> {
             let frame = super::super::channels::labels_encode_server_message(
@@ -33,7 +33,7 @@ pub mod labels_socket {
         /// # Errors
         /// The connection is gone.
         pub async fn close(
-            &mut self,
+            &self,
             frame: ::honig::websocket::CloseFrame,
         ) -> Result<(), ::honig::websocket::SocketError> {
             self.0.close(frame).await

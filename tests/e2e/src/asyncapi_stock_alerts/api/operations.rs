@@ -164,7 +164,7 @@ pub mod alerts_socket {
         /// # Errors
         /// The connection is closed, or the message does not encode.
         pub async fn send_alert(
-            &mut self,
+            &self,
             message: super::super::types::Alert,
         ) -> Result<(), ::honig::websocket::SocketError> {
             let frame = ::honig::websocket::encode_json(message)
@@ -178,7 +178,7 @@ pub mod alerts_socket {
         /// # Errors
         /// The connection is gone.
         pub async fn close(
-            &mut self,
+            &self,
             frame: ::honig::websocket::CloseFrame,
         ) -> Result<(), ::honig::websocket::SocketError> {
             self.0.close(frame).await
