@@ -45,19 +45,19 @@ pub fn operation_path(servers: &[ServerUrl], path: String) -> (String, usize) {
     if base.contains("://") {
         return (format!("{}{path}", base.trim_end_matches('/')), 0);
     }
-    let (mut segments, mut climb) = (vec![], 0);
+    let (mut segments, mut parents) = (vec![], 0);
     for segment in base.split('/') {
         match segment {
             "" | "." => {}
             ".." => {
                 if segments.pop().is_none() {
-                    climb += 1;
+                    parents += 1;
                 }
             }
             segment => segments.push(segment),
         }
     }
-    if segments.is_empty() { (path, climb) } else { (format!("/{}{path}", segments.join("/")), climb) }
+    if segments.is_empty() { (path, parents) } else { (format!("/{}{path}", segments.join("/")), parents) }
 }
 
 /// Expands a server URL template. `values` come first and then the default of each variable.
@@ -200,9 +200,9 @@ mod tests {
     #[test]
     fn a_dot_dot_server_climbs_out_of_the_base_url() {
         let sent = |template: &'static str, base_url: &str| {
-            let (path, climb) = operation_path(&[server(template, &[])], "/orders".to_owned());
+            let (path, parents) = operation_path(&[server(template, &[])], "/orders".to_owned());
             let mut req = crate::message::new_request("GET", path, vec![]).unwrap();
-            crate::message::at_base(&mut req, base_url, climb).unwrap();
+            crate::message::at_base(&mut req, base_url, parents).unwrap();
             req.uri().to_string()
         };
         assert_eq!(sent("../v2", "http://host/api/v1"), "http://host/api/v2/orders");

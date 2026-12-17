@@ -118,7 +118,7 @@ impl<T: DeserializeOwned> Decoder<T> {
         let status = self.status;
         let Some(counted) = self.counted.as_mut() else { return Poll::Ready(next) };
         Poll::Ready(match next {
-            Some(Ok(item)) => Some(counted.admit(status, item)),
+            Some(Ok(item)) => Some(counted.count(status, item)),
             None => counted.at_end(status).map(Err),
             other @ Some(Err(_)) => other,
         })
