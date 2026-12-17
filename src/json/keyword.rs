@@ -217,6 +217,24 @@ pub(crate) enum Category {
     Inline,
 }
 
+/// The keywords of each category in declaration order, indexed by the category: a slice beside its length.
+const BY_CATEGORY: [([Keyword; Keyword::ALL.len()], usize); Category::Inline as usize + 1] = {
+    let mut table = [([Keyword::Ref; Keyword::ALL.len()], 0); Category::Inline as usize + 1];
+    let mut k = 0;
+    while k < Keyword::ALL.len() {
+        let categories = Keyword::ALL[k].categories();
+        let mut c = 0;
+        while c < categories.len() {
+            let (keywords, len) = &mut table[categories[c] as usize];
+            keywords[*len] = Keyword::ALL[k];
+            *len += 1;
+            c += 1;
+        }
+        k += 1;
+    }
+    table
+};
+
 impl Keyword {
     /// Is the keyword in category `c`?
     pub(crate) fn is(self, c: Category) -> bool {
@@ -225,7 +243,8 @@ impl Keyword {
 
     /// Returns each keyword of category `c`, in declaration order.
     pub(crate) fn all(c: Category) -> impl Iterator<Item = Self> {
-        Self::ALL.iter().copied().filter(move |k| k.is(c))
+        let (keywords, len) = &BY_CATEGORY[c as usize];
+        keywords[..*len].iter().copied()
     }
 
     /// Returns the categories of the keyword. A new keyword does not compile until it has an arm here.
@@ -284,6 +303,32 @@ impl Keyword {
             Self::Default => &[Category::TypeNeutral, Category::Data, Category::Inline],
             Self::Deprecated | Self::ExternalDocs | Self::Summary => &[Category::Descriptive],
             Self::Examples | Self::Example => &[Category::Descriptive, Category::Data],
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Category, Keyword};
+
+    #[test]
+    fn each_category_lists_its_keywords_in_declaration_order() {
+        for c in [
+            Category::Descriptive,
+            Category::Prose,
+            Category::TypeNeutral,
+            Category::Asserts,
+            Category::Untyped,
+            Category::Text,
+            Category::Data,
+            Category::SchemaMap,
+            Category::SchemaList,
+            Category::SchemaValue,
+            Category::Inline,
+        ] {
+            let listed: Vec<Keyword> = Keyword::all(c).collect();
+            let expected: Vec<Keyword> = Keyword::ALL.iter().copied().filter(|k| k.is(c)).collect();
+            assert_eq!(listed, expected, "{c:?}");
         }
     }
 }
