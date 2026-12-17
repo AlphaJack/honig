@@ -148,6 +148,7 @@ impl<T> RefOr<T> {
     }
 
     /// Returns the reference if this is one.
+    #[cfg(test)]
     pub(crate) fn as_ref(&self) -> Option<&Reference> {
         match self {
             Self::Ref(r) => Some(r),
