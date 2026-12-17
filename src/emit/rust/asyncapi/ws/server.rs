@@ -1,19 +1,22 @@
-//! The WebSocket channels of the server: a handshake method on `Api` per channel, the trait of its connections, the
-//! sender of what it pushes and the loop that runs one connection.
+//! The WebSocket channels of the server: per channel, the state of a connection, its handshake method and one method
+//! per message on `Api`, the sender of what it pushes and the loop that runs one connection.
 
 use proc_macro2::TokenStream;
 use quote::quote;
 
 use crate::asyncapi::read::Message;
-use crate::asyncapi::ws::{Role, Socket};
+use crate::asyncapi::ws::Socket;
+use std::collections::BTreeSet;
+
 use crate::emit::rust::asyncapi::ws::channels::{
-    argument, client_asks, decode_path, encode_path, json, json_type, message_type, method, operation, sides, wrap,
+    argument, client_asks, decode_path, encode_path, json, json_type, message_type, method, method_wire, operation,
+    sides, wrap,
 };
 use crate::emit::rust::names::{pascal_with, snake_with};
 use crate::emit::rust::space::Space;
-use crate::emit::rust::syntax::{ident, lit, pascal_ident, type_ident};
+use crate::emit::rust::syntax::{ident, lit, pascal_ident, snake_ident, type_ident};
 use crate::ir::Api;
-use crate::ir::names::Name;
+use crate::ir::names::{Name, unique_sorted};
 use crate::ir::types::{Kind as TypeKind, Ty};
 use crate::json::Member;
 
@@ -36,78 +39,78 @@ fn request_ty(channel: &Socket, operations: &TokenStream) -> TokenStream {
     }
 }
 
-/// Returns the items of `Api` for the channels: the type of each channel's connections and its handshake method.
-pub(crate) fn api_items(api: &Api) -> TokenStream {
-    let items = api.messaging.sockets.iter().map(|channel| {
+/// The method on `Api` of a message that the server of a socket receives.
+struct Handler<'a> {
+    /// The message.
+    message: &'a Message,
+    /// What its operation names it.
+    base: Name,
+    /// Its name on `Api`: `base`, numbered when another method of `Api` has that name.
+    name: Name,
+}
+
+/// Returns the method on `Api` of each message that the server of each socket receives, by socket and in the order of
+/// its messages. A method that another method of `Api` would share a name with is numbered, in the sorted order of
+/// what the methods are named after, so a reorder of the description changes no name.
+fn handlers(api: &Api) -> Vec<Vec<Handler<'_>>> {
+    let mut taken: BTreeSet<String> = api.http.all().map(|op| op.name.key()).collect();
+    taken.insert(Name::new("error_response").key());
+    taken.extend(api.schemes.iter().map(|s| Name::new("verify").and(&Name::new(&s.name)).key()));
+    let found: Vec<(usize, &Message, String)> = api
+        .messaging
+        .sockets
+        .iter()
+        .enumerate()
+        .flat_map(|(i, channel)| {
+            let (from_client, _) = sides(channel, channel.role);
+            from_client.iter().map(move |m| (i, m, method_wire(channel, m, true)))
+        })
+        .collect();
+    let group = found.iter().map(|(_, _, wire)| (Name::new(wire), (wire.len(), wire.clone()))).collect();
+    let names = unique_sorted(group, &mut taken);
+    let mut sockets: Vec<Vec<Handler<'_>>> = api.messaging.sockets.iter().map(|_| vec![]).collect();
+    for ((i, message, wire), name) in found.into_iter().zip(names) {
+        if let Some(handlers) = sockets.get_mut(i) {
+            handlers.push(Handler { message, base: Name::new(&wire), name });
+        }
+    }
+    sockets
+}
+
+/// Returns a warning at each message whose method on `Api` is numbered: another method of `Api` has its name.
+pub(crate) fn numbered_handlers(api: &Api) -> Vec<crate::diag::Diagnostic> {
+    handlers(api)
+        .into_iter()
+        .flatten()
+        .filter(|h| h.name.key() != h.base.key())
+        .map(|h| {
+            let message = format!(
+                "the method of this message on `Api` is `{}`: another method of `Api` is `{}`. Give its operation a \
+                 distinct key",
+                h.name.snake(),
+                h.base.snake()
+            );
+            let mut warning = crate::diag::Diagnostic::warning(h.message.pointer.clone(), message);
+            warning.file.clone_from(&h.message.file);
+            warning
+        })
+        .collect()
+}
+
+/// Returns the items of `Api` for the channels: the state of each channel's connections, its handshake method and one
+/// method per message that its server receives.
+pub(crate) fn api_items(api: &Api, space: &Space<'_>) -> TokenStream {
+    let items = api.messaging.sockets.iter().zip(handlers(api)).map(|(channel, handlers)| {
         let name = Name::new(&channel.key);
         let socket = ident(&pascal_with(&name, "Socket"));
         let method = ident(&snake_with(&name, "socket"));
         let doc = format!(" Accepts or refuses a connection to `{}`: `req` is its handshake.", channel.address);
+        let state =
+            format!(" The state of one connection to `{}`, from `{method}`: `()` when it needs none.", channel.address);
         let req = request_ty(channel, &quote!(super::operations));
-        quote! {
-            type #socket: #socket;
-
-            #[doc = #doc]
-            fn #method(&self, req: #req) -> impl Future<Output = Result<Self::#socket, ApiError>> + Send;
-        }
-    });
-    quote!(#(#items)*)
-}
-
-/// Returns the scaffold of the channels: the items of `impl api::Api` for each, and the type of its connections with
-/// one `todo!()` per message that it answers.
-#[cfg(feature = "scaffold")]
-pub(crate) fn scaffold(api: &Api, space: &Space<'_>) -> (Vec<TokenStream>, Vec<TokenStream>) {
-    let module = quote!(api);
-    api.messaging
-        .sockets
-        .iter()
-        .map(|channel| {
-            let name = Name::new(&channel.key);
-            let socket = ident(&pascal_with(&name, "Socket"));
-            let connection = ident(&pascal_with(&name, "Connection"));
-            let accept = ident(&snake_with(&name, "socket"));
-            let req = request_ty(channel, &quote!(ops));
-            let item = quote! {
-                type #socket = #connection;
-
-                async fn #accept(&self, _req: #req) -> Result<#connection, api::ApiError> {
-                    Ok(#connection)
-                }
-            };
-            let (from_client, _) = sides(channel, channel.role);
-            let methods = from_client.iter().map(|m| {
-                let (method, arg) = (method(channel, m, true), argument(m, &quote!(#module::types), space));
-                let returns = outcome(channel, m, &module, space);
-                quote! {
-                    async fn #method(&mut self, message: #arg) -> #returns {
-                        todo!()
-                    }
-                }
-            });
-            let doc = format!(" The state of one connection to `{}`.", channel.address);
-            let connection = quote! {
-                #[doc = #doc]
-                struct #connection;
-
-                impl api::server::#socket for #connection {
-                    #(#methods)*
-                }
-            };
-            (item, connection)
-        })
-        .unzip()
-}
-
-/// Returns the trait and the connection loop of each channel.
-pub(crate) fn channel_items(api: &Api, space: &Space<'_>) -> TokenStream {
-    let items = api.messaging.sockets.iter().map(|channel| {
-        let role = channel.role;
-        let (from_client, _) = sides(channel, role);
-        let name = Name::new(&channel.key);
-        let socket = ident(&pascal_with(&name, "Socket"));
-        let methods = from_client.iter().map(|m| {
-            let method = method(channel, m, true);
+        let receivers = handlers.iter().map(|h| {
+            let m = h.message;
+            let handler = snake_ident(&h.name);
             let arg = argument(m, &quote!(super::types), space);
             let returns = outcome(channel, m, &quote!(super), space);
             let doc = match operation(channel, m, true).and_then(|op| op.doc.as_deref()) {
@@ -117,21 +120,67 @@ pub(crate) fn channel_items(api: &Api, space: &Space<'_>) -> TokenStream {
             quote! {
                 #[doc = #doc]
                 ///
-                /// An error closes the connection with its code.
-                fn #method(&mut self, message: #arg) -> impl Future<Output = #returns> + Send;
+                /// `socket` is the state of the connection. An error closes the connection with its code.
+                fn #handler(&self, socket: &mut Self::#socket, message: #arg) -> impl Future<Output = #returns> + Send;
             }
         });
-        let session = session_fn(channel, role, &socket, space);
-        let doc = format!(" A connection to `{}`.", channel.address);
         quote! {
-            #[doc = #doc]
-            pub trait #socket: Send + 'static {
-                #(#methods)*
-            }
+            #[doc = #state]
+            type #socket: Send + 'static;
 
-            #session
+            #[doc = #doc]
+            fn #method(&self, req: #req) -> impl Future<Output = Result<Self::#socket, ApiError>> + Send;
+
+            #(#receivers)*
         }
     });
+    quote!(#(#items)*)
+}
+
+/// Returns the scaffold of the channels: the items of `impl api::Api` for each, a connection without state and one
+/// `todo!()` per message that it receives.
+#[cfg(feature = "scaffold")]
+pub(crate) fn scaffold(api: &Api, space: &Space<'_>) -> Vec<TokenStream> {
+    let module = quote!(api);
+    api.messaging
+        .sockets
+        .iter()
+        .zip(handlers(api))
+        .map(|(channel, handlers)| {
+            let name = Name::new(&channel.key);
+            let socket = ident(&pascal_with(&name, "Socket"));
+            let accept = ident(&snake_with(&name, "socket"));
+            let req = request_ty(channel, &quote!(ops));
+            let methods = handlers.iter().map(|h| {
+                let (handler, arg) = (snake_ident(&h.name), argument(h.message, &quote!(#module::types), space));
+                let returns = outcome(channel, h.message, &module, space);
+                quote! {
+                    async fn #handler(&self, _socket: &mut (), message: #arg) -> #returns {
+                        todo!()
+                    }
+                }
+            });
+            quote! {
+                type #socket = ();
+
+                async fn #accept(&self, _req: #req) -> Result<(), api::ApiError> {
+                    Ok(())
+                }
+
+                #(#methods)*
+            }
+        })
+        .collect()
+}
+
+/// Returns the connection loop of each channel.
+pub(crate) fn channel_items(api: &Api, space: &Space<'_>) -> TokenStream {
+    let items = api
+        .messaging
+        .sockets
+        .iter()
+        .zip(handlers(api))
+        .map(|(channel, handlers)| session_fn(channel, &handlers, space));
     quote!(#(#items)*)
 }
 
@@ -204,10 +253,12 @@ fn patterns(channel: &Socket, space: &Space<'_>) -> Option<(TokenStream, Vec<(St
     Some((scrutinee, arms.collect()))
 }
 
-/// Returns the loop that runs one connection of `channel` with the `Api`'s connection.
-fn session_fn(channel: &Socket, role: Role, socket: &proc_macro2::Ident, space: &Space<'_>) -> TokenStream {
-    let session = ident(&snake_with(&Name::new(&channel.key), "session"));
-    let (from_client, from_server) = sides(channel, role);
+/// Returns the loop that runs one connection of `channel`: it calls the method of `handlers` of each message with the
+/// state of the connection.
+fn session_fn(channel: &Socket, handlers: &[Handler<'_>], space: &Space<'_>) -> TokenStream {
+    let name = Name::new(&channel.key);
+    let (session, socket) = (ident(&snake_with(&name, "session")), ident(&pascal_with(&name, "Socket")));
+    let (from_client, from_server) = sides(channel, channel.role);
     let reply_at = correlations(from_server).first().copied();
     let replies = from_client.iter().any(|m| !answers(channel, m).is_empty());
     let correlated = replies && json(from_client) && json(from_server) && reply_at.is_some();
@@ -224,13 +275,13 @@ fn session_fn(channel: &Socket, role: Role, socket: &proc_macro2::Ident, space: 
         (quote!(message), quote!(#decode(message)), encode)
     };
     let call = |m: &Message| {
-        let method = method(channel, m, true);
+        let handler = handlers.iter().find(|h| h.message == m).map(|h| snake_ident(&h.name));
         if answers(channel, m).is_empty() {
-            quote!(connection.#method(message).await.map(|()| None).map_err(::honig::websocket::Close::from))
+            quote!(api.#handler(&mut connection, message).await.map(|()| None).map_err(::honig::websocket::Close::from))
         } else {
             quote! {{
                 let encode = #encode;
-                match connection.#method(message).await {
+                match api.#handler(&mut connection, message).await {
                     Ok(reply) => encode(reply).map(Some).map_err(::honig::websocket::Close::from),
                     Err(close) => Err(close.encode(encode)),
                 }
@@ -252,14 +303,22 @@ fn session_fn(channel: &Socket, role: Role, socket: &proc_macro2::Ident, space: 
         },
     };
     // The connection lives as long as the socket, also when nothing calls it.
-    let connection = if from_client.is_empty() { quote!(_connection) } else { quote!(mut connection) };
+    let (api, connection) = if from_client.is_empty() {
+        (quote!(_api), quote!(_connection))
+    } else {
+        (quote!(api), quote!(mut connection))
+    };
     let body = if from_client.is_empty() {
         quote!(while socket.recv().await.is_some() {})
     } else {
         receive_loop(&decoded, &decode, &dispatch)
     };
     quote! {
-        async fn #session<S: #socket>(#connection: S, mut socket: ::honig::websocket::Socket) {
+        async fn #session<A: Api>(
+            #api: std::sync::Arc<A>,
+            #connection: A::#socket,
+            mut socket: ::honig::websocket::Socket,
+        ) {
             #body
         }
     }
@@ -375,7 +434,7 @@ pub(crate) fn socket_fns(api: &Api) -> TokenStream {
         };
         quote! {
             async fn #method<A: Api>(
-                api: &A,
+                api: &std::sync::Arc<A>,
                 routed: ::honig::__private::Routed<'_>,
                 call: OpCall<A>,
             ) -> Result<::honig::Response, Box<RejectedRequest>> {
@@ -388,8 +447,9 @@ pub(crate) fn socket_fns(api: &Api) -> TokenStream {
                 };
                 let (max_message, keepalive) = (call.max_message(), call.keepalive());
                 let req = #arrived.read_body().await?.decode()? #sending;
-                let connection = req.call(api, A::#method).await?.into_inner();
-                Ok(accepted.open(max_message, keepalive, move |socket| #session(connection, socket)))
+                let connection = req.call(&**api, A::#method).await?.into_inner();
+                let api = std::sync::Arc::clone(api);
+                Ok(accepted.open(max_message, keepalive, move |socket| #session(api, connection, socket)))
             }
         }
     });

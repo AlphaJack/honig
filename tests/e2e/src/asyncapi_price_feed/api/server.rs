@@ -24,20 +24,19 @@ pub trait Api: Send + Sync + Sized + 'static {
     ) -> impl Future<
         Output = Result<Option<::honig::Granted<Self::Staff, StaffScope>>, ApiError>,
     > + Send;
-    type FeedSocket: FeedSocket;
+    /// The state of one connection to `/`, from `feed_socket`: `()` when it needs none.
+    type FeedSocket: Send + 'static;
     /// Accepts or refuses a connection to `/`: `req` is its handshake.
     fn feed_socket(
         &self,
         req: super::operations::feed_socket::Request<Self>,
     ) -> impl Future<Output = Result<Self::FeedSocket, ApiError>> + Send;
-}
-/// A connection to `/`.
-pub trait FeedSocket: Send + 'static {
     /// Answers the message `ping`.
     ///
-    /// An error closes the connection with its code.
+    /// `socket` is the state of the connection. An error closes the connection with its code.
     fn receive_ping(
-        &mut self,
+        &self,
+        socket: &mut Self::FeedSocket,
         message: super::types::Ping,
     ) -> impl Future<
         Output = Result<
@@ -47,9 +46,10 @@ pub trait FeedSocket: Send + 'static {
     > + Send;
     /// Answers the message `subscribe`.
     ///
-    /// An error closes the connection with its code.
+    /// `socket` is the state of the connection. An error closes the connection with its code.
     fn subscribe(
-        &mut self,
+        &self,
+        socket: &mut Self::FeedSocket,
         message: super::types::Subscribe,
     ) -> impl Future<
         Output = Result<
@@ -59,9 +59,10 @@ pub trait FeedSocket: Send + 'static {
     > + Send;
     /// Answers the message `unsubscribe`.
     ///
-    /// An error closes the connection with its code.
+    /// `socket` is the state of the connection. An error closes the connection with its code.
     fn unsubscribe(
-        &mut self,
+        &self,
+        socket: &mut Self::FeedSocket,
         message: super::types::Unsubscribe,
     ) -> impl Future<
         Output = Result<
@@ -70,8 +71,9 @@ pub trait FeedSocket: Send + 'static {
         >,
     > + Send;
 }
-async fn feed_session<S: FeedSocket>(
-    mut connection: S,
+async fn feed_session<A: Api>(
+    api: std::sync::Arc<A>,
+    mut connection: A::FeedSocket,
     mut socket: ::honig::websocket::Socket,
 ) {
     while let Some(Ok(message)) = socket.recv().await {
@@ -95,7 +97,7 @@ async fn feed_session<S: FeedSocket>(
                     "/reqid",
                     id,
                 );
-                match connection.receive_ping(message).await {
+                match api.receive_ping(&mut connection, message).await {
                     Ok(reply) => {
                         encode(reply).map(Some).map_err(::honig::websocket::Close::from)
                     }
@@ -108,7 +110,7 @@ async fn feed_session<S: FeedSocket>(
                     "/reqid",
                     id,
                 );
-                match connection.subscribe(message).await {
+                match api.subscribe(&mut connection, message).await {
                     Ok(reply) => {
                         encode(reply).map(Some).map_err(::honig::websocket::Close::from)
                     }
@@ -121,7 +123,7 @@ async fn feed_session<S: FeedSocket>(
                     "/reqid",
                     id,
                 );
-                match connection.unsubscribe(message).await {
+                match api.unsubscribe(&mut connection, message).await {
                     Ok(reply) => {
                         encode(reply).map(Some).map_err(::honig::websocket::Close::from)
                     }
@@ -215,7 +217,7 @@ impl<A> std::fmt::Debug for Routes<A> {
     }
 }
 impl<A> Routes<A> {
-    fn api(&self) -> &A {
+    fn shared(&self) -> &std::sync::Arc<A> {
         &self.0
     }
 }
@@ -309,12 +311,12 @@ fn dispatch<A: Api>(
 ) -> BoxFuture<'static, ::honig::Response> {
     match call.operation() {
         Operation::FeedSocket => {
-            Box::pin(call.serve(routes, Routes::api, req, feed_socket))
+            Box::pin(call.serve(routes, Routes::shared, req, feed_socket))
         }
     }
 }
 async fn feed_socket<A: Api>(
-    api: &A,
+    api: &std::sync::Arc<A>,
     routed: Routed<'_>,
     call: OpCall<A>,
 ) -> Result<::honig::Response, Box<RejectedRequest>> {
@@ -332,10 +334,15 @@ async fn feed_socket<A: Api>(
         .await?
         .decode()?
         .sending(super::operations::feed_socket::Sender(accepted.sender()));
-    let connection = req.call(api, A::feed_socket).await?.into_inner();
+    let connection = req.call(&**api, A::feed_socket).await?.into_inner();
+    let api = std::sync::Arc::clone(api);
     Ok(
         accepted
-            .open(max_message, keepalive, move |socket| feed_session(connection, socket)),
+            .open(
+                max_message,
+                keepalive,
+                move |socket| feed_session(api, connection, socket),
+            ),
     )
 }
 type OpCall<A> = Call<

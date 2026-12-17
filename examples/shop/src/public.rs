@@ -557,6 +557,20 @@ impl api::Api for Shop {
     }
     // ANCHOR_END: socket
 
+    // ANCHOR: ask
+    async fn ask_question(
+        &self,
+        chat: &mut Chat,
+        _: types::Question,
+    ) -> Result<types::Received, Close<types::Received>> {
+        let mut support = self.support.lock().unwrap_or_else(PoisonError::into_inner);
+        let full = |_| CloseFrame::new(CloseCode::INTERNAL, "the support desk takes no more questions");
+        let id = i64::try_from(support.question_accounts.len()).map_err(full)?;
+        support.question_accounts.push(chat.account.0);
+        Ok(types::Received::new(id))
+    }
+    // ANCHOR_END: ask
+
     async fn cancel_order(
         &self,
         req: ops::cancel_order::Request<Self>,
@@ -589,7 +603,7 @@ impl api::Api for Shop {
 }
 
 // ANCHOR: chat
-/// One connection to the support chat: it passes the shopper's questions on to the staff.
+/// One connection to the support chat: the shopper who opened it.
 pub struct Chat {
     account: AccountId,
     /// Its number in `Support::chats`.
@@ -610,16 +624,6 @@ impl Drop for Chat {
         if support.chats.get(&self.account.0).is_some_and(|(connection, _)| *connection == self.connection) {
             support.chats.remove(&self.account.0);
         }
-    }
-}
-
-impl api::server::SupportSocket for Chat {
-    async fn ask_question(&mut self, _: types::Question) -> Result<types::Received, Close<types::Received>> {
-        let mut support = self.support.lock().unwrap_or_else(PoisonError::into_inner);
-        let full = |_| CloseFrame::new(CloseCode::INTERNAL, "the support desk takes no more questions");
-        let id = i64::try_from(support.question_accounts.len()).map_err(full)?;
-        support.question_accounts.push(self.account.0);
-        Ok(types::Received::new(id))
     }
 }
 // ANCHOR_END: chat

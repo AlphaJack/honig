@@ -28,14 +28,13 @@ impl server::Api for Shop {
         self.handshakes.lock().unwrap().push(req.params);
         Ok(Orders::default())
     }
-}
 
-impl server::OrdersSocket for Orders {
     async fn receive_subscribe(
-        &mut self,
+        &self,
+        orders: &mut Orders,
         message: types::Subscribe,
     ) -> Result<types::Subscribed, Close<types::Subscribed>> {
-        let status = if self.tracked.contains(&message.order_id) {
+        let status = if orders.tracked.contains(&message.order_id) {
             types::SubscribedStatus::Shipped
         } else {
             types::SubscribedStatus::Packed
@@ -43,8 +42,8 @@ impl server::OrdersSocket for Orders {
         Ok(types::Subscribed::new(message.order_id, status))
     }
 
-    async fn receive_track(&mut self, message: types::Track) -> Result<(), CloseFrame> {
-        self.tracked.push(message.order_id);
+    async fn receive_track(&self, orders: &mut Orders, message: types::Track) -> Result<(), CloseFrame> {
+        orders.tracked.push(message.order_id);
         Ok(())
     }
 }

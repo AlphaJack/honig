@@ -65,15 +65,23 @@ The handshake is the request of an operation of its own: `SupportSocket` of `ops
 
 ## Accept the connection
 
-The `Api` trait gets a type and a method per channel. `support_socket` gets the request of its handshake, as a handler does: its parameters, who sent it, and `req.sender`, which pushes messages at any time from any task. It returns the state of one connection, or refuses with an `ApiError`. The shop keeps the sender of each shopper:
+The `Api` trait gets a type and a method per channel. `support_socket` gets the request of its handshake, as a handler does: its parameters, who sent it, and `req.sender`, which pushes messages at any time from any task. It returns the state of one connection, `SupportSocket`, or refuses with an `ApiError`. The shop keeps the sender of each shopper:
 
 ```rust
 {{#include ../../../examples/shop/src/public.rs:socket}}
 ```
 
+A connection that needs no state of its own has `type SupportSocket = ();`.
+
 ## Answer and push
 
-`api::server::SupportSocket` has one method per operation that the server receives, named after it: `ask_question` returns the reply to a `Question`. The `Chat` drops when its connection ends, so its `Drop` takes the shopper out of the chat, unless a newer connection replaced it:
+`Api` also gets one method per operation that the server receives, named after it. It gets the state of the connection beside the message, and returns the reply: `ask_question` answers a `Question` with the shopper of the chat:
+
+```rust
+{{#include ../../../examples/shop/src/public.rs:ask}}
+```
+
+The `Chat` drops when its connection ends, so its `Drop` takes the shopper out of the chat, unless a newer connection replaced it:
 
 ```rust
 {{#include ../../../examples/shop/src/public.rs:chat}}

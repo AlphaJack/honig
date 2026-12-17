@@ -24,15 +24,10 @@ struct Shop {
     feeds: Arc<Mutex<Vec<String>>>,
 }
 
-/// One connection, which only receives alerts.
-struct Alerts;
-
-impl server::AlertsSocket for Alerts {}
-
 impl server::Api for Shop {
     type Warehouse = ();
     type Staff = ();
-    type AlertsSocket = Alerts;
+    type AlertsSocket = ();
 
     async fn verify_warehouse(&self, credential: &str, _: &Request) -> Result<Option<()>, api::ApiError> {
         Ok((credential == KEY).then_some(()))
@@ -47,11 +42,11 @@ impl server::Api for Shop {
         Ok((credential == "reader").then(|| Granted::new((), vec![ops::StaffScope::StockRead])))
     }
 
-    async fn alerts_socket(&self, req: ops::alerts_socket::Request<Self>) -> Result<Alerts, api::ApiError> {
+    async fn alerts_socket(&self, req: ops::alerts_socket::Request<Self>) -> Result<(), api::ApiError> {
         self.feeds.lock().unwrap().push(req.params.feed.clone());
         let alert: types::Alert = serde_json::from_str(RESTOCKED).expect("the alert is valid");
         req.sender.clone().send_alert(alert).await.expect("a connection that has not opened takes messages");
-        Ok(Alerts)
+        Ok(())
     }
 }
 

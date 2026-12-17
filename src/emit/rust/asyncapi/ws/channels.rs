@@ -204,10 +204,15 @@ pub(crate) fn operation<'a>(channel: &'a Socket, message: &Message, from_client:
 /// Returns the method of `message` on either side, the client's with `from_client`: named after its operation, and
 /// after the message too when the operation lists several.
 pub(crate) fn method(channel: &Socket, message: &Message, from_client: bool) -> proc_macro2::Ident {
+    snake_ident(&Name::new(&method_wire(channel, message, from_client)))
+}
+
+/// Returns what the method of `message` is named after, as [`method`] names it.
+pub(crate) fn method_wire(channel: &Socket, message: &Message, from_client: bool) -> String {
     match operation(channel, message, from_client) {
-        Some(op) if op.messages.len() == 1 => snake_ident(&Name::new(&op.key)),
-        Some(op) => snake_ident(&Name::new(&format!("{} {}", op.key, message.schema))),
-        None => snake_ident(&Name::new(&message.schema)),
+        Some(op) if op.messages.len() == 1 => op.key.clone(),
+        Some(op) => format!("{} {}", op.key, message.schema),
+        None => message.schema.clone(),
     }
 }
 

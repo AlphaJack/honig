@@ -33,7 +33,7 @@ struct Feed {
 impl server::Api for Feed {
     type Key = ();
     type Staff = String;
-    type FeedSocket = Prices;
+    type FeedSocket = ();
 
     async fn verify_key(&self, credential: &str, _: &Request) -> Result<Option<()>, api::ApiError> {
         Ok((credential == KEY).then_some(()))
@@ -53,7 +53,7 @@ impl server::Api for Feed {
         Ok(Some(Granted::new(credential.to_owned(), vec![scope])))
     }
 
-    async fn feed_socket(&self, req: ops::feed_socket::Request<Self>) -> Result<Prices, api::ApiError> {
+    async fn feed_socket(&self, req: ops::feed_socket::Request<Self>) -> Result<(), api::ApiError> {
         let opener = match req.security {
             ops::feed_socket::Security::Key(()) => "a service".to_owned(),
             ops::feed_socket::Security::Staff(name) => name,
@@ -65,31 +65,25 @@ impl server::Api for Feed {
         if self.restarting.swap(false, Ordering::SeqCst) {
             sender.close(CloseFrame::new(CloseCode::GOING_AWAY, "restarting")).await?;
         }
-        Ok(Prices)
+        Ok(())
     }
-}
 
-/// The prices of one connection. Its handshake sends a heartbeat, and closes it with `1001` when the server goes away.
-struct Prices;
-
-fn heartbeat() -> types::Heartbeat {
-    let mut beat = types::Heartbeat::new();
-    beat.event = Some(types::HeartbeatEvent);
-    beat
-}
-
-impl server::FeedSocket for Prices {
-    async fn receive_ping(&mut self, _: types::Ping) -> Result<types::Pong, Close<types::Pong>> {
+    async fn receive_ping(&self, (): &mut (), _: types::Ping) -> Result<types::Pong, Close<types::Pong>> {
         Ok(types::Pong::new())
     }
 
-    async fn subscribe(&mut self, _: types::Subscribe) -> Result<types::SubscribeReply, Close<types::SubscribeReply>> {
+    async fn subscribe(
+        &self,
+        (): &mut (),
+        _: types::Subscribe,
+    ) -> Result<types::SubscribeReply, Close<types::SubscribeReply>> {
         Ok(types::PriceInfo::new().into())
     }
 
     /// A retired product gets the error status, then the close: the feed carries it no more.
     async fn unsubscribe(
-        &mut self,
+        &self,
+        (): &mut (),
         message: types::Unsubscribe,
     ) -> Result<types::SubscriptionStatus, Close<types::SubscriptionStatus>> {
         if message.products.iter().flatten().any(|p| p == RETIRED) {
@@ -98,6 +92,13 @@ impl server::FeedSocket for Prices {
         }
         Ok(types::SubscriptionStatusSuccess::new(1, "prices").into())
     }
+}
+
+/// A heartbeat, which the handshake of each connection sends.
+fn heartbeat() -> types::Heartbeat {
+    let mut beat = types::Heartbeat::new();
+    beat.event = Some(types::HeartbeatEvent);
+    beat
 }
 
 /// Serves `feed` on a local port and returns its base URL.
