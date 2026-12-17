@@ -40,12 +40,12 @@ pub(crate) fn rustdoc(text: &str) -> String {
         }
         if let Some(marker) = fence_marker(t) {
             let lang = t.get(marker.len()..).unwrap_or("").trim();
-            let rusty = lang.is_empty()
+            let is_rust = lang.is_empty()
                 || lang.split([',', ' ']).any(|w| {
                     matches!(w.trim(), "rust" | "ignore" | "no_run" | "should_panic" | "compile_fail")
                         || w.trim().starts_with("edition")
                 });
-            out.push(format!("{marker}{}", if rusty { "text" } else { lang }));
+            out.push(format!("{marker}{}", if is_rust { "text" } else { lang }));
             fence = Some(marker);
             prev_blank = false;
             continue;

@@ -425,7 +425,7 @@ impl<'a> From<&'a Manifest> for Module<'a> {
 }
 
 /// Returns why `name` cannot name a module: it is a setting, no Rust identifier or a keyword.
-pub(crate) fn unfit_name(name: &str) -> Option<String> {
+pub(crate) fn invalid_module_name(name: &str) -> Option<String> {
     let fix = "Name the table like a module, such as `api`";
     if keys().any(|k| k == name) {
         Some(format!("`{name}` is a setting of one module. {fix}"))
@@ -459,7 +459,7 @@ pub(crate) fn modules<'a>(manifest: &'a Manifest, path: &Path) -> Result<Vec<Mod
             return Err(Error::Module { table: ROOT.to_owned(), message });
         };
         let module = Module { manifest, name, table: Some(module_table) };
-        if let Some(message) = unfit_name(name) {
+        if let Some(message) = invalid_module_name(name) {
             return Err(Error::Module { table: module.path(), message });
         }
         out.push(module);

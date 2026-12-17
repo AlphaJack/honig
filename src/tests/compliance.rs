@@ -1853,7 +1853,7 @@ fn a_one_of_of_the_same_schema_twice_fails() {
     let mut candle = item("Candle", json!({"batch": {"type": "string"}}));
     candle["required"] = json!(["kind", "batch"]);
     made(candle, item("Jar", json!({}))).unwrap_or_else(|d| panic!("{:?}", d.0));
-    // One pair of twins leaves the other branches: the `oneOf` still accepts an integer, with a warning.
+    // One pair of duplicates leaves the other branches: the `oneOf` still accepts an integer, with a warning.
     let flag = json!({"schemas": {"Flag": {"oneOf": [{"type": "boolean"}, {"type": "boolean"}, {"type": "integer"}]}}});
     let made =
         common::generate(&doc(&json!({}), &flag), &[], &Options::default()).unwrap_or_else(|d| panic!("{:?}", d.0));

@@ -132,8 +132,8 @@ fn struct_literal(
             }
             // A default without a required property does not decode: generation refuses it. So the property has its own.
             (None, None) => {
-                let fun = format_ident!("default_{}", snake(&f.name));
-                quote!(#t::#fun())
+                let default_fn = format_ident!("default_{}", snake(&f.name));
+                quote!(#t::#default_fn())
             }
             (None, Some(true)) => quote!(::honig::Nullable::Absent),
             (None, Some(false)) => quote!(None),

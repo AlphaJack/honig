@@ -540,7 +540,7 @@ fn init(spec: &str, module: &str, args: &Args) -> Result<ExitCode, Failure> {
     let text = crate::disk::read(&args.manifest)?;
     let manifest = settings::Manifest::load(&args.manifest)?;
     let table = format!("{}.{module}", settings::ROOT);
-    if let Some(message) = settings::unfit_name(module) {
+    if let Some(message) = settings::invalid_module_name(module) {
         return Err(crate::error::Error::Module { table, message }.into());
     }
     if manifest.table().is_some_and(|t| t.contains_key(module)) {

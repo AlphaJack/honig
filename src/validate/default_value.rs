@@ -81,14 +81,17 @@ fn refused(s: &Obj, default: &Value, source: Version, ptr: &Pointer, diags: &mut
         );
         return true;
     }
-    let mut whys = vec![];
-    refusals(s, default, &mut |why| whys.push(why));
-    if whys.is_empty() {
+    let mut reasons = vec![];
+    refusals(s, default, &mut |why| reasons.push(why));
+    if reasons.is_empty() {
         return false;
     }
     diags.warning(
         at,
-        format!("the default `{default}` is not applied: it {}. Change the default or the schema", whys.join(" and ")),
+        format!(
+            "the default `{default}` is not applied: it {}. Change the default or the schema",
+            reasons.join(" and ")
+        ),
     );
     true
 }

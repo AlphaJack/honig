@@ -519,7 +519,7 @@ components:
     LooseCounts: {type: array, unevaluatedItems: {type: integer}}
     CategoryTree: {type: array, items: {$ref: '#/components/schemas/CategoryTree'}}
     LegacyChannel: {type: string, enum: [fax], deprecated: true}
-    # Twin inline items that are deprecated: each keeps its own declaration.
+    # Identical inline items that are deprecated: each keeps its own declaration.
     ReturnLabels: {type: array, items: {type: object, deprecated: true, properties: {width: {type: integer}}}}
     ShippingLabels: {type: array, items: {type: object, deprecated: true, properties: {width: {type: integer}}}}
     MinusOne: {const: -1}

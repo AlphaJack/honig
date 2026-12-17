@@ -31,9 +31,9 @@ enum Change {
 enum ActionError {
     NotObject,
     NoTarget,
-    BadRef,
+    InvalidRef,
     NoReusable(String),
-    BadPath { path: String, reason: String },
+    InvalidPath { path: String, reason: String },
     UpdateAndCopy,
     CopyNotPath,
     CopyCount(usize),
@@ -55,9 +55,9 @@ impl fmt::Display for ActionError {
         match self {
             Self::NotObject => write!(f, "an action is an object"),
             Self::NoTarget => write!(f, "an action needs a `target`"),
-            Self::BadRef => write!(f, "`$ref` refers to a reusable action as `#/components/actions/<name>`"),
+            Self::InvalidRef => write!(f, "`$ref` refers to a reusable action as `#/components/actions/<name>`"),
             Self::NoReusable(name) => write!(f, "no reusable action `{name}`"),
-            Self::BadPath { path, reason } => write!(f, "`{path}` is not an RFC 9535 JSONPath: {reason}"),
+            Self::InvalidPath { path, reason } => write!(f, "`{path}` is not an RFC 9535 JSONPath: {reason}"),
             Self::UpdateAndCopy => write!(f, "an action has `update` or `copy`, not both"),
             Self::CopyNotPath => write!(f, "`copy` is a JSONPath"),
             Self::CopyCount(n) => write!(f, "`copy` selects {n} nodes, not one"),
@@ -204,7 +204,7 @@ fn run(doc: &mut Value, overlay: &Value, action: &Value, append_arrays: bool) ->
 fn resolved(overlay: &Value, action: &Value) -> Result<Map<String, Value>, ActionError> {
     let fields = action.as_object().ok_or(ActionError::NotObject)?;
     let Some(r) = fields.get("$ref") else { return Ok(fields.clone()) };
-    let name = r.as_str().and_then(|r| r.strip_prefix("#/components/actions/")).ok_or(ActionError::BadRef)?;
+    let name = r.as_str().and_then(|r| r.strip_prefix("#/components/actions/")).ok_or(ActionError::InvalidRef)?;
     let reusable = overlay
         .pointer(join(&Pointer::from_escaped("/components/actions"), &unescape_token(name)).as_str())
         .ok_or_else(|| ActionError::NoReusable(name.to_owned()))?;
@@ -219,7 +219,7 @@ fn resolved(overlay: &Value, action: &Value) -> Result<Map<String, Value>, Actio
 /// Returns the paths of the nodes that `path` selects in document order.
 fn select(doc: &Value, path: &str) -> Result<Vec<Vec<Step>>, ActionError> {
     let query =
-        JsonPath::parse(path).map_err(|e| ActionError::BadPath { path: path.to_owned(), reason: e.to_string() })?;
+        JsonPath::parse(path).map_err(|e| ActionError::InvalidPath { path: path.to_owned(), reason: e.to_string() })?;
     Ok(query
         .query_located(doc)
         .locations()

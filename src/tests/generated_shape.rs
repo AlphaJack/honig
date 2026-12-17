@@ -221,10 +221,10 @@ fn a_checked_branch_is_numbered_by_its_schema() {
     }
 }
 
-/// Of types that are one type (inline twins, checked types of one base and keywords, one subschema reached from two
+/// Of types that are one type (identical inline types, checked types of one base and keywords, one subschema reached from two
 /// places) the one with the shortest name, then the first in order, is declared, whatever the order of the components.
 #[test]
-fn the_shortest_name_of_twins_is_kept() {
+fn the_shortest_name_of_identical_types_is_kept() {
     // `code` and `sku` have other roles: they stay two types, and one checks for both.
     let object = |code: &str| {
         json!({"type": "object", "properties": {
@@ -408,10 +408,10 @@ fn a_default_object_or_list_is_a_rust_value() {
     assert_eq!(types.matches("json_decode(").count(), 1, "only the map: {types}");
 }
 
-/// Twin enums of the same values write their impls through a runtime macro that takes their values: no file writes a
+/// Enums of the same values write their impls through a runtime macro that takes their values: no file writes a
 /// macro of its own.
 #[test]
-fn twin_types_share_runtime_macros() {
+fn identical_types_share_runtime_macros() {
     let kind = json!({"type": "string", "enum": ["a", "b"]});
     let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"Kind": kind, "Sort": kind}}));
     let types = common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
@@ -1387,11 +1387,11 @@ fn the_server_answers_ranges_only_for_binary_gets_that_leave_them_to_it() {
 }
 
 /// Every schema the description declares keeps its name, though another one has its shape: `PaymentMethod` and
-/// `DeliverySpeed` are both `enum: [0, 1]`, and so are the inline `status` and `priority` of `Order`. Inline twins in
+/// `DeliverySpeed` are both `enum: [0, 1]`, and so are the inline `status` and `priority` of `Order`. Identical inline types in
 /// one role (`status` of two operations) still share one type, named for what they share (`OkStatus`). A component
 /// parameter's schema is named after its key, not after the first operation that uses it.
 #[test]
-fn a_named_schema_keeps_its_name_beside_a_twin() {
+fn a_named_schema_keeps_its_name_beside_an_identical_one() {
     let flag = json!({"type": "integer", "enum": [0, 1]});
     let path = |op: &str| {
         json!({"get": {"operationId": op,
@@ -3254,7 +3254,7 @@ fn a_json_text_value_carries_both_serde_traits() {
     }
 }
 
-/// The default of a checked type is built with call syntax, through the type that its twins alias: `Name(20)`.
+/// The default of a checked type is built with call syntax, through the type that its aliases refer to: `Name(20)`.
 #[test]
 fn a_checked_default_is_built_by_its_declared_type() {
     let object = json!({"type": "object", "properties": {
@@ -3392,7 +3392,7 @@ fn the_index_gives_each_type_and_operation_its_kind_line_and_pointer() {
     ] {
         assert!(found.iter().any(|f| f == want), "no {want} in {found:#?}");
     }
-    // A constant twin comes in by `use`: it has no item of its own.
+    // A constant alias comes in by `use`: it has no item of its own.
     assert!(!found.iter().any(|f| f.contains(" CourseOrigin ")), "{found:#?}");
     for (i, item) in generated.items.iter().enumerate() {
         let lines: Vec<&str> = common::file(&generated.files, &item.file).lines().collect();
