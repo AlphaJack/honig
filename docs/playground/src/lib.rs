@@ -474,7 +474,7 @@ client = true
         let check = std::process::Command::new(env!("CARGO"))
             .args(["check", "--quiet", "--manifest-path"])
             .arg(dir.join("Cargo.toml"))
-            .env("CARGO_TARGET_DIR", root.join("target").join("scaffold-target"))
+            .env("CARGO_TARGET_DIR", root.join("../../target").join("scaffold"))
             .output()
             .unwrap();
         assert!(check.status.success(), "{}", String::from_utf8_lossy(&check.stderr));
