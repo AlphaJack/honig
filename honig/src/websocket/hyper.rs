@@ -111,19 +111,20 @@ where
                 return Ok(resp);
             }
             let (head, body) = resp.into_parts();
-            executor.execute(Connection::new(on_upgrade, to_session, body));
+            executor.execute(Connection::new(on_upgrade, to_session, body, version >= http::Version::HTTP_2));
             Ok(http::Response::from_parts(head, Body::default()))
         })
     }
 }
 
-/// How long the peer has to end its side once the session's last frame is out.
+/// How long the peer of an HTTP/2 stream has to end its side once the session's last frame is out.
 const PEER_CLOSE_WAIT: std::time::Duration = std::time::Duration::from_secs(5);
 
 /// Copies an upgraded connection into the session and the session's frames back out.
 ///
-/// It ends once the session's last frame is out and the peer has ended its side, or 5 seconds after that last frame
-/// when the peer has not.
+/// Over HTTP/1.1 it ends once the session's last frame is out: the server closes the connection first (RFC 6455 section
+/// 7.1.1). Over HTTP/2 it ends once the peer has also ended its side of the stream, or 5 seconds after that last frame
+/// when the peer has not: dropping the stream earlier resets it before the peer has read it.
 pub(crate) struct Connection {
     on_upgrade: Option<OnUpgrade>,
     io: Option<Upgraded>,
@@ -135,6 +136,8 @@ pub(crate) struct Connection {
     written: bool,
     /// The peer ended its side of the connection.
     peer_done: bool,
+    /// The connection is an HTTP/2 stream, which waits for the peer to end its side.
+    stream: bool,
     /// The deadline of the peer once the last frame is out.
     closing: Option<crate::transport::Sleep>,
 }
@@ -146,7 +149,7 @@ impl std::fmt::Debug for Connection {
 }
 
 impl Connection {
-    fn new(on_upgrade: OnUpgrade, to_session: Writer, frames: Body) -> Self {
+    fn new(on_upgrade: OnUpgrade, to_session: Writer, frames: Body, stream: bool) -> Self {
         Self {
             on_upgrade: Some(on_upgrade),
             io: None,
@@ -156,6 +159,7 @@ impl Connection {
             frames_done: false,
             written: false,
             peer_done: false,
+            stream,
             closing: None,
         }
     }
@@ -238,10 +242,11 @@ impl Future for Connection {
             this.written = this.poll_write(&mut io, cx).is_ready();
         }
         this.io = Some(io);
-        // RFC 6455 section 7.1.1: the side that closes the connection first is the server, and the client waits for
-        // it. Dropping the connection after the last frame would reset an HTTP/2 stream before the peer has read it.
-        if !this.written || this.peer_done {
-            return if this.written { Poll::Ready(()) } else { Poll::Pending };
+        if !this.written {
+            return Poll::Pending;
+        }
+        if this.peer_done || !this.stream {
+            return Poll::Ready(());
         }
         let closing = this.closing.get_or_insert_with(|| crate::transport::sleep(PEER_CLOSE_WAIT));
         Pin::new(closing).poll(cx)
