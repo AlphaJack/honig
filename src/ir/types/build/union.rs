@@ -17,39 +17,39 @@ use super::kinds::{Kinds, kinds_apart};
 use crate::ir::names::{Name, reserved, shortest_first, unique, unique_sorted};
 use crate::json;
 use crate::json::Pointer;
-use crate::json::{join, pointer};
+use crate::json::{Fields, Keyword, Member, join, pointer};
 
 mod tag;
 use tag::{const_of, inferred_tag};
 
 impl Builder<'_> {
     pub(super) fn object(&mut self, o: &serde_json::Map<String, Value>, ptr: &Pointer, name: &Name) -> Struct {
-        let required: BTreeSet<&str> = json::array(o, "required").filter_map(Value::as_str).collect();
+        let required: BTreeSet<&str> = json::array(o, Keyword::Required).filter_map(Value::as_str).collect();
         let dependent = dependent_names(o);
         let mut taken = BTreeSet::new();
         let mut fields = vec![];
-        if let Some(Value::Object(props)) = o.get("properties") {
+        if let Some(Value::Object(props)) = o.keyword(Keyword::Properties) {
             let patterns = struct_patterns(&Value::Object(o.clone())).cloned().unwrap_or_default();
             for (wire, prop) in props {
-                let fptr = join(&join(ptr, "properties"), wire);
+                let fptr = join(&join(ptr, Keyword::Properties.as_str()), wire);
                 // A declared name that a pattern matches meets that pattern's schema too.
                 let matched: Vec<&Value> = patterns
                     .iter()
                     .filter(|(p, _)| regex(p).is_some_and(|re| re.is_match(wire) == Ok(true)))
                     .map(|(_, x)| x)
                     .collect();
-                let both = (!matched.is_empty())
-                    .then(|| serde_json::json!({"allOf": std::iter::once(prop).chain(matched).collect::<Vec<_>>()}));
+                let all_of: Vec<&Value> = std::iter::once(prop).chain(matched).collect();
+                let both = (all_of.len() > 1).then(|| serde_json::json!({Keyword::AllOf.as_str(): all_of}));
                 let prop = both.as_ref().unwrap_or(prop);
                 let ty = self.ty(prop, &fptr, &name.and(&Name::new(wire)));
-                let read_only = prop.get("readOnly") == Some(&Value::Bool(true));
-                let write_only = prop.get("writeOnly") == Some(&Value::Bool(true));
+                let read_only = prop.keyword(Keyword::ReadOnly) == Some(&Value::Bool(true));
+                let write_only = prop.keyword(Keyword::WriteOnly) == Some(&Value::Bool(true));
                 let read_write = read_only || write_only;
                 // A default makes an optional field always present. Whether it decodes as `ty` is known once
                 // every component is filled: `finish` checks it.
                 // A count of the properties sees the ones sent: a default filled in would count one that was not.
-                let counted = o.contains_key("minProperties") || o.contains_key("maxProperties");
-                let default = prop.get("default").cloned().filter(|_| {
+                let counted = o.has(Keyword::MinProperties) || o.has(Keyword::MaxProperties);
+                let default = prop.keyword(Keyword::Default).cloned().filter(|_| {
                     !required.contains(wire.as_str()) && !read_write && !dependent.contains(wire.as_str()) && !counted
                 });
                 fields.push(Field {
@@ -61,7 +61,7 @@ impl Builder<'_> {
                     doc: doc_of(prop),
                     xml: self.xml_hint(prop),
                     constraints: self.constraints(prop, &fptr),
-                    deprecated: prop.get("deprecated") == Some(&Value::Bool(true)),
+                    deprecated: prop.keyword(Keyword::Deprecated) == Some(&Value::Bool(true)),
                     access: match (read_only, write_only) {
                         (true, false) => Access::ReadOnly,
                         (false, true) => Access::WriteOnly,
@@ -85,9 +85,9 @@ impl Builder<'_> {
         self.warn_xml_item_collisions(&fields, ptr);
         // Unknown keys of an open object land in `extra`. So a proxy or a
         // load-modify-store cycle keeps them.
-        let (additional, additional_constraints) = match o.get("additionalProperties") {
-            Some(ap @ Value::Object(m)) if !m.is_empty() && !o.contains_key("patternProperties") => {
-                let at = join(ptr, "additionalProperties");
+        let (additional, additional_constraints) = match o.keyword(Keyword::AdditionalProperties) {
+            Some(ap @ Value::Object(m)) if !m.is_empty() && !o.has(Keyword::PatternProperties) => {
+                let at = join(ptr, Keyword::AdditionalProperties.as_str());
                 (Some(self.ty(ap, &at, &name.and(&Name::new("Value")))), Box::new(self.constraints(ap, &at)))
             }
             // A name that `patternProperties` matches is not additional, so its value need not fit
@@ -104,21 +104,19 @@ impl Builder<'_> {
         // Their checks see the value as it re-encodes, so those names must survive decoding.
         // A dependent keyword that uses a name the struct does not declare looks for that name. With
         // `additionalProperties: false` that name is refused anyway: the struct stays closed.
-        let undeclared_dependent = o.get("additionalProperties") != Some(&Value::Bool(false))
+        let undeclared_dependent = o.keyword(Keyword::AdditionalProperties) != Some(&Value::Bool(false))
             && dependent_names(o)
                 .into_iter()
-                .any(|k| !o.get("properties").and_then(Value::as_object).is_some_and(|p| p.contains_key(k)));
-        let additional = additional.or_else(|| {
-            (["patternProperties", "unevaluatedProperties", "propertyNames"].iter().any(|k| o.contains_key(*k))
-                || undeclared_dependent)
-                .then_some(Ty::Leaf(Leaf::Any))
-        });
+                .any(|k| !json::object(o, Keyword::Properties).is_some_and(|p| p.contains_key(k)));
+        let judged = [Keyword::PatternProperties, Keyword::UnevaluatedProperties, Keyword::PropertyNames];
+        let additional = additional
+            .or_else(|| (judged.into_iter().any(|k| o.has(k)) || undeclared_dependent).then_some(Ty::Leaf(Leaf::Any)));
         if let Some(held) = struct_patterns(&Value::Object(o.clone())).cloned() {
             return self.patterned(o, &held, fields, ptr, name);
         }
-        let closed = o.get("additionalProperties") == Some(&Value::Bool(false))
-            && !o.contains_key("patternProperties")
-            && !o.contains_key("unevaluatedProperties")
+        let closed = o.keyword(Keyword::AdditionalProperties) == Some(&Value::Bool(false))
+            && !o.has(Keyword::PatternProperties)
+            && !o.has(Keyword::UnevaluatedProperties)
             && fields.iter().all(|f| f.access == Access::ReadWrite);
         Struct { fields, additional, closed, patterns: vec![], additional_constraints }
     }
@@ -138,16 +136,20 @@ impl Builder<'_> {
         held.sort_unstable_by_key(|(p, _)| *p);
         let patterns = (held.into_iter().enumerate())
             .map(|(i, (p, x))| {
-                let at = join(&join(ptr, "patternProperties"), p);
+                let at = join(&join(ptr, Keyword::PatternProperties.as_str()), p);
                 let ty = self.ty(x, &at, &name.and(&Name::new(&format!("pattern {}", i + 1))));
                 (p.clone(), ty, self.constraints(x, &at))
             })
             .collect();
-        let (additional, additional_constraints) = match o.get("additionalProperties") {
+        let (additional, additional_constraints) = match o.keyword(Keyword::AdditionalProperties) {
             Some(Value::Bool(false)) => (None, Box::default()),
             Some(extra @ Value::Object(_)) => (
-                Some(self.ty(extra, &join(ptr, "additionalProperties"), &name.and(&Name::new("Value")))),
-                Box::new(self.constraints(extra, &join(ptr, "additionalProperties"))),
+                Some(self.ty(
+                    extra,
+                    &join(ptr, Keyword::AdditionalProperties.as_str()),
+                    &name.and(&Name::new("Value")),
+                )),
+                Box::new(self.constraints(extra, &join(ptr, Keyword::AdditionalProperties.as_str()))),
             ),
             _ => (Some(Ty::Leaf(Leaf::Any)), Box::default()),
         };
@@ -160,10 +162,10 @@ impl Builder<'_> {
     /// sit in a nested `allOf` member. Each branch is titled after its `$ref` or its one property, so the variant keeps
     /// that name. A discriminator stays: [`branch_ref`] finds a branch's target inside its `allOf`.
     pub(super) fn distributed_all_of(&self, o: &serde_json::Map<String, Value>, _ptr: &Pointer) -> Option<Value> {
-        let members = self.flat_members(o.get("allOf").and_then(Value::as_array)?, 0);
+        let members = self.flat_members(o.keyword(Keyword::AllOf).and_then(Value::as_array)?, 0);
         let (i, key, union) = members.iter().enumerate().find_map(|(i, m)| {
             let (r, at) = self.deref(m)?;
-            let key = ["oneOf", "anyOf"].into_iter().find(|k| r.get(*k).is_some_and(Value::is_array))?;
+            let key = r.as_object().and_then(union_keyword)?;
             // A union that is one of its own branches would spread without end: it stays an `allOf`.
             (!self.branches_reach(&r, &at, 0)).then_some((i, key, r))
         })?;
@@ -172,7 +174,7 @@ impl Builder<'_> {
         // The schema's own object keywords beside `allOf` apply to every branch too.
         rest.extend(own_object_keywords(Some(o)));
         let branches: Vec<Value> = union
-            .get(key)
+            .keyword(key)
             .and_then(Value::as_array)?
             .iter()
             .map(|b| {
@@ -181,25 +183,25 @@ impl Builder<'_> {
                 }
                 let mut all = vec![b.clone()];
                 all.extend(rest.iter().cloned());
-                let mut branch = serde_json::Map::from_iter([("allOf".to_owned(), Value::Array(all))]);
+                let mut branch = serde_json::Map::from_iter([(Keyword::AllOf.as_str().to_owned(), Value::Array(all))]);
                 let title = b
-                    .get("$ref")
+                    .keyword(Keyword::Ref)
                     .and_then(Value::as_str)
                     .map(|r| self.ref_name(r))
-                    .or_else(|| b.get("title").and_then(Value::as_str).map(str::to_owned))
+                    .or_else(|| b.keyword(Keyword::Title).and_then(Value::as_str).map(str::to_owned))
                     .or_else(|| branch_hint(b));
                 if let Some(t) = title {
-                    branch.insert("title".to_owned(), Value::String(t));
+                    branch.insert(Keyword::Title.as_str().to_owned(), Value::String(t));
                 }
                 Value::Object(branch)
             })
             .collect();
-        let mut out = serde_json::Map::from_iter([(key.to_owned(), Value::Array(branches))]);
-        if let Some(d) = o.get("description").or_else(|| union.get("description")) {
-            out.insert("description".to_owned(), d.clone());
+        let mut out = serde_json::Map::from_iter([(key.as_str().to_owned(), Value::Array(branches))]);
+        if let Some(d) = o.keyword(Keyword::Description).or_else(|| union.keyword(Keyword::Description)) {
+            out.insert(Keyword::Description.as_str().to_owned(), d.clone());
         }
-        if let Some(d) = union.get("discriminator") {
-            out.insert("discriminator".to_owned(), d.clone());
+        if let Some(d) = union.keyword(Keyword::Discriminator) {
+            out.insert(Keyword::Discriminator.as_str().to_owned(), d.clone());
         }
         Some(Value::Object(out))
     }
@@ -207,11 +209,15 @@ impl Builder<'_> {
     /// Does a branch of the union `u`, or a branch of a union that a branch is, lead back to the schema at `to`?
     fn branches_reach(&self, u: &Value, to: &Pointer, depth: usize) -> bool {
         depth < super::keywords::MAX_ALIAS_HOPS
-            && ["oneOf", "anyOf"].iter().filter_map(|k| u.get(*k).and_then(Value::as_array)).flatten().any(|b| {
-                self.deref(b).is_some_and(|(target, at)| {
-                    !at.is_root() && (at == *to || self.branches_reach(&target, to, depth + 1))
+            && [Keyword::OneOf, Keyword::AnyOf]
+                .iter()
+                .filter_map(|k| u.keyword(*k).and_then(Value::as_array))
+                .flatten()
+                .any(|b| {
+                    self.deref(b).is_some_and(|(target, at)| {
+                        !at.is_root() && (at == *to || self.branches_reach(&target, to, depth + 1))
+                    })
                 })
-            })
     }
 
     /// Returns the members of an `allOf` with the members of a nested pure `allOf` lifted out. Such a member's own
@@ -222,8 +228,8 @@ impl Builder<'_> {
             let resolved = self.deref(m).map(|(r, _)| r);
             let nested = resolved
                 .as_ref()
-                .filter(|r| depth < MAX_SCHEMA_DEPTH && r.get("oneOf").is_none() && r.get("anyOf").is_none());
-            match nested.and_then(|r| r.get("allOf").and_then(Value::as_array).map(|a| (r, a))) {
+                .filter(|r| depth < MAX_SCHEMA_DEPTH && !r.has(Keyword::OneOf) && !r.has(Keyword::AnyOf));
+            match nested.and_then(|r| r.keyword(Keyword::AllOf).and_then(Value::as_array).map(|a| (r, a))) {
                 Some((r, inner)) => {
                     if let Some(own) = own_object_keywords(r.as_object()) {
                         out.push(own);
@@ -274,7 +280,7 @@ impl Builder<'_> {
                 for token in at.tokens().skip(owner.tokens().count()) {
                     let rank = token.parse().ok().and_then(|i| self.member_rank(&ptr, i));
                     ptr = join(&ptr, &token);
-                    if token != "properties" {
+                    if Keyword::of(&token) != Some(Keyword::Properties) {
                         words.push(rank.map_or(token, |r| r.to_string()));
                     }
                 }
@@ -291,8 +297,8 @@ impl Builder<'_> {
         let mut out = Pointer::root();
         let mut tokens = at.tokens().peekable();
         while let Some(token) = tokens.next() {
-            let holds_ref = pointer(&self.doc.root, &out).and_then(|v| v.get("$ref")).is_some();
-            if token == "allOf" && holds_ref && tokens.peek().is_some_and(|t| t == "1") {
+            let holds_ref = pointer(&self.doc.root, &out).and_then(|v| v.keyword(Keyword::Ref)).is_some();
+            if Keyword::of(&token) == Some(Keyword::AllOf) && holds_ref && tokens.peek().is_some_and(|t| t == "1") {
                 tokens.next();
                 continue;
             }
@@ -305,7 +311,7 @@ impl Builder<'_> {
     /// members whose text sorts before it. Equal members keep their order. `None` when `at` is no such list.
     fn member_rank(&self, at: &Pointer, i: usize) -> Option<usize> {
         let key = at.tokens().last()?;
-        if !matches!(key.as_str(), "allOf" | "anyOf" | "oneOf") {
+        if !matches!(Keyword::of(&key), Some(Keyword::AllOf | Keyword::AnyOf | Keyword::OneOf)) {
             return None;
         }
         let list = pointer(&self.doc.root, at).or_else(|| pointer(&self.doc.root, &self.written(at)))?;
@@ -321,14 +327,14 @@ impl Builder<'_> {
         let key = union_keyword(o)?;
         let own = own_object_keywords(Some(o))?;
         let mut union = serde_json::Map::from_iter([(key.as_str().to_owned(), o[key.as_str()].clone())]);
-        if let Some(d) = o.get("discriminator") {
-            union.insert("discriminator".to_owned(), d.clone());
+        if let Some(d) = o.keyword(Keyword::Discriminator) {
+            union.insert(Keyword::Discriminator.as_str().to_owned(), d.clone());
         }
         let mut members = vec![own, Value::Object(union)];
-        members.extend(json::array(o, "allOf").cloned());
-        let mut wrapped = serde_json::Map::from_iter([("allOf".to_owned(), Value::Array(members))]);
-        if let Some(d) = o.get("description") {
-            wrapped.insert("description".to_owned(), d.clone());
+        members.extend(json::array(o, Keyword::AllOf).cloned());
+        let mut wrapped = serde_json::Map::from_iter([(Keyword::AllOf.as_str().to_owned(), Value::Array(members))]);
+        if let Some(d) = o.keyword(Keyword::Description) {
+            wrapped.insert(Keyword::Description.as_str().to_owned(), d.clone());
         }
         self.distributed_all_of(&wrapped, ptr)
     }
@@ -336,14 +342,14 @@ impl Builder<'_> {
     /// Returns `allOf`: merge every member into one struct.
     pub(super) fn all_of(&mut self, o: &serde_json::Map<String, Value>, ptr: &Pointer, name: &Name) -> Option<Kind> {
         // Members that only annotate (`{description: ...}`) add nothing to the type.
-        let members: Vec<Value> =
-            o.get("allOf").and_then(Value::as_array)?.iter().filter(|m| !is_annotation_only(m)).cloned().collect();
+        let listed = o.keyword(Keyword::AllOf).and_then(Value::as_array)?;
+        let members: Vec<Value> = listed.iter().filter(|m| !is_annotation_only(m)).cloned().collect();
         if members.is_empty() {
             return Some(Kind::Alias(Ty::Leaf(Leaf::Any)));
         }
-        let all_of = join(ptr, "allOf");
-        let own_props = json::object(o, "properties").is_some_and(|p| !p.is_empty());
-        if members.len() == 1 && !own_props && !o.contains_key("oneOf") && !o.contains_key("anyOf") {
+        let all_of = join(ptr, Keyword::AllOf.as_str());
+        let own_props = json::object(o, Keyword::Properties).is_some_and(|p| !p.is_empty());
+        if members.len() == 1 && !own_props && !o.has(Keyword::OneOf) && !o.has(Keyword::AnyOf) {
             return Some(Kind::Alias(self.ty(&members[0], &join(&all_of, "0"), name)));
         }
         // Merge every member into one flat struct instead of reusing a `$ref`
@@ -354,7 +360,7 @@ impl Builder<'_> {
         let mut required: BTreeSet<String> = BTreeSet::new();
         let mut additional = None;
         // A member's `patternProperties` or `unevaluatedProperties` judges undeclared names at run time.
-        let mut judged = o.contains_key("patternProperties") || o.contains_key("unevaluatedProperties");
+        let mut judged = o.has(Keyword::PatternProperties) || o.has(Keyword::UnevaluatedProperties);
         let mut object_like = own_props;
         let mut stack: Vec<(Value, Pointer)> =
             members.iter().enumerate().rev().map(|(i, m)| (m.clone(), join(&all_of, &i.to_string()))).collect();
@@ -366,36 +372,36 @@ impl Builder<'_> {
                 continue;
             }
             let Some(mo) = m.as_object() else { continue };
-            if let Some(Value::Array(nested)) = mo.get("allOf") {
+            if let Some(Value::Array(nested)) = mo.keyword(Keyword::AllOf) {
                 for (i, n) in nested.iter().enumerate().rev() {
-                    stack.push((n.clone(), join(&join(&base_ptr, "allOf"), &i.to_string())));
+                    stack.push((n.clone(), join(&join(&base_ptr, Keyword::AllOf.as_str()), &i.to_string())));
                 }
             }
-            if let Some(Value::Object(p)) = mo.get("properties") {
+            if let Some(Value::Object(p)) = mo.keyword(Keyword::Properties) {
                 object_like = true;
                 // Refs in OpenAPI are document-absolute. So values copy safely.
                 for (k, v) in p {
                     both(&mut props, k, v);
                 }
             }
-            if let Some(Value::Array(r)) = mo.get("required") {
+            if let Some(Value::Array(r)) = mo.keyword(Keyword::Required) {
                 required.extend(json::strs(r).map(String::from));
             }
-            if let Some(ap) = mo.get("additionalProperties") {
+            if let Some(ap) = mo.keyword(Keyword::AdditionalProperties) {
                 additional = Some(stored_additional(mo, ap));
             }
-            judged |= mo.contains_key("patternProperties") || mo.contains_key("unevaluatedProperties");
+            judged |= mo.has(Keyword::PatternProperties) || mo.has(Keyword::UnevaluatedProperties);
         }
-        if let Some(Value::Object(p)) = o.get("properties") {
+        if let Some(Value::Object(p)) = o.keyword(Keyword::Properties) {
             for (k, v) in p {
                 both(&mut props, k, v);
             }
         }
-        if let Some(Value::Array(r)) = o.get("required") {
+        if let Some(Value::Array(r)) = o.keyword(Keyword::Required) {
             required.extend(json::strs(r).map(String::from));
         }
         // The schema's own `additionalProperties` wins over its members'.
-        if let Some(ap) = o.get("additionalProperties") {
+        if let Some(ap) = o.keyword(Keyword::AdditionalProperties) {
             additional = Some(stored_additional(o, ap));
         }
         if !object_like {
@@ -406,21 +412,22 @@ impl Builder<'_> {
             let narrowed = self.narrowed_types(&members).and_then(|types| {
                 let (f, _) = self.deref(first)?;
                 let mut own = f.as_object()?.clone();
-                let wide = own.get("type").and_then(Value::as_array).is_some_and(|ts| ts.len() > types.len());
-                own.insert("type".into(), types_value(&types));
+                let wide =
+                    own.keyword(Keyword::Type).and_then(Value::as_array).is_some_and(|ts| ts.len() > types.len());
+                own.insert(Keyword::Type.as_str().into(), types_value(&types));
                 wide.then_some(Value::Object(own))
             });
             return Some(Kind::Alias(self.ty(narrowed.as_ref().unwrap_or(first), &join(&all_of, "0"), name)));
         }
-        merged.insert("type".into(), "object".into());
-        merged.insert("properties".into(), Value::Object(props));
-        merged.insert("required".into(), Value::Array(required.into_iter().map(Value::String).collect()));
+        merged.insert(Keyword::Type.as_str().into(), "object".into());
+        merged.insert(Keyword::Properties.as_str().into(), Value::Object(props));
+        merged.insert(Keyword::Required.as_str().into(), required.into_iter().collect());
         if let Some(ap) = additional {
-            merged.insert("additionalProperties".into(), ap);
+            merged.insert(Keyword::AdditionalProperties.as_str().into(), ap);
         }
         if judged {
             // Kept for `object`: the struct stores undeclared names for the run-time check to judge.
-            merged.insert("unevaluatedProperties".into(), Value::Bool(true));
+            merged.insert(Keyword::UnevaluatedProperties.as_str().into(), Value::Bool(true));
         }
         Some(Kind::Struct(self.object(&merged, ptr, name)))
     }
@@ -431,7 +438,7 @@ impl Builder<'_> {
         let mut out: Option<Vec<String>> = None;
         for m in members {
             let Some((m, _)) = self.deref(m) else { continue };
-            let Some(o) = m.as_object().filter(|o| o.contains_key("type")) else { continue };
+            let Some(o) = m.as_object().filter(|o| o.has(Keyword::Type)) else { continue };
             let (mut ts, null) = type_set(o);
             if null && !ts.iter().any(|t| t == "null") {
                 ts.push("null".into());
@@ -446,13 +453,13 @@ impl Builder<'_> {
 
     /// Converts `oneOf` / `anyOf` to a union, an `Option` or the single branch.
     pub(super) fn union(&mut self, o: &serde_json::Map<String, Value>, ptr: &Pointer, name: &Name) -> Option<Kind> {
-        let key = if o.contains_key("oneOf") { "oneOf" } else { "anyOf" };
-        let branches = o.get(key).and_then(Value::as_array)?.clone();
+        let key = if o.has(Keyword::OneOf) { Keyword::OneOf } else { Keyword::AnyOf };
+        let branches = o.keyword(key).and_then(Value::as_array)?.clone();
         let mut variants: Vec<(Value, Pointer)> = vec![];
         for (i, b) in branches.iter().enumerate() {
             let is_null = is_null_branch(b);
             if !is_null {
-                variants.push((b.clone(), join(&join(ptr, key), &i.to_string())));
+                variants.push((b.clone(), join(&join(ptr, key.as_str()), &i.to_string())));
             }
         }
         if variants.is_empty() {
@@ -470,12 +477,12 @@ impl Builder<'_> {
         for (i, (b, bptr)) in variants.iter().enumerate() {
             // `null` is the `Other` fallback of the union and not the payload of a variant.
             // An inline branch with a `title` gets its type name from it. Others are numbered.
-            let branch =
-                b.get("title").and_then(Value::as_str).map_or_else(|| format!("Variant{}", rank(i)), str::to_owned);
+            let title = b.keyword(Keyword::Title).and_then(Value::as_str);
+            let branch = title.map_or_else(|| format!("Variant{}", rank(i)), str::to_owned);
             let ty = self.ty(b, bptr, &name.and(&Name::new(&branch))).non_null().clone();
-            let vname = match b.get("$ref").and_then(Value::as_str) {
+            let vname = match b.keyword(Keyword::Ref).and_then(Value::as_str) {
                 Some(r) => Some(Name::new(&self.ref_name(r))),
-                None => b.get("title").and_then(Value::as_str).map_or_else(
+                None => title.map_or_else(
                     || {
                         if let Ty::Named(id) = &ty {
                             // An inline branch's type is named after the union: the variant keeps the rest.
@@ -520,8 +527,8 @@ impl Builder<'_> {
         }
         strip_common_prefix(&mut out);
         let mut mode = self.union_mode(o, &variants, &mut out);
-        if key == "anyOf" && mode == UnionMode::Untagged && !open && crate::validate::overlap::ties(self.doc, &branches)
-        {
+        let exclusive = key == Keyword::OneOf;
+        if !exclusive && mode == UnionMode::Untagged && !open && crate::validate::overlap::ties(self.doc, &branches) {
             mode = UnionMode::Every;
         }
         let fallback = match mode {
@@ -531,7 +538,7 @@ impl Builder<'_> {
         let hints: Vec<Option<String>> = variants.iter().map(|(b, _)| branch_hint(b)).collect();
         self.name_by_tag(&mut out, name, fallback, &hints);
         self.name_by_kind(&mut out, name, first);
-        Some(Kind::Union(Union { variants: out, mode, open, rest: false, exclusive: key == "oneOf" }))
+        Some(Kind::Union(Union { variants: out, mode, open, rest: false, exclusive }))
     }
 
     /// Returns what an array branch contains as the name of its variant: `NumberArray` for numbers, `NumberArrayArray`
@@ -661,12 +668,12 @@ impl Builder<'_> {
         let all_objects = resolved.iter().all(Option::is_some)
             && out.iter().all(|v| matches!(self.space_kind(&v.ty), JsonKind::Object | JsonKind::Any));
         // 1. Explicit discriminator.
-        if let Some(d) = o.get("discriminator").and_then(Value::as_object)
-            && let Some(prop) = d.get("propertyName").and_then(Value::as_str)
+        if let Some(d) = o.keyword(Keyword::Discriminator).and_then(Value::as_object)
+            && let Some(prop) = d.keyword(Member::PropertyName).and_then(Value::as_str)
             && all_objects
         {
             let mapping: Vec<(String, String)> = d
-                .get("mapping")
+                .keyword(Member::Mapping)
                 .and_then(Value::as_object)
                 .map(|m| m.iter().filter_map(|(k, v)| v.as_str().map(|v| (k.clone(), v.to_owned()))).collect())
                 .unwrap_or_default();
@@ -694,7 +701,7 @@ impl Builder<'_> {
                 }
                 out[i].tags = tags;
             }
-            let default = d.get("defaultMapping").and_then(Value::as_str).and_then(|dm| {
+            let default = d.keyword(Member::DefaultMapping).and_then(Value::as_str).and_then(|dm| {
                 let t = self.doc.local_pointer(dm);
                 branches.iter().position(|(b, _)| branch_ref(b).and_then(|r| self.doc.local_pointer(r)) == t)
             });
@@ -722,18 +729,18 @@ impl Builder<'_> {
     }
 
     pub(super) fn flatten_all_of(&self, mut m: serde_json::Map<String, Value>) -> serde_json::Map<String, Value> {
-        let Some(Value::Array(members)) = m.get("allOf").cloned() else { return m };
-        let mut props = json::object(&m, "properties").cloned().unwrap_or_default();
+        let Some(Value::Array(members)) = m.keyword(Keyword::AllOf).cloned() else { return m };
+        let mut props = json::object(&m, Keyword::Properties).cloned().unwrap_or_default();
         for mem in members {
             if let Some((mv, _)) = self.deref(&mem)
-                && let Some(p) = json::object(&mv, "properties")
+                && let Some(p) = json::object(&mv, Keyword::Properties)
             {
                 for (k, v) in p {
                     props.entry(k.clone()).or_insert(v.clone());
                 }
             }
         }
-        m.insert("properties".into(), Value::Object(props));
+        m.insert(Keyword::Properties.as_str().into(), Value::Object(props));
         m
     }
 
@@ -752,8 +759,9 @@ impl Builder<'_> {
         let mut variants = vec![];
         for t in types {
             let mut single = o.clone();
-            single.insert("type".into(), Value::String(t.to_string()));
-            let ty = self.ty(&Value::Object(single), &join(&join(ptr, "type"), t), &name.and(&Name::new(t)));
+            single.insert(Keyword::Type.as_str().into(), Value::String(t.to_string()));
+            let ty =
+                self.ty(&Value::Object(single), &join(&join(ptr, Keyword::Type.as_str()), t), &name.and(&Name::new(t)));
             // The keywords sit on the schema with the `type` list. Whatever contains that schema checks them.
             variants.push(Variant { name: Name::new(t), ty, tags: vec![], constraints: Constraints::default() });
         }
@@ -768,7 +776,7 @@ impl Builder<'_> {
 /// `patternProperties` of its schema it judges only the names that no pattern matches, and the merged struct keeps no
 /// patterns: it stores any value (`true`), which the check of that schema judges by its name.
 fn stored_additional(schema: &serde_json::Map<String, Value>, ap: &Value) -> Value {
-    if schema.contains_key("patternProperties") && ap.is_object() { Value::Bool(true) } else { ap.clone() }
+    if schema.has(Keyword::PatternProperties) && ap.is_object() { Value::Bool(true) } else { ap.clone() }
 }
 
 /// Most string values an inline branch's variant is named after (`OptimizingOrDone`). More look like a list.
@@ -776,9 +784,9 @@ pub(super) const MAX_HINT_VALUES: usize = 3;
 
 /// Returns the `$ref` of a union branch, also when distributing an `allOf` wrapped it (`{allOf: [{$ref: X}, rest]}`).
 pub(super) fn branch_ref(b: &Value) -> Option<&str> {
-    b.get("$ref").and_then(Value::as_str).or_else(|| {
-        let first = b.get("allOf")?.as_array()?.first()?;
-        first.get("$ref").and_then(Value::as_str)
+    b.keyword(Keyword::Ref).and_then(Value::as_str).or_else(|| {
+        let first = b.keyword(Keyword::AllOf)?.as_array()?.first()?;
+        first.keyword(Keyword::Ref).and_then(Value::as_str)
     })
 }
 
@@ -786,17 +794,20 @@ pub(super) fn branch_ref(b: &Value) -> Option<&str> {
 /// `additionalProperties`. `None` when it has no properties or requirements of its own.
 /// Returns whether `key` is an object keyword that applies to every branch of a union beside it.
 fn distributed_keyword(key: &str) -> bool {
-    matches!(key, "type" | "properties" | "required" | "additionalProperties")
+    matches!(
+        Keyword::of(key),
+        Some(Keyword::Type | Keyword::Properties | Keyword::Required | Keyword::AdditionalProperties)
+    )
 }
 
 pub(super) fn own_object_keywords(o: Option<&serde_json::Map<String, Value>>) -> Option<Value> {
     let o = o?;
-    let has = |k: &str| match o.get(k) {
+    let has = |k: Keyword| match o.keyword(k) {
         Some(Value::Object(m)) => !m.is_empty(),
         Some(Value::Array(a)) => !a.is_empty(),
         _ => false,
     };
-    if !has("properties") && !has("required") {
+    if !has(Keyword::Properties) && !has(Keyword::Required) {
         return None;
     }
     let own: serde_json::Map<String, Value> =
@@ -807,15 +818,15 @@ pub(super) fn own_object_keywords(o: Option<&serde_json::Map<String, Value>>) ->
 /// Returns a name an inline branch suggests for its variant: its string values as tags are named (`enum: [ok]` is `Ok`,
 /// `enum: [optimizing, done]` is `OptimizingOrDone`, up to three) or its one property (`{error: ...}` is `Error`).
 pub(super) fn branch_hint(b: &Value) -> Option<String> {
-    if let Some(Value::Array(values)) = b.get("enum") {
+    if let Some(Value::Array(values)) = b.keyword(Keyword::Enum) {
         let strings: Vec<&str> = values.iter().filter_map(Value::as_str).collect();
         return (strings.len() == values.len() && (1..=MAX_HINT_VALUES).contains(&strings.len()))
             .then(|| strings.join(" or "));
     }
-    if let Some(Value::String(v)) = b.get("const") {
+    if let Some(Value::String(v)) = b.keyword(Keyword::Const) {
         return Some(v.clone());
     }
-    match b.get("properties") {
+    match b.keyword(Keyword::Properties) {
         Some(Value::Object(props)) if props.len() == 1 => props.keys().next().cloned(),
         _ => None,
     }
@@ -824,14 +835,14 @@ pub(super) fn branch_hint(b: &Value) -> Option<String> {
 /// Returns the branches of a `oneOf` or `anyOf` other than `null`, as `union` types them. One left makes the union an
 /// alias of that branch.
 pub(super) fn only_non_null_branch(s: &Value) -> Vec<&Value> {
-    let key = if s.get("oneOf").is_some() { "oneOf" } else { "anyOf" };
+    let key = if s.has(Keyword::OneOf) { Keyword::OneOf } else { Keyword::AnyOf };
     json::array(s, key).filter(|b| !is_null_branch(b)).collect()
 }
 
 /// Returns a `oneOf` or `anyOf` branch that only `null` passes. It is the `Other` of the union and no variant of its
 /// own.
 pub(super) fn is_null_branch(b: &Value) -> bool {
-    b.get("type").and_then(Value::as_str) == Some("null") || b.get("const") == Some(&Value::Null)
+    b.keyword(Keyword::Type).and_then(Value::as_str) == Some("null") || b.keyword(Keyword::Const) == Some(&Value::Null)
 }
 
 pub(crate) fn kind_name(ty: &Ty) -> &'static str {
@@ -900,7 +911,7 @@ pub(crate) fn is_annotation_only(v: &Value) -> bool {
 }
 
 pub(crate) fn has_ref_only(o: &serde_json::Map<String, Value>) -> bool {
-    o.contains_key("$ref") && o.keys().all(|k| k == "$ref" || annotation(k))
+    o.has(Keyword::Ref) && o.keys().all(|k| k == Keyword::Ref.as_str() || annotation(k))
 }
 
 /// The value of a `type` keyword for these names. That is one string or a list.
@@ -915,10 +926,10 @@ pub(super) fn types_value(types: &[String]) -> Value {
 /// `patternProperties` or `unevaluatedProperties` to admit a name. Only `{}` is valid. It is an empty closed struct
 /// and not a map of anything.
 pub(super) fn only_empty(o: &serde_json::Map<String, Value>) -> bool {
-    o.get("additionalProperties") == Some(&Value::Bool(false))
-        && json::object(o, "properties").is_none_or(serde_json::Map::is_empty)
-        && !o.contains_key("patternProperties")
-        && !o.contains_key("unevaluatedProperties")
+    o.keyword(Keyword::AdditionalProperties) == Some(&Value::Bool(false))
+        && json::object(o, Keyword::Properties).is_none_or(serde_json::Map::is_empty)
+        && !o.has(Keyword::PatternProperties)
+        && !o.has(Keyword::UnevaluatedProperties)
 }
 
 /// Returns the title and description of a schema joined.
@@ -928,8 +939,8 @@ pub(crate) fn doc_of(s: &Value) -> Option<String> {
 
 /// Returns `title` and `description`.
 pub(crate) fn text_of(s: &Value) -> Option<String> {
-    let title = s.get("title").and_then(Value::as_str);
-    let desc = s.get("description").and_then(Value::as_str);
+    let title = s.keyword(Keyword::Title).and_then(Value::as_str);
+    let desc = s.keyword(Keyword::Description).and_then(Value::as_str);
     match (title, desc) {
         (Some(t), Some(d)) => Some(format!("{t}\n\n{d}")),
         (Some(t), None) => Some(t.to_owned()),

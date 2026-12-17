@@ -170,6 +170,8 @@ names! {
         TokenUrl = "tokenUrl",
         Scopes = "scopes",
         PropertyName = "propertyName",
+        Mapping = "mapping",
+        DefaultMapping = "defaultMapping",
         Host = "host",
         BasePath = "basePath",
         Schemes = "schemes",
