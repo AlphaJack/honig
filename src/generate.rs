@@ -240,11 +240,21 @@ pub fn print(loaded: &Loaded, built: Ir, trees: Trees, opts: &Options) -> Result
         ),
         crates,
         files,
-        items,
+        items: located(&loaded.messaging, items),
         diagnostics,
         operations,
         types,
     })
+}
+
+/// Returns `items` with each pointer into the `OpenAPI` form of an AsyncAPI description moved to where it is written.
+fn located(messaging: &crate::asyncapi::Messaging, mut items: Vec<rust::Item>) -> Vec<rust::Item> {
+    for item in &mut items {
+        if let Some((pointer, _)) = item.pointer.as_ref().and_then(|p| messaging.written(p)) {
+            item.pointer = Some(pointer);
+        }
+    }
+    items
 }
 
 /// Returns the canonical form for comparing a file on disk with fresh output. So the `cargo fmt` of the user over
