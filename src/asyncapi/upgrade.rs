@@ -1,7 +1,8 @@
 //! AsyncAPI 1.x and 2.x documents as 3.0 documents, upgraded step by step as the AsyncAPI converter upgrades them: 1.x
 //! to 2.0 ([`v1_to_v2`]), then 2.x to 3.0 ([`v2_to_v3`]).
 //!
-//! The warnings of each step point into the document as written. Every later diagnostic points into the 3.0 document.
+//! The warnings of each step point into the document as written. Every later diagnostic points into the 3.0 document
+//! until [`written`] points it back.
 
 mod v1_to_v2;
 mod v2_to_v3;
@@ -14,25 +15,30 @@ use crate::diag::Diagnostics;
 use crate::json::{Fields, Member, Pointer};
 
 /// A value that an upgrade moved: where it was and where it is.
-type Move = (Pointer, Pointer);
+pub(crate) type Move = (Pointer, Pointer);
 
-/// Returns `doc` as an AsyncAPI 3.0 or 3.1 document. `None` when Honig reads no document of its version.
-pub(super) fn to_v3<'d>(doc: &'d Value, diags: &mut Diagnostics) -> Option<Cow<'d, Value>> {
+/// Returns `doc` as an AsyncAPI 3.0 or 3.1 document, with the values that each upgrade step moved. `None` when Honig
+/// reads no document of its version.
+pub(super) fn to_v3<'d>(doc: &'d Value, diags: &mut Diagnostics) -> Option<(Cow<'d, Value>, Vec<Vec<Move>>)> {
     let version = doc.keyword(Member::AsyncApi).and_then(Value::as_str).unwrap_or_default();
     let release = !version.contains('-');
     match version.split('.').next() {
-        _ if version.starts_with("3.0.") || version.starts_with("3.1.") => Some(Cow::Borrowed(doc)),
-        Some("2") if release => Some(Cow::Owned(step(doc.clone(), diags, v2_to_v3::upgrade).0)),
+        _ if version.starts_with("3.0.") || version.starts_with("3.1.") => Some((Cow::Borrowed(doc), vec![])),
+        Some("2") if release => {
+            let (v3, moves) = step(doc.clone(), diags, v2_to_v3::upgrade);
+            Some((Cow::Owned(v3), vec![moves]))
+        }
         Some("1") if release => {
             let (v2, moves) = step(doc.clone(), diags, v1_to_v2::upgrade);
             let first = diags.0.len();
-            let (v3, _) = step(v2, diags, v2_to_v3::upgrade);
+            let (v3, later) = step(v2, diags, v2_to_v3::upgrade);
+            let steps = vec![moves, later];
             for d in &mut diags.0[first..] {
-                if let Some(written) = moved(&d.pointer, moves.iter().map(|(from, to)| (to, from))) {
+                if let Some(written) = written(&d.pointer, &steps[..1]) {
                     d.pointer = written;
                 }
             }
-            Some(Cow::Owned(v3))
+            Some((Cow::Owned(v3), steps))
         }
         _ => {
             diags.error(
@@ -53,6 +59,15 @@ fn step(
     let (mut doc, moves) = upgrade(doc, diags);
     rewrite_refs(&mut doc, &moves);
     (doc, moves)
+}
+
+/// Returns `pointer`, into the document that `steps` upgraded, as a pointer into the document as written. `None` when
+/// no step moved it.
+pub(crate) fn written(pointer: &Pointer, steps: &[Vec<Move>]) -> Option<Pointer> {
+    steps.iter().rev().fold(None, |back: Option<Pointer>, moves| {
+        let at = back.as_ref().unwrap_or(pointer);
+        moved(at, moves.iter().map(|(from, to)| (to, from))).or(back)
+    })
 }
 
 /// Returns `pointer` moved by the longest of `moves` that it is under. `None` when it is under none.
@@ -82,7 +97,7 @@ mod tests {
 
     fn up(text: &str) -> (Value, Vec<String>) {
         let mut diags = Diagnostics::default();
-        let doc = to_v3(&crate::parse::parse_str(text).unwrap().0, &mut diags).unwrap().into_owned();
+        let doc = to_v3(&crate::parse::parse_str(text).unwrap().0, &mut diags).unwrap().0.into_owned();
         (doc, diags.iter().map(|d| d.pointer.to_string()).collect())
     }
 

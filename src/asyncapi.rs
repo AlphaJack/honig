@@ -19,6 +19,17 @@ pub(crate) struct Messaging {
     pub sockets: Vec<ws::Socket>,
     /// The `OpenAPI` operations that the HTTP channels became.
     pub operations: Vec<Placed>,
+    /// The values that the upgrade of each 1.x or 2.x description moved.
+    pub upgraded: Vec<Upgraded>,
+}
+
+/// The values that the upgrade of a 1.x or 2.x description moved, step by step.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Upgraded {
+    /// The moves of each step, the first step first.
+    pub steps: Vec<Vec<upgrade::Move>>,
+    /// The description, when it is one of several.
+    pub file: Option<Box<str>>,
 }
 
 /// An `OpenAPI` operation that an HTTP channel became, and the AsyncAPI operation that it comes from.
@@ -47,6 +58,7 @@ impl Messaging {
         self.channels.extend(other.channels);
         self.sockets.extend(other.sockets);
         self.operations.extend(other.operations);
+        self.upgraded.extend(other.upgraded);
     }
 
     /// Records `file`, one of several descriptions, as the one each message is written in.
@@ -58,14 +70,22 @@ impl Messaging {
         for placed in &mut self.operations {
             placed.file = Some(file.clone());
         }
+        for upgraded in &mut self.upgraded {
+            upgraded.file = Some(file.clone());
+        }
     }
 
-    /// Points each diagnostic at where its pointer is written, as [`Messaging::written`] finds it.
+    /// Points each diagnostic at where its pointer is written, as [`Messaging::written`] finds it. A pointer into an
+    /// upgraded description then points where the description is written.
     pub(crate) fn locate(&self, diags: &mut Diagnostics) {
         for d in &mut diags.0 {
             if let Some((pointer, file)) = self.written(&d.pointer) {
                 d.pointer = pointer;
                 d.file = file;
+            }
+            let upgraded = self.upgraded.iter().filter(|u| u.file == d.file);
+            if let Some(written) = upgraded.into_iter().find_map(|u| upgrade::written(&d.pointer, &u.steps)) {
+                d.pointer = written;
             }
         }
     }
@@ -97,7 +117,7 @@ impl Messaging {
 
 /// Returns the AsyncAPI document `doc` as an `OpenAPI` 3.2 document and its channels. `None` when it cannot be read.
 pub(crate) fn read(doc: &Value, diags: &mut Diagnostics) -> Option<(Value, Messaging)> {
-    let (mut openapi, channels) = read::read(doc, diags)?;
+    let (mut openapi, channels, steps) = read::read(doc, diags)?;
     // The servers of the HTTP and WebSocket channels are the servers of the API: a client adds each path to the base URL
     // it is given, and the server answers under the `pathname` of each.
     let mut carried: Vec<&read::Server> = vec![];
@@ -116,5 +136,6 @@ pub(crate) fn read(doc: &Value, diags: &mut Diagnostics) -> Option<(Value, Messa
         ws::Role::Server => http::read(&channels, &mut openapi, diags),
         ws::Role::Client => http::read(&channels.iter().map(http::as_server).collect::<Vec<_>>(), &mut openapi, diags),
     };
-    Some((openapi, Messaging { channels, sockets, operations }))
+    let upgraded = if steps.is_empty() { vec![] } else { vec![Upgraded { steps, file: None }] };
+    Some((openapi, Messaging { channels, sockets, operations, upgraded }))
 }
