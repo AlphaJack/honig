@@ -42,10 +42,28 @@ pub(crate) struct Sleep {
     waiting: Option<Waker>,
 }
 
-/// The waiting sleeps by deadline and id with the task each wakes, and the signal that the earliest one changed.
+/// The queue of the timer thread, and the signal that it must look at the queue before it planned to.
 struct Timers {
-    queue: Mutex<BTreeMap<(Instant, u64), Waker>>,
+    queue: Mutex<Queue>,
     changed: Condvar,
+}
+
+/// The waiting sleeps by deadline and id with the task each wakes, and when the timer thread looks at them next.
+#[derive(Default)]
+struct Queue {
+    sleeps: BTreeMap<(Instant, u64), Waker>,
+    /// `None` while the timer thread waits with no deadline.
+    wakes_at: Option<Instant>,
+}
+
+impl Queue {
+    /// Adds the sleep `key`. Returns whether the timer thread must wake to see it: one that wakes before its deadline
+    /// sees it then.
+    fn insert(&mut self, key: (Instant, u64), waker: Waker) -> bool {
+        let sooner = self.wakes_at.is_none_or(|at| key.0 < at);
+        self.sleeps.insert(key, waker);
+        sooner
+    }
 }
 
 /// Returns the timers. The first call starts the thread that wakes them.
@@ -53,7 +71,7 @@ fn timers() -> &'static Timers {
     static TIMERS: OnceLock<Timers> = OnceLock::new();
     TIMERS.get_or_init(|| {
         std::thread::spawn(|| wake_due(timers()));
-        Timers { queue: Mutex::new(BTreeMap::new()), changed: Condvar::new() }
+        Timers { queue: Mutex::new(Queue::default()), changed: Condvar::new() }
     })
 }
 
@@ -64,15 +82,18 @@ fn wake_due(t: &Timers) {
     loop {
         let now = Instant::now();
         let mut queue = lock();
-        let later = queue.split_off(&(now, u64::MAX));
-        let due = std::mem::replace(&mut *queue, later);
-        let next = queue.first_key_value().map(|((until, _), _)| *until - now);
+        let later = queue.sleeps.split_off(&(now, u64::MAX));
+        let due = std::mem::replace(&mut queue.sleeps, later);
         if due.is_empty() {
+            let next = queue.sleeps.first_key_value().map(|((until, _), _)| *until);
+            queue.wakes_at = next;
             match next {
-                Some(left) => drop(t.changed.wait_timeout(queue, left)),
+                Some(until) => drop(t.changed.wait_timeout(queue, until - now)),
                 None => drop(t.changed.wait(queue)),
             }
         } else {
+            // It looks at the queue again before it waits.
+            queue.wakes_at = Some(now);
             drop(queue);
             due.into_values().for_each(Waker::wake);
         }
@@ -91,12 +112,9 @@ impl Future for Sleep {
             return Poll::Pending;
         }
         let t = timers();
-        let mut queue = t.queue.lock().unwrap_or_else(PoisonError::into_inner);
-        queue.insert((self.until, self.id), cx.waker().clone());
-        let earliest = queue.first_key_value().is_some_and(|(key, _)| *key == (self.until, self.id));
-        drop(queue);
-        // The timer thread sleeps until the earliest deadline: a later one does not change when it wakes.
-        if earliest {
+        let sooner =
+            t.queue.lock().unwrap_or_else(PoisonError::into_inner).insert((self.until, self.id), cx.waker().clone());
+        if sooner {
             t.changed.notify_one();
         }
         Poll::Pending
@@ -106,7 +124,7 @@ impl Future for Sleep {
 impl Drop for Sleep {
     fn drop(&mut self) {
         if self.waiting.is_some() {
-            timers().queue.lock().unwrap_or_else(PoisonError::into_inner).remove(&(self.until, self.id));
+            timers().queue.lock().unwrap_or_else(PoisonError::into_inner).sleeps.remove(&(self.until, self.id));
         }
     }
 }
@@ -215,6 +233,31 @@ mod tests {
     fn a_quiet_stream_beats() {
         let mut beats = heartbeat(Quiet, Duration::from_millis(10), || 0);
         assert_eq!(crate::block_on(std::future::poll_fn(|cx| Pin::new(&mut beats).poll_next(cx))), Some(0));
+    }
+
+    /// The timer thread wakes for a sleep due before the time it planned to wake, and not for one due after.
+    #[test]
+    fn only_an_earlier_deadline_wakes_the_timer_thread() {
+        let waker = Waker::from(Arc::new(Task::default()));
+        let now = Instant::now();
+        let at = now + Duration::from_secs(20);
+        let mut queue = Queue::default();
+        assert!(queue.insert((at, 0), waker.clone()), "a thread with no deadline");
+        queue.wakes_at = Some(at);
+        assert!(!queue.insert((at + Duration::from_secs(1), 1), waker.clone()), "a later deadline");
+        assert!(queue.insert((now + Duration::from_secs(19), 2), waker), "an earlier deadline");
+    }
+
+    /// A short sleep ends on time while the timer thread waits for a long one.
+    #[test]
+    fn a_short_sleep_ends_while_a_long_one_waits() {
+        let task = Arc::new(Task::default());
+        let waker = Waker::from(Arc::clone(&task));
+        let mut long = std::pin::pin!(sleep(Duration::from_secs(60)));
+        assert!(long.as_mut().poll(&mut Context::from_waker(&waker)).is_pending());
+        let started = Instant::now();
+        crate::block_on(sleep(Duration::from_millis(10)));
+        assert!(started.elapsed() < Duration::from_secs(5));
     }
 
     /// The clock moves on.
