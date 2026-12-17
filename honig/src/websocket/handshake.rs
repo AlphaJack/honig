@@ -265,9 +265,10 @@ impl Accepted {
 
     /// Returns the answer that opens the WebSocket: its body runs `session` on the socket, in a `websocket` span
     /// that follows from the span of the request. The span outlives the request, which closes as the socket opens.
-    /// Each pattern match of `session` takes at most the `max_pattern_time` in force here, that of the server.
+    /// Each pattern match of `session` takes at most the `max_pattern_time` in force here, that of the server. The
+    /// socket pings a quiet client by `keepalive`.
     #[must_use]
-    pub fn open<F, Fut>(self, max_message: usize, session: F) -> crate::Response
+    pub fn open<F, Fut>(self, max_message: usize, keepalive: super::Keepalive, session: F) -> crate::Response
     where
         F: FnOnce(super::Socket) -> Fut,
         Fut: Future<Output = ()> + crate::transport::MaybeSend + 'static,
@@ -275,8 +276,10 @@ impl Accepted {
         let limit = crate::pattern_time::limit();
         let span = tracing::info_span!("websocket", "otel.name" = "websocket");
         span.follows_from(tracing::Span::current());
-        let session =
-            move |socket| tracing::Instrument::instrument(crate::pattern_time::limited(limit, session(socket)), span);
+        let session = move |mut socket: super::Socket| {
+            socket.set_keepalive(keepalive);
+            tracing::Instrument::instrument(crate::pattern_time::limited(limit, session(socket)), span)
+        };
         let body = super::socket::session(self.inbound, (self.out, self.frames), max_message, session);
         self.head.body(body).unwrap_or_else(|_invalid_head| HandshakeError::NotWebSocket.response())
     }
@@ -463,13 +466,33 @@ mod tests {
         assert!(!is_upgrade(&connect("connect-udp")));
     }
 
-    /// Records each event as `span: message code`, the span being the one entered or `-`.
+    /// Records each event of the thread that made it as `span: message code`, the span being the one entered or `-`.
+    /// It is the global subscriber: a call site that another test meets first, with no subscriber of its own, then
+    /// stays enabled.
     #[cfg(feature = "server")]
-    #[derive(Clone, Default)]
+    #[derive(Clone)]
     struct Events {
+        thread: std::thread::ThreadId,
         spans: std::sync::Arc<std::sync::Mutex<Vec<&'static str>>>,
         entered: std::sync::Arc<std::sync::Mutex<Vec<u64>>>,
         lines: std::sync::Arc<std::sync::Mutex<Vec<String>>>,
+    }
+
+    #[cfg(feature = "server")]
+    impl Events {
+        fn new() -> Self {
+            Self {
+                thread: std::thread::current().id(),
+                spans: std::sync::Arc::default(),
+                entered: std::sync::Arc::default(),
+                lines: std::sync::Arc::default(),
+            }
+        }
+
+        /// Whether the calling thread is the one that it records.
+        fn here(&self) -> bool {
+            std::thread::current().id() == self.thread
+        }
     }
 
     #[cfg(feature = "server")]
@@ -478,6 +501,9 @@ mod tests {
             true
         }
         fn new_span(&self, span: &tracing::span::Attributes<'_>) -> tracing::span::Id {
+            if !self.here() {
+                return tracing::span::Id::from_u64(u64::MAX);
+            }
             let mut spans = locked(&self.spans);
             spans.push(span.metadata().name());
             tracing::span::Id::from_u64(u64::try_from(spans.len()).unwrap_or(u64::MAX))
@@ -495,6 +521,9 @@ mod tests {
                     }
                 }
             }
+            if !self.here() {
+                return;
+            }
             let mut fields = Fields(String::new(), String::new());
             event.record(&mut fields);
             let entered = locked(&self.entered).last().and_then(|id| usize::try_from(*id).ok());
@@ -502,10 +531,14 @@ mod tests {
             locked(&self.lines).push(format!("{span}: {} {}", fields.0, fields.1));
         }
         fn enter(&self, span: &tracing::span::Id) {
-            locked(&self.entered).push(span.into_u64());
+            if self.here() {
+                locked(&self.entered).push(span.into_u64());
+            }
         }
         fn exit(&self, _: &tracing::span::Id) {
-            locked(&self.entered).pop();
+            if self.here() {
+                locked(&self.entered).pop();
+            }
         }
     }
 
@@ -522,15 +555,17 @@ mod tests {
     fn what_happens_on_a_socket_is_recorded_in_its_span() {
         const LIMIT: usize = 16;
         const CLIENT_LIMIT: usize = 1 << 16;
-        let events = Events::default();
-        let _default = tracing::subscriber::set_default(events.clone());
+        let events = Events::new();
+        tracing::subscriber::set_global_default(events.clone()).unwrap();
         crate::block_on(async {
             let server = tower::service_fn(|mut req: crate::Request| async move {
                 let accepted = match accept_socket(&mut req) {
                     Ok(accepted) => accepted,
                     Err(refused) => return Ok::<_, std::convert::Infallible>(refused),
                 };
-                Ok(accepted.open(LIMIT, |mut socket| async move { while socket.recv().await.is_some() {} }))
+                Ok(accepted.open(LIMIT, crate::websocket::Keepalive::never(), |mut socket| async move {
+                    while socket.recv().await.is_some() {}
+                }))
             });
             let (mut req, mut opening) =
                 open("http://shop.example.com/stock".parse().unwrap(), Version::HTTP_11).unwrap();

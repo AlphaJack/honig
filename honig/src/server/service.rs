@@ -218,6 +218,14 @@ impl<O: Operations, L> Server<O, L> {
         self
     }
 
+    /// Sets when each WebSocket pings a quiet client: by default it sends no ping.
+    #[cfg(feature = "websockets")]
+    #[must_use]
+    pub const fn keepalive(mut self, keepalive: crate::websocket::Keepalive) -> Self {
+        self.config.keepalive = keepalive;
+        self
+    }
+
     /// Limits the time of each `pattern` match while the server handles a request: its decoding, your layers and your
     /// handler. A match that runs longer rejects its value with `400`, as a value that breaks the pattern is rejected.
     /// Without it a match has no limit.

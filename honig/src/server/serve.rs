@@ -23,6 +23,9 @@ pub struct Config<Id> {
     /// The time one pattern match may take while the server handles a request.
     #[cfg(feature = "pattern")]
     pub(crate) max_pattern_time: Option<std::time::Duration>,
+    /// When a WebSocket pings a quiet client.
+    #[cfg(feature = "websockets")]
+    pub(crate) keepalive: crate::websocket::Keepalive,
     /// Renders a request the server answers without your handler's response: the `error_response` of the `Api`.
     pub(crate) errors: fn(RejectedRequest<Id>) -> Response,
 }
@@ -34,6 +37,8 @@ impl<Id: Clone> Clone for Config<Id> {
             body_limits: self.body_limits.clone(),
             #[cfg(feature = "pattern")]
             max_pattern_time: self.max_pattern_time,
+            #[cfg(feature = "websockets")]
+            keepalive: self.keepalive,
             errors: self.errors,
         }
     }
@@ -46,6 +51,8 @@ impl<Id: Operation> Default for Config<Id> {
             body_limits: Vec::new(),
             #[cfg(feature = "pattern")]
             max_pattern_time: None,
+            #[cfg(feature = "websockets")]
+            keepalive: crate::websocket::Keepalive::never(),
             errors: |rejection| rejection.response(),
         }
     }
@@ -215,6 +222,14 @@ impl<C, Id: Operation> Call<C, Id> {
     #[must_use]
     pub fn max_message(&self) -> usize {
         self.config.body_limit(self.operation)
+    }
+
+    /// Returns when a WebSocket of the operation pings a quiet client.
+    #[cfg(feature = "websockets")]
+    #[doc(hidden)]
+    #[must_use]
+    pub fn keepalive(&self) -> crate::websocket::Keepalive {
+        self.config.keepalive
     }
 
     #[doc(hidden)]
