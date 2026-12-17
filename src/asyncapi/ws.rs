@@ -147,23 +147,25 @@ fn server_key(members: &[&Channel], channels: &[Channel]) -> Option<String> {
     (alone && whole).then_some(key)
 }
 
-/// Returns the side the application is, as its operations with `reply` show: one that answers is the server, one that
-/// only asks is the client. With no `reply` nothing shows it: the server's, with a warning.
+/// Returns the side the application is, as its operations with `reply` show: one that only answers is the server, one
+/// that only asks is the client. When none or both show, nothing shows it: the server's, with a warning.
 pub(crate) fn role(channels: &[Channel], diags: &mut Diagnostics) -> Role {
     let websocket: Vec<&Channel> = channels.iter().filter(|c| on_websocket(c)).collect();
     let generated = channels.iter().filter(|c| c.servers.iter().any(Server::is_generated));
     let replies = || generated.clone().flat_map(|c| &c.replies);
-    if replies().any(|r| !r.asks) {
-        return Role::Server;
-    }
-    if replies().any(|r| r.asks) {
-        return Role::Client;
-    }
+    let shown = match (replies().any(|r| !r.asks), replies().any(|r| r.asks)) {
+        (true, false) => return Role::Server,
+        (false, true) => return Role::Client,
+        (true, true) => "some operations answer with a `reply` and others ask for one",
+        (false, false) => "no operation has a `reply`",
+    };
     if websocket.iter().any(|c| !c.sends.is_empty() || !c.receives.is_empty()) {
         diags.warning(
             Pointer::from_escaped("/operations"),
-            "no operation has a `reply`, so nothing shows whether this document describes the server or the client: \
-             Honig reads it as the server's, `receive` for what clients send",
+            format!(
+                "{shown}, so nothing shows whether this document describes the server or the client: Honig reads it \
+                 as the server's, `receive` for what clients send"
+            ),
         );
     }
     Role::Server
@@ -538,6 +540,18 @@ components:
         assert!(
             diags.iter().any(|d| d.pointer.as_str() == "/channels/quotes/messages/quote" && d.level == Level::Warning)
         );
+    }
+
+    /// An operation that answers with a `reply` beside one that asks for one shows neither side: the document is read
+    /// as the server's, with a warning.
+    #[test]
+    fn replies_both_ways_warn() {
+        let asks = "  sendQuote:\n    action: send\n    channel: {$ref: '#/channels/quotes'}\n    reply: {messages: [{$ref: '#/channels/quotes/messages/quote'}]}\n";
+        let (_, messaging, diags) =
+            read(&ORDERS.replace("  sendQuote: {action: send, channel: {$ref: '#/channels/quotes'}}\n", asks));
+        assert_eq!(messaging.sockets[0].role, Role::Server);
+        let warned: Vec<(&str, Level)> = diags.iter().map(|d| (d.pointer.as_str(), d.level)).collect();
+        assert_eq!(warned, [("/operations", Level::Warning)]);
     }
 
     /// Message headers cannot be carried: they warn.
