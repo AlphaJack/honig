@@ -20,6 +20,9 @@ use crate::transport::Pending;
 type Stop = Arc<dyn Fn(Option<&CloseFrame>) -> bool + Send + Sync>;
 
 /// When a [`Session`] opens its socket again after the socket closed.
+///
+/// A socket that closes before a message arrives counts as a failed attempt: the next attempt goes on from it, and a
+/// message gives back every attempt.
 #[derive(Clone)]
 pub struct Reconnect {
     attempts: u32,
@@ -33,7 +36,8 @@ const ATTEMPTS: u32 = 5;
 const MAX_DOUBLINGS: u32 = 6;
 
 impl Default for Reconnect {
-    /// Up to 5 attempts after each close but `1000`, the first after one second and each next one twice as late.
+    /// Up to 5 attempts between two messages, after any close but `1000`: the first after one second and each next one
+    /// twice as late.
     fn default() -> Self {
         Self { attempts: ATTEMPTS, retry: Duration::from_secs(1), stop: None }
     }
@@ -55,7 +59,7 @@ impl Reconnect {
         Self { attempts: 0, ..Self::default() }
     }
 
-    /// Tries at most `attempts` times after each close.
+    /// Tries at most `attempts` times between two messages.
     #[must_use]
     pub const fn attempts(mut self, attempts: u32) -> Self {
         self.attempts = attempts;
@@ -158,6 +162,8 @@ pub struct Session {
     socket: Socket,
     /// The socket ended and does not open again.
     ended: bool,
+    /// The attempts to open the socket again since the last message.
+    attempted: u32,
     /// Messages that arrived while a request waited for its reply.
     queued: VecDeque<Message>,
     /// The bytes of `queued`: past `max_message` the socket closes.
@@ -216,6 +222,7 @@ impl Session {
             max_message,
             socket,
             ended: false,
+            attempted: 0,
             queued,
             queued_bytes: 0,
             pattern_time,
@@ -241,11 +248,12 @@ impl Session {
             self.ended = true;
             return false;
         }
-        for attempt in 0..self.reconnect.attempts {
+        for attempt in self.attempted..self.reconnect.attempts {
             crate::transport::sleep(self.reconnect.retry.saturating_mul(1 << attempt.min(MAX_DOUBLINGS))).await;
             if let Ok(mut socket) = open(&self.transport, &self.signer, self.max_message).await {
                 socket.set_keepalive(self.keepalive);
                 self.socket = socket;
+                self.attempted = attempt + 1;
                 return true;
             }
         }
@@ -267,7 +275,10 @@ impl Session {
                 return None;
             }
             let failed = match self.socket.recv().await {
-                Some(Ok(message)) => return Some(Ok(message)),
+                Some(Ok(message)) => {
+                    self.attempted = 0;
+                    return Some(Ok(message));
+                }
                 Some(Err(e)) => Some(ClientError::transport(e)),
                 None => None,
             };
@@ -330,7 +341,10 @@ impl Session {
         self.send(Message::Text(request.to_string())).await?;
         loop {
             let message = match self.socket.recv().await {
-                Some(Ok(message)) => message,
+                Some(Ok(message)) => {
+                    self.attempted = 0;
+                    message
+                }
                 Some(Err(e)) => return Err(ClientError::transport(e)),
                 None => {
                     let reason = match self.socket.close_frame() {
@@ -372,6 +386,7 @@ fn len(message: &Message) -> usize {
 #[cfg(all(test, feature = "server"))]
 mod tests {
     use std::convert::Infallible;
+    use std::sync::atomic::{AtomicU32, Ordering};
     use std::sync::{Arc, Mutex};
     use std::time::Duration;
 
@@ -499,5 +514,88 @@ mod tests {
             };
             assert!(matches!(ended, Some(Err(_))), "{ended:?}");
         });
+    }
+
+    /// The attempts of a [`Reconnect`] in the tests of reopening.
+    const ATTEMPTS: u32 = 3;
+
+    /// Returns the messages that a session receives from a server that accepts each handshake and closes the socket
+    /// with `1011`, after a message on the handshakes that `sends` picks, and the handshakes that the server saw. With
+    /// `requests` the session receives through [`Session::request`], and the server waits for each request.
+    fn reconnect_until_end(sends: fn(u32) -> bool, requests: bool) -> Result<(usize, u32), String> {
+        crate::block_on(async {
+            let handshakes = Arc::new(AtomicU32::new(0));
+            let server = {
+                let handshakes = Arc::clone(&handshakes);
+                tower::service_fn(move |mut req: crate::Request| {
+                    let handshake = handshakes.fetch_add(1, Ordering::SeqCst);
+                    async move {
+                        let accepted = match crate::websocket::handshake::accept_socket(&mut req) {
+                            Ok(accepted) => accepted,
+                            Err(refused) => return Ok::<_, Infallible>(refused),
+                        };
+                        Ok(accepted.open(BOTH_LIMIT, Keepalive::never(), move |mut socket| async move {
+                            if requests {
+                                let _request = socket.recv().await;
+                            }
+                            if sends(handshake) {
+                                let _sent = socket.send(Message::Text(r#"{"sku":"A1"}"#.to_owned())).await;
+                            }
+                            socket.close(CloseFrame::new(CloseCode::INTERNAL, "restarting")).await;
+                            while socket.recv().await.is_some() {}
+                        }))
+                    }
+                })
+            };
+            let request = http::Request::get("http://shop.example.com/stock")
+                .body(crate::Body::default())
+                .map_err(|e| e.to_string())?;
+            let signer = Signer::unsigned(request);
+            let mut session =
+                Session::open(BoxTransport::new(server), signer, BOTH_LIMIT).await.map_err(|e| e.to_string())?;
+            session.set_reconnect(Reconnect::default().attempts(ATTEMPTS).retry(Duration::from_millis(1)));
+            let received = async {
+                let mut received = 0;
+                if requests {
+                    while !session.ended {
+                        received += usize::from(session.request::<serde_json::Value>(&(), None, None).await.is_ok());
+                    }
+                }
+                while let Some(Ok(_)) = session.recv().await {
+                    received += 1;
+                }
+                received
+            };
+            let deadline = crate::transport::sleep(PATIENCE);
+            match futures_util::future::select(std::pin::pin!(received), deadline).await {
+                futures_util::future::Either::Left((received, _)) => Ok((received, handshakes.load(Ordering::SeqCst))),
+                futures_util::future::Either::Right(_) => Err("the session reconnects for ever".to_owned()),
+            }
+        })
+    }
+
+    /// A server that closes each socket before any message ends the session after the attempts of one close.
+    #[test]
+    fn sockets_that_close_before_a_message_share_the_attempts() {
+        let (received, handshakes) = reconnect_until_end(|_| false, false).unwrap();
+        assert_eq!(received, 0);
+        assert_eq!(handshakes, 1 + ATTEMPTS);
+    }
+
+    /// A message gives back every attempt: after the message on the second handshake, the session tries again
+    /// `ATTEMPTS` times.
+    #[test]
+    fn a_message_gives_back_the_attempts() {
+        let (received, handshakes) = reconnect_until_end(|handshake| handshake == 1, false).unwrap();
+        assert_eq!(received, 1);
+        assert_eq!(handshakes, 2 + ATTEMPTS);
+    }
+
+    /// A reply to a request gives back every attempt too.
+    #[test]
+    fn a_reply_gives_back_the_attempts() {
+        let (received, handshakes) = reconnect_until_end(|handshake| handshake == 1, true).unwrap();
+        assert_eq!(received, 1);
+        assert_eq!(handshakes, 2 + ATTEMPTS);
     }
 }
