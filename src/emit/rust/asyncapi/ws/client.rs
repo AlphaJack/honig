@@ -190,8 +190,8 @@ fn request_method(
         ///
         /// # Errors
         /// The message does not encode, or the connection closed before the reply came.
-        pub async fn #method(&mut self, message: &#ty) -> Result<#reply, ::honig::ClientError> {
-            self.0.request(message, #asks_at, #answers_at, #declared).await
+        pub async fn #method(&mut self, message: #ty) -> Result<#reply, ::honig::ClientError> {
+            self.0.request(&message, #asks_at, #answers_at, #declared).await
         }
     })
 }

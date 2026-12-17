@@ -576,11 +576,11 @@ impl SupportClient {
     /// The message does not encode, or the connection closed before the reply came.
     pub async fn ask_question(
         &mut self,
-        message: &types::Question,
+        message: types::Question,
     ) -> Result<types::Received, ::honig::ClientError> {
         self.0
             .request(
-                message,
+                &message,
                 None,
                 None,
                 ::honig::websocket::decode_json::<types::SupportServerMessage>,

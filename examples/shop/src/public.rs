@@ -741,7 +741,7 @@ mod tests {
         let first = ann.open_support().await.unwrap();
         let mut second = ann.open_support().await.unwrap();
         let question = types::Question::builder().text("Is the acacia honey raw?").build().unwrap();
-        let received = second.ask_question(&question).await.unwrap();
+        let received = second.ask_question(question).await.unwrap();
         drop(first);
         connections_open(&shop, 1).await;
         let answer = || shop.answer(received.id, "Bea".to_owned(), "Yes.".to_owned());

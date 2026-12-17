@@ -205,11 +205,11 @@ impl FeedClient {
     /// The message does not encode, or the connection closed before the reply came.
     pub async fn receive_ping(
         &mut self,
-        message: &types::Ping,
+        message: types::Ping,
     ) -> Result<types::Pong, ::honig::ClientError> {
         self.0
             .request(
-                message,
+                &message,
                 Some("/reqid"),
                 Some("/reqid"),
                 ::honig::websocket::decode_json::<types::FeedServerMessage>,
@@ -222,11 +222,11 @@ impl FeedClient {
     /// The message does not encode, or the connection closed before the reply came.
     pub async fn subscribe(
         &mut self,
-        message: &types::Subscribe,
+        message: types::Subscribe,
     ) -> Result<types::SubscribeReply, ::honig::ClientError> {
         self.0
             .request(
-                message,
+                &message,
                 Some("/reqid"),
                 Some("/reqid"),
                 ::honig::websocket::decode_json::<types::FeedServerMessage>,
@@ -239,11 +239,11 @@ impl FeedClient {
     /// The message does not encode, or the connection closed before the reply came.
     pub async fn unsubscribe(
         &mut self,
-        message: &types::Unsubscribe,
+        message: types::Unsubscribe,
     ) -> Result<types::SubscriptionStatus, ::honig::ClientError> {
         self.0
             .request(
-                message,
+                &message,
                 Some("/reqid"),
                 None,
                 ::honig::websocket::decode_json::<types::FeedServerMessage>,

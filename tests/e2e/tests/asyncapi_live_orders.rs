@@ -144,7 +144,7 @@ async fn the_client_sends_the_default_of_an_address_parameter() {
     let params = ops::orders_socket::Params::builder().locale("en").build();
     assert_eq!(params.region, types::OrdersRegion::Eu);
     let mut orders = client.open_orders(params.clone()).await.unwrap();
-    orders.receive_subscribe(&types::Subscribe::new("A-17")).await.unwrap();
+    orders.receive_subscribe(types::Subscribe::new("A-17")).await.unwrap();
     assert_eq!(*shop.handshakes.lock().unwrap(), [params]);
 }
 
@@ -174,9 +174,19 @@ async fn the_client_sends_the_parameters_of_the_handshake() {
     let shop = Shop::default();
     let client = Client::new(&serve(shop.clone()).await, ReqwestTransport::new()).unwrap();
     let mut orders = client.open_orders(german_page()).await.unwrap();
-    let reply = orders.receive_subscribe(&types::Subscribe::new("A-17")).await.unwrap();
+    let reply = orders.receive_subscribe(types::Subscribe::new("A-17")).await.unwrap();
     assert_eq!(reply, types::Subscribed::new("A-17", types::SubscribedStatus::Packed));
     assert_eq!(*shop.handshakes.lock().unwrap(), [german_page()]);
+}
+
+/// The client takes a message it sends and a request it waits on in the same form: by value.
+#[tokio::test]
+async fn the_client_takes_a_message_and_a_request_by_value() {
+    let client = Client::new(&serve(Shop::default()).await, ReqwestTransport::new()).unwrap();
+    let mut orders = client.open_orders(german_page()).await.unwrap();
+    orders.receive_track(types::Track::new("A-17")).await.unwrap();
+    let reply = orders.receive_subscribe(types::Subscribe::new("A-17")).await.unwrap();
+    assert_eq!(reply, types::Subscribed::new("A-17", types::SubscribedStatus::Shipped));
 }
 
 /// Sends `text` and returns the next message of the server as a subscription status.

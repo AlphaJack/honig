@@ -148,7 +148,7 @@ async fn a_reply_comes_back_with_the_id_of_its_request() {
     let mut prices = client.open_feed().await.unwrap();
     let mut ping = types::Ping::new();
     ping.reqid = Some(7);
-    let pong = prices.receive_ping(&ping).await.unwrap();
+    let pong = prices.receive_ping(ping).await.unwrap();
     assert_eq!(pong.reqid, Some(7));
     let pushed = prices.recv().await.unwrap().unwrap();
     assert_eq!(pushed, heartbeat().into());
@@ -161,7 +161,7 @@ async fn a_reply_on_another_channel_is_one_of_its_messages() {
     let mut prices = client.open_feed().await.unwrap();
     let mut subscribe = types::Subscribe::new();
     subscribe.reqid = Some(9);
-    let reply = prices.subscribe(&subscribe).await.unwrap();
+    let reply = prices.subscribe(subscribe).await.unwrap();
     let mut info = types::PriceInfo::new();
     info.reqid = Some(9);
     assert_eq!(reply, info.into());
@@ -172,7 +172,7 @@ async fn a_reply_on_another_channel_is_one_of_its_messages() {
 async fn a_branch_of_a_checked_union_is_sent_as_it() {
     let client = client(&serve().await);
     let mut prices = client.open_feed().await.unwrap();
-    let status = prices.unsubscribe(&types::Unsubscribe::new()).await.unwrap();
+    let status = prices.unsubscribe(types::Unsubscribe::new()).await.unwrap();
     assert_eq!(status, types::SubscriptionStatusSuccess::new(1, "prices").into());
 }
 
@@ -210,7 +210,7 @@ async fn an_operation_layer_sees_the_handshake() {
     });
     let base = serve_service(Server::new(Feed::default()).operation_layer(record).into_service()).await;
     let mut prices = client(&base).open_feed().await.unwrap();
-    prices.receive_ping(&types::Ping::new()).await.unwrap();
+    prices.receive_ping(types::Ping::new()).await.unwrap();
     assert_eq!(*seen.lock().unwrap(), [ops::Operation::FeedSocket]);
 }
 
@@ -301,7 +301,7 @@ async fn the_client_signs_the_handshake() {
     assert!(matches!(anonymous.open_feed().await, Err(ClientError::MissingCredentials(_))));
     let staff = Client::new(&base, ReqwestTransport::new()).unwrap().with_staff("reader");
     let mut prices = staff.open_feed().await.unwrap();
-    prices.receive_ping(&types::Ping::new()).await.unwrap();
+    prices.receive_ping(types::Ping::new()).await.unwrap();
     assert_eq!(*feed.openers.lock().unwrap(), ["reader"]);
 }
 
@@ -441,7 +441,7 @@ async fn an_undeclared_message_with_the_id_of_a_request_fails_it() {
     let mut prices = answering(r#"{"event": "refund", "reqid": 7}"#).open_feed().await.unwrap();
     let mut ping = types::Ping::new();
     ping.reqid = Some(7);
-    let pong = tokio::time::timeout(Duration::from_secs(2), prices.receive_ping(&ping)).await.unwrap();
+    let pong = tokio::time::timeout(Duration::from_secs(2), prices.receive_ping(ping)).await.unwrap();
     assert!(matches!(pong, Err(ClientError::Decode { .. })), "{pong:?}");
 }
 
@@ -451,7 +451,7 @@ async fn a_declared_message_with_the_id_of_a_request_waits_for_recv() {
     let mut prices = answering(r#"{"event": "priceInfo", "reqid": 7}"#).open_feed().await.unwrap();
     let mut ping = types::Ping::new();
     ping.reqid = Some(7);
-    assert_eq!(prices.receive_ping(&ping).await.unwrap().reqid, Some(7));
+    assert_eq!(prices.receive_ping(ping).await.unwrap().reqid, Some(7));
     let mut info = types::PriceInfo::new();
     info.reqid = Some(7);
     assert_eq!(prices.recv().await.unwrap().unwrap(), info.into());
