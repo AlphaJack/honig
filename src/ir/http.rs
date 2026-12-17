@@ -13,16 +13,18 @@ use super::security::{SecurityScheme, requirements};
 use super::types::{Builder, Leaf, Ty, TypeId, TypeSpace, doc_of};
 use crate::json;
 use crate::json::pointer;
-use crate::json::{escape_token, join};
+use crate::json::{Fields, Keyword, Member, escape_token, join};
 use crate::requirement::Requirement;
 
 mod encoding;
 use encoding::{positional_encoding, property_encoding};
+mod examples;
 mod header_name;
 pub(crate) use header_name::HeaderName;
 mod links;
 mod not_modified;
 pub(crate) mod servers;
+use examples::{examples_of, serialized_of};
 
 /// Parameter location.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -451,18 +453,18 @@ use crate::spec::METHODS;
 
 fn operations(b: &mut Builder<'_>, schemes: &[SecurityScheme]) -> Vec<Operation> {
     let root = b.doc.root.clone();
-    let global_security = root.get("security").cloned();
+    let global_security = root.keyword(Member::Security).cloned();
     let mut ops = vec![];
     let mut taken = b.reserved_operations.clone();
     let mut owners = BTreeMap::new();
     let mut found = vec![];
-    if let Some(Value::Object(paths)) = root.get("paths") {
+    if let Some(Value::Object(paths)) = root.keyword(Member::Paths) {
         for (path, _) in paths.iter().filter(|(k, _)| !k.starts_with("x-")) {
             found.extend(methods_of(b, path, &join(&Pointer::from_escaped("/paths"), path), &OpKind::Path, false));
         }
     }
     // Webhooks: path items keyed by name. The API sends them to subscribers.
-    if let Some(Value::Object(hooks)) = root.get("webhooks") {
+    if let Some(Value::Object(hooks)) = root.keyword(Member::Webhooks) {
         for (name, _) in hooks.iter().filter(|(k, _)| !k.starts_with("x-")) {
             let kind = OpKind::Webhook { name: name.clone() };
             found.extend(methods_of(b, "", &join(&Pointer::from_escaped("/webhooks"), name), &kind, false));
@@ -506,9 +508,10 @@ fn handshakes(b: &mut Builder<'_>) -> Vec<Operation> {
             // A client may leave out an address parameter with a `default`: the address carries the default then.
             for p in handshake.params.iter_mut().filter(|p| p.location == Location::Path) {
                 let (wire, path) = (Value::from(p.wire.as_str()), Value::from("path"));
-                let declared =
-                    json::array(op, "parameters").find(|d| d.get("name") == Some(&wire) && d.get("in") == Some(&path));
-                p.default = declared.and_then(|d| d.get("schema")).and_then(crate::ir::types::literal_default);
+                let declared = json::array(op, Member::Parameters)
+                    .find(|d| d.keyword(Member::Name) == Some(&wire) && d.keyword(Member::In) == Some(&path));
+                p.default =
+                    declared.and_then(|d| d.keyword(Member::Schema)).and_then(crate::ir::types::literal_default);
             }
             Some(handshake)
         })
@@ -532,20 +535,19 @@ fn methods_of(b: &Builder<'_>, path: &str, item_ptr: &Pointer, kind: &OpKind, qu
     let Some((item, item_ptr)) = resolve_obj(b, item_ptr) else { return vec![] };
     let fixed =
         METHODS.iter().filter(|m| item.get(**m).is_some()).map(|m| (m.to_ascii_uppercase(), join(&item_ptr, m)));
-    let extra = item
-        .get("additionalOperations")
-        .and_then(Value::as_object)
-        .into_iter()
-        .flat_map(|extra| extra.keys().map(|k| (k.clone(), join(&join(&item_ptr, "additionalOperations"), k))));
+    let extra = item.keyword(Member::AdditionalOperations).and_then(Value::as_object).into_iter().flat_map(|extra| {
+        extra.keys().map(|k| (k.clone(), join(&join(&item_ptr, Member::AdditionalOperations.as_str()), k)))
+    });
     // A fixed field is the method in uppercase. A key that is no method the validator refused at its pointer.
     let methods: Vec<(Method, Pointer)> =
         fixed.chain(extra).filter_map(|(m, ptr)| Some((Method::from_bytes(m.as_bytes()).ok()?, ptr))).collect();
     let one_method = methods.len() == 1;
-    let shared = item.get("parameters").cloned();
+    let shared = item.keyword(Member::Parameters).cloned();
     methods
         .into_iter()
         .map(|(method, op_ptr)| {
-            let id = pointer(&b.doc.root, &op_ptr).and_then(|op| op.get("operationId")).and_then(Value::as_str);
+            let id =
+                pointer(&b.doc.root, &op_ptr).and_then(|op| op.keyword(Member::OperationId)).and_then(Value::as_str);
             let wire = id.map_or_else(|| unnamed(kind, path, method.as_str(), one_method, qualified), str::to_owned);
             Found {
                 path: path.to_owned(),
@@ -592,7 +594,7 @@ fn build_all(
             );
         }
         let op = pointer(&b.doc.root, &f.op_ptr).cloned().unwrap_or_default();
-        let security = op.get("security").or(global_security);
+        let security = op.keyword(Member::Security).or(global_security);
         let site = Site {
             name: &name,
             method: &f.method,
@@ -657,11 +659,12 @@ fn one_operation_per_hook(b: &mut Builder<'_>, ops: &[Operation]) {
 fn callback_items(b: &Builder<'_>, root: &Value, ops: &[Operation]) -> Vec<(Pointer, OpKind)> {
     let mut callbacks = vec![];
     for op in ops.iter().filter(|op| matches!(op.kind, OpKind::Path)) {
-        let Some(Value::Object(cbs)) = pointer(root, &op.pointer).and_then(|o| o.get("callbacks")).cloned() else {
+        let Some(Value::Object(cbs)) = pointer(root, &op.pointer).and_then(|o| o.keyword(Member::Callbacks)).cloned()
+        else {
             continue;
         };
         for (cb_name, _) in cbs.iter().filter(|(k, _)| !k.starts_with("x-")) {
-            let cb_ptr = join(&join(&op.pointer, "callbacks"), cb_name);
+            let cb_ptr = join(&join(&op.pointer, Member::Callbacks.as_str()), cb_name);
             let Some((Value::Object(exprs), cb_ptr)) = resolve_obj(b, &cb_ptr) else { continue };
             for expression in exprs.keys().filter(|k| !k.starts_with("x-")) {
                 let kind =
@@ -679,7 +682,7 @@ fn resolve_obj(b: &Builder<'_>, ptr: &Pointer) -> Option<(Value, Pointer)> {
     b.doc.follow_refs(v, ptr.clone(), |own, target| {
         if let (Value::Object(t), Value::Object(own)) = (target, own) {
             for (k, val) in own {
-                if k != "$ref" {
+                if Member::of(k) != Some(Member::Ref) {
                     t.insert(k.clone(), val.clone());
                 }
             }
@@ -690,8 +693,8 @@ fn resolve_obj(b: &Builder<'_>, ptr: &Pointer) -> Option<(Value, Pointer)> {
 /// Returns the `summary` and `description` of an operation's path item.
 fn path_item_doc(b: &Builder<'_>, site: &Site<'_>) -> Option<String> {
     let item = resolve_obj(b, site.item_ptr).map(|(v, _)| v)?;
-    let text = |k: &str| item.get(k).and_then(Value::as_str).map(str::trim).filter(|t| !t.is_empty()).map(String::from);
-    match (text("summary"), text("description")) {
+    let text = |k| item.keyword(k).and_then(Value::as_str).map(str::trim).filter(|t| !t.is_empty()).map(String::from);
+    match (text(Member::Summary), text(Member::Description)) {
         (Some(s), Some(d)) => Some(format!("{s}\n\n{d}")),
         (s, d) => s.or(d),
     }
@@ -715,13 +718,13 @@ fn operation(b: &mut Builder<'_>, site: &Site<'_>, security: Option<&Value>, sch
     let parts = part_headers(b, site, &prefix, &params);
     params.extend(parts);
     let mut servers: Vec<crate::ir::Server> = op
-        .get("servers")
-        .or_else(|| pointer(&b.doc.root, site.item_ptr).and_then(|i| i.get("servers")))
+        .keyword(Member::Servers)
+        .or_else(|| pointer(&b.doc.root, site.item_ptr).and_then(|i| i.keyword(Member::Servers)))
         .and_then(Value::as_array)
         .map(|a| a.iter().filter_map(servers::server).collect())
         .unwrap_or_default();
     if servers.len() > 1 {
-        servers::name_servers(b, &mut servers, &join(site.op_ptr, "servers"));
+        servers::name_servers(b, &mut servers, &join(site.op_ptr, Member::Servers.as_str()));
     }
     Operation {
         name: site.name.clone(),
@@ -729,12 +732,12 @@ fn operation(b: &mut Builder<'_>, site: &Site<'_>, security: Option<&Value>, sch
         path: site.path.to_owned(),
         doc: crate::ir::types::with_external_docs(
             crate::ir::types::text_of(op)
-                .or_else(|| op.get("summary").and_then(Value::as_str).map(String::from))
+                .or_else(|| op.keyword(Member::Summary).and_then(Value::as_str).map(String::from))
                 // The path item's summary and description apply to all its operations.
                 .or_else(|| path_item_doc(b, site)),
             op,
         ),
-        deprecated: op.get("deprecated") == Some(&Value::Bool(true)),
+        deprecated: op.keyword(Member::Deprecated) == Some(&Value::Bool(true)),
         body: body(b, site, &prefix),
         responses: not_modified::with_not_modified(
             &params,
@@ -744,8 +747,8 @@ fn operation(b: &mut Builder<'_>, site: &Site<'_>, security: Option<&Value>, sch
         params,
         security: requirements(security, schemes),
         kind: OpKind::Path,
-        operation_id: op.get("operationId").and_then(Value::as_str).map(String::from),
-        tags: json::array(op, "tags").filter_map(Value::as_str).map(String::from).collect(),
+        operation_id: op.keyword(Member::OperationId).and_then(Value::as_str).map(String::from),
+        tags: json::array(op, Member::Tags).filter_map(Value::as_str).map(String::from).collect(),
         servers,
         pointer: site.op_ptr.to_owned(),
     }
@@ -760,22 +763,24 @@ fn param_value(
     pptr: &Pointer,
     hint: &Name,
 ) -> (Ty, Option<MediaKind>, crate::ir::types::Constraints) {
-    let media = p.get("content").and_then(Value::as_object).and_then(|c| c.iter().next()).and_then(|(media, m)| {
-        let (m, mptr) = resolve_value(b, m, &join(&join(pptr, "content"), media))?;
-        Some((media.clone(), m, mptr))
-    });
-    let content_schema = media.as_ref().and_then(|(_, m, mptr)| Some((m.get("schema")?, join(mptr, "schema"))));
-    let constraints = (p.get("schema").map(|s| (s, join(pptr, "schema"))).or(content_schema))
+    let media =
+        p.keyword(Member::Content).and_then(Value::as_object).and_then(|c| c.iter().next()).and_then(|(media, m)| {
+            let (m, mptr) = resolve_value(b, m, &join(&join(pptr, Member::Content.as_str()), media))?;
+            Some((media.clone(), m, mptr))
+        });
+    let content_schema =
+        media.as_ref().and_then(|(_, m, mptr)| Some((m.keyword(Member::Schema)?, join(mptr, Member::Schema.as_str()))));
+    let constraints = (p.keyword(Member::Schema).map(|s| (s, join(pptr, Member::Schema.as_str()))).or(content_schema))
         .map(|(s, at)| b.constraints(s, &at))
         .unwrap_or_default();
     match &media {
         Some((media, m, mptr)) => {
             let s = json::schema(m);
-            (b.ty(&s, &join(mptr, "schema"), hint), Some(MediaKind::of(media)), constraints)
+            (b.ty(&s, &join(mptr, Member::Schema.as_str()), hint), Some(MediaKind::of(media)), constraints)
         }
         None => {
             let s = json::schema(p);
-            (b.ty(&s, &join(pptr, "schema"), hint), None, constraints)
+            (b.ty(&s, &join(pptr, Member::Schema.as_str()), hint), None, constraints)
         }
     }
 }
@@ -787,7 +792,7 @@ fn ignored_header(b: &mut Builder<'_>, wire: &str, param: &Value, ptr: &Pointer)
     if !["content-type", "accept", "authorization"].contains(&wire.to_ascii_lowercase().as_str()) {
         return false;
     }
-    if wire.eq_ignore_ascii_case("authorization") && json::flag(param, "required") {
+    if wire.eq_ignore_ascii_case("authorization") && json::flag(param, Member::Required) {
         b.diags.warning(
             ptr,
             format!("a required `{wire}` header parameter is ignored. Describe authentication with a security scheme"),
@@ -807,21 +812,21 @@ fn ignored_header(b: &mut Builder<'_>, wire: &str, param: &Value, ptr: &Pointer)
 /// Do `first` and `second` describe one parameter: the same `in` and `name` (OAS 3.2 section 4.12)?
 fn same_param(first: &Value, second: &Value) -> bool {
     fn name(param: &Value) -> Option<&str> {
-        param.get("name").and_then(Value::as_str)
+        param.keyword(Member::Name).and_then(Value::as_str)
     }
-    let location = second.get("in").and_then(Value::as_str).and_then(Location::of);
-    first.get("in") == second.get("in")
+    let location = second.keyword(Member::In).and_then(Value::as_str).and_then(Location::of);
+    first.keyword(Member::In) == second.keyword(Member::In)
         && match (name(first), name(second), location) {
             (Some(first_name), Some(second_name), Some(location)) => location.same_name(first_name, second_name),
-            _ => first.get("name") == second.get("name"),
+            _ => first.keyword(Member::Name) == second.keyword(Member::Name),
         }
 }
 
 fn params(b: &mut Builder<'_>, site: &Site<'_>, prefix: &Name) -> Vec<Param> {
     let mut raw: Vec<(Value, Pointer)> = vec![];
     let lists = [
-        (site.op.get("parameters"), join(site.op_ptr, "parameters")),
-        (site.shared, join(site.item_ptr, "parameters")),
+        (site.op.keyword(Member::Parameters), join(site.op_ptr, Member::Parameters.as_str())),
+        (site.shared, join(site.item_ptr, Member::Parameters.as_str())),
     ];
     for (list, base) in lists {
         let Some(Value::Array(ps)) = list else { continue };
@@ -835,14 +840,14 @@ fn params(b: &mut Builder<'_>, site: &Site<'_>, prefix: &Name) -> Vec<Param> {
     let mut taken = reserved(&["body"]);
     let mut out = vec![];
     for (p, pptr) in raw {
-        let wire = p.get("name").and_then(Value::as_str).unwrap_or("param").to_owned();
-        let location = p.get("in").and_then(Value::as_str).and_then(Location::of).unwrap_or(Location::Query);
+        let wire = p.keyword(Member::Name).and_then(Value::as_str).unwrap_or("param").to_owned();
+        let location = p.keyword(Member::In).and_then(Value::as_str).and_then(Location::of).unwrap_or(Location::Query);
         if location == Location::Header && ignored_header(b, &wire, &p, &pptr) {
             continue;
         }
         // A parameter of `components/parameters` gets its type name as a component schema does: after its key and not
         // after the first operation that uses it.
-        let hint = match pptr.component_key("parameters") {
+        let hint = match pptr.component_key(Member::Parameters) {
             Some(key) => Name::new(&key),
             None => prefix.and(&Name::new(&wire)),
         };
@@ -851,12 +856,15 @@ fn params(b: &mut Builder<'_>, site: &Site<'_>, prefix: &Name) -> Vec<Param> {
             Some("tsv") => Style::TabDelimited,
             Some("ssv") => Style::SpaceDelimited,
             Some("pipes") => Style::PipeDelimited,
-            _ => style_of(p.get("style").and_then(Value::as_str), location),
+            _ => style_of(p.keyword(Member::Style).and_then(Value::as_str), location),
         };
-        let explode = p.get("explode").and_then(Value::as_bool).unwrap_or(matches!(style, Style::Form | Style::Cookie));
-        let required = location == Location::Path || json::flag(&p, "required");
-        let default =
-            p.get("schema").and_then(crate::ir::types::literal_default).filter(|_| !required && b.literal_type(&ty));
+        let explode =
+            p.keyword(Member::Explode).and_then(Value::as_bool).unwrap_or(matches!(style, Style::Form | Style::Cookie));
+        let required = location == Location::Path || json::flag(&p, Member::Required);
+        let default = p
+            .keyword(Member::Schema)
+            .and_then(crate::ir::types::literal_default)
+            .filter(|_| !required && b.literal_type(&ty));
         out.push(Param {
             name: Name::new(&wire),
             wire,
@@ -864,13 +872,13 @@ fn params(b: &mut Builder<'_>, site: &Site<'_>, prefix: &Name) -> Vec<Param> {
             ty: if required || default.is_some() { ty } else { ty.option() },
             style,
             explode,
-            allow_reserved: p.get("allowReserved").and_then(Value::as_bool).unwrap_or(false),
+            allow_reserved: p.keyword(Member::AllowReserved).and_then(Value::as_bool).unwrap_or(false),
             content,
-            doc: json::string(&p, "description"),
+            doc: json::string(&p, Member::Description),
             constraints,
             examples: param_examples(b, &p, &pptr),
-            allow_empty: p.get("allowEmptyValue") == Some(&Value::Bool(true)),
-            deprecated: p.get("deprecated") == Some(&Value::Bool(true)),
+            allow_empty: p.keyword(Member::AllowEmptyValue) == Some(&Value::Bool(true)),
+            deprecated: p.keyword(Member::Deprecated) == Some(&Value::Bool(true)),
             default,
             part: None,
             serialized: serialized_of(b, &p, &pptr),
@@ -890,44 +898,54 @@ fn params(b: &mut Builder<'_>, site: &Site<'_>, prefix: &Name) -> Vec<Param> {
 /// There is one parameter per header. The part of that property carries it.
 fn part_headers(b: &mut Builder<'_>, site: &Site<'_>, prefix: &Name, params: &[Param]) -> Vec<Param> {
     let mut out = vec![];
-    let Some((rb, rbptr)) =
-        site.op.get("requestBody").and_then(|rb| resolve_value(b, rb, &join(site.op_ptr, "requestBody")))
+    let Some((rb, rbptr)) = site
+        .op
+        .keyword(Member::RequestBody)
+        .and_then(|rb| resolve_value(b, rb, &join(site.op_ptr, Member::RequestBody.as_str())))
     else {
         return out;
     };
-    let Some(Value::Object(content)) = rb.get("content") else { return out };
+    let Some(Value::Object(content)) = rb.keyword(Member::Content) else { return out };
     let Some((media, m)) = content.iter().find(|(m, _)| MediaKind::of(m) == MediaKind::Multipart) else { return out };
     // With other media types the body may not be multipart: the headers may be absent.
     let only = content.len() == 1;
-    let Some((m, mptr)) = resolve_value(b, m, &join(&join(&rbptr, "content"), media)) else { return out };
-    let Some(Value::Object(encoding)) = m.get("encoding") else { return out };
+    let Some((m, mptr)) = resolve_value(b, m, &join(&join(&rbptr, Member::Content.as_str()), media)) else {
+        return out;
+    };
+    let Some(Value::Object(encoding)) = m.keyword(Member::Encoding) else { return out };
     let mut taken: BTreeSet<String> = params.iter().map(|p| p.name.key()).chain([Name::new("body").key()]).collect();
     for (prop, e) in encoding {
-        let Some(Value::Object(hs)) = e.get("headers") else { continue };
-        let eptr = join(&join(&mptr, "encoding"), prop);
+        let Some(Value::Object(hs)) = e.keyword(Member::Headers) else { continue };
+        let eptr = join(&join(&mptr, Member::Encoding.as_str()), prop);
         // `Content-Type` is `encoding.contentType`'s; `Content-Disposition` is Honig's.
         for (hname, h) in hs
             .iter()
             .filter(|(n, _)| !n.eq_ignore_ascii_case("content-type") && !n.eq_ignore_ascii_case("content-disposition"))
         {
-            let Some((h, hptr)) = resolve_value(b, h, &join(&join(&eptr, "headers"), hname)) else { continue };
+            let Some((h, hptr)) = resolve_value(b, h, &join(&join(&eptr, Member::Headers.as_str()), hname)) else {
+                continue;
+            };
             let s = json::schema(&h);
-            let ty = b.ty(&s, &join(&hptr, "schema"), &prefix.and(&Name::new(prop)).and(&Name::new(hname)));
-            let required = only && json::flag(&h, "required");
+            let ty =
+                b.ty(&s, &join(&hptr, Member::Schema.as_str()), &prefix.and(&Name::new(prop)).and(&Name::new(hname)));
+            let required = only && json::flag(&h, Member::Required);
             out.push(Param {
                 name: Name::new(&format!("{prop}_{hname}")),
                 wire: hname.clone(),
                 location: Location::Part,
                 ty: if required { ty } else { ty.option() },
                 style: Style::Simple,
-                explode: h.get("explode").and_then(Value::as_bool).unwrap_or(false),
+                explode: h.keyword(Member::Explode).and_then(Value::as_bool).unwrap_or(false),
                 allow_reserved: false,
                 content: None,
-                doc: json::string(&h, "description"),
-                constraints: h.get("schema").map(|s| b.constraints(s, &join(&hptr, "schema"))).unwrap_or_default(),
+                doc: json::string(&h, Member::Description),
+                constraints: h
+                    .keyword(Member::Schema)
+                    .map(|s| b.constraints(s, &join(&hptr, Member::Schema.as_str())))
+                    .unwrap_or_default(),
                 examples: examples_of(b, &h, &hptr, false),
                 allow_empty: false,
-                deprecated: h.get("deprecated") == Some(&Value::Bool(true)),
+                deprecated: h.keyword(Member::Deprecated) == Some(&Value::Bool(true)),
                 default: None,
                 part: Some(prop.clone()),
                 serialized: serialized_of(b, &h, &hptr),
@@ -948,70 +966,10 @@ fn part_headers(b: &mut Builder<'_>, site: &Site<'_>, prefix: &Name, params: &[P
 /// that too.
 fn param_examples(b: &mut Builder<'_>, p: &Value, ptr: &Pointer) -> Vec<(Pointer, Value)> {
     let mut out = examples_of(b, p, ptr, false);
-    if let Some(d) = p.get("schema").and_then(|s| s.get("default")) {
-        out.push((join(&join(ptr, "schema"), "default"), d.clone()));
+    if let Some(d) = p.keyword(Member::Schema).and_then(|s| s.keyword(Keyword::Default)) {
+        out.push((join(&join(ptr, Member::Schema.as_str()), Keyword::Default.as_str()), d.clone()));
     }
     out
-}
-
-/// Returns the documented examples of a parameter or media type as (JSON pointer, value).
-///
-/// Reads `example` and `examples` (Example Objects with `$ref`s followed). 3.2
-/// `dataValue` wins over `value`. For a JSON media type (`json: true`)
-/// `serializedValue` and an `externalValue` file (relative to the
-/// description) are parsed as JSON.
-pub(crate) fn examples_of(b: &mut Builder<'_>, obj: &Value, ptr: &Pointer, json: bool) -> Vec<(Pointer, Value)> {
-    let mut out = vec![];
-    if let Some(v) = obj.get("example") {
-        out.push((join(ptr, "example"), v.clone()));
-    }
-    if let Some(Value::Object(m)) = obj.get("examples") {
-        for (k, e) in m {
-            let at = join(&join(ptr, "examples"), k);
-            let Some((e, _)) = resolve_value(b, e, &at) else { continue };
-            if let Some(v) = e.get("dataValue").or_else(|| e.get("value")) {
-                out.push((at, v.clone()));
-            } else if let Some(text) = e.get("serializedValue").and_then(Value::as_str).filter(|_| json) {
-                match serde_json::from_str(text) {
-                    Ok(v) => out.push((join(&at, "serializedValue"), v)),
-                    Err(err) => b.diags.warning(
-                        join(&at, "serializedValue"),
-                        format!("`serializedValue` is not JSON: {err}. Fix the value"),
-                    ),
-                }
-            } else if let Some(uri) = e.get("externalValue").and_then(Value::as_str).filter(|_| json) {
-                let at = join(&at, "externalValue");
-                let read = b.doc.externals.get(uri).cloned().unwrap_or_else(|| Err(format!("`{uri}` was not loaded")));
-                let parsed =
-                    read.and_then(|t| serde_json::from_str(&t).map_err(|err| format!("`{uri}` is not JSON: {err}")));
-                match parsed {
-                    Ok(v) => out.push((at, v)),
-                    Err(err) => b.diags.warning(&at, format!("example not checked: {err}. Fix `externalValue`")),
-                }
-            }
-        }
-    }
-    out
-}
-
-/// Examples of a parameter or header that give both `dataValue` and
-/// `serializedValue` as (JSON pointer, value, encoded form).
-fn serialized_of(b: &Builder<'_>, obj: &Value, ptr: &Pointer) -> Vec<(Pointer, Value, String)> {
-    let Some(Value::Object(m)) = obj.get("examples") else { return vec![] };
-    m.iter()
-        .filter_map(|(k, e)| {
-            let at = join(&join(ptr, "examples"), k);
-            let (e, _) = resolve_value(b, e, &at)?;
-            let data = e.get("dataValue")?.clone();
-            if let Some(wire) = e.get("serializedValue").and_then(Value::as_str) {
-                return Some((join(&at, "serializedValue"), data, wire.to_owned()));
-            }
-            // The encoded form in a file of its own (`./examples/orders.xml`). It was loaded with the document.
-            let uri = e.get("externalValue")?.as_str()?;
-            let text = b.doc.externals.get(uri)?.as_ref().ok()?.clone();
-            Some((join(&at, "externalValue"), data, text))
-        })
-        .collect()
 }
 
 /// Returns form fields whose `encoding` sets `style`, `explode` or `allowReserved`
@@ -1023,29 +981,39 @@ fn form_styles(
     mptr: &Pointer,
 ) -> Vec<(String, Style, bool, bool, &'static str)> {
     media_obj
-        .get("encoding")
+        .keyword(Member::Encoding)
         .and_then(Value::as_object)
         .into_iter()
         .flatten()
-        .filter(|(_, e)| e.get("style").is_some() || e.get("explode").is_some() || e.get("allowReserved").is_some())
+        .filter(|(_, e)| {
+            e.keyword(Member::Style).is_some()
+                || e.keyword(Member::Explode).is_some()
+                || e.keyword(Member::AllowReserved).is_some()
+        })
         .map(|(prop, e)| {
             let style = if e.get("x-collection-format").and_then(Value::as_str) == Some("tsv") {
                 Style::TabDelimited
             } else {
-                style_of(e.get("style").and_then(Value::as_str), Location::Query)
+                style_of(e.keyword(Member::Style).and_then(Value::as_str), Location::Query)
             };
-            let explode = e.get("explode").and_then(Value::as_bool).unwrap_or(style == Style::Form);
+            let explode = e.keyword(Member::Explode).and_then(Value::as_bool).unwrap_or(style == Style::Form);
             let ps = schema
                 .and_then(|sc| resolve_value(b, sc, mptr))
                 .and_then(|(sc, _)| sc.pointer(&format!("/properties/{}", escape_token(prop))).cloned())
                 .and_then(|ps| resolve_value(b, &ps, mptr))
                 .map(|(ps, _)| ps);
-            let shape = match ps.as_ref().and_then(|ps| ps.get("type")).and_then(Value::as_str) {
+            let shape = match ps.as_ref().and_then(|ps| ps.keyword(Keyword::Type)).and_then(Value::as_str) {
                 Some("array") => "Array",
                 Some("object") => "Object",
                 _ => "Primitive",
             };
-            (prop.clone(), style, explode, e.get("allowReserved").and_then(Value::as_bool).unwrap_or(false), shape)
+            (
+                prop.clone(),
+                style,
+                explode,
+                e.keyword(Member::AllowReserved).and_then(Value::as_bool).unwrap_or(false),
+                shape,
+            )
         })
         .collect()
 }
@@ -1068,18 +1036,18 @@ fn style_of(style: Option<&str>, location: Location) -> Style {
 }
 
 fn body(b: &mut Builder<'_>, site: &Site<'_>, prefix: &Name) -> Option<Body> {
-    let rb = site.op.get("requestBody")?;
-    let (rb, rbptr) = resolve_value(b, rb, &join(site.op_ptr, "requestBody"))?;
+    let rb = site.op.keyword(Member::RequestBody)?;
+    let (rb, rbptr) = resolve_value(b, rb, &join(site.op_ptr, Member::RequestBody.as_str()))?;
     let contents = contents(b, &rb, &rbptr, &prefix.and(&Name::new("Body")));
     if contents.is_empty() {
         return None;
     }
-    Some(Body { required: json::flag(&rb, "required"), contents, doc: json::string(&rb, "description") })
+    Some(Body { required: json::flag(&rb, Member::Required), contents, doc: json::string(&rb, Member::Description) })
 }
 
 /// Returns `default`, `2XX` or `404`. Anything else is not a response key.
 fn status_of(code: &str) -> Option<Status> {
-    if code == "default" {
+    if code == Member::Default.as_str() {
         return Some(Status::Default);
     }
     if let Ok(c) = code.parse::<u16>() {
@@ -1091,18 +1059,18 @@ fn status_of(code: &str) -> Option<Status> {
 
 /// Returns the `links` of a response with `$ref`s followed. Links without a local target are dropped.
 fn links(b: &Builder<'_>, r: &Value, rptr: &Pointer) -> Vec<Link> {
-    let Some(Value::Object(ls)) = r.get("links") else { return vec![] };
+    let Some(Value::Object(ls)) = r.keyword(Member::Links) else { return vec![] };
     ls.iter()
         .filter(|(k, _)| !k.starts_with("x-"))
         .filter_map(|(name, l)| {
-            let (l, _) = resolve_value(b, l, &join(&join(rptr, "links"), name))?;
-            let target = if let Some(id) = l.get("operationId").and_then(Value::as_str) {
+            let (l, _) = resolve_value(b, l, &join(&join(rptr, Member::Links.as_str()), name))?;
+            let target = if let Some(id) = l.keyword(Member::OperationId).and_then(Value::as_str) {
                 LinkTarget::Id(id.to_owned())
             } else {
-                let r = l.get("operationRef").and_then(Value::as_str)?;
+                let r = l.keyword(Member::OperationRef).and_then(Value::as_str)?;
                 LinkTarget::Pointer(Pointer::from_escaped(json::percent_decode(b.doc.local_pointer(r)?.as_str())))
             };
-            let params = match l.get("parameters") {
+            let params = match l.keyword(Member::Parameters) {
                 Some(Value::Object(ps)) => ps.iter().map(|(k, v)| (k.clone(), v.clone())).collect(),
                 _ => vec![],
             };
@@ -1111,7 +1079,7 @@ fn links(b: &Builder<'_>, r: &Value, rptr: &Pointer) -> Vec<Link> {
                 doc: doc_of(&l),
                 target,
                 params,
-                request_body: l.get("requestBody").cloned(),
+                request_body: l.keyword(Member::RequestBody).cloned(),
                 server: l.pointer("/server/url").and_then(Value::as_str).map(String::from),
             })
         })
@@ -1122,11 +1090,13 @@ fn links(b: &Builder<'_>, r: &Value, rptr: &Pointer) -> Vec<Link> {
 /// there is one `default` without a body. The handler then picks the status.
 fn responses(b: &mut Builder<'_>, site: &Site<'_>, prefix: &Name) -> Vec<Resp> {
     let mut out = vec![];
-    let rs = site.op.get("responses").and_then(Value::as_object);
+    let rs = site.op.keyword(Member::Responses).and_then(Value::as_object);
     let mut taken = BTreeSet::new();
     for (code, r) in rs.into_iter().flatten().filter(|(k, _)| !k.starts_with("x-")) {
         let Some(status) = status_of(code) else { continue };
-        let Some((r, rptr)) = resolve_value(b, r, &join(&join(site.op_ptr, "responses"), code)) else { continue };
+        let Some((r, rptr)) = resolve_value(b, r, &join(&join(site.op_ptr, Member::Responses.as_str()), code)) else {
+            continue;
+        };
         let variant = match status {
             Status::Code(c) => status_name(c),
             Status::Range(n) => range_name(n),
@@ -1139,14 +1109,14 @@ fn responses(b: &mut Builder<'_>, site: &Site<'_>, prefix: &Name) -> Vec<Resp> {
         }
         let headers = response_headers(b, &r, &rptr, &prefix.and(&variant));
         // 3.2 `summary` leads; `description` follows as the body of the doc.
-        let text = |k: &str| json::string(&r, k);
-        let doc = match (text("summary"), text("description")) {
+        let text = |k| json::string(&r, k);
+        let doc = match (text(Member::Summary), text(Member::Description)) {
             (Some(s), Some(d)) if !d.is_empty() && d != s => Some(format!("{s}\n\n{d}")),
             (Some(s), _) => Some(s),
             (None, d) => d,
         };
         let links = links(b, &r, &rptr);
-        let shared = rptr.component_key("responses").map(|n| Name::new(&n));
+        let shared = rptr.component_key(Member::Responses).map(|n| Name::new(&n));
         out.push(Resp { status, variant, contents, headers, doc, links, shared });
     }
     if out.is_empty() {
@@ -1168,37 +1138,40 @@ fn responses(b: &mut Builder<'_>, site: &Site<'_>, prefix: &Name) -> Vec<Resp> {
 fn response_headers(b: &mut Builder<'_>, r: &Value, rptr: &Pointer, prefix: &Name) -> Vec<ResponseHeader> {
     let mut taken = reserved(&["status", "body"]);
     let mut out = vec![];
-    let Some(Value::Object(hs)) = r.get("headers") else { return out };
+    let Some(Value::Object(hs)) = r.keyword(Member::Headers) else { return out };
     for (hname, h) in hs.iter().filter(|(n, _)| !n.eq_ignore_ascii_case("content-type")) {
-        let Some((h, hptr)) = resolve_value(b, h, &join(&join(rptr, "headers"), hname)) else { continue };
+        let Some((h, hptr)) = resolve_value(b, h, &join(&join(rptr, Member::Headers.as_str()), hname)) else {
+            continue;
+        };
         // `content` (one media type) instead of `schema`. The header carries
         // the encoding of that media type typed by its schema. JSON is
         // written as JSON text. Other media types (`text/plain`) carry the
         // text of the value itself as the `simple` style does.
-        let media = h.get("content").and_then(Value::as_object).and_then(|m| m.iter().next()).and_then(|(m, mo)| {
-            let (mo, mptr) = resolve_value(b, mo, &join(&join(&hptr, "content"), m))?;
-            Some((m.clone(), mo, mptr))
-        });
+        let media =
+            h.keyword(Member::Content).and_then(Value::as_object).and_then(|m| m.iter().next()).and_then(|(m, mo)| {
+                let (mo, mptr) = resolve_value(b, mo, &join(&join(&hptr, Member::Content.as_str()), m))?;
+                Some((m.clone(), mo, mptr))
+            });
         let codec = match media.as_ref().map(|(m, ..)| MediaKind::of(m)) {
             Some(MediaKind::Json) => HeaderCodec::Json,
             Some(MediaKind::Linkset) => HeaderCodec::Linkset,
             Some(_) | None => {
-                HeaderCodec::Simple { explode: h.get("explode").and_then(Value::as_bool).unwrap_or(false) }
+                HeaderCodec::Simple { explode: h.keyword(Member::Explode).and_then(Value::as_bool).unwrap_or(false) }
             }
         };
         let (s, sptr) = match &media {
-            Some((_, mo, mptr)) => (json::schema(mo), join(mptr, "schema")),
-            None => (json::schema(&h), join(&hptr, "schema")),
+            Some((_, mo, mptr)) => (json::schema(mo), join(mptr, Member::Schema.as_str())),
+            None => (json::schema(&h), join(&hptr, Member::Schema.as_str())),
         };
-        let required = json::flag(&h, "required");
+        let required = json::flag(&h, Member::Required);
         let ty = b.ty(&s, &sptr, &prefix.and(&Name::new(hname)));
         out.push(ResponseHeader {
             name: Name::new(hname),
             wire: HeaderName::new(hname),
             ty: if required { ty } else { ty.option() },
             codec,
-            doc: json::string(&h, "description"),
-            deprecated: h.get("deprecated") == Some(&Value::Bool(true)),
+            doc: json::string(&h, Member::Description),
+            deprecated: h.keyword(Member::Deprecated) == Some(&Value::Bool(true)),
             examples: examples_of(b, &h, &hptr, false),
         });
     }
@@ -1249,10 +1222,11 @@ fn schema_part_types(
     mptr: &Pointer,
 ) -> Vec<(String, String)> {
     let mut out = property_encoding(media_obj);
-    let props = schema.and_then(|sc| resolve_value(b, sc, mptr)).and_then(|(sc, _)| sc.get("properties").cloned());
+    let props =
+        schema.and_then(|sc| resolve_value(b, sc, mptr)).and_then(|(sc, _)| sc.keyword(Keyword::Properties).cloned());
     for (prop, ps) in props.as_ref().and_then(Value::as_object).into_iter().flatten() {
         let Some((ps, _)) = resolve_value(b, ps, mptr) else { continue };
-        if let Some(media) = ps.get("contentMediaType").and_then(Value::as_str)
+        if let Some(media) = ps.keyword(Keyword::ContentMediaType).and_then(Value::as_str)
             && !out.iter().any(|(p, _)| p == prop)
         {
             out.push((prop.clone(), media.to_owned()));
@@ -1272,19 +1246,21 @@ fn media_variants(content: &serde_json::Map<String, Value>) -> BTreeMap<&str, Na
 }
 
 fn contents(b: &mut Builder<'_>, holder: &Value, ptr: &Pointer, hint: &Name) -> Vec<Content> {
-    let Some(Value::Object(content)) = holder.get("content") else { return vec![] };
+    let Some(Value::Object(content)) = holder.keyword(Member::Content) else { return vec![] };
     let mut out = vec![];
     let variants = media_variants(content);
     for (media, media_obj) in content {
-        let Some((media_obj, mptr)) = resolve_value(b, media_obj, &join(&join(ptr, "content"), media)) else {
+        let Some((media_obj, mptr)) = resolve_value(b, media_obj, &join(&join(ptr, Member::Content.as_str()), media))
+        else {
             continue;
         };
-        let item_schema = media_obj.get("itemSchema");
-        let schema = media_obj.get("schema");
+        let item_schema = media_obj.keyword(Member::ItemSchema);
+        let schema = media_obj.keyword(Member::Schema);
         let mut kind = sequence_kind(b, MediaKind::of(media), item_schema.is_some(), &mptr, media);
-        unchecked_keywords(b, kind, schema, &join(&mptr, "schema"), media);
-        let schema_ty =
-            |b: &mut Builder<'_>| schema.map_or(Ty::Leaf(Leaf::Any), |s| b.ty(s, &join(&mptr, "schema"), hint));
+        unchecked_keywords(b, kind, schema, &join(&mptr, Member::Schema.as_str()), media);
+        let schema_ty = |b: &mut Builder<'_>| {
+            schema.map_or(Ty::Leaf(Leaf::Any), |s| b.ty(s, &join(&mptr, Member::Schema.as_str()), hint))
+        };
         let item_hint = hint.and(&Name::new("Item"));
         let mut open_prefix = None;
         let ty = match kind {
@@ -1292,11 +1268,13 @@ fn contents(b: &mut Builder<'_>, holder: &Value, ptr: &Pointer, hint: &Name) -> 
             MediaKind::Text => Ty::Leaf(Leaf::String),
             MediaKind::Bytes => Ty::Leaf(Leaf::Bytes),
             MediaKind::JsonLines | MediaKind::JsonSeq | MediaKind::Sse => {
-                let item_ty = match (item_schema, schema.and_then(|s| s.get("items"))) {
-                    (Some(item), _) => b.ty(item, &join(&mptr, "itemSchema"), &item_hint),
-                    (None, Some(items)) => b.ty(items, &join(&join(&mptr, "schema"), "items"), &item_hint),
+                let item_ty = match (item_schema, schema.and_then(|s| s.keyword(Keyword::Items))) {
+                    (Some(item), _) => b.ty(item, &join(&mptr, Member::ItemSchema.as_str()), &item_hint),
+                    (None, Some(items)) => {
+                        b.ty(items, &join(&join(&mptr, Member::Schema.as_str()), Keyword::Items.as_str()), &item_hint)
+                    }
                     // Before 3.2 (no `itemSchema`) the item type is in `schema`. A non-array schema describes one item.
-                    (None, None) => match schema.map(|s| b.ty(s, &join(&mptr, "schema"), &item_hint)) {
+                    (None, None) => match schema.map(|s| b.ty(s, &join(&mptr, Member::Schema.as_str()), &item_hint)) {
                         Some(Ty::Vec(item)) => *item,
                         Some(item) => item,
                         None => Ty::Leaf(Leaf::Any),
@@ -1306,7 +1284,7 @@ fn contents(b: &mut Builder<'_>, holder: &Value, ptr: &Pointer, hint: &Name) -> 
             }
             MediaKind::Json | MediaKind::Linkset => schema_ty(b),
             MediaKind::Multipart => match schema.and_then(|s| binary_parts(s, &media_obj)) {
-                Some(s) => fields_if_any(b.ty(&s, &join(&mptr, "schema"), hint)),
+                Some(s) => fields_if_any(b.ty(&s, &join(&mptr, Member::Schema.as_str()), hint)),
                 None => fields_if_any(schema_ty(b)),
             },
             MediaKind::Form => fields_if_any(schema_ty(b)),
@@ -1331,7 +1309,7 @@ fn contents(b: &mut Builder<'_>, holder: &Value, ptr: &Pointer, hint: &Name) -> 
         let examples = examples_of(b, &media_obj, &mptr, kind == MediaKind::Json);
         let form_styles = if kind == MediaKind::Form { form_styles(b, &media_obj, schema, &mptr) } else { vec![] };
         out.push(Content {
-            doc: json::string(&media_obj, "description"),
+            doc: json::string(&media_obj, Member::Description),
             media: media.clone(),
             kind,
             xml: if kind == MediaKind::Xml { xml_root(b, &ty, schema, &mptr, hint) } else { None },
@@ -1344,7 +1322,7 @@ fn contents(b: &mut Builder<'_>, holder: &Value, ptr: &Pointer, hint: &Name) -> 
             form_styles,
             serialized: if kind == MediaKind::Xml { serialized_of(b, &media_obj, &mptr) } else { vec![] },
             transfer: if kind == MediaKind::Multipart { base64_parts(b, &media_obj, &mptr) } else { vec![] },
-            item_limits: item_limits(b, kind, schema, &join(&mptr, "schema")),
+            item_limits: item_limits(b, kind, schema, &join(&mptr, Member::Schema.as_str())),
         });
     }
     out
@@ -1360,17 +1338,19 @@ fn item_limits(b: &Builder<'_>, kind: MediaKind, schema: Option<&Value>, at: &Po
 
 /// Returns the properties of a multipart object whose schema says `contentEncoding: base64`.
 fn base64_parts(b: &Builder<'_>, media_obj: &Value, mptr: &Pointer) -> Vec<String> {
-    let Some((schema, _)) = media_obj.get("schema").and_then(|s| resolve_value(b, s, &join(mptr, "schema"))) else {
+    let Some((schema, _)) =
+        media_obj.keyword(Member::Schema).and_then(|s| resolve_value(b, s, &join(mptr, Member::Schema.as_str())))
+    else {
         return vec![];
     };
     schema
-        .get("properties")
+        .keyword(Keyword::Properties)
         .and_then(Value::as_object)
         .into_iter()
         .flatten()
         .filter(|(_, p)| {
             let p = resolve_value(b, p, &Pointer::root()).map_or_else(|| (*p).clone(), |(v, _)| v);
-            p.get("contentEncoding").and_then(Value::as_str) == Some("base64")
+            p.keyword(Keyword::ContentEncoding).and_then(Value::as_str) == Some("base64")
         })
         .map(|(k, _)| k.clone())
         .collect()
@@ -1391,7 +1371,7 @@ fn is_empty_schema(s: &Value) -> bool {
 /// They are rewritten as binary strings so that they type as bytes. A part whose `encoding.contentType` is
 /// JSON or text keeps its empty schema. Only an inline object is rewritten. A `$ref`'d one may be JSON elsewhere.
 fn binary_parts(schema: &Value, media_obj: &Value) -> Option<Value> {
-    let props = schema.get("properties")?.as_object()?;
+    let props = schema.keyword(Keyword::Properties)?.as_object()?;
     let binary = |prop: &str| {
         let ct = media_obj.pointer(&format!("/encoding/{}/contentType", escape_token(prop))).and_then(Value::as_str);
         ct.is_none_or(all_binary)
@@ -1407,7 +1387,8 @@ fn binary_parts(schema: &Value, media_obj: &Value) -> Option<Value> {
         if is_empty_schema(p) {
             *out.pointer_mut(&at)? = bytes();
             changed = true;
-        } else if p.get("type").and_then(Value::as_str) == Some("array") && p.get("items").is_some_and(is_empty_schema)
+        } else if p.keyword(Keyword::Type).and_then(Value::as_str) == Some("array")
+            && p.keyword(Keyword::Items).is_some_and(is_empty_schema)
         {
             *out.pointer_mut(&format!("{at}/items"))? = bytes();
             changed = true;
@@ -1426,37 +1407,49 @@ fn fields_if_any(ty: Ty) -> Ty {
 /// `items` and a tuple for closed `prefixItems`. It is `(P0, .., Vec<Item>)` for
 /// `prefixItems` followed by `items` (with the prefix length). `None` means not an array.
 fn mixed_ty(b: &mut Builder<'_>, media_obj: &Value, mptr: &Pointer, hint: &Name) -> (Option<Ty>, Option<usize>) {
-    let (item_schema, schema) = (media_obj.get("itemSchema"), media_obj.get("schema"));
+    let (item_schema, schema) = (media_obj.keyword(Member::ItemSchema), media_obj.keyword(Member::Schema));
     // A part with an empty schema is `application/octet-stream` (Encoding Object defaults) unless its encoding
     // says JSON or text. So it is bytes, as the streaming and byte-range examples of 3.2 send images and video.
     let part = |b: &mut Builder<'_>, s: &Value, at: &Pointer, name: &Name, enc: Option<&Value>| {
-        let ct = enc.and_then(|e| e.get("contentType")).and_then(Value::as_str);
+        let ct = enc.and_then(|e| e.keyword(Member::ContentType)).and_then(Value::as_str);
         let binary = ct.is_none_or(all_binary);
         if binary && is_empty_schema(s) { Ty::Leaf(Leaf::Binary) } else { b.ty(s, at, name) }
     };
     if let Some(item) = item_schema {
-        let ty = part(b, item, &join(mptr, "itemSchema"), &hint.and(&Name::new("Item")), media_obj.get("itemEncoding"));
+        let ty = part(
+            b,
+            item,
+            &join(mptr, Member::ItemSchema.as_str()),
+            &hint.and(&Name::new("Item")),
+            media_obj.keyword(Member::ItemEncoding),
+        );
         return (Some(Ty::Vec(Box::new(ty))), None);
     }
     let Some(s) = schema else { return (None, None) };
-    let Some((sv, sptr)) = resolve_value(b, s, &join(mptr, "schema")) else { return (None, None) };
-    if let (Some(Value::Array(prefix)), Some(items)) = (sv.get("prefixItems"), sv.get("items"))
+    let Some((sv, sptr)) = resolve_value(b, s, &join(mptr, Member::Schema.as_str())) else { return (None, None) };
+    if let (Some(Value::Array(prefix)), Some(items)) = (sv.keyword(Keyword::PrefixItems), sv.keyword(Keyword::Items))
         && *items != Value::Bool(false)
     {
-        let encodings = media_obj.get("prefixEncoding").and_then(Value::as_array);
+        let encodings = media_obj.keyword(Member::PrefixEncoding).and_then(Value::as_array);
         let mut tys: Vec<Ty> = prefix
             .iter()
             .enumerate()
             .map(|(i, p)| {
-                let at = join(&join(&sptr, "prefixItems"), &i.to_string());
+                let at = join(&join(&sptr, Keyword::PrefixItems.as_str()), &i.to_string());
                 part(b, p, &at, &hint.and(&Name::new(&format!("Part{i}"))), encodings.and_then(|e| e.get(i)))
             })
             .collect();
-        let item = part(b, items, &join(&sptr, "items"), &hint.and(&Name::new("Item")), media_obj.get("itemEncoding"));
+        let item = part(
+            b,
+            items,
+            &join(&sptr, Keyword::Items.as_str()),
+            &hint.and(&Name::new("Item")),
+            media_obj.keyword(Member::ItemEncoding),
+        );
         tys.push(Ty::Vec(Box::new(item)));
         return (Some(Ty::Tuple(tys)), Some(prefix.len()));
     }
-    let ty = b.ty(s, &join(mptr, "schema"), hint);
+    let ty = b.ty(s, &join(mptr, Member::Schema.as_str()), hint);
     (matches!(ty, Ty::Vec(_) | Ty::Tuple(_)).then_some(ty), None)
 }
 

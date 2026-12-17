@@ -17,8 +17,8 @@ use serde_json::{Value, json};
 
 use crate::diag::Diagnostics;
 use crate::json;
-use crate::json::Pointer;
 use crate::json::join;
+use crate::json::{Member, Pointer};
 use crate::spec::{OLDER_DRAFTS, TYPE_NAMES, dialect_id};
 use crate::walk::{self, Obj, Visit};
 
@@ -200,7 +200,7 @@ fn lone_ref(s: &mut Obj, ptr: &Pointer) {
     let annotates = |o: &Obj, beside: &str| {
         o.keys().all(|k| k == beside || ANNOTATIONS.contains(&k.as_str()) || k.starts_with("x-"))
     };
-    let component = ptr.component_key("schemas").is_some();
+    let component = ptr.component_key(Member::Schemas).is_some();
     let Some(Value::Array(members)) = s.get("allOf") else { return };
     let refs = members.iter().filter(|m| m.as_object().is_some_and(|m| m.contains_key("$ref"))).count();
     let fits = |m: &Value| m.as_object().is_some_and(|m| annotates(m, "$ref"));
