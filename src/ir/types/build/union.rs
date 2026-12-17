@@ -1,24 +1,26 @@
 //! Objects, `allOf` and unions as the `Builder` builds them.
 
-use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::Value;
 
-use super::super::rewrite::FALLBACK;
 use super::super::{
-    Access, Constraints, EnumValue, Field, Int, JsonKind, Kind, Leaf, NodeType, Presence, Struct, Ty, TypeDef, Union,
-    UnionMode, Variant,
+    Access, Constraints, EnumValue, Field, Int, JsonKind, Kind, Leaf, NodeType, Presence, Struct, Ty, Union, UnionMode,
+    Variant,
 };
 use super::Builder;
 use super::keywords::{
     MAX_SCHEMA_DEPTH, annotation, both, dependent_names, property_examples, regex, struct_patterns, type_set,
-    union_keyword, value_kind,
+    union_keyword,
 };
+use super::kinds::{Kinds, kinds_apart};
 use crate::ir::names::{Name, reserved, shortest_first, unique, unique_sorted};
 use crate::json;
 use crate::json::Pointer;
 use crate::json::{join, pointer};
+
+mod tag;
+use tag::{const_of, inferred_tag};
 
 impl Builder<'_> {
     pub(super) fn object(&mut self, o: &serde_json::Map<String, Value>, ptr: &Pointer, name: &Name) -> Struct {
@@ -769,42 +771,6 @@ fn stored_additional(schema: &serde_json::Map<String, Value>, ap: &Value) -> Val
     if schema.contains_key("patternProperties") && ap.is_object() { Value::Bool(true) } else { ap.clone() }
 }
 
-/// Can a union whose variants have `kinds` pick its variant by the JSON kind of a value? Not when a kind is `Any` or
-/// two are equal, nor with an integer and a number: an integer is a number too, and the number branch may accept one
-/// that the integer branch refuses.
-fn kinds_apart(kinds: &[JsonKind]) -> bool {
-    let distinct: BTreeSet<&JsonKind> = kinds.iter().collect();
-    !kinds.contains(&JsonKind::Any)
-        && distinct.len() == kinds.len()
-        && !(distinct.contains(&JsonKind::Integer) && distinct.contains(&JsonKind::Number))
-}
-
-/// Picks the mode of a union while it is built. A variant whose type is still being built then has no kind yet, so the
-/// union tries its variants in order. Once every type is built, such a union whose variants have distinct kinds picks
-/// by kind, as one built later would. Repeated until nothing changes: a union's kind can depend on another union.
-pub(super) fn by_kind_when_known(defs: &mut [TypeDef]) {
-    loop {
-        let mut known = Kinds::new(defs);
-        let settle: Vec<usize> = (0..defs.len())
-            .filter(|&i| {
-                let Kind::Union(u) = &defs[i].kind else { return false };
-                if u.mode != UnionMode::Untagged {
-                    return false;
-                }
-                kinds_apart(&u.variants.iter().map(|v| known.of(&v.ty)).collect::<Vec<_>>())
-            })
-            .collect();
-        if settle.is_empty() {
-            return;
-        }
-        for i in settle {
-            if let Kind::Union(u) = &mut defs[i].kind {
-                u.mode = UnionMode::ByKind;
-            }
-        }
-    }
-}
-
 /// Most string values an inline branch's variant is named after (`OptimizingOrDone`). More look like a list.
 pub(super) const MAX_HINT_VALUES: usize = 3;
 
@@ -892,77 +858,6 @@ pub(crate) fn strip_common_prefix(vs: &mut [Variant]) {
         for (v, c) in vs.iter_mut().zip(cut) {
             v.name = c;
         }
-    }
-}
-
-/// Returns a union tagged by one property with distinct constants in every branch
-/// (a conditional union's fallback branch accepts every other value).
-pub(crate) fn inferred_tag(
-    branches: &[(Value, Pointer)],
-    resolved: &[Option<serde_json::Map<String, Value>>],
-    out: &mut [Variant],
-) -> Option<UnionMode> {
-    let candidates: Vec<String> = resolved
-        .first()?
-        .as_ref()?
-        .get("properties")
-        .and_then(Value::as_object)
-        .map(|p| p.keys().cloned().collect())?;
-    let fallback = branches.iter().position(|(b, _)| b.get(FALLBACK) == Some(&Value::Bool(true)));
-    for prop in candidates {
-        let tags: Option<Vec<Vec<String>>> = resolved
-            .iter()
-            .enumerate()
-            .map(|(i, r)| if Some(i) == fallback { Some(vec![]) } else { r.as_ref().and_then(|m| consts_of(m, &prop)) })
-            .collect();
-        let Some(tags) = tags else { continue };
-        // A branch that does not require the property also accepts a value without it: no tag then picks it.
-        let required = resolved
-            .iter()
-            .enumerate()
-            .all(|(i, r)| Some(i) == fallback || r.as_ref().is_some_and(|m| requires(m, &prop)));
-        if !required {
-            continue;
-        }
-        let all: Vec<&String> = tags.iter().flatten().collect();
-        let set: BTreeSet<&String> = all.iter().copied().collect();
-        if set.len() == all.len() && !all.is_empty() {
-            for (v, tag) in out.iter_mut().zip(tags) {
-                v.tags = tag;
-            }
-            return Some(UnionMode::Tagged { property: prop, default: fallback });
-        }
-    }
-    None
-}
-
-/// Does a branch require `prop`, in its own `required` or in that of one of its `allOf` members?
-fn requires(m: &serde_json::Map<String, Value>, prop: &str) -> bool {
-    let own = |m: &serde_json::Map<String, Value>| {
-        m.get("required").and_then(Value::as_array).is_some_and(|r| r.iter().any(|x| x == prop))
-    };
-    own(m)
-        || m.get("allOf").and_then(Value::as_array).is_some_and(|all| all.iter().filter_map(Value::as_object).any(own))
-}
-
-/// Returns the string values that a branch pins `prop` to. That is its `const` or every value of its `enum`.
-pub(crate) fn consts_of(m: &serde_json::Map<String, Value>, prop: &str) -> Option<Vec<String>> {
-    if let Some(c) = const_of(m, prop) {
-        return Some(vec![c]);
-    }
-    let values = m.get("properties")?.get(prop)?.get("enum")?.as_array()?;
-    let strings: Option<Vec<String>> = values.iter().map(json::owned_str).collect();
-    strings.filter(|s| !s.is_empty())
-}
-
-pub(crate) fn const_of(m: &serde_json::Map<String, Value>, prop: &str) -> Option<String> {
-    let p = m.get("properties")?.get(prop)?;
-    if let Some(c) = p.get("const").and_then(Value::as_str) {
-        return Some(c.to_owned());
-    }
-    match p.get("enum").and_then(Value::as_array) {
-        Some(values) if values.len() == 1 => values[0].as_str().map(String::from),
-        _ => None,
     }
 }
 
@@ -1060,105 +955,6 @@ pub(crate) fn with_external_docs(doc: Option<String>, s: &Value) -> Option<Strin
     })
 }
 
-pub(crate) fn kind_in(defs: &[TypeDef], ty: &Ty) -> JsonKind {
-    Kinds::new(defs).of(ty)
-}
-
-/// The JSON kinds of the named types of `defs`, each found once. A union of unions asks for the kind of each type
-/// again on every path to it: found afresh each time, that grows with the paths and not with the types. `known` keeps
-/// the kinds that are final across calls: a builder asks once per union, and a chain of unions would walk every union
-/// before it each time.
-pub(crate) struct Kinds<'d> {
-    defs: &'d [TypeDef],
-    /// The types met so far.
-    found: BTreeMap<usize, Found>,
-    known: Option<&'d RefCell<Vec<Option<JsonKind>>>>,
-    /// Whether the kind being found met a type still being built or a cycle: then it is not final.
-    unsettled: bool,
-}
-
-/// Where finding the kind of a named type is.
-#[derive(Clone, Copy)]
-pub(super) enum Found {
-    /// Met again while it is found, the type is on a cycle and accepts any value.
-    Finding,
-    Kind(JsonKind),
-}
-
-impl<'d> Kinds<'d> {
-    pub(crate) fn new(defs: &'d [TypeDef]) -> Self {
-        Self { defs, found: BTreeMap::new(), known: None, unsettled: false }
-    }
-
-    /// [`Kinds::new`] that loads and keeps the final kinds in `known`.
-    fn remembering(defs: &'d [TypeDef], known: &'d RefCell<Vec<Option<JsonKind>>>) -> Self {
-        Self { known: Some(known), ..Self::new(defs) }
-    }
-
-    pub(crate) fn of(&mut self, ty: &Ty) -> JsonKind {
-        match ty {
-            Ty::Leaf(Leaf::Bool) => JsonKind::Bool,
-            Ty::Leaf(Leaf::Int(_)) => JsonKind::Integer,
-            Ty::Leaf(Leaf::F32 | Leaf::F64 | Leaf::Decimal | Leaf::Decimal128) => JsonKind::Number,
-            Ty::Leaf(Leaf::String | Leaf::Bytes | Leaf::Binary | Leaf::Format(_)) => JsonKind::String,
-            Ty::Leaf(Leaf::Any) => JsonKind::Any,
-            Ty::Leaf(_) => JsonKind::Null,
-            Ty::Vec(_) | Ty::Array(..) | Ty::Tuple(_) => JsonKind::Array,
-            Ty::Map(_) => JsonKind::Object,
-            Ty::Option(t) | Ty::Indirect(t) => self.of(t),
-            Ty::Named(id) => self.named(id.0),
-        }
-    }
-
-    fn named(&mut self, i: usize) -> JsonKind {
-        if let Some(kind) = self.known.and_then(|k| k.borrow().get(i).copied().flatten()) {
-            return kind;
-        }
-        match self.found.get(&i).copied() {
-            Some(Found::Kind(kind)) => return kind,
-            Some(Found::Finding) => {
-                self.unsettled = true;
-                return JsonKind::Any;
-            }
-            None => {}
-        }
-        self.found.insert(i, Found::Finding);
-        let outer = std::mem::replace(&mut self.unsettled, false);
-        let defs = self.defs;
-        let kind = match &defs[i].kind {
-            Kind::Struct(_) => JsonKind::Object,
-            Kind::StrEnum(_) => JsonKind::String,
-            Kind::Checked(c) => self.of(&c.base),
-            Kind::IntEnum(_) => JsonKind::Integer,
-            Kind::Const(v) => value_kind(v),
-            // A closed union whose variants share a kind has that kind. An open one accepts any value.
-            Kind::Union(u) if !u.open => {
-                let mut kinds = u.variants.iter().map(|v| self.of(&v.ty));
-                let first = kinds.next().unwrap_or(JsonKind::Any);
-                if kinds.all(|k| k == first) { first } else { JsonKind::Any }
-            }
-            Kind::Union(_) => JsonKind::Any,
-            Kind::Pending => {
-                self.unsettled = true;
-                JsonKind::Any
-            }
-            Kind::Alias(t) | Kind::Newtype(t) | Kind::JsonText(t) => self.of(t),
-        };
-        self.found.insert(i, Found::Kind(kind));
-        if !self.unsettled
-            && let Some(known) = self.known
-        {
-            let mut known = known.borrow_mut();
-            if known.len() <= i {
-                known.resize(i + 1, None);
-            }
-            known[i] = Some(kind);
-        }
-        self.unsettled |= outer;
-        kind
-    }
-}
-
 impl Builder<'_> {
     /// Does the JSON pointer `tokens` (unescaped) reach a value of `ty`? A property must be declared, an index must be
     /// one of an array. A map, an untyped value, a union or a type still being built may hold anything.
@@ -1223,13 +1019,15 @@ fn text_ranks(texts: &[String]) -> BTreeMap<usize, usize> {
 
 #[cfg(test)]
 mod tests {
+    use std::cell::RefCell;
+
     use serde_json::json;
 
     use super::*;
     use crate::diag::Diagnostics;
     use crate::ir::names::Reserved;
-    use crate::ir::types::TypeId;
     use crate::ir::types::build::keywords::MAX_ALIAS_HOPS;
+    use crate::ir::types::{TypeDef, TypeId};
     use crate::json::Doc;
 
     /// Returns the types of the components `schemas`.
