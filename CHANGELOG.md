@@ -1,5 +1,36 @@
 # Changelog
 
+## [0.0.8](https://github.com/AlphaJack/honig/compare/v0.0.7...v0.0.8) - 2026-12-17
+
+### Added
+
+#### Runtime
+
+- Add WebSocket sockets over any HTTP version, with no runtime of their own ([#1461](https://github.com/AlphaJack/honig/pull/1461))
+
+#### Generator
+
+- Serve and call the WebSocket channels of AsyncAPI 3 descriptions ([#1462](https://github.com/AlphaJack/honig/pull/1462))
+
+### Fixed
+
+#### Runtime
+
+- End a WebSocket's receiving once the peer broke the protocol ([#1488](https://github.com/AlphaJack/honig/pull/1488))
+
+#### Generator
+
+- Refuse an additionalOperations key that is no HTTP method ([#1475](https://github.com/AlphaJack/honig/pull/1475))
+- Generate the callbacks of an operation under additionalOperations ([#1471](https://github.com/AlphaJack/honig/pull/1471))
+
+### Optimized
+
+#### Generator
+
+- **Breaking:** Generate builders only for the values a crate builds ([#1477](https://github.com/AlphaJack/honig/pull/1477))
+- Decode every union from its buffered text ([#1476](https://github.com/AlphaJack/honig/pull/1476))
+- Parse each generated item once ([#1466](https://github.com/AlphaJack/honig/pull/1466))
+
 ## [0.0.7](https://github.com/AlphaJack/honig/compare/v0.0.6...v0.0.7) - 2026-12-16
 
 ### Added
