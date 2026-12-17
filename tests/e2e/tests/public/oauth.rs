@@ -164,6 +164,9 @@ async fn the_token_endpoint_of_the_shop_accepts_a_code_and_a_refresh_token_once(
 
     let forged = Pkce::new().unwrap();
     assert!(sign_in(&anonymous, &code, &forged).await.is_err(), "another verifier proves nothing");
+    assert!(sign_in(&anonymous, &code, &pkce).await.is_err(), "a failed exchange uses the code up");
+
+    let code = shop.consent(&consent_request(&authorization_url(&pkce, "state-1")), shop::AccountId(0)).unwrap();
     let shopper = sign_in(&anonymous, &code, &pkce).await.unwrap();
     assert!(shopper.list_orders().await.unwrap().into_result().unwrap().is_empty());
     assert!(sign_in(&anonymous, &code, &pkce).await.is_err(), "a code is accepted once");

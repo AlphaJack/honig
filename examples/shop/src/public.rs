@@ -74,8 +74,8 @@ pub(crate) enum Grant {
         granted: Granted<AccountId, AccountScope>,
         expires: honig::jiff::Timestamp,
     },
-    /// A refresh token. It has no end: the token endpoint accepts it once and replaces it.
-    Refresh(Granted<AccountId, AccountScope>),
+    /// A refresh token, until the time that it stores. The token endpoint accepts it once and replaces it.
+    Refresh(Granted<AccountId, AccountScope>, honig::jiff::Timestamp),
     /// A device code of a staff tool, until `expires`. `member` is set once a member of the staff typed its user code.
     Device { user_code: String, scopes: Vec<StaffScope>, member: Option<String>, expires: honig::jiff::Timestamp },
 }
@@ -86,6 +86,8 @@ pub(crate) const TOKEN_SECONDS: u32 = 3600;
 const DEVICE_SECONDS: u32 = 600;
 /// How long a code from the consent page lasts, in seconds: one minute.
 const CODE_SECONDS: u32 = 60;
+/// How long a refresh token lasts, in seconds: 30 days. Each refresh gives a new one.
+const REFRESH_SECONDS: u32 = 30 * 86_400;
 
 // ANCHOR: session-token
 /// A random token of 32 bytes.
@@ -187,7 +189,7 @@ impl Shop {
             Grant::Device { user_code: code, member, expires, .. } if code == user_code && *expires > now => {
                 Some(member)
             }
-            Grant::Device { .. } | Grant::Code { .. } | Grant::Refresh(_) => None,
+            Grant::Device { .. } | Grant::Code { .. } | Grant::Refresh(..) => None,
         });
         Ok(device.map(|approved| *approved = Some(member.to_owned())).is_some())
     }
@@ -208,7 +210,7 @@ impl Shop {
         let access_token = random_token()?;
         let refresh_token = random_token()?;
         lock(&self.tokens)?.insert(digest(&access_token), (granted.clone(), in_seconds(TOKEN_SECONDS)));
-        lock(&self.grants)?.insert(digest(&refresh_token), Grant::Refresh(granted));
+        lock(&self.grants)?.insert(digest(&refresh_token), Grant::Refresh(granted, in_seconds(REFRESH_SECONDS)));
         Ok(ops::token::Response::Ok(bearer(access_token, Some(refresh_token))))
     }
 }
@@ -307,33 +309,33 @@ impl api::Api for Shop {
         match form.grant_type.as_str() {
             "authorization_code" => {
                 let mut grants = lock(&self.grants)?;
-                let Some(Grant::Code { client_id, redirect_uri, challenge, expires, .. }) =
-                    grants.get(&presented(&form.code))
+                let key = presented(&form.code);
+                if !matches!(grants.get(&key), Some(Grant::Code { .. })) {
+                    return Ok(token_error("invalid_grant"));
+                }
+                // A code is good for one attempt: a wrong verifier, client or redirect URI uses it up too.
+                let Some(Grant::Code { client_id, redirect_uri, challenge, granted, expires }) = grants.remove(&key)
                 else {
                     return Ok(token_error("invalid_grant"));
                 };
-                if *expires <= honig::jiff::Timestamp::now() {
-                    grants.remove(&presented(&form.code));
-                    return Ok(token_error("invalid_grant"));
-                }
+                drop(grants);
                 let verifier = form.code_verifier.as_deref().map(honig::Pkce::from_verifier);
-                let proven = verifier.is_some_and(|pkce| pkce.challenge == *challenge);
-                if !proven
-                    || form.client_id.as_ref() != Some(client_id)
-                    || form.redirect_uri.as_ref() != Some(redirect_uri)
+                let proven = verifier.is_some_and(|pkce| pkce.challenge == challenge);
+                if expires <= honig::jiff::Timestamp::now()
+                    || !proven
+                    || form.client_id != Some(client_id)
+                    || form.redirect_uri != Some(redirect_uri)
                 {
                     return Ok(token_error("invalid_grant"));
                 }
-                let Some(Grant::Code { granted, .. }) = grants.remove(&presented(&form.code)) else {
-                    return Ok(token_error("invalid_grant"));
-                };
-                drop(grants);
                 self.issue(granted)
             }
             "refresh_token" => {
                 let grant = lock(&self.grants)?.remove(&presented(&form.refresh_token));
                 match grant {
-                    Some(Grant::Refresh(granted)) => self.issue(granted),
+                    Some(Grant::Refresh(granted, expires)) if expires > honig::jiff::Timestamp::now() => {
+                        self.issue(granted)
+                    }
                     _ => Ok(token_error("invalid_grant")),
                 }
             }
@@ -640,13 +642,19 @@ mod tests {
     }
 
     /// The status and the body of the answer to `method` on `path`.
-    async fn send(shop: Shop, method: &str, path: &str, headers: &[(&str, &str)], body: &str) -> (u16, String) {
+    async fn send(
+        shop: impl Into<std::sync::Arc<Shop>>,
+        method: &str,
+        path: &str,
+        headers: &[(&str, &str)],
+        body: &str,
+    ) -> (u16, String) {
         let mut request = honig::http::Request::builder().method(method).uri(path);
         for (name, value) in headers {
             request = request.header(*name, *value);
         }
         let request = request.body(honig::Body::new(body.to_owned())).unwrap();
-        let answer = api::Server::new(shop).into_service().handle(request).await;
+        let answer = api::Server::new(shop.into()).into_service().handle(request).await;
         (answer.status().as_u16(), String::from_utf8_lossy(answer.body().bytes()).into_owned())
     }
 
@@ -665,7 +673,7 @@ mod tests {
         assert!(!shop.approve_device("ABCD", "ann").unwrap(), "no device waits for an ended code");
         lock(&shop.grants).unwrap().values_mut().for_each(|grant| match grant {
             Grant::Device { member, .. } => *member = Some("ann".to_owned()),
-            Grant::Code { .. } | Grant::Refresh(_) => {}
+            Grant::Code { .. } | Grant::Refresh(..) => {}
         });
         let poll = "grant_type=urn:ietf:params:oauth:grant-type:device_code&device_code=device&client_id=shop-cli";
         let (status, body) = send(shop, "POST", "/oauth/token", &form, poll).await;
@@ -685,6 +693,39 @@ mod tests {
             &redirect_uri=https%3A%2F%2Fapp.example.com%2Fback";
         let (status, body) = send(shop, "POST", "/oauth/token", &form, exchange).await;
         assert_eq!((status, body.contains(r#""invalid_grant""#)), (400, true), "{body}");
+
+        let shop = Shop::default();
+        let refresh = Grant::Refresh(Granted::new(AccountId(0), scopes.to_vec()), past);
+        lock(&shop.grants).unwrap().insert(digest("refresh"), refresh);
+        let (status, body) =
+            send(shop, "POST", "/oauth/token", &form, "grant_type=refresh_token&refresh_token=refresh").await;
+        assert_eq!((status, body.contains(r#""invalid_grant""#)), (400, true), "an ended refresh token: {body}");
+    }
+
+    /// A code passes one exchange only: after a wrong verifier, the right one finds no code.
+    #[tokio::test]
+    async fn a_wrong_verifier_uses_up_the_code() {
+        let code = Grant::Code {
+            client_id: "app".to_owned(),
+            redirect_uri: "https://app.example.com/back".to_owned(),
+            challenge: honig::Pkce::from_verifier("verifier").challenge,
+            granted: Granted::new(AccountId(0), vec![AccountScope::OrdersRead]),
+            expires: in_seconds(CODE_SECONDS),
+        };
+        let shop = std::sync::Arc::new(Shop::default());
+        lock(&shop.grants).unwrap().insert(digest("code"), code);
+        let form = [("content-type", "application/x-www-form-urlencoded")];
+        let exchange = |verifier: &str| {
+            format!(
+                "grant_type=authorization_code&code=code&code_verifier={verifier}&client_id=app\
+                &redirect_uri=https%3A%2F%2Fapp.example.com%2Fback"
+            )
+        };
+        for verifier in ["guess", "verifier"] {
+            let (status, body) =
+                send(std::sync::Arc::clone(&shop), "POST", "/oauth/token", &form, &exchange(verifier)).await;
+            assert_eq!((status, body.contains(r#""invalid_grant""#)), (400, true), "{verifier}: {body}");
+        }
     }
 
     /// Waits until the chat of `shop` has no connection of `account`.
