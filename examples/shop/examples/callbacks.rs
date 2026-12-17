@@ -3,8 +3,7 @@
 use honig::ReqwestTransport;
 use shop::Shop;
 use shop::api::internal::{self as api, operations as ops, types};
-use shop::demo;
-use shop::webhooks::{sender, signed, verify};
+use shop::webhooks::{receiver_key, sender, signed, verify};
 use std::sync::Arc;
 use subtle::ConstantTimeEq as _;
 
@@ -40,13 +39,15 @@ impl api::webhooks::Api for Inbox {
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    // The partner serves the callback at a path of its choice. A layer verifies the signature over the body, so a
-    // changed body or a replayed request gets `401`.
+    // The partner serves the callback at a path of its choice. It got its key from the shop when it signed up. A layer
+    // verifies the signature over the body under that key, so a changed body or a replayed request gets `401`.
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await?;
+    let notify = format!("http://{}/hooks/exports", listener.local_addr()?);
+    let key = receiver_key(&notify)?;
     let inbox = api::webhooks::serve(Arc::new(Inbox), api::webhooks::Webhook::ExportReady)
-        .operation_layer(tower::filter::AsyncFilterLayer::new(verify))
+        .operation_layer(tower::filter::AsyncFilterLayer::new(move |req| verify(key, req)))
         .into_service();
-    let partner = demo::serve(axum::Router::new().fallback_service(inbox)).await?;
-    let notify = format!("http://{partner}/hooks/exports");
+    tokio::spawn(async move { axum::serve(listener, axum::Router::new().fallback_service(inbox)).await });
 
     // The partner asks for an export. The shop answers before the file exists.
     let shop = api::Client::new("", api::Server::new(Shop::default()).into_service())?.with_bearer(shop::TOKEN);
@@ -68,8 +69,16 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // This program sends to the loopback address anyway, signed and over plain HTTP.
     let download = format!("https://shop.example.com/exports/{}.csv", started.id);
     let ready = types::ExportReady::builder().id(started.id).download(download).build()?;
-    let callback = signed(ReqwestTransport::new()).with_bearer("from-the-shop");
+    let callback = signed(ReqwestTransport::new(), receiver_key(&url)?).with_bearer("from-the-shop");
     callback.export_ready(&url, ready.clone()).await?;
+
+    // Signed with the key of another receiver, the partner refuses the callback.
+    let elsewhere = receiver_key("https://partner.example.org/hooks")?;
+    let misdirected = signed(ReqwestTransport::new(), elsewhere).with_bearer("from-the-shop");
+    if let Err(api::ClientError::UnexpectedStatus { status, .. }) = misdirected.export_ready(&url, ready.clone()).await
+    {
+        println!("callback for another key:   {status}");
+    }
 
     // Without the signature, the partner refuses the callback.
     let unsigned = api::WebhookClient::new(ReqwestTransport::new()).with_bearer("from-the-shop");

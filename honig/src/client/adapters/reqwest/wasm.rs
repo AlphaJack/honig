@@ -3,6 +3,11 @@
 
 use crate::{Body, ClientError};
 
+/// Returns a client. The browser's `fetch` follows redirects itself.
+pub(crate) fn client() -> reqwest::Client {
+    reqwest::Client::new()
+}
+
 /// Returns the whole body in one buffer.
 pub(crate) async fn body(body: Body) -> Result<reqwest::Body, ClientError> {
     Ok(body.collect().await?.into())

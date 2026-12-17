@@ -28,10 +28,12 @@ impl Default for UreqTransport {
 }
 
 impl UreqTransport {
-    /// Creates a transport with a default agent.
+    /// Creates a transport with a default agent that follows no redirect: a `3xx` is the answer, as the description
+    /// declares it, and a request never reaches an address that its caller did not name. To follow redirects, pass an
+    /// agent that does to [`with_agent`](Self::with_agent).
     #[must_use]
     pub fn new() -> Self {
-        Self::with_agent(ureq::Agent::new_with_defaults())
+        Self::with_agent(ureq::Agent::new_with_config(ureq::Agent::config_builder().max_redirects(0).build()))
     }
 
     /// Creates a transport with your own agent.
