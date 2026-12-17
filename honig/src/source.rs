@@ -66,14 +66,17 @@ pub trait BodySource: MaybeSend + 'static {
             let (mut first, mut out) = (None::<bytes::Bytes>, Vec::new());
             while let Some(piece) = std::future::poll_fn(|cx| self.as_mut().poll_piece(cx)).await {
                 let piece = piece.map_err(|e| match e {
-                    ClientError::TooLarge(_) => BodyError::TooLarge,
+                    ClientError::TooLarge(_) | ClientError::Rejected(crate::Rejection::PayloadTooLarge(_)) => {
+                        BodyError::TooLarge
+                    }
                     other @ (ClientError::Transport(_)
                     | ClientError::Encode(_)
                     | ClientError::Decode { .. }
                     | ClientError::UnexpectedMedia { .. }
                     | ClientError::MissingCredentials(_)
                     | ClientError::UnexpectedStatus { .. }
-                    | ClientError::ErrorResponse { .. }) => BodyError::Unreadable(other.to_string()),
+                    | ClientError::ErrorResponse { .. }
+                    | ClientError::Rejected(_)) => BodyError::Unreadable(other.to_string()),
                 })?;
                 if first.as_ref().map_or(0, bytes::Bytes::len) + out.len() + piece.len() > limit {
                     return Err(BodyError::TooLarge);

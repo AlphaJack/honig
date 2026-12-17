@@ -2,65 +2,11 @@
 
 use std::fmt;
 
-use crate::{ApiError, ClientError, Response, checks::Violation, message::Message};
+use crate::{ApiError, ClientError, Rejection, Response, checks::Violation, message::Message};
 
 /// Request bodies larger than this get `413` from the server adapters
 /// unless the server's `max_body_bytes` says otherwise.
 pub const BODY_LIMIT: usize = 16 << 20;
-
-/// Why the server answered with an error. Each rejection has its own status. The [`RejectedRequest`] that the server's
-/// `error_response` renders contains it (default: RFC 9457 `problem+json`).
-///
-/// A handler that consumes a request body as it arrives gets it as the error of a chunk or an item. `?` turns it into
-/// an [`ApiError`] with the same status.
-#[derive(Debug, Clone, PartialEq, Eq)]
-#[non_exhaustive]
-pub enum Rejection {
-    /// No route matches the path (404).
-    NotFound,
-    /// The path exists but the method does not (405). It lists the allowed methods.
-    MethodNotAllowed(Vec<&'static str>),
-    /// No operation of the API declares the method (501, RFC 9110 section 15.6.2).
-    NotImplemented,
-    /// The request target is not a path (400): `*` with a method other than `OPTIONS`, or the authority of a
-    /// `CONNECT` (RFC 9112 section 3.2), or a target with a byte outside ASCII (RFC 3986 section 2).
-    InvalidTarget,
-    /// An HTTP/1.1 request has no `Host`, more than one, or one that is not a host and an optional port (400, RFC 9112
-    /// section 3.2).
-    InvalidHost,
-    /// `Accept` matches none of the response media types the operation offers (406): those types.
-    NotAcceptable(Vec<&'static str>),
-    /// The request body exceeds the limit in bytes (413).
-    PayloadTooLarge(usize),
-    /// The `Content-Type` of the body is none that the operation declares: (sent, declared) (415).
-    UnsupportedMediaType(String, String),
-    /// The body has a `Content-Encoding` other than `identity`, which the server does not inflate: the coding sent
-    /// (415, RFC 9110 section 15.5.16). A layer outside the server inflates it.
-    UnsupportedEncoding(String),
-    /// The body does not decode for a cause that points to no place in the request, such as a JSON body that is no JSON
-    /// text (400).
-    Decode(String),
-    /// The body did not arrive. The connection broke or a timeout of yours passed. It carries why (400).
-    Unreadable(String),
-    /// What the request carries is wrong (400): a parameter or a value of the body that is missing, does not decode or
-    /// breaks a constraint. The violation says where (`/query/limit`, `/body/sku`) and why. A request is refused at its
-    /// first violation, so there is one.
-    Invalid(Violation),
-    /// No security requirement was satisfied (401).
-    Unauthorized,
-    /// A plain request to the address of a WebSocket: only a handshake opens it (426, RFC 9110 section 15.5.22). The
-    /// response asks for `Upgrade: websocket`.
-    UpgradeRequired,
-    /// A WebSocket handshake from a web page of another site (403, RFC 6455 section 10.2): its `Origin` is not the
-    /// server's own.
-    ForeignOrigin,
-    /// One of your layers refused the request.
-    Layer(ApiError),
-    /// The handler returned `Err`.
-    Handler(ApiError),
-    /// The handler's response could not be encoded (500).
-    Encode(String),
-}
 
 /// Appends a header that a rejection carries. One that is not a valid header is left out.
 fn add_header(r: &mut Response, name: &str, value: std::borrow::Cow<'static, str>) {
@@ -316,7 +262,7 @@ pub fn problem_error(problem: Problem) -> ApiError {
 /// Returns the violation of a request body that does not decode at `pointer`, which is relative to the body. A missing
 /// field is reported at its own path as `is required`, and an undeclared one under `additionalProperties: false` as
 /// `is not allowed`, as validation reports them.
-fn decode_violation(pointer: &str, why: &str) -> Violation {
+pub(crate) fn decode_violation(pointer: &str, why: &str) -> Violation {
     let at = |field: &str| format!("/body{pointer}/{}", field.replace('~', "~0").replace('/', "~1"));
     let keyword = crate::violation::keyword_of(why);
     if let Some(field) = why.strip_prefix("missing field `").and_then(|rest| rest.strip_suffix('`')) {
@@ -357,6 +303,7 @@ impl From<ClientError> for Rejection {
             ClientError::Decode { status: None, pointer, message, .. } => {
                 Self::Invalid(decode_violation(&pointer, &message))
             }
+            ClientError::Rejected(rejection) => rejection,
             ClientError::Transport(why) => Self::Unreadable(why),
             ClientError::TooLarge(limit) => Self::PayloadTooLarge(limit),
             other @ (ClientError::Encode(_)
@@ -371,7 +318,8 @@ impl From<ClientError> for Rejection {
 
 /// `?` on any error of your own code: `500 Internal Server Error`. The span of the request records the message, and
 /// the client gets none of it. A [`BuildError`](crate::BuildError) is `500` with what its schema refuses. A
-/// [`Rejection`] or a [`ClientError`] of a body still arriving keeps its status.
+/// [`Rejection`] or a [`ClientError::Rejected`] of a body still arriving keeps its status. Any other [`ClientError`],
+/// such as that of a call to another service, is `500`.
 impl<E: std::error::Error + Send + Sync + 'static> From<E> for ApiError {
     fn from(e: E) -> Self {
         let mut slot = Some(e);
@@ -379,8 +327,10 @@ impl<E: std::error::Error + Send + Sync + 'static> From<E> for ApiError {
         if let Some(rejection) = any.downcast_mut::<Option<Rejection>>().and_then(Option::take) {
             return rejection.into_error();
         }
-        if let Some(client) = any.downcast_mut::<Option<ClientError>>().and_then(Option::take) {
-            return Rejection::from(client).into_error();
+        if let Some(client) = any.downcast_mut::<Option<ClientError>>()
+            && let Some(ClientError::Rejected(rejection)) = client.take_if(|e| matches!(e, ClientError::Rejected(_)))
+        {
+            return rejection.into_error();
         }
         if let Some(built) = any.downcast_mut::<Option<crate::BuildError>>().and_then(Option::take) {
             return Self::detailed(http::StatusCode::INTERNAL_SERVER_ERROR, built.to_string());
@@ -753,7 +703,7 @@ mod tests {
             |body: &[u8]| Rejection::from(crate::__private::json_decode::<Item, _>(None, body).unwrap_err());
         assert_eq!(rejection(b"{}").to_string(), "/body/a: is required");
         assert_eq!(rejection(br#"{"a":1,"b":2}"#).to_string(), "/body/b: is not allowed (additionalProperties)");
-        let ClientError::Decode { message, .. } = crate::__private::json_decode::<u8, _>(None, b"-7").unwrap_err()
+        let ClientError::Decode { message, .. } = crate::__private::json_decode::<u8, _>(Some(200), b"-7").unwrap_err()
         else {
             panic!("a decode error")
         };
@@ -857,6 +807,28 @@ mod tests {
     fn a_handler_error_keeps_its_cause() {
         let err = ApiError::from(std::io::Error::other("disk full"));
         assert_eq!(err.cause.as_deref(), Some("disk full"));
+    }
+
+    /// `?` on the error of a call to another service is `500`: the upstream's text is the cause, which the client never
+    /// gets. An error of the request's own body keeps its status.
+    #[test]
+    fn only_an_error_of_the_request_keeps_its_status() {
+        let upstream = ClientError::UnexpectedStatus {
+            status: http::StatusCode::INTERNAL_SERVER_ERROR,
+            headers: http::HeaderMap::new(),
+            body: bytes::Bytes::from_static(b"billing.internal is down"),
+        };
+        let err = ApiError::from(upstream);
+        assert_eq!(
+            (err.status, err.detail.as_deref()),
+            (http::StatusCode::INTERNAL_SERVER_ERROR, Some("internal error"))
+        );
+        assert!(err.cause.is_some_and(|cause| cause.contains("billing.internal")));
+        let refused =
+            ApiError::from(ClientError::Transport("error sending request for url (http://billing.internal)".into()));
+        assert_eq!(refused.status, http::StatusCode::INTERNAL_SERVER_ERROR);
+        let too_large = ApiError::from(ClientError::Rejected(Rejection::PayloadTooLarge(8)));
+        assert_eq!(too_large.status, http::StatusCode::PAYLOAD_TOO_LARGE);
     }
 
     #[test]

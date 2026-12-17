@@ -649,9 +649,9 @@ fn a_field_inside_a_union_branch_is_named() {
         let ClientError::Decode { pointer, .. } = e else { panic!("not a decode error: {e}") };
         pointer
     };
-    let err = json_decode::<Page, _>(None, br#"{"data": [{"expires_at": null}]}"#).unwrap_err();
+    let err = json_decode::<Page, _>(Some(200), br#"{"data": [{"expires_at": null}]}"#).unwrap_err();
     assert_eq!(pointer(err), "/data/0/expires_at");
-    let err = json_decode::<Variants, _>(None, br#"{"expires_at": null}"#).unwrap_err();
+    let err = json_decode::<Variants, _>(Some(200), br#"{"expires_at": null}"#).unwrap_err();
     assert_eq!(pointer(err), "/expires_at");
 }
 
@@ -670,8 +670,8 @@ fn a_form_field_that_does_not_decode_is_named() {
         let ClientError::Decode { pointer, .. } = e else { panic!("not a decode error: {e}") };
         pointer
     };
-    let err = form_decode::<Member, _>(None, b"name=Ann&age=300").expect_err("300 is past u8");
+    let err = form_decode::<Member, _>(Some(200), b"name=Ann&age=300").expect_err("300 is past u8");
     assert_eq!(pointer(err), "/age");
-    let err = form_decode_with::<Member, _>(None, b"name=Ann&age=300", &[], &[]).expect_err("300 is past u8");
+    let err = form_decode_with::<Member, _>(Some(200), b"name=Ann&age=300", &[], &[]).expect_err("300 is past u8");
     assert_eq!(pointer(err), "/age");
 }

@@ -8,6 +8,7 @@ use honig::Blob;
 use honig::Body;
 use honig::ByteStream;
 use honig::Bytes;
+use honig::Rejection;
 use honig::http::StatusCode;
 #[cfg(feature = "websockets")]
 use honig::websocket::{Message, accept_key, decode_correlated, encode_correlated};
@@ -937,7 +938,7 @@ pub(crate) const PATHS: &[Path] = &[
             // A method that no operation declares is compared with every method of every path.
             let method = "X".repeat(size);
             let paths: &[&[(&str, u8)]] = &[&[("GET", 0), ("PUT", 1)], &[("POST", 2), ("DELETE", 3)]];
-            (size, on(method, move |m| __private::refuse(paths, m, __private::Rejection::NotFound)))
+            (size, on(method, move |m| __private::refuse(paths, m, Rejection::NotFound)))
         },
     },
     Path {
