@@ -18,7 +18,7 @@ impl From<Body> for reqwest::Body {
 /// Returns the response body a chunk at a time as it arrives.
 pub(crate) fn chunks(resp: reqwest::Response) -> impl futures_core::Stream<Item = Result<bytes::Bytes, ClientError>> {
     futures_util::stream::unfold(resp, |mut resp| async move {
-        let chunk = resp.chunk().await.map_err(ClientError::transport).transpose()?;
+        let chunk = resp.chunk().await.map_err(|e| ClientError::transport(e.without_url())).transpose()?;
         Some((chunk, resp))
     })
 }
@@ -37,7 +37,8 @@ pub(crate) async fn upgrade(resp: reqwest::Response, frames: Body) -> Result<Bod
     if resp.status() != http::StatusCode::SWITCHING_PROTOCOLS {
         return Ok(Body::stream(crate::ByteStream::chunks(chunks(resp), None)));
     }
-    let (read, mut write) = tokio::io::split(resp.upgrade().await.map_err(ClientError::transport)?);
+    let (read, mut write) =
+        tokio::io::split(resp.upgrade().await.map_err(|e| ClientError::transport(e.without_url()))?);
     tokio::spawn(async move {
         let mut frames = frames.into_stream();
         while let Some(Ok(frame)) = frames.next().await {

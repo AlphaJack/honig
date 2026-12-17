@@ -99,8 +99,11 @@ impl Service<Request> for BoxTransport {
 
 /// Returns the failure of a service as the client reports it.
 pub(crate) fn failed(e: impl Into<BoxError>) -> ClientError {
-    let e: Box<dyn std::error::Error> = e.into();
-    ClientError::transport(e)
+    let other: Box<dyn std::error::Error> = match e.into().downcast::<ClientError>() {
+        Ok(e) => return *e,
+        Err(e) => e,
+    };
+    ClientError::transport(other)
 }
 
 /// Sends `req` through a clone of `transport` and returns once the head of the response is in. Its body may still be

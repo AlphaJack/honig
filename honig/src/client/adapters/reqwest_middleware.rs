@@ -22,7 +22,12 @@ impl Execute for reqwest_middleware::ClientWithMiddleware {
         mut extensions: http::Extensions,
     ) -> impl Future<Output = Result<reqwest::Response, ClientError>> + MaybeSend {
         let client = self.clone();
-        async move { client.execute_with_extensions(req, &mut extensions).await.map_err(ClientError::transport) }
+        async move {
+            client.execute_with_extensions(req, &mut extensions).await.map_err(|e| match e {
+                reqwest_middleware::Error::Reqwest(e) => super::reqwest::transport(e),
+                other @ reqwest_middleware::Error::Middleware(_) => ClientError::transport(other),
+            })
+        }
     }
 }
 
