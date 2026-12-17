@@ -18,7 +18,7 @@ pub(crate) struct Channel {
     pub key: String,
     /// Where the channel is in the document.
     pub pointer: Pointer,
-    /// Its address with `{parameter}` templates. `None` when it is unknown or dynamic.
+    /// Its address as a path from `/`, with `{parameter}` templates. `None` when it is unknown or dynamic.
     pub address: Option<String>,
     /// The servers it runs on: those it lists, or every server when it lists none.
     pub servers: Vec<Server>,
@@ -396,7 +396,7 @@ impl Reader<'_, '_> {
         let mut read = Channel {
             key: key.to_owned(),
             pointer: at.clone(),
-            address: channel.get("address").and_then(Value::as_str).map(str::to_owned),
+            address: channel.get("address").and_then(Value::as_str).map(|a| format!("/{}", a.trim_start_matches('/'))),
             servers: self.servers(&channel, &at),
             bindings,
             parameters,
@@ -825,7 +825,7 @@ operations:
         let mut diags = Diagnostics::default();
         let (openapi, channels) = read(&doc(text), &mut diags).unwrap();
         let [levels] = channels.as_slice() else { panic!("{channels:?}") };
-        assert_eq!(levels.address.as_deref(), Some("levels/{sku}"));
+        assert_eq!(levels.address.as_deref(), Some("/levels/{sku}"));
         assert_eq!((levels.servers[0].protocol.as_str(), levels.servers[0].pathname.as_str()), ("mqtt", "/stock"));
         assert_eq!(levels.bindings, json!({"mqtt": {"qos": 1}}));
         assert_eq!(levels.sends[0].schema, "level");
