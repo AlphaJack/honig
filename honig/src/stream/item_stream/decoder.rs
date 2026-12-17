@@ -7,8 +7,9 @@ use std::time::Duration;
 use futures_core::Stream;
 use serde::de::DeserializeOwned;
 
+use super::super::{Counted, Framing};
+use super::Reconnected;
 use super::state::State;
-use super::{Counted, Framing, Reconnected};
 use crate::ClientError;
 use crate::codec::{Fields, sse_boundary, sse_item, sse_item_of, sse_text};
 use crate::source::ByteStream;
@@ -43,7 +44,7 @@ pub(crate) struct Decoder<T> {
     pub(super) state: State,
     /// Reads one record as an item: as `T`, or with the text of its library formats checked first.
     pub(super) item: ReadItem<T>,
-    /// The [`Limits`](super::Limits) of the sequence and what it has seen: `None` without any.
+    /// The [`Limits`](super::super::Limits) of the sequence and what it has seen: `None` without any.
     pub(super) counted: Option<Box<Counted<T>>>,
     /// The time each pattern match of an item may take: `None` for no limit.
     pub(super) max_pattern_time: Option<Duration>,
@@ -111,7 +112,7 @@ impl<T: DeserializeOwned> Decoder<T> {
         }
     }
 
-    /// Returns the next item checked against the [`Limits`](super::Limits) of the sequence, and the error of an end
+    /// Returns the next item checked against the [`Limits`](super::super::Limits) of the sequence, and the error of an end
     /// short of them.
     pub(super) fn poll_limited(&mut self, cx: &mut Context<'_>) -> Poll<Option<Result<T, ClientError>>> {
         let next = ready!(crate::pattern_time::within(self.max_pattern_time, || self.poll_item(cx)));
@@ -125,7 +126,7 @@ impl<T: DeserializeOwned> Decoder<T> {
     }
 
     /// Returns the bytes received but not yet returned as items. Also the body still to come.
-    pub(super) fn into_unread(self) -> (Vec<u8>, ByteStream) {
+    pub(crate) fn into_unread(self) -> (Vec<u8>, ByteStream) {
         let Self { mut buf, pos, state, body, .. } = self;
         buf.drain(..pos.min(buf.len()));
         if let State::Lines { frame, at, .. } = state {
@@ -411,7 +412,9 @@ fn find(hay: &[u8], needle: &[u8]) -> Option<usize> {
 
 #[cfg(test)]
 mod tests {
-    use super::{Fields, Framing, Record, decode};
+    use std::time::Duration;
+
+    use super::{Fields, Framing, Record, backoff, decode};
 
     /// An SSE event decodes from the fields that `poll_item` already parsed for its `id` and `retry`: its bytes are
     /// not decoded or parsed again.
@@ -431,5 +434,13 @@ mod tests {
         decoder.item = |record| Ok(record.event.is_some());
         let mut cx = std::task::Context::from_waker(std::task::Waker::noop());
         assert!(matches!(decoder.poll_item(&mut cx), std::task::Poll::Ready(Some(Ok(true)))));
+    }
+
+    #[test]
+    fn the_wait_doubles_up_to_a_minute_or_the_retry() {
+        let s = Duration::from_secs;
+        let waits: Vec<Duration> = (0..8).map(|f| backoff(s(1), f)).collect();
+        assert_eq!(waits, [s(1), s(2), s(4), s(8), s(16), s(32), s(60), s(60)]);
+        assert_eq!(backoff(s(90), 3), s(90), "a longer retry is the cap");
     }
 }
