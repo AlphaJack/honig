@@ -190,15 +190,23 @@ async fn a_photo_comes_back_as_it_went_up() {
     assert!(matches!(refused, ops::put_product_photo::Response::PreconditionFailed));
 }
 
-/// A service reads the catalog and cannot add to it.
+/// A service reads the catalog and cannot change it.
 #[tokio::test]
-async fn a_service_reads_and_cannot_add() {
+async fn a_service_reads_and_cannot_write() {
     let base_url = serve(Shop::default().with_service_token("service")).await.unwrap();
     let client = api::Client::new(base_url, honig::ReqwestTransport::new()).unwrap().with_bearer("service");
     let honey = types::ProductRequest::Jar(types::JarRequest::new("Acacia honey"));
     let refused = client.create_product(honey).await.unwrap();
     let ops::create_product::Response::Forbidden(error) = refused else { panic!("a service added a product") };
     assert_eq!(error, types::Error::new("the credentials lack some required scopes: `staff`"));
+    let photo = api::Blob::from(vec![0x89, b'P', b'N', b'G']).with_media("image/png");
+    let photo = ops::put_product_photo::Params::new(0, photo);
+    let ops::delete_product::Response::Forbidden(_) = client.delete_product(0).await.unwrap() else {
+        panic!("a service deleted a product")
+    };
+    let ops::put_product_photo::Response::Forbidden(_) = client.put_product_photo(photo).await.unwrap() else {
+        panic!("a service replaced a photo")
+    };
     let missing = client.get_product(0).await.unwrap();
     let ops::get_product::Response::NotFound(error) = missing else { panic!("the product exists") };
     assert_eq!(error, types::Error::new("no such product"));

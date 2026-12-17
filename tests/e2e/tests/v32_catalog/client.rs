@@ -185,10 +185,8 @@ fn the_callback_goes_where_the_request_says() {
 async fn an_export_answers_202_with_its_id() {
     let client = shop();
     let params = ops::create_export::Params::builder().notify("https://hooks.example.com/a").build().unwrap();
-    let first = client.create_export(params.clone()).await.unwrap();
-    let second = client.create_export(params).await.unwrap();
-    let ops::create_export::Response::Accepted(first) = first;
-    let ops::create_export::Response::Accepted(second) = second;
+    let first = client.create_export(params.clone()).await.unwrap().into_result().unwrap();
+    let second = client.create_export(params).await.unwrap().into_result().unwrap();
     assert_ne!(first.id, second.id);
 }
 
@@ -393,6 +391,7 @@ async fn remove(client: &api::Client, id: i64) -> Result<bool, api::ClientError>
     match client.delete_product(ops::delete_product::Params::new(id)).await?.into_result() {
         Ok(()) => Ok(true),
         Err(ops::delete_product::ErrorResponse::NotFound(_)) => Ok(false),
+        Err(ops::delete_product::ErrorResponse::Forbidden(error)) => panic!("the test token is the staff's: {error:?}"),
     }
 }
 

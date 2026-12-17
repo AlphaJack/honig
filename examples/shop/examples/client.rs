@@ -62,6 +62,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         Err(ops::delete_product::ErrorResponse::NotFound(error)) => {
             println!("delete it again:           404 {}", error.message);
         }
+        Err(ops::delete_product::ErrorResponse::Forbidden(error)) => {
+            println!("delete it again:           403 {}", error.message);
+        }
     }
 
     // Without the async client: `encode_request` returns the request that the client would send.
