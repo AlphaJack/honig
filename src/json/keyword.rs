@@ -269,6 +269,12 @@ pub(crate) enum Category {
     /// A value that the schema accepts need not meet its subschema: it applies to some values only, or turns what it
     /// accepts around.
     Optional,
+    /// A value may meet the schema while it fails the subschema: a schema that refers back to itself through it has no
+    /// least meaning.
+    Negates,
+    /// Applies to no value: it scopes, identifies or annotates the schema. A copy of a generic schema keeps the
+    /// site's.
+    Unapplied,
     /// Its value is a map of names to schemas: a name such as `default` is no keyword there.
     SchemaMap,
     /// Its value is a list of schemas.
@@ -312,14 +318,10 @@ impl Keyword {
     /// Returns the categories of the keyword. A new keyword does not compile until it has an arm here.
     const fn categories(self) -> &'static [Category] {
         match self {
-            Self::MetaSchema
-            | Self::Id
-            | Self::Anchor
-            | Self::DynamicAnchor
-            | Self::ContentEncoding
-            | Self::ContentMediaType
-            | Self::Discriminator
-            | Self::Xml => &[Category::TypeNeutral],
+            Self::MetaSchema | Self::Anchor | Self::DynamicAnchor => &[Category::TypeNeutral, Category::Unapplied],
+            Self::Id | Self::ContentEncoding | Self::ContentMediaType | Self::Discriminator | Self::Xml => {
+                &[Category::TypeNeutral]
+            }
             Self::Ref
             | Self::DynamicRef
             | Self::Vocabulary
@@ -330,17 +332,15 @@ impl Keyword {
             Self::ReadOnly | Self::WriteOnly => &[Category::TypeNeutral, Category::Annotation],
             Self::Type => &[Category::Inline],
             Self::Comment | Self::Title | Self::Description => {
-                &[Category::Descriptive, Category::Prose, Category::Annotation]
+                &[Category::Descriptive, Category::Prose, Category::Annotation, Category::Unapplied]
             }
-            Self::Defs | Self::Definitions => &[Category::TypeNeutral, Category::SchemaMap],
-            Self::AllOf | Self::AnyOf | Self::OneOf => &[Category::SchemaList],
-            Self::Not
-            | Self::If
-            | Self::Then
-            | Self::Else
-            | Self::PropertyNames
-            | Self::UnevaluatedItems
-            | Self::UnevaluatedProperties => &[Category::Untyped, Category::SchemaValue, Category::Optional],
+            Self::Defs | Self::Definitions => &[Category::TypeNeutral, Category::SchemaMap, Category::Unapplied],
+            Self::AllOf | Self::AnyOf => &[Category::SchemaList],
+            Self::OneOf => &[Category::SchemaList, Category::Negates],
+            Self::Not | Self::If => &[Category::Untyped, Category::SchemaValue, Category::Optional, Category::Negates],
+            Self::Then | Self::Else | Self::PropertyNames | Self::UnevaluatedItems | Self::UnevaluatedProperties => {
+                &[Category::Untyped, Category::SchemaValue, Category::Optional]
+            }
             Self::Contains => &[Category::Untyped, Category::SchemaValue],
             Self::DependentSchemas | Self::PatternProperties => {
                 &[Category::Untyped, Category::SchemaMap, Category::Optional]
@@ -366,8 +366,11 @@ impl Keyword {
             }
             Self::Format => &[Category::TypeNeutral, Category::Asserts, Category::Inline],
             Self::Default => &[Category::TypeNeutral, Category::Data, Category::Inline, Category::Annotation],
-            Self::Deprecated | Self::ExternalDocs | Self::Summary => &[Category::Descriptive, Category::Annotation],
-            Self::Examples | Self::Example => &[Category::Descriptive, Category::Data, Category::Annotation],
+            Self::ExternalDocs | Self::Summary => &[Category::Descriptive, Category::Annotation],
+            Self::Deprecated => &[Category::Descriptive, Category::Annotation, Category::Unapplied],
+            Self::Examples | Self::Example => {
+                &[Category::Descriptive, Category::Data, Category::Annotation, Category::Unapplied]
+            }
             Self::ContentSchema => &[Category::SchemaValue, Category::Optional],
         }
     }
@@ -389,6 +392,8 @@ mod tests {
             Category::Data,
             Category::Annotation,
             Category::Optional,
+            Category::Negates,
+            Category::Unapplied,
             Category::SchemaMap,
             Category::SchemaList,
             Category::SchemaValue,

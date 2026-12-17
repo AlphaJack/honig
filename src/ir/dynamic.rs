@@ -18,7 +18,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::{Map, Value};
 
-use crate::json::{Doc, Fields, Keyword, Pointer, join, pointer};
+use crate::json::{Category, Doc, Fields, Keyword, Pointer, join, pointer};
 
 /// Returns the document with every bound generic specialized. `None` when it has
 /// no `$dynamicRef` to specialize.
@@ -122,13 +122,7 @@ fn specialize_site(doc: &Doc, o: &Map<String, Value>, ptr: &Pointer) -> Option<M
     let own = o.iter().filter(|(k, _)| Keyword::of(k) != Some(Keyword::Ref));
     // Both apply. A keyword that both have (`properties`) keeps each: the generic's becomes a member of `allOf`.
     // `$defs` and annotations apply to no value: the site's stand.
-    let applies = |k: &str| {
-        use Keyword as K;
-        let none = [K::Defs, K::Definitions, K::DynamicAnchor, K::Anchor, K::Comment, K::MetaSchema, K::Description];
-        !Keyword::of(k)
-            .is_some_and(|k| none.contains(&k) || matches!(k, K::Title | K::Examples | K::Example | K::Deprecated))
-            && !k.starts_with("x-")
-    };
+    let applies = |k: &str| !Keyword::of(k).is_some_and(|k| k.is(Category::Unapplied)) && !k.starts_with("x-");
     if own.clone().any(|(k, x)| applies(k) && body.get(k).is_some_and(|b| b != x)) {
         let mut out: Map<String, Value> = own.map(|(k, x)| (k.clone(), x.clone())).collect();
         let mut members = vec![Value::Object(body)];

@@ -100,7 +100,7 @@ fn edges(doc: &Doc, s: &Value, at: &Pointer, through: Option<&'static str>, out:
         out.push(Edge { to, at: join(at, Keyword::Ref.as_str()), through });
     }
     for (key, sub_at, sub) in in_place(o, at) {
-        let negates = matches!(key, Keyword::OneOf | Keyword::Not | Keyword::If).then_some(key.as_str());
+        let negates = key.is(Category::Negates).then_some(key.as_str());
         edges(doc, sub, &sub_at, through.or(negates), out);
     }
 }
