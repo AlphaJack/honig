@@ -421,7 +421,7 @@ impl Reader<'_, '_> {
             address: channel
                 .keyword(Member::Address)
                 .and_then(Value::as_str)
-                .map(|a| format!("/{}", a.trim_start_matches('/'))),
+                .map(|a| crate::validate::path_template::percent_encoded(&format!("/{}", a.trim_start_matches('/')))),
             servers: self.servers(&channel, &at),
             bindings,
             parameters,

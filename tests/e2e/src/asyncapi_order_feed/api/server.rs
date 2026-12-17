@@ -35,6 +35,11 @@ pub trait Api: Send + Sync + Sized + 'static {
         &self,
         req: ops::follow_order::Request<Self>,
     ) -> impl Future<Output = Result<ops::follow_order::Response, ApiError>> + Send;
+    /// Streams the offers of the week.
+    fn list_offers(
+        &self,
+        req: ops::list_offers::Request<Self>,
+    ) -> impl Future<Output = Result<ops::list_offers::Response, ApiError>> + Send;
     /// Streams each change of the stock.
     fn watch_stock(
         &self,
@@ -48,6 +53,7 @@ impl ::honig::Operation for Operation {
         match self {
             Self::PlaceOrder => &PLACE_ORDER_OP,
             Self::FollowOrder => &FOLLOW_ORDER_OP,
+            Self::ListOffers => &LIST_OFFERS_OP,
             Self::WatchStock => &WATCH_STOCK_OP,
         }
     }
@@ -101,14 +107,17 @@ impl From<Problem> for ::honig::ApiError {
 static METHODS: &[&[(&str, Operation)]] = &[
     &[("POST", Operation::PlaceOrder)],
     &[("GET", Operation::WatchStock)],
+    &[("GET", Operation::ListOffers)],
     &[("GET", Operation::FollowOrder)],
 ];
 static ROUTES: &[Node] = &[
-    node(&[("stock", 2), ("orders", 1)], &[], Node::NONE, Node::NONE),
-    node(&[], &[], 3, 0),
+    node(&[("stock", 2), ("offers", 3), ("orders", 1)], &[], Node::NONE, Node::NONE),
+    node(&[], &[], 5, 0),
     node(&[], &[], Node::NONE, 1),
-    node(&[("events", 4)], &[], Node::NONE, Node::NONE),
+    node(&[("%5Bweekly%5D", 4)], &[], Node::NONE, Node::NONE),
     node(&[], &[], Node::NONE, 2),
+    node(&[("events", 6)], &[], Node::NONE, Node::NONE),
+    node(&[], &[], Node::NONE, 3),
 ];
 static BASE_PATHS: &[&str] = &["/v1"];
 pub struct Routes<A>(std::sync::Arc<A>);
@@ -222,6 +231,9 @@ fn dispatch<A: Api>(
         Operation::FollowOrder => {
             Box::pin(call.serve(routes, Routes::api, req, follow_order))
         }
+        Operation::ListOffers => {
+            Box::pin(call.serve(routes, Routes::api, req, list_offers))
+        }
         Operation::WatchStock => {
             Box::pin(call.serve(routes, Routes::api, req, watch_stock))
         }
@@ -261,6 +273,22 @@ async fn follow_order<A: Api>(
     let req = req.read_body().await?;
     let req = req.decode()?;
     let done = req.call(api, A::follow_order).await?;
+    done.encode()
+}
+static LIST_OFFERS_OP: OperationSpec = OperationSpec {
+    security: ops::SECURITY_1,
+    produces: &["application/jsonl"],
+    ..::honig::op!(ops::list_offers)
+};
+async fn list_offers<A: Api>(
+    api: &A,
+    routed: Routed<'_>,
+    call: OpCall<A>,
+) -> Result<::honig::Response, Box<RejectedRequest>> {
+    let req = Arrived::new(routed, call).signed_in(ops::list_offers::security)?;
+    let req = req.read_body().await?;
+    let req = req.decode()?;
+    let done = req.call(api, A::list_offers).await?;
     done.encode()
 }
 static WATCH_STOCK_OP: OperationSpec = OperationSpec {

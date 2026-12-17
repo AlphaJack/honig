@@ -596,7 +596,7 @@ fn a_path_character_outside_a_url_path_is_an_error() {
                 "Error /paths/~1rooms~1{room id}~1invite ",
                 "Error /paths/~1events#name",
                 "Error /paths/~1products?v=2",
-                "Error /paths/~1a%2"
+                "Error /paths/~1a%252"
             ],
             "{out:#?}"
         );

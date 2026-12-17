@@ -79,6 +79,13 @@ impl server::Api for Shop {
         Ok(ops::follow_order::Response::Ok(api::Items::from(events)))
     }
 
+    async fn list_offers(
+        &self,
+        _: ops::list_offers::Request<Self>,
+    ) -> Result<ops::list_offers::Response, api::ApiError> {
+        Ok(ops::list_offers::Response::Ok(api::Items::from(vec![level(4)])))
+    }
+
     async fn watch_stock(
         &self,
         _: ops::watch_stock::Request<Self>,
@@ -128,6 +135,22 @@ async fn an_event_stream_message_is_the_data_of_an_event() {
     let Ok(api::Streamed::Stream(events)) = client.watch_stock().await else { panic!("no stream") };
     let levels: Vec<Option<types::StockLevel>> = events.take(2).map(|e| e.unwrap().data).collect().await;
     assert_eq!(levels, [Some(level(3)), Some(level(2))]);
+}
+
+/// An address with a character that a URL path refuses is served at the path with it percent-encoded, and the
+/// client calls that path.
+#[tokio::test]
+async fn an_address_with_brackets_is_percent_encoded() {
+    let request = HttpRequest::get("/v1/offers/%5Bweekly%5D")
+        .header("host", "shop.example.com")
+        .header("x-partner-key", KEY)
+        .body(http_body_util::Empty::<bytes::Bytes>::new())
+        .unwrap();
+    let resp = Server::new(Shop::default()).into_service().oneshot(request).await.unwrap();
+    assert_eq!(resp.status(), StatusCode::OK);
+    let Ok(api::Streamed::Stream(offers)) = client(Shop::default()).list_offers().await else { panic!("no stream") };
+    let offers: Vec<types::StockLevel> = offers.map(Result::unwrap).collect().await;
+    assert_eq!(offers, [level(4)]);
 }
 
 /// The key of the server alone places no order: the operation asks for a token too.

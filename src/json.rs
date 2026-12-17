@@ -184,12 +184,14 @@ pub(crate) fn escape_token(token: &str) -> String {
     out
 }
 
-/// Appends `token` to `out`, escaped per RFC 6901.
+/// Appends `token` to `out`, escaped per RFC 6901, with `%` percent-encoded: [`pointer()`] decodes a pointer as a URI
+/// fragment.
 fn push_token(out: &mut String, token: &str) {
     for c in token.chars() {
         match c {
             '~' => out.push_str("~0"),
             '/' => out.push_str("~1"),
+            '%' => out.push_str("%25"),
             c => out.push(c),
         }
     }
