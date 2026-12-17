@@ -12,9 +12,11 @@ use tower::ServiceExt;
 /// The key of a partner.
 const KEY: &str = "partner-key";
 
-/// Takes orders, and records the parameters of each order that a client follows.
+/// Takes orders, and records the idempotency key of each order placed and the parameters of each order that a client
+/// follows.
 #[derive(Clone, Default)]
 struct Shop {
+    placed: Arc<Mutex<Vec<String>>>,
     followed: Arc<Mutex<Vec<ops::follow_order::Params>>>,
 }
 
@@ -53,7 +55,13 @@ impl server::Api for Shop {
         &self,
         req: ops::place_order::Request<Self>,
     ) -> Result<ops::place_order::Response, api::ApiError> {
-        Ok(ops::place_order::Response::Ok(types::Accepted::new(format!("O-{}", req.params.body.product_id))))
+        let mut placed = self.placed.lock().unwrap();
+        let ahead = i64::try_from(placed.len()).unwrap();
+        placed.push(req.params.idempotency_key.to_string());
+        Ok(ops::place_order::Response::Ok {
+            body: types::Accepted::new(format!("O-{}", req.params.body.product_id)),
+            x_queue_position: types::PlaceOrderOkXQueuePosition::new(ahead),
+        })
     }
 
     async fn follow_order(
@@ -80,14 +88,23 @@ impl server::Api for Shop {
     }
 }
 
-/// A message that the application receives is the body of a request, and the reply to it the response.
+/// A message that the application receives is the body of a request, and the reply to it the response. The headers
+/// of each message are the headers of its request or response.
 #[tokio::test]
 async fn a_received_message_is_a_request_and_its_reply_the_response() {
-    let client = client(Shop::default());
-    let order =
-        types::Order::builder().product_id("A-17").quantity(types::OrderQuantity::new(2).unwrap()).build().unwrap();
-    let Ok(ops::place_order::Response::Ok(accepted)) = client.place_order(order).await else { panic!("no reply") };
-    assert_eq!(accepted, types::Accepted::new("O-A-17"));
+    let shop = Shop::default();
+    let client = client(shop.clone());
+    for (key, ahead) in [("order-0042", 0), ("order-0043", 1)] {
+        let order =
+            types::Order::builder().product_id("A-17").quantity(types::OrderQuantity::new(2).unwrap()).build().unwrap();
+        let params = ops::place_order::Params::builder().idempotency_key(key).body(order).build().unwrap();
+        let Ok(ops::place_order::Response::Ok { body, x_queue_position }) = client.place_order(params).await else {
+            panic!("no reply")
+        };
+        assert_eq!(body, types::Accepted::new("O-A-17"));
+        assert_eq!(x_queue_position, types::PlaceOrderOkXQueuePosition::new(ahead));
+    }
+    assert_eq!(*shop.placed.lock().unwrap(), ["order-0042", "order-0043"]);
 }
 
 /// The messages that the application sends are a stream of JSON lines, one item per message, at the address with

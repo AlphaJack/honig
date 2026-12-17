@@ -29,12 +29,13 @@ pub(crate) fn read(channels: &[Channel], openapi: &mut Value, diags: &mut Diagno
         let item = paths.entry(path).or_insert_with(|| json!({}));
         for (method, ops) in by_method(channel, diags) {
             let at = join(&join(&Pointer::from_escaped("/operations"), &ops[0].key), "bindings");
-            let parameters = parameters(channel, address, &ops, &mut schemas, &at, diags);
+            let received: Vec<&Message> = messages(channel, &ops, true);
+            let mut parameters = parameters(channel, address, &ops, &mut schemas, &at, diags);
+            parameters.extend(headers(&received, &schemas, diags));
             let mut op = json!({ "operationId": ops[0].key, "parameters": parameters, "responses": {} });
             if let Some(doc) = ops.iter().find_map(|o| o.doc.clone()) {
                 op["summary"] = Value::String(doc);
             }
-            let received: Vec<&Message> = messages(channel, &ops, true);
             if !received.is_empty() {
                 op["requestBody"] = json!({ "required": true, "content": content(&received, false, diags) });
             }
@@ -51,9 +52,19 @@ pub(crate) fn read(channels: &[Channel], openapi: &mut Value, diags: &mut Diagno
             op["responses"] = match (answers.is_empty(), sent.is_empty()) {
                 (true, true) => json!({ "204": { "description": "Received." } }),
                 (false, _) => {
-                    json!({ "200": { "description": "The reply.", "content": content(&answers, false, diags) } })
+                    let headers = headers(&answers, &schemas, diags).into_iter().filter_map(|p| {
+                        let Value::Object(mut p) = p else { return None };
+                        p.remove("in");
+                        let Some(Value::String(name)) = p.remove("name") else { return None };
+                        Some((name, Value::Object(p)))
+                    });
+                    let content = content(&answers, false, diags);
+                    json!({ "200": { "description": "The reply.", "content": content, "headers": Map::from_iter(headers) } })
                 }
                 (true, false) => {
+                    for at in sent.iter().filter_map(|m| m.headers.as_ref().map(|(at, _)| at)) {
+                        diags.warning(at.clone(), "an item of a stream has no headers: these are left out");
+                    }
                     json!({ "200": { "description": "One item per message.", "content": content(&sent, true, diags) } })
                 }
             };
@@ -62,7 +73,13 @@ pub(crate) fn read(channels: &[Channel], openapi: &mut Value, diags: &mut Diagno
             }
             op["servers"] = servers(channel);
             let source = join(&Pointer::from_escaped("/operations"), &ops[0].key);
-            placed.push(Placed { at: join(&item_at, &method.to_ascii_lowercase()), source, file: None });
+            placed.push(Placed {
+                at: join(&item_at, &method.to_ascii_lowercase()),
+                source,
+                requests: received.iter().map(|m| m.pointer.clone()).collect(),
+                replies: answers.iter().map(|m| m.pointer.clone()).collect(),
+                file: None,
+            });
             item[method.to_ascii_lowercase()] = op;
         }
     }
@@ -179,6 +196,34 @@ fn content(messages: &[&Message], stream: bool, diags: &mut Diagnostics) -> Valu
     Value::Object(content)
 }
 
+/// Returns a header parameter per header of `messages`, required when every message requires it.
+fn headers(messages: &[&Message], schemas: &Map<String, Value>, diags: &mut Diagnostics) -> Vec<Value> {
+    let each: Vec<Vec<Value>> = messages
+        .iter()
+        .map(|m| match &m.headers {
+            Some((at, schema)) => crate::asyncapi::ws::properties(schema, "header", schemas, at, diags),
+            None => vec![],
+        })
+        .collect();
+    let same = |a: &Value, b: &Value| {
+        a["name"].as_str().zip(b["name"].as_str()).is_some_and(|(a, b)| a.eq_ignore_ascii_case(b))
+    };
+    let mut out: Vec<Value> = vec![];
+    for p in each.iter().flatten() {
+        if out.iter().any(|o| same(o, p)) {
+            continue;
+        }
+        let mut p = p.clone();
+        let everywhere =
+            each.iter().all(|ps| ps.iter().any(|q| same(q, &p) && q.get("required") == Some(&Value::Bool(true))));
+        if let Some(p) = p.as_object_mut().filter(|_| !everywhere) {
+            p.remove("required");
+        }
+        out.push(p);
+    }
+    out
+}
+
 /// Returns the path parameters of `address` and the query parameters of the `http` binding of each of `ops`.
 fn parameters(
     channel: &Channel,
@@ -273,7 +318,7 @@ channels:
   stock:
     address: /stock/{productId}
     messages:
-      level: {payload: {type: integer}}
+      level: {payload: {type: integer}, headers: {type: object, properties: {X-Unit: {type: string}}}}
 operations:
   placeOrder:
     action: receive
@@ -319,8 +364,9 @@ operations:
         assert_eq!(change["responses"], json!({"204": {"description": "Received."}}));
     }
 
-    /// A method that HTTP lacks leaves its operation out, a message's `http` binding is not read, the reply to a
-    /// request that the application sends is left out, and so is a send of the method of a reply: each warns.
+    /// A method that HTTP lacks leaves its operation out, a message's `http` binding is not read, the headers of a
+    /// streamed item are left out, the reply to a request that the application sends is left out, and so is a send of
+    /// the method of a reply: each warns.
     #[test]
     fn an_unknown_method_and_a_message_binding_warn() {
         let (openapi, diags) = read(SHOP);
@@ -332,8 +378,47 @@ operations:
                 "/operations/confirmOrder",
                 "/channels/orders/messages/accepted/bindings/http",
                 "/operations/purgeStock/bindings/http/method",
-                "/operations/askRestock/reply"
+                "/operations/askRestock/reply",
+                "/channels/stock/messages/level/headers"
             ]
+        );
+    }
+
+    /// The headers of the messages of a request are its header parameters, matched by name in any case. A header is
+    /// required when every message of the request requires it.
+    #[test]
+    fn a_header_is_required_when_every_message_requires_it() {
+        let (openapi, diags) = read(
+            r"
+asyncapi: 3.1.0
+info: {title: Shop, version: 1.0.0}
+servers:
+  shop: {host: shop.example.com, protocol: https}
+channels:
+  orders:
+    address: /orders
+    messages:
+      order:
+        payload: {type: object}
+        headers:
+          type: object
+          required: [Idempotency-Key, X-Channel]
+          properties: {Idempotency-Key: {type: string}, X-Channel: {type: string}}
+      quote:
+        payload: {type: object}
+        headers: {type: object, required: [idempotency-key], properties: {idempotency-key: {type: string}}}
+operations:
+  placeOrder: {action: receive, channel: {$ref: '#/channels/orders'}}
+",
+        );
+        assert!(diags.is_empty(), "{diags:?}");
+        let parameters = &openapi["paths"]["/orders"]["post"]["parameters"];
+        assert_eq!(
+            *parameters,
+            json!([
+                {"name": "Idempotency-Key", "in": "header", "schema": {"type": "string"}, "required": true},
+                {"name": "X-Channel", "in": "header", "schema": {"type": "string"}}
+            ])
         );
     }
 }

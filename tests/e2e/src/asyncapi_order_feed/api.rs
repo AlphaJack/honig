@@ -40,3 +40,5 @@ pub mod server;
 pub use server::{Api, Context, OperationRequest, RejectedRequest, Server, Problem};
 pub mod client;
 pub use client::{Client, Credentials, oauth};
+#[cfg(test)]
+mod tests;

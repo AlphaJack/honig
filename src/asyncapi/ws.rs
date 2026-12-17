@@ -107,7 +107,7 @@ pub(crate) fn read(channels: &[Channel], openapi: &mut Value, diags: &mut Diagno
         }
         socket.security = security(channels, diags);
         for m in socket.sends.iter().chain(&socket.receives) {
-            if let Some(at) = &m.headers {
+            if let Some((at, _)) = &m.headers {
                 diags.warning(at.clone(), "a WebSocket message has no headers: these are left out");
             }
         }
@@ -227,7 +227,7 @@ pub(super) fn properties(
     let (Some(properties), true, None) = (properties, object, other) else {
         diags.error(
             at,
-            "Honig reads each `properties` member of an object schema as one parameter of the handshake: write the \
+            "Honig reads each `properties` member of an object schema as one parameter or header: write the \
              schema as `type: object` with `properties` and `required` only",
         );
         return vec![];

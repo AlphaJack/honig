@@ -113,14 +113,16 @@ pub(crate) struct Message {
     pub correlation: Option<String>,
     /// Where the message is in the document.
     pub pointer: Pointer,
-    /// Where its `headers` are, when it has them.
-    pub headers: Option<Pointer>,
+    /// Where its `headers` are, when it has them, and their schema.
+    pub headers: Option<(Pointer, Value)>,
     /// Where its `http` binding is, when it has one.
     pub http: Option<Pointer>,
     /// Where its payload is written, when Honig moved it under `components/schemas`.
     pub payload: Option<Pointer>,
     /// The payload of each of its `examples`, with where it is written.
     pub examples: Vec<(Pointer, Value)>,
+    /// The value of each header of each of its `examples` by its name, with where it is written.
+    pub header_examples: Vec<(Pointer, String, Value)>,
     /// The description it is written in, when it is one of several.
     pub file: Option<Box<str>>,
 }
@@ -512,7 +514,11 @@ impl Reader<'_, '_> {
             .and_then(Value::as_str)
             .unwrap_or("application/json");
         let (kind, media) = (kind_of(content), content.to_owned());
-        let headers = message.get("headers").map(|_| join(&at, "headers"));
+        let headers = message.get("headers").map(|h| {
+            let at = join(&at, "headers");
+            let schema = self.payload(h, &at);
+            (at, schema)
+        });
         let http = message.pointer("/bindings/http").map(|_| join(&join(&at, "bindings"), "http"));
         let correlation = self.correlation(&message, &at);
         let examples = crate::json::array(&message, "examples")
@@ -521,6 +527,13 @@ impl Reader<'_, '_> {
                 Some((join(&join(&join(&at, "examples"), &i.to_string()), "payload"), e.get("payload")?.clone()))
             })
             .collect();
+        let mut header_examples = vec![];
+        for (i, e) in crate::json::array(&message, "examples").enumerate() {
+            let at = join(&join(&join(&at, "examples"), &i.to_string()), "headers");
+            for (name, v) in crate::json::members(e, "headers") {
+                header_examples.push((join(&at, name), name.clone(), v.clone()));
+            }
+        }
         let read = |schema, payload| Message {
             schema,
             kind,
@@ -531,6 +544,7 @@ impl Reader<'_, '_> {
             headers,
             payload,
             examples,
+            header_examples,
             file: None,
         };
         if kind != Kind::Json {

@@ -149,16 +149,34 @@ pub(crate) fn documented_examples<'a>(
             }
         }
     }
-    // The payload of a message example decodes into the type of its payload.
+    // The payload of a message example decodes into the type of its payload, each of its headers into the type of the
+    // header of the request or response that carries the message.
     let mut seen = vec![];
     for m in api.messaging.messages() {
-        if m.kind != MessageKind::Json || seen.contains(&&m.pointer) {
+        if seen.contains(&&m.pointer) {
             continue;
         }
         seen.push(&m.pointer);
-        let Some(t) = schema_type(&m.schema, &quote!(types), space) else { continue };
-        for (at, v) in &m.examples {
-            out.push((at, t.clone(), v, false));
+        if m.kind == MessageKind::Json
+            && let Some(t) = schema_type(&m.schema, &quote!(types), space)
+        {
+            for (at, v) in &m.examples {
+                out.push((at, t.clone(), v, false));
+            }
+        }
+        for placed in &api.messaging.operations {
+            let Some(op) = api.http.operations.iter().find(|o| o.pointer == placed.at) else { continue };
+            for (at, name, v) in &m.header_examples {
+                let param =
+                    op.params.iter().find(|p| p.location == Location::Header && p.wire.eq_ignore_ascii_case(name));
+                if let Some(p) = param.filter(|_| placed.requests.contains(&m.pointer)) {
+                    out.push((at, ty(space, p.ty.non_null(), true), v, p.content.is_none()));
+                }
+                let header = op.responses.iter().flat_map(|r| &r.headers).find(|h| h.wire == name.as_str());
+                if let Some(h) = header.filter(|_| placed.replies.contains(&m.pointer)) {
+                    out.push((at, ty(space, h.ty.non_null(), true), v, h.codec != HeaderCodec::Json));
+                }
+            }
         }
     }
     out
