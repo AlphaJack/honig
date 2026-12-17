@@ -327,8 +327,8 @@ impl Session {
     /// [`Session::recv`]. Once they pass `max_message` bytes in all, the socket closes with `1009`: none is lost.
     ///
     /// # Errors
-    /// The request does not encode, the socket closed before the reply came, or the messages that arrived before it
-    /// passed `max_message` bytes. A closed socket's error says its close code.
+    /// The request does not encode, the message with its correlation ID does not decode as `R`, the socket closed
+    /// before the reply came, or the messages that arrived before it passed `max_message` bytes. A closed socket's error says its close code.
     #[doc(hidden)]
     pub async fn request<R: DeserializeOwned>(
         &mut self,
@@ -357,9 +357,17 @@ impl Session {
             if let Message::Text(text) = &message
                 && let Ok(value) = serde_json::from_slice::<Value>(text.as_bytes())
                 && id.as_ref().is_none_or(|id| answers_at.and_then(|at| value.pointer(at)) == Some(id))
-                && let Ok(reply) = crate::pattern_time::within(self.pattern_time, || R::deserialize(&value))
             {
-                return Ok(reply);
+                match crate::pattern_time::within(self.pattern_time, || R::deserialize(&value)) {
+                    Ok(reply) => return Ok(reply),
+                    // The correlation ID shows that this is the reply.
+                    Err(e) if id.is_some() => {
+                        let body = bytes::Bytes::copy_from_slice(text.as_bytes());
+                        let message = e.to_string();
+                        return Err(ClientError::Decode { status: None, message, body, pointer: String::new() });
+                    }
+                    Err(_) => {}
+                }
             }
             self.queued_bytes += len(&message);
             self.queued.push_back(message);
@@ -405,6 +413,42 @@ mod tests {
     const SERVER_LIMIT: usize = 1 << 16;
     /// How long the request may wait before the test fails.
     const PATIENCE: Duration = Duration::from_secs(5);
+
+    /// A message with the correlation ID of the request is its reply: one that does not decode fails the request at
+    /// once, rather than waiting for [`Session::recv`].
+    #[test]
+    fn a_reply_with_the_request_id_that_does_not_decode_fails_the_request() {
+        #[derive(Debug, serde::Deserialize)]
+        struct Connected {
+            #[expect(dead_code, reason = "only its shape is decoded")]
+            connect: serde_json::Map<String, serde_json::Value>,
+        }
+        crate::block_on(async {
+            let server = tower::service_fn(|mut req: crate::Request| async move {
+                let accepted = match crate::websocket::handshake::accept_socket(&mut req) {
+                    Ok(accepted) => accepted,
+                    Err(refused) => return Ok::<_, Infallible>(refused),
+                };
+                Ok(accepted.open(SERVER_LIMIT, Keepalive::never(), |mut socket| async move {
+                    let _request = socket.recv().await;
+                    let reply = r#"{"id":1,"connect":"not an object"}"#.to_owned();
+                    let _sent = socket.send(Message::Text(reply)).await;
+                    while socket.recv().await.is_some() {}
+                }))
+            });
+            let request = http::Request::get("http://shop.example.com/stock").body(crate::Body::default()).unwrap();
+            let mut session = Session::open(BoxTransport::new(server), Signer::unsigned(request), LIMIT).await.unwrap();
+            let connect = serde_json::json!({"id": 1, "connect": {"token": "secret"}});
+            let reply = session.request::<Connected>(&connect, Some("/id"), Some("/id"));
+            let deadline = crate::transport::sleep(PATIENCE);
+            match futures_util::future::select(std::pin::pin!(reply), deadline).await {
+                futures_util::future::Either::Left((reply, _)) => {
+                    assert!(matches!(reply, Err(crate::ClientError::Decode { status: None, .. })), "{reply:?}");
+                }
+                futures_util::future::Either::Right(_) => panic!("the request still waits for its reply"),
+            }
+        });
+    }
 
     /// A server that pushes ten updates of 100 bytes and never answers stops a request once they pass its limit: the
     /// request fails, the socket closes with `1009`, and every update still arrives.
