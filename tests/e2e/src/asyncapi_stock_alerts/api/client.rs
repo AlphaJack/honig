@@ -162,7 +162,7 @@ impl Client {
     pub async fn open_alerts(
         &self,
         p: impl IntoArg<'_, ops::alerts_socket::Params>,
-    ) -> Result<AlertsClient, ::honig::ClientError> {
+    ) -> Result<AlertsSocket, ::honig::ClientError> {
         let base_url = self.base_url.as_str();
         let p = IntoArg::into_arg(p);
         let mut path = String::from(base_url);
@@ -191,13 +191,13 @@ impl Client {
             ),
             self.max_body_bytes,
         );
-        limited(self.max_pattern_time, session).await.map(AlertsClient)
+        limited(self.max_pattern_time, session).await.map(AlertsSocket)
     }
 }
 /// A connection to `/alerts/{feed}`, from [`Client`].
 #[derive(Debug)]
-pub struct AlertsClient(::honig::websocket::Session);
-impl AlertsClient {
+pub struct AlertsSocket(::honig::websocket::Session);
+impl AlertsSocket {
     #[must_use]
     pub fn max_retries(self, n: u32) -> Self {
         Self(self.0.max_retries(n))

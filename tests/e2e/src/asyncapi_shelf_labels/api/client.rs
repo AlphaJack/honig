@@ -41,7 +41,7 @@ impl Client {
     ///
     /// # Errors
     /// The parameters do not encode, the transport failed or the server did not accept the WebSocket.
-    pub async fn open_labels(&self) -> Result<LabelsClient, ::honig::ClientError> {
+    pub async fn open_labels(&self) -> Result<LabelsSocket, ::honig::ClientError> {
         let base_url = self.base_url.as_str();
         let mut path = String::from(base_url);
         path.push_str("/labels");
@@ -52,13 +52,13 @@ impl Client {
             ::honig::websocket::Signer::unsigned(req),
             self.max_body_bytes,
         );
-        limited(self.max_pattern_time, session).await.map(LabelsClient)
+        limited(self.max_pattern_time, session).await.map(LabelsSocket)
     }
 }
 /// A connection to `/labels`, from [`Client`].
 #[derive(Debug)]
-pub struct LabelsClient(::honig::websocket::Session);
-impl LabelsClient {
+pub struct LabelsSocket(::honig::websocket::Session);
+impl LabelsSocket {
     #[must_use]
     pub fn max_retries(self, n: u32) -> Self {
         Self(self.0.max_retries(n))

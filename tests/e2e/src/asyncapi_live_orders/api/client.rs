@@ -49,7 +49,7 @@ impl Client {
     pub async fn open_orders(
         &self,
         p: impl IntoArg<'_, ops::orders_socket::Params>,
-    ) -> Result<OrdersClient, ::honig::ClientError> {
+    ) -> Result<OrdersSocket, ::honig::ClientError> {
         let base_url = self.base_url.as_str();
         let p = IntoArg::into_arg(p);
         let mut path = String::from(base_url);
@@ -79,13 +79,13 @@ impl Client {
             ::honig::websocket::Signer::unsigned(req),
             self.max_body_bytes,
         );
-        limited(self.max_pattern_time, session).await.map(OrdersClient)
+        limited(self.max_pattern_time, session).await.map(OrdersSocket)
     }
 }
 /// A connection to `/v1/{region}/orders`, from [`Client`].
 #[derive(Debug)]
-pub struct OrdersClient(::honig::websocket::Session);
-impl OrdersClient {
+pub struct OrdersSocket(::honig::websocket::Session);
+impl OrdersSocket {
     #[must_use]
     pub fn max_retries(self, n: u32) -> Self {
         Self(self.0.max_retries(n))
