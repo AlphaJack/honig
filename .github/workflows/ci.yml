@@ -26,7 +26,7 @@ env:
 jobs:
   # Three checks that build little, in one job, the most frequent failure first: formatting, dependencies, then the
   # oldest Rust the published crates build with, `rust-version` in Cargo.toml.
-  fmt-deny-msrv:
+  policy:
     if: github.event.pull_request.draft != true
     runs-on: ubuntu-latest
     steps:
