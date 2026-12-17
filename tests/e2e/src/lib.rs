@@ -20,6 +20,10 @@
 #![warn(missing_docs)]
 #![warn(missing_debug_implementations)]
 #![warn(unused_qualifications)]
+/// Generated from `tests/fixtures/asyncapi/checkout.yaml`.
+pub mod asyncapi_checkout {
+    pub mod api;
+}
 /// Generated from `tests/fixtures/asyncapi/live-orders.yaml`.
 pub mod asyncapi_live_orders {
     pub mod api;
