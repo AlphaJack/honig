@@ -181,6 +181,12 @@ names! {
         SecurityDefinitions = "securityDefinitions",
         CollectionFormat = "collectionFormat",
         Flow = "flow",
+        Swagger = "swagger",
+        Title = "title",
+        TermsOfService = "termsOfService",
+        Contact = "contact",
+        License = "license",
+        Version = "version",
     }
 }
 
