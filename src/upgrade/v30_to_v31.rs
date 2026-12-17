@@ -17,12 +17,16 @@
 
 use serde_json::{Value, json};
 
+use super::{Move, Moves};
 use crate::diag::Diagnostics;
-use crate::json::{Category, Fields, Keyword, Member, Pointer};
+use crate::json::{Category, Fields, Keyword, Member, Pointer, join};
 use crate::walk::{self, Obj, Visit};
 
-pub(super) fn upgrade(mut doc: Value, diags: &mut Diagnostics) -> Value {
-    walk::walk(&mut doc, &mut Schemas { diags });
+/// Returns `doc` as a 3.1 document, with the values that moved.
+pub(super) fn upgrade(mut doc: Value, diags: &mut Diagnostics) -> (Value, Vec<Move>) {
+    let mut schemas = Schemas { diags, moves: Moves::default() };
+    walk::walk(&mut doc, &mut schemas);
+    let Schemas { diags, mut moves } = schemas;
     if let Some(root) = doc.as_object_mut() {
         if let Some(Value::Object(license)) =
             root.get_mut(Member::Info.as_str()).and_then(|i| i.get_mut(Member::License.as_str()))
@@ -32,11 +36,12 @@ pub(super) fn upgrade(mut doc: Value, diags: &mut Diagnostics) -> Value {
                 &[("x-oai-license-identifier", Member::Identifier)],
                 &Pointer::from_escaped("/info/license"),
                 diags,
+                &mut moves,
             );
         }
         root.insert(Member::OpenApi.as_str().into(), json!("3.1.1"));
     }
-    doc
+    (doc, moves.0)
 }
 
 /// JSON Schema keywords a 3.0 schema can only carry as registered `x-jsonschema-*` extensions; 3.1 has them all.
@@ -60,16 +65,17 @@ const JSONSCHEMA: &[(&str, Keyword)] = &[
 
 struct Schemas<'a> {
     diags: &'a mut Diagnostics,
+    moves: Moves,
 }
 
 impl Visit for Schemas<'_> {
     fn schema(&mut self, s: &mut Obj, ptr: &Pointer) {
         // Before the children are walked. So the promoted subschemas (`if`, `contains`, ...) are upgraded too.
-        super::extensions::promote(s, JSONSCHEMA, ptr, self.diags);
-        nullable(s);
+        super::extensions::promote(s, JSONSCHEMA, ptr, self.diags, &mut self.moves);
+        nullable(s, ptr, &mut self.moves);
         for dropped in ref_siblings(s) {
             self.diags.warning(
-                crate::json::join(ptr, &dropped),
+                join(ptr, &dropped),
                 format!(
                     "`{dropped}` next to `$ref` has no effect in OpenAPI 3.0 and is left out. Put it in the \
                      referenced schema or in an `allOf`"
@@ -93,7 +99,7 @@ impl Visit for Schemas<'_> {
             && p.remove(Member::AllowReserved.as_str()).is_some()
         {
             self.diags.warning(
-                crate::json::join(ptr, Member::AllowReserved.as_str()),
+                join(ptr, Member::AllowReserved.as_str()),
                 "in OpenAPI 3.0 `allowReserved` applies to query parameters only: here it does nothing, so it is left \
                  out. Remove it",
             );
@@ -101,7 +107,9 @@ impl Visit for Schemas<'_> {
     }
 }
 
-fn nullable(s: &mut Obj) {
+/// Rewrites the 3.0 `nullable` of the schema `s` at `ptr`, and records in `moves` the `$ref` or `allOf` that moves
+/// into a branch of `anyOf`.
+fn nullable(s: &mut Obj, ptr: &Pointer, moves: &mut Moves) {
     let Some(flag) = s.remove(Keyword::Nullable.as_str()) else { return };
     if flag != Value::Bool(true) {
         return;
@@ -127,9 +135,11 @@ fn nullable(s: &mut Obj) {
                 // `{$ref: X, nullable: true}` and `{allOf: [X], nullable: true}`
                 // are the common 3.0 idioms for "nullable X".
                 let mut inner = Obj::new();
+                let branch = join(&join(ptr, Keyword::AnyOf.as_str()), "0");
                 for key in [Keyword::Ref, Keyword::AllOf] {
                     if let Some(v) = s.remove(key.as_str()) {
                         inner.insert(key.as_str().into(), v);
+                        moves.push(&join(ptr, key.as_str()), join(&branch, key.as_str()));
                     }
                 }
                 s.insert(
@@ -187,7 +197,7 @@ mod tests {
 
     fn up(schema: &Value) -> Value {
         let mut doc = json!({"openapi": "3.0.3", "components": {"schemas": {"S": schema}}});
-        doc = upgrade(doc, &mut Diagnostics::default());
+        doc = upgrade(doc, &mut Diagnostics::default()).0;
         doc["components"]["schemas"]["S"].clone()
     }
 
@@ -203,7 +213,7 @@ mod tests {
     #[test]
     fn an_inactive_allow_reserved_is_left_out_with_a_warning() {
         let mut d = Diagnostics::default();
-        let doc = upgrade(
+        let (doc, _) = upgrade(
             json!({"openapi": "3.0.3", "paths": {"/a/{p}": {"parameters": [
                 {"name": "p", "in": "path", "required": true, "allowReserved": true, "schema": {"type": "string"}},
                 {"name": "q", "in": "query", "allowReserved": true, "schema": {"type": "string"}}
@@ -234,7 +244,7 @@ mod tests {
         assert!(s.as_object().is_some_and(|o| o.keys().all(|k| !k.starts_with("x-jsonschema-"))), "{s}");
         let mut doc = json!({"openapi": "3.0.3", "info": {"title": "t", "version": "1",
             "license": {"name": "MIT", "x-oai-license-identifier": "MIT"}}, "paths": {}});
-        doc = upgrade(doc, &mut Diagnostics::default());
+        doc = upgrade(doc, &mut Diagnostics::default()).0;
         assert_eq!(doc["info"]["license"], json!({"name": "MIT", "identifier": "MIT"}));
     }
 

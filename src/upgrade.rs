@@ -22,6 +22,19 @@ use crate::version::Version;
 /// A value that an upgrade moved: where it was and where it is.
 pub(crate) type Move = (Pointer, Pointer);
 
+/// The values that one upgrade step moved so far.
+#[derive(Debug, Default)]
+pub(crate) struct Moves(Vec<Move>);
+
+impl Moves {
+    /// Records that the value at `from` is now at `to`. A walk moves a schema before its subschemas: `from` is a pointer
+    /// into the document as the step left it so far, and is recorded as where the value was before the step.
+    pub(crate) fn push(&mut self, from: &Pointer, to: Pointer) {
+        let before = moved(from, self.0.iter().map(|(from, to)| (to, from))).unwrap_or_else(|| from.clone());
+        self.0.push((before, to));
+    }
+}
+
 /// Returns `pointer`, into the document that `steps` upgraded, as a pointer into the document as written. `None` when
 /// no step moved it.
 pub(crate) fn written(pointer: &Pointer, steps: &[Vec<Move>]) -> Option<Pointer> {
@@ -146,7 +159,9 @@ pub(crate) fn to_v32(value: Value, diags: &mut Diagnostics) -> Option<(Value, Ve
     let mut version = source;
     let mut steps = vec![];
     if version == Version::V32 {
-        v = v31_to_v32::repair_all(v, diags);
+        let moves;
+        (v, moves) = v31_to_v32::repair_all(v, diags);
+        steps.push(moves);
     }
     while version != Version::V32 {
         (v, version) = match version {
@@ -155,8 +170,16 @@ pub(crate) fn to_v32(value: Value, diags: &mut Diagnostics) -> Option<(Value, Ve
                 steps.push(moves);
                 (v30, Version::V30)
             }
-            Version::V30 => (v30_to_v31::upgrade(v, diags), Version::V31),
-            Version::V31 | Version::V32 => (v31_to_v32::upgrade(v, diags), Version::V32),
+            Version::V30 => {
+                let (v31, moves) = v30_to_v31::upgrade(v, diags);
+                steps.push(moves);
+                (v31, Version::V31)
+            }
+            Version::V31 | Version::V32 => {
+                let (v32, moves) = v31_to_v32::upgrade(v, diags);
+                steps.push(moves);
+                (v32, Version::V32)
+            }
         };
     }
     crate::validate::enum_type::drop_refused(&mut v, diags);
