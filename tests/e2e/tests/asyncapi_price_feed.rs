@@ -8,6 +8,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use e2e::asyncapi_price_feed::api::{self, Client, Server, operations as ops, server, types};
+use futures_util::{StreamExt as _, TryStreamExt as _};
 use honig::websocket::{Close, CloseCode, CloseFrame, HyperUpgrades, Inbound, Keepalive, Message, accept_socket, open};
 use honig::{Body, ClientError, Credential, Granted, Request, ReqwestTransport, websocket};
 use hyper::body::Incoming;
@@ -256,6 +257,20 @@ async fn a_token_source_signs_each_handshake() {
     assert_eq!(prices.recv().await.unwrap().unwrap(), heartbeat().into());
     assert_eq!(*asked.lock().unwrap(), [ops::Operation::FeedSocket, ops::Operation::FeedSocket]);
     assert_eq!(*feed.openers.lock().unwrap(), ["a service", "a service"]);
+}
+
+/// The client is a `Stream` of what `recv` returns: the pushed messages and, once the connection opens again, its
+/// reconnect.
+#[tokio::test]
+async fn the_client_is_a_stream_of_what_recv_returns() {
+    let feed = Feed::default();
+    feed.restarting.store(true, Ordering::SeqCst);
+    let client = Client::new(&serve_feed(feed).await, ReqwestTransport::new()).unwrap().with_key(KEY);
+    let mut prices = client.open_feed().await.unwrap().max_retries(1);
+    assert_eq!(prices.try_next().await.unwrap(), Some(heartbeat().into()));
+    let reconnected = tokio::time::timeout(Duration::from_secs(5), prices.next()).await.unwrap().unwrap();
+    assert!(matches!(reconnected, Err(ClientError::Reconnected(_))), "{reconnected:?}");
+    assert_eq!(prices.next().await.unwrap().unwrap(), heartbeat().into());
 }
 
 /// Sends a handshake with the header `credential` to the generated router: the status of its answer.

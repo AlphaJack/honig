@@ -3,6 +3,7 @@
 use std::collections::VecDeque;
 use std::fmt;
 use std::sync::Arc;
+use std::task::{Context, Poll};
 use std::time::Duration;
 
 use serde::Serialize;
@@ -108,13 +109,18 @@ impl Signer {
 /// message in all, the socket closes.
 pub struct Session {
     transport: BoxTransport,
-    signer: Signer,
+    signer: Arc<Signer>,
     max_message: usize,
     socket: Socket,
     /// The socket ended and does not open again.
     ended: bool,
     /// The attempts to open the socket again since the last message.
     attempted: u32,
+    /// The attempts to open the socket again that a `recv` or `send` started: the socket and its attempt, or `None`
+    /// once each failed.
+    reopening: Option<Pending<'static, Option<(Socket, u32)>>>,
+    /// The error that ended the socket that `reopening` replaces: `recv` returns it when no attempt opens one.
+    failed: Option<ClientError>,
     /// [`ClientError::Reconnected`] when the socket opened again since the last `recv`.
     reconnected: Option<ClientError>,
     /// Messages that arrived while a request waited for its reply.
@@ -171,11 +177,13 @@ impl Session {
         let pattern_time = crate::pattern_time::limit();
         Ok(Self {
             transport,
-            signer,
+            signer: Arc::new(signer),
             max_message,
             socket,
             ended: false,
             attempted: 0,
+            reopening: None,
+            failed: None,
             reconnected: None,
             queued,
             queued_bytes: 0,
@@ -205,24 +213,29 @@ impl Session {
         self.socket.set_keepalive(keepalive);
     }
 
-    /// Opens the socket again after `close`, if the [`Reconnect`] allows. Returns whether it is open.
+    /// Opens the socket again after `close`, if the [`Reconnect`] allows. Returns whether it is open. The attempts of a
+    /// `recv` or `send` that stopped early go on where they were.
     async fn reopen(&mut self, close: Option<&CloseFrame>) -> bool {
-        if self.ended || !self.reconnect.allows(close) {
+        if self.reopening.is_none() && (self.ended || !self.reconnect.allows(close)) {
             self.ended = true;
             return false;
         }
-        for attempt in self.attempted..self.reconnect.attempts {
-            crate::transport::sleep(self.reconnect.retry.saturating_mul(1 << attempt.min(MAX_DOUBLINGS))).await;
-            if let Ok(mut socket) = open(&self.transport, &self.signer, self.max_message).await {
-                socket.set_keepalive(self.keepalive);
-                self.socket = socket;
-                self.attempted = attempt + 1;
-                self.reconnected = Some(ClientError::Reconnected(close.cloned()));
-                return true;
-            }
-        }
-        self.ended = true;
-        false
+        let reopening = self.reopening.get_or_insert_with(|| {
+            let (transport, signer) = (self.transport.clone(), Arc::clone(&self.signer));
+            Box::pin(reopened(transport, signer, self.max_message, self.attempted, self.reconnect))
+        });
+        let opened = reopening.await;
+        self.reopening = None;
+        let Some((mut socket, attempt)) = opened else {
+            self.ended = true;
+            return false;
+        };
+        socket.set_keepalive(self.keepalive);
+        self.socket = socket;
+        self.attempted = attempt + 1;
+        self.failed = None;
+        self.reconnected = Some(ClientError::Reconnected(close.cloned()));
+        true
     }
 
     /// Returns the next message, or `None` once the socket is closed for good.
@@ -242,17 +255,17 @@ impl Session {
             if self.ended {
                 return None;
             }
-            let failed = match self.socket.recv().await {
+            match self.socket.recv().await {
                 Some(Ok(message)) => {
                     self.attempted = 0;
                     return Some(Ok(message));
                 }
-                Some(Err(e)) => Some(ClientError::transport(e)),
-                None => None,
-            };
+                Some(Err(e)) => self.failed = Some(ClientError::transport(e)),
+                None => {}
+            }
             let close = self.socket.close_frame().cloned();
             if !self.reopen(close.as_ref()).await {
-                return failed.map(Err);
+                return self.failed.take().map(Err);
             }
         }
     }
@@ -286,6 +299,17 @@ impl Session {
             next.map_err(ClientError::transport)?;
         }
         Ok(())
+    }
+
+    /// Polls [`Session::recv_as`] once. Each wait of it keeps where it is in the session, so a poll that starts it anew
+    /// loses no message and no reconnect.
+    #[doc(hidden)]
+    pub fn poll_recv_as<T>(
+        &mut self,
+        cx: &mut Context<'_>,
+        decode: fn(Message) -> Result<T, CloseFrame>,
+    ) -> Poll<Option<Result<T, ClientError>>> {
+        std::pin::pin!(self.recv_as(decode)).poll(cx)
     }
 
     /// Sends `message`, after opening the socket again if it closed and [`Session::max_retries`] allows.
@@ -367,6 +391,24 @@ impl Session {
             }
         }
     }
+}
+
+/// Opens a socket through `transport` again, at most for the attempts from `from` that `reconnect` allows, each after
+/// its wait: the socket and its attempt, or `None` once each failed.
+async fn reopened(
+    transport: BoxTransport,
+    signer: Arc<Signer>,
+    max_message: usize,
+    from: u32,
+    reconnect: Reconnect,
+) -> Option<(Socket, u32)> {
+    for attempt in from..reconnect.attempts {
+        crate::transport::sleep(reconnect.retry.saturating_mul(1 << attempt.min(MAX_DOUBLINGS))).await;
+        if let Ok(socket) = open(&transport, &signer, max_message).await {
+            return Some((socket, attempt));
+        }
+    }
+    None
 }
 
 /// Returns the bytes of the payload of `message`.
