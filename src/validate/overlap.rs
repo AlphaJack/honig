@@ -15,7 +15,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde_json::Value;
 
 use crate::diag::Diagnostics;
-use crate::json::{Doc, Pointer, array, describes, join};
+use crate::json::{Category, Doc, Fields, Keyword, Member, Pointer, array, describes, join};
 use crate::walk::{self, Obj, Visit};
 
 /// Warns about each discriminated `oneOf` with a branch that does not pin its tag, and about each union with two
@@ -91,7 +91,7 @@ impl Found<'_> {
     /// Returns the object that `branch` describes through `$ref`s and `allOf` members, or `None` for a branch that is
     /// no object or declares no property. `seen` contains the `$ref`s on the way: one met again is a cycle, which adds nothing.
     fn object(&self, branch: &Value, seen: &mut Vec<String>) -> Option<Object> {
-        if let Some(r) = branch.get("$ref").and_then(Value::as_str) {
+        if let Some(r) = branch.keyword(Keyword::Ref).and_then(Value::as_str) {
             if seen.iter().any(|s| s == r) {
                 return Some(Object::default());
             }
@@ -100,12 +100,12 @@ impl Found<'_> {
             seen.pop();
             return found;
         }
-        let typed = branch.get("type").and_then(Value::as_str);
-        if typed.is_some_and(|t| t != "object") || (typed.is_none() && branch.get("properties").is_none()) {
+        let typed = branch.keyword(Keyword::Type).and_then(Value::as_str);
+        if typed.is_some_and(|t| t != "object") || (typed.is_none() && branch.keyword(Keyword::Properties).is_none()) {
             return None;
         }
         let mut o = Object::default();
-        for (name, p) in branch.get("properties").and_then(Value::as_object).into_iter().flatten() {
+        for (name, p) in branch.keyword(Keyword::Properties).and_then(Value::as_object).into_iter().flatten() {
             o.properties.insert(name.clone());
             o.schemas.insert(name.clone(), p.clone());
             let (values, types) = self.allowed(p);
@@ -116,14 +116,14 @@ impl Found<'_> {
                 o.types.insert(name.clone(), types);
             }
         }
-        o.required.extend(array(branch, "required").filter_map(Value::as_str).map(String::from));
-        if let Some(not) = branch.get("not")
-            && let [Value::String(refused)] = &array(not, "required").cloned().collect::<Vec<_>>()[..]
+        o.required.extend(array(branch, Keyword::Required).filter_map(Value::as_str).map(String::from));
+        if let Some(not) = branch.keyword(Keyword::Not)
+            && let [Value::String(refused)] = &array(not, Keyword::Required).cloned().collect::<Vec<_>>()[..]
         {
-            let types = not.get("properties").and_then(|p| p.get(refused)).and_then(|p| self.allowed(p).1);
+            let types = not.keyword(Keyword::Properties).and_then(|p| p.get(refused)).and_then(|p| self.allowed(p).1);
             o.refused.insert(refused.clone(), types);
         }
-        for m in array(branch, "allOf") {
+        for m in array(branch, Keyword::AllOf) {
             let m = self.object(m, seen).unwrap_or_default();
             o.properties.extend(m.properties);
             o.required.extend(m.required);
@@ -138,10 +138,13 @@ impl Found<'_> {
     /// Records an error for each two object branches of an `anyOf`, or of a `oneOf` without a discriminator, that no
     /// keyword tells apart.
     fn alike(&mut self, s: &Obj, ptr: &Pointer) {
-        for key in ["anyOf", "oneOf"].into_iter().filter(|k| *k == "anyOf" || !s.contains_key("discriminator")) {
-            let listed = s.get(key).and_then(Value::as_array).map_or(&[][..], Vec::as_slice);
+        for key in [Keyword::AnyOf, Keyword::OneOf]
+            .into_iter()
+            .filter(|k| *k == Keyword::AnyOf || !s.has(Keyword::Discriminator))
+        {
+            let listed = s.keyword(key).and_then(Value::as_array).map_or(&[][..], Vec::as_slice);
             // Every branch of such an `anyOf` decodes: nothing is lost.
-            if key == "anyOf" && ties(self.doc, listed) {
+            if key == Keyword::AnyOf && ties(self.doc, listed) {
                 continue;
             }
             let branches = listed.iter().enumerate();
@@ -149,19 +152,19 @@ impl Found<'_> {
                 branches.filter_map(|(i, b)| Some((name(b, i), self.object(b, &mut vec![])?))).collect();
             for (i, (a, x)) in objects.iter().enumerate() {
                 let overlaps = objects[i + 1..].iter().filter(|(_, y)| !x.apart(y));
-                for (b, _) in overlaps.filter(|(_, y)| key == "oneOf" || !(x.keeps(y) || y.keeps(x))) {
-                    let outcome = if key == "oneOf" {
+                for (b, _) in overlaps.filter(|(_, y)| key == Keyword::OneOf || !(x.keeps(y) || y.keeps(x))) {
+                    let outcome = if key == Keyword::OneOf {
                         "and `oneOf` refuses it"
                     } else {
                         "and on a tie it loses what only one of them declares"
                     };
-                    let keep = if key == "oneOf" {
+                    let keep = if key == Keyword::OneOf {
                         ", or use `anyOf` to accept a value that matches both"
                     } else {
                         ", or set `keep_unknown_properties = true`"
                     };
                     self.out.push((
-                        join(ptr, key),
+                        join(ptr, key.as_str()),
                         format!(
                             "a value can match both {a} and {b}, {outcome}. Add a required property or a `const` tag \
                              to tell them apart{keep}"
@@ -175,10 +178,10 @@ impl Found<'_> {
     /// Pushes a warning for each `oneOf` branch whose `const` or `enum` value another branch of only a `type` accepts
     /// too: `oneOf` refuses that value, which matches both. `anyOf` is what accepts a known value or any other.
     fn listed_and_open(&mut self, s: &Obj, ptr: &Pointer) {
-        let Some(branches) = s.get("oneOf").and_then(Value::as_array) else { return };
+        let Some(branches) = s.keyword(Keyword::OneOf).and_then(Value::as_array) else { return };
         let plain: Vec<Value> = branches.iter().map(|b| self.plain(b)).collect();
         let listed = |b: &Value| -> Vec<Value> {
-            match (b.get("const"), b.get("enum")) {
+            match (b.keyword(Keyword::Const), b.keyword(Keyword::Enum)) {
                 (Some(c), _) => vec![c.clone()],
                 (None, Some(Value::Array(values))) => values.clone(),
                 (None, _) => vec![],
@@ -193,7 +196,7 @@ impl Found<'_> {
                 if let Some((j, _)) = open {
                     let (a, b) = (name(&branches[i], i), name(&branches[j], j));
                     self.out.push((
-                        join(ptr, "oneOf"),
+                        join(ptr, Keyword::OneOf.as_str()),
                         format!(
                             "`{value}` matches both {a} and {b}, so `oneOf` refuses it. Use `anyOf` to accept a \
                              listed value or any other"
@@ -207,7 +210,7 @@ impl Found<'_> {
     /// Returns the branches of the `oneOf` of `s` that are the same schema as an earlier one once their `$ref`s are
     /// followed and their annotations dropped, each with that earlier one, and whether every branch has such a duplicate.
     fn duplicates(&self, s: &Obj) -> (Vec<(String, String)>, bool) {
-        let Some(branches) = s.get("oneOf").and_then(Value::as_array) else { return (vec![], false) };
+        let Some(branches) = s.keyword(Keyword::OneOf).and_then(Value::as_array) else { return (vec![], false) };
         let plain: Vec<Value> = branches.iter().map(|b| self.plain(b)).collect();
         let duplicate_of = |i: usize| (0..plain.len()).find(|j| *j != i && plain[*j] == plain[i]);
         let pairs = (0..plain.len())
@@ -222,8 +225,8 @@ impl Found<'_> {
     fn plain(&self, branch: &Value) -> Value {
         let mut seen = vec![];
         let mut b = branch;
-        while let Some(r) = b.get("$ref").and_then(Value::as_str)
-            && b.as_object().is_some_and(|o| o.keys().all(|k| k == "$ref" || describes(k)))
+        while let Some(r) = b.keyword(Keyword::Ref).and_then(Value::as_str)
+            && b.as_object().is_some_and(|o| o.keys().all(|k| k == Keyword::Ref.as_str() || describes(k)))
             && !seen.contains(&r)
             && let Some(t) = self.doc.get(r)
         {
@@ -241,9 +244,10 @@ impl Found<'_> {
     /// Returns the values that `branch` allows for `prop`: those of its `const` or `enum`, or of each branch of its
     /// `oneOf` or `anyOf`. `None` when it allows any. `seen` contains the unions on the way: one met again allows any.
     fn tag_values<'v>(&'v self, branch: &'v Value, prop: &str, seen: &mut Vec<&'v Value>) -> Option<Vec<Value>> {
-        let own = self.doc.find_in_all_of(branch, |b| self.allowed(b.get("properties")?.get(prop)?).0);
+        let own = self.doc.find_in_all_of(branch, |b| self.allowed(b.keyword(Keyword::Properties)?.get(prop)?).0);
         own.or_else(|| {
-            let union = self.doc.find_in_all_of(branch, |b| b.get("oneOf").or_else(|| b.get("anyOf")))?;
+            let union =
+                self.doc.find_in_all_of(branch, |b| b.keyword(Keyword::OneOf).or_else(|| b.keyword(Keyword::AnyOf)))?;
             if seen.iter().any(|s| std::ptr::eq(*s, union)) {
                 return None;
             }
@@ -263,7 +267,7 @@ impl Found<'_> {
         let mut values: Option<Vec<Value>> = None;
         let mut types: Option<BTreeSet<String>> = None;
         for part in parts {
-            let listed = match (part.get("const"), part.get("enum")) {
+            let listed = match (part.keyword(Keyword::Const), part.keyword(Keyword::Enum)) {
                 (Some(c), _) => Some(vec![c.clone()]),
                 (None, Some(Value::Array(listed))) => Some(listed.clone()),
                 (None, _) => None,
@@ -274,7 +278,7 @@ impl Found<'_> {
                     None => listed,
                 });
             }
-            let typed: Option<BTreeSet<String>> = match part.get("type") {
+            let typed: Option<BTreeSet<String>> = match part.keyword(Keyword::Type) {
                 Some(Value::String(t)) => Some(BTreeSet::from([t.clone()])),
                 Some(Value::Array(listed)) => Some(listed.iter().filter_map(Value::as_str).map(String::from).collect()),
                 _ => None,
@@ -290,10 +294,10 @@ impl Found<'_> {
     /// the way: one met again is a cycle, which adds nothing.
     fn parts<'v>(&'v self, s: &'v Value, out: &mut Vec<&'v Value>, seen: &mut Vec<&'v str>) {
         out.push(s);
-        for m in array(s, "allOf") {
+        for m in array(s, Keyword::AllOf) {
             self.parts(m, out, seen);
         }
-        if let Some(r) = s.get("$ref").and_then(Value::as_str).filter(|r| !seen.contains(r))
+        if let Some(r) = s.keyword(Keyword::Ref).and_then(Value::as_str).filter(|r| !seen.contains(r))
             && let Some(target) = self.doc.get(r)
         {
             seen.push(r);
@@ -306,12 +310,12 @@ impl Found<'_> {
 /// Returns the `type` of a branch that holds only a `type`: it accepts every value of that type.
 fn open_type(branch: &Value) -> Option<&str> {
     let o = branch.as_object().filter(|o| o.len() == 1)?;
-    o.get("type")?.as_str()
+    o.keyword(Keyword::Type)?.as_str()
 }
 
 /// Returns `v`, found under the key `parent`, without its annotations. Data and the names of a map of schemas stay.
 fn without_annotations(v: &Value, parent: &str) -> Value {
-    let names = matches!(parent, "properties" | "patternProperties" | "$defs" | "definitions" | "dependentSchemas");
+    let names = Keyword::of(parent).is_some_and(|k| k.is(Category::SchemaMap));
     match v {
         Value::Object(o) => Value::Object(
             (o.iter())
@@ -341,7 +345,7 @@ fn both(a: &BTreeSet<String>, b: &BTreeSet<String>) -> BTreeSet<String> {
 }
 
 fn name(branch: &Value, i: usize) -> String {
-    branch.get("$ref").and_then(Value::as_str).map_or_else(|| format!("#{i}"), String::from)
+    branch.keyword(Keyword::Ref).and_then(Value::as_str).map_or_else(|| format!("#{i}"), String::from)
 }
 
 impl Visit for Found<'_> {
@@ -349,7 +353,7 @@ impl Visit for Found<'_> {
         let (duplicates, all) = self.duplicates(s);
         if all {
             self.errors.push((
-                join(ptr, "oneOf"),
+                join(ptr, Keyword::OneOf.as_str()),
                 "each branch is the same schema as another, so a value matches two or none and `oneOf` refuses every \
                  value: tell them apart with a `const` tag or a required property"
                     .to_owned(),
@@ -358,16 +362,18 @@ impl Visit for Found<'_> {
         }
         for (a, b) in duplicates {
             self.out.push((
-                join(ptr, "oneOf"),
+                join(ptr, Keyword::OneOf.as_str()),
                 format!("{a} and {b} are the same schema, so `oneOf` refuses every value of it. Remove one"),
             ));
         }
         self.alike(s, ptr);
         self.listed_and_open(s, ptr);
-        let Some(prop) = s.get("discriminator").and_then(|d| d.get("propertyName")).and_then(Value::as_str) else {
+        let Some(prop) =
+            s.keyword(Keyword::Discriminator).and_then(|d| d.keyword(Member::PropertyName)).and_then(Value::as_str)
+        else {
             return;
         };
-        let Some(branches) = s.get("oneOf").and_then(Value::as_array) else { return };
+        let Some(branches) = s.keyword(Keyword::OneOf).and_then(Value::as_array) else { return };
         if branches.len() < 2 {
             return;
         }
@@ -401,14 +407,14 @@ impl Visit for Found<'_> {
         });
         if let Some((a, b)) = tied {
             self.out.push((
-                join(ptr, "oneOf"),
+                join(ptr, Keyword::OneOf.as_str()),
                 format!(
                     "{a} and {b} differ only by `{prop}`, which is not fixed, so `oneOf` refuses a value that fits both: pin `{prop}` with `const` in each branch"
                 ),
             ));
         } else if !loose.is_empty() {
             self.out.push((
-                join(ptr, "oneOf"),
+                join(ptr, Keyword::OneOf.as_str()),
                 format!(
                     "a value can match more than one branch: `{prop}` is not fixed with `const` in {}. `oneOf` needs \
                      exactly one match and the discriminator does not change that (3.2), so such a value is refused. \
