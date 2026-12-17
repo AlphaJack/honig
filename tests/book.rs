@@ -13,7 +13,7 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-/// The arguments of `cargo` that run an example of the shop, up to its name.
+/// The command that the book shows for an example of the shop, up to its name.
 const RUN: [&str; 4] = ["run", "--package", "shop", "--example"];
 
 fn root() -> &'static Path {
@@ -47,15 +47,15 @@ fn examples() -> Vec<String> {
     names
 }
 
-/// The command of the example `name` and what it prints, as its page shows them.
+/// The folder the examples of the shop build into.
+fn examples_target() -> PathBuf {
+    Path::new(env!("CARGO_TARGET_TMPDIR")).join("book-examples")
+}
+
+/// The command of the example `name` and what it prints, as its page shows them, from its built binary.
 fn output(name: &str) -> String {
-    let run = Command::new(env!("CARGO"))
-        .args(RUN)
-        .args([name, "--quiet"])
-        .current_dir(root())
-        .env("CARGO_TARGET_DIR", Path::new(env!("CARGO_TARGET_TMPDIR")).join("book-examples"))
-        .output()
-        .unwrap();
+    let run =
+        Command::new(examples_target().join("debug").join("examples").join(name)).current_dir(root()).output().unwrap();
     assert!(run.status.success(), "example {name} failed:\n{}", String::from_utf8_lossy(&run.stderr));
     let printed = String::from_utf8(run.stdout).unwrap();
     format!("$ cargo {} {name}\n{}\n", RUN.join(" "), printed.trim_end())
@@ -66,6 +66,13 @@ fn output(name: &str) -> String {
 fn each_example_writes_the_output_that_its_page_includes() {
     let out = out_dir();
     std::fs::create_dir_all(&out).unwrap();
+    let built = Command::new(env!("CARGO"))
+        .args(["build", "--package", "shop", "--examples", "--quiet"])
+        .current_dir(root())
+        .env("CARGO_TARGET_DIR", examples_target())
+        .status()
+        .unwrap();
+    assert!(built.success());
     let names = examples();
     let mut stale = vec![];
     for name in &names {
@@ -136,7 +143,7 @@ fn printed(program: &str, args: &[&str], dir: &Path) -> String {
     let run = Command::new(program)
         .args(args)
         .current_dir(dir)
-        .env("CARGO_TARGET_DIR", Path::new(env!("CARGO_TARGET_TMPDIR")).join("book-examples"))
+        .env("CARGO_TARGET_DIR", examples_target())
         .env("CARGO_TERM_COLOR", "never")
         .output()
         .unwrap();
@@ -247,7 +254,7 @@ fn quoted(word: &str) -> String {
 #[ignore = "compiles and runs the shop"]
 fn the_tutorial_writes_what_the_shop_and_curl_print() {
     use std::io::BufRead as _;
-    let target = Path::new(env!("CARGO_TARGET_TMPDIR")).join("book-examples");
+    let target = examples_target();
     let built = Command::new(env!("CARGO"))
         .args(["build", "--package", "shop", "--quiet"])
         .current_dir(root())
