@@ -275,6 +275,19 @@ impl Session {
         }))
     }
 
+    /// Closes the socket with `frame` and waits for the peer's answer, at most 5 seconds. Messages that arrive meanwhile
+    /// are dropped.
+    ///
+    /// # Errors
+    /// The peer broke the protocol or the connection failed before it answered.
+    pub async fn close(mut self, frame: CloseFrame) -> Result<(), ClientError> {
+        self.socket.close(frame).await;
+        while let Some(next) = self.socket.recv().await {
+            next.map_err(ClientError::transport)?;
+        }
+        Ok(())
+    }
+
     /// Sends `message`, after opening the socket again if it closed and [`Session::max_retries`] allows.
     ///
     /// # Errors

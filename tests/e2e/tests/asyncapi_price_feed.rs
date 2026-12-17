@@ -9,7 +9,7 @@ use std::time::{Duration, Instant};
 
 use e2e::asyncapi_price_feed::api::{self, Client, Server, operations as ops, server, types};
 use honig::websocket::{Close, CloseCode, CloseFrame, HyperUpgrades, Inbound, Keepalive, Message, accept_socket, open};
-use honig::{Body, ClientError, Credential, Granted, Request, ReqwestTransport};
+use honig::{Body, ClientError, Credential, Granted, Request, ReqwestTransport, websocket};
 use hyper::body::Incoming;
 use hyper_util::rt::{TokioExecutor, TokioIo};
 use hyper_util::service::TowerToHyperService;
@@ -491,4 +491,34 @@ async fn a_connection_ends_once_a_quiet_client_answers_no_ping() {
     stream.read_to_end(&mut read).await.unwrap();
     // An unmasked ping frame without a payload.
     assert!(read.windows(2).any(|frame| frame == [0x89, 0]), "the server sent no ping");
+}
+
+/// A client that closes its connection sends the close frame it was given: the server sees its code and reason.
+#[tokio::test]
+async fn the_client_closes_with_the_frame_it_was_given() {
+    let seen = Arc::new(Mutex::new(None));
+    let recorded = Arc::clone(&seen);
+    let service = tower::service_fn(move |req: http::Request<Inbound<Incoming>>| {
+        let recorded = Arc::clone(&recorded);
+        async move {
+            let answer = websocket::serve(req, 1 << 16, move |mut socket| async move {
+                while socket.recv().await.is_some() {}
+                *recorded.lock().unwrap() = Some(socket.close_frame().cloned());
+            });
+            Ok::<_, Infallible>(answer.unwrap_or_else(|refused| refused.response()))
+        }
+    });
+    let prices = client(&serve_service(service).await).open_feed().await.unwrap();
+    let frame = CloseFrame::new(CloseCode::NORMAL, "the shop closed for the night");
+    prices.close(frame.clone()).await.unwrap();
+    let closed = async {
+        loop {
+            let recorded = seen.lock().unwrap().clone();
+            if let Some(closed) = recorded {
+                return closed;
+            }
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+    };
+    assert_eq!(tokio::time::timeout(Duration::from_secs(5), closed).await.unwrap(), Some(frame));
 }
