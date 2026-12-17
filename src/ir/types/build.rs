@@ -20,6 +20,7 @@ use crate::json::{Doc, pointer};
 mod constraints;
 mod fits;
 mod keywords;
+mod kinds;
 mod union;
 
 use keywords::{
@@ -27,8 +28,10 @@ use keywords::{
     int_format, json_string_schema, struct_patterns, type_set, typed_const, values_union,
 };
 pub(crate) use keywords::{binary_media, literal_default, string_format};
-pub(crate) use union::{Kinds, doc_of, is_annotation_only, kind_in, text_of, with_external_docs};
-use union::{by_kind_when_known, const_ty, has_ref_only, is_null_branch, named_by_description, only_empty, str_enum};
+use kinds::by_kind_when_known;
+pub(crate) use kinds::{Kinds, kind_in};
+use union::{const_ty, has_ref_only, is_null_branch, named_by_description, only_empty, str_enum};
+pub(crate) use union::{doc_of, is_annotation_only, text_of, with_external_docs};
 
 /// A schema that a typed check decodes the value as: the schema, its pointer when it has one, and the pointer that
 /// names its type.
