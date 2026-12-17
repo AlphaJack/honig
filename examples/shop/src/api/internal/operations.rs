@@ -582,7 +582,7 @@ pub mod create_product {
     pub enum Response {
         /// Created
         Created(types::Product),
-        /// The token does not belong to the staff
+        /// The credentials lack a scope that the operation asks for
         Forbidden(types::Error),
         /// Error
         Default { status: DefaultStatus, body: types::Error },
@@ -605,7 +605,7 @@ pub mod create_product {
     impl std::error::Error for Response {}
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub enum ErrorResponse {
-        /// The token does not belong to the staff
+        /// The credentials lack a scope that the operation asks for
         Forbidden(types::Error),
         /// Error
         Default { status: DefaultStatus, body: types::Error },
@@ -875,6 +875,8 @@ pub mod create_export {
     pub enum Response {
         /// The export started
         Accepted(types::ExportStarted),
+        /// The credentials lack a scope that the operation asks for
+        Forbidden(types::Error),
     }
     impl std::fmt::Display for Response {
         fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -882,21 +884,58 @@ pub mod create_export {
                 Self::Accepted(body) => {
                     write!(f, "status 202 (Accepted): {}", JsonText(body))
                 }
+                Self::Forbidden(body) => {
+                    write!(f, "status 403 (Forbidden): {}", JsonText(body))
+                }
             }
         }
     }
     impl std::error::Error for Response {}
-    pub type ErrorResponse = std::convert::Infallible;
-    impl Response {
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum ErrorResponse {
+        /// The credentials lack a scope that the operation asks for
+        Forbidden(types::Error),
+    }
+    impl std::fmt::Display for ErrorResponse {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::Forbidden(body) => {
+                    write!(f, "status 403 (Forbidden): {}", JsonText(body))
+                }
+            }
+        }
+    }
+    impl std::error::Error for ErrorResponse {}
+    impl ErrorResponse {
         #[must_use]
+        pub fn status(&self) -> http::StatusCode {
+            match self {
+                Self::Forbidden(..) => http::StatusCode::FORBIDDEN,
+            }
+        }
+    }
+    impl From<ErrorResponse> for ::honig::ClientError {
+        fn from(e: ErrorResponse) -> Self {
+            Self::ErrorResponse {
+                status: e.status(),
+                response: Box::new(e),
+            }
+        }
+    }
+    impl Response {
         pub fn into_result(self) -> Result<types::ExportStarted, ErrorResponse> {
             match self {
                 Self::Accepted(body) => Ok(body),
+                Self::Forbidden(body) => Err(ErrorResponse::Forbidden(body)),
             }
         }
         #[must_use]
         pub const fn accepted(body: types::ExportStarted) -> Self {
             Self::Accepted(body)
+        }
+        #[must_use]
+        pub const fn forbidden(body: types::Error) -> Self {
+            Self::Forbidden(body)
         }
     }
     pub type Security<A> = <A as super::Schemes>::Bearer;
@@ -944,11 +983,16 @@ pub mod create_export {
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = response_parts(resp);
         let status = head.status.as_u16();
-        if head.status == http::StatusCode::ACCEPTED {
-            check_media_of(&head, &body, &["application/json"])?;
-            json_decode(Some(status), &body).map(Response::Accepted)
-        } else {
-            unexpected_status(head, body)
+        match head.status {
+            http::StatusCode::ACCEPTED => {
+                check_media_of(&head, &body, &["application/json"])?;
+                json_decode(Some(status), &body).map(Response::Accepted)
+            }
+            http::StatusCode::FORBIDDEN => {
+                check_media_of(&head, &body, &["application/json"])?;
+                json_decode(Some(status), &body).map(Response::Forbidden)
+            }
+            _ => unexpected_status(head, body),
         }
     }
     #[must_use]
@@ -978,13 +1022,23 @@ pub mod create_export {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let Self::Accepted(body) = &self;
             Ok(
-                body_response(
-                    http::StatusCode::ACCEPTED,
-                    "application/json",
-                    json_encode_unchecked(body)?,
-                ),
+                match &self {
+                    Self::Accepted(body) => {
+                        body_response(
+                            http::StatusCode::ACCEPTED,
+                            "application/json",
+                            json_encode_unchecked(body)?,
+                        )
+                    }
+                    Self::Forbidden(body) => {
+                        body_response(
+                            http::StatusCode::FORBIDDEN,
+                            "application/json",
+                            json_encode_unchecked(body)?,
+                        )
+                    }
+                },
             )
         }
     }
@@ -1624,6 +1678,8 @@ pub mod delete_product {
     pub enum Response {
         /// Deleted
         NoContent,
+        /// The credentials lack a scope that the operation asks for
+        Forbidden(types::Error),
         /// Not found
         NotFound(types::Error),
     }
@@ -1631,6 +1687,9 @@ pub mod delete_product {
         fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
             match self {
                 Self::NoContent => f.write_str("status 204 (NoContent)"),
+                Self::Forbidden(body) => {
+                    write!(f, "status 403 (Forbidden): {}", JsonText(body))
+                }
                 Self::NotFound(body) => {
                     write!(f, "status 404 (NotFound): {}", JsonText(body))
                 }
@@ -1640,12 +1699,17 @@ pub mod delete_product {
     impl std::error::Error for Response {}
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub enum ErrorResponse {
+        /// The credentials lack a scope that the operation asks for
+        Forbidden(types::Error),
         /// Not found
         NotFound(types::Error),
     }
     impl std::fmt::Display for ErrorResponse {
         fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
             match self {
+                Self::Forbidden(body) => {
+                    write!(f, "status 403 (Forbidden): {}", JsonText(body))
+                }
                 Self::NotFound(body) => {
                     write!(f, "status 404 (NotFound): {}", JsonText(body))
                 }
@@ -1657,6 +1721,7 @@ pub mod delete_product {
         #[must_use]
         pub fn status(&self) -> http::StatusCode {
             match self {
+                Self::Forbidden(..) => http::StatusCode::FORBIDDEN,
                 Self::NotFound(..) => http::StatusCode::NOT_FOUND,
             }
         }
@@ -1673,8 +1738,13 @@ pub mod delete_product {
         pub fn into_result(self) -> Result<(), ErrorResponse> {
             match self {
                 Self::NoContent => Ok(()),
+                Self::Forbidden(body) => Err(ErrorResponse::Forbidden(body)),
                 Self::NotFound(body) => Err(ErrorResponse::NotFound(body)),
             }
+        }
+        #[must_use]
+        pub const fn forbidden(body: types::Error) -> Self {
+            Self::Forbidden(body)
         }
         #[must_use]
         pub const fn not_found(body: types::Error) -> Self {
@@ -1704,7 +1774,7 @@ pub mod delete_product {
         apply_auth(
             &mut req,
             credentials.values(),
-            super::SECURITY_0,
+            super::SECURITY_1,
             credentials.with(),
         )?;
         Ok(req.map(|body| body.into_parts().0))
@@ -1716,6 +1786,10 @@ pub mod delete_product {
         let status = head.status.as_u16();
         match head.status {
             http::StatusCode::NO_CONTENT => Ok(Response::NoContent),
+            http::StatusCode::FORBIDDEN => {
+                check_media_of(&head, &body, &["application/json"])?;
+                json_decode(Some(status), &body).map(Response::Forbidden)
+            }
             http::StatusCode::NOT_FOUND => {
                 check_media_of(&head, &body, &["application/json"])?;
                 json_decode(Some(status), &body).map(Response::NotFound)
@@ -1752,6 +1826,13 @@ pub mod delete_product {
             Ok(
                 match &self {
                     Self::NoContent => new_response(http::StatusCode::NO_CONTENT),
+                    Self::Forbidden(body) => {
+                        body_response(
+                            http::StatusCode::FORBIDDEN,
+                            "application/json",
+                            json_encode_unchecked(body)?,
+                        )
+                    }
                     Self::NotFound(body) => {
                         body_response(
                             http::StatusCode::NOT_FOUND,
@@ -2068,10 +2149,12 @@ pub mod get_product_photo {
 }
 pub mod put_product_photo {
     use ::honig::__private::{
-        DecodeRequest, DecoderInput, EncodeResponse, Message, Style, check_media,
-        from_text, joined_header, new_response, path_param, trimmed_header,
+        DecodeRequest, DecoderInput, EncodeResponse, JsonText, Message, Style,
+        body_response, check_media, from_text, joined_header, json_encode_unchecked,
+        new_response, path_param, trimmed_header,
     };
     use ::honig::http;
+    use super::super::types;
     pub const NAME: &str = "put_product_photo";
     pub const METHOD: &str = "PUT";
     pub const PATH: &str = "/products/{productId}/photo";
@@ -2177,6 +2260,8 @@ pub mod put_product_photo {
     pub enum Response {
         /// Stored
         NoContent,
+        /// The credentials lack a scope that the operation asks for
+        Forbidden(types::Error),
         /// No such product
         NotFound,
         /// The photo changed since the client read it
@@ -2186,6 +2271,9 @@ pub mod put_product_photo {
         fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
             match self {
                 Self::NoContent => f.write_str("status 204 (NoContent)"),
+                Self::Forbidden(body) => {
+                    write!(f, "status 403 (Forbidden): {}", JsonText(body))
+                }
                 Self::NotFound => f.write_str("status 404 (NotFound)"),
                 Self::PreconditionFailed => {
                     f.write_str("status 412 (PreconditionFailed)")
@@ -2196,6 +2284,8 @@ pub mod put_product_photo {
     impl std::error::Error for Response {}
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub enum ErrorResponse {
+        /// The credentials lack a scope that the operation asks for
+        Forbidden(types::Error),
         /// No such product
         NotFound,
         /// The photo changed since the client read it
@@ -2204,6 +2294,9 @@ pub mod put_product_photo {
     impl std::fmt::Display for ErrorResponse {
         fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
             match self {
+                Self::Forbidden(body) => {
+                    write!(f, "status 403 (Forbidden): {}", JsonText(body))
+                }
                 Self::NotFound => f.write_str("status 404 (NotFound)"),
                 Self::PreconditionFailed => {
                     f.write_str("status 412 (PreconditionFailed)")
@@ -2216,6 +2309,7 @@ pub mod put_product_photo {
         #[must_use]
         pub fn status(&self) -> http::StatusCode {
             match self {
+                Self::Forbidden(..) => http::StatusCode::FORBIDDEN,
                 Self::NotFound => http::StatusCode::NOT_FOUND,
                 Self::PreconditionFailed => http::StatusCode::PRECONDITION_FAILED,
             }
@@ -2233,9 +2327,14 @@ pub mod put_product_photo {
         pub fn into_result(self) -> Result<(), ErrorResponse> {
             match self {
                 Self::NoContent => Ok(()),
+                Self::Forbidden(body) => Err(ErrorResponse::Forbidden(body)),
                 Self::NotFound => Err(ErrorResponse::NotFound),
                 Self::PreconditionFailed => Err(ErrorResponse::PreconditionFailed),
             }
+        }
+        #[must_use]
+        pub const fn forbidden(body: types::Error) -> Self {
+            Self::Forbidden(body)
         }
     }
     pub type Security<A> = <A as super::Schemes>::Bearer;
@@ -2277,6 +2376,13 @@ pub mod put_product_photo {
             Ok(
                 match &self {
                     Self::NoContent => new_response(http::StatusCode::NO_CONTENT),
+                    Self::Forbidden(body) => {
+                        body_response(
+                            http::StatusCode::FORBIDDEN,
+                            "application/json",
+                            json_encode_unchecked(body)?,
+                        )
+                    }
                     Self::NotFound => new_response(http::StatusCode::NOT_FOUND),
                     Self::PreconditionFailed => {
                         new_response(http::StatusCode::PRECONDITION_FAILED)
@@ -2363,26 +2469,65 @@ pub mod import_products {
     pub enum Response {
         /// How many lines were imported
         Ok(types::Imported),
+        /// The credentials lack a scope that the operation asks for
+        Forbidden(types::Error),
     }
     impl std::fmt::Display for Response {
         fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
             match self {
                 Self::Ok(body) => write!(f, "status 200 (Ok): {}", JsonText(body)),
+                Self::Forbidden(body) => {
+                    write!(f, "status 403 (Forbidden): {}", JsonText(body))
+                }
             }
         }
     }
     impl std::error::Error for Response {}
-    pub type ErrorResponse = std::convert::Infallible;
-    impl Response {
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum ErrorResponse {
+        /// The credentials lack a scope that the operation asks for
+        Forbidden(types::Error),
+    }
+    impl std::fmt::Display for ErrorResponse {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::Forbidden(body) => {
+                    write!(f, "status 403 (Forbidden): {}", JsonText(body))
+                }
+            }
+        }
+    }
+    impl std::error::Error for ErrorResponse {}
+    impl ErrorResponse {
         #[must_use]
+        pub fn status(&self) -> http::StatusCode {
+            match self {
+                Self::Forbidden(..) => http::StatusCode::FORBIDDEN,
+            }
+        }
+    }
+    impl From<ErrorResponse> for ::honig::ClientError {
+        fn from(e: ErrorResponse) -> Self {
+            Self::ErrorResponse {
+                status: e.status(),
+                response: Box::new(e),
+            }
+        }
+    }
+    impl Response {
         pub fn into_result(self) -> Result<types::Imported, ErrorResponse> {
             match self {
                 Self::Ok(body) => Ok(body),
+                Self::Forbidden(body) => Err(ErrorResponse::Forbidden(body)),
             }
         }
         #[must_use]
         pub const fn ok(body: types::Imported) -> Self {
             Self::Ok(body)
+        }
+        #[must_use]
+        pub const fn forbidden(body: types::Error) -> Self {
+            Self::Forbidden(body)
         }
     }
     pub type Security<A> = <A as super::Schemes>::Staff;
@@ -2420,13 +2565,23 @@ pub mod import_products {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let Self::Ok(body) = &self;
             Ok(
-                body_response(
-                    http::StatusCode::OK,
-                    "application/json",
-                    json_encode_unchecked(body)?,
-                ),
+                match &self {
+                    Self::Ok(body) => {
+                        body_response(
+                            http::StatusCode::OK,
+                            "application/json",
+                            json_encode_unchecked(body)?,
+                        )
+                    }
+                    Self::Forbidden(body) => {
+                        body_response(
+                            http::StatusCode::FORBIDDEN,
+                            "application/json",
+                            json_encode_unchecked(body)?,
+                        )
+                    }
+                },
             )
         }
     }
@@ -2434,7 +2589,8 @@ pub mod import_products {
 pub mod put_label {
     use ::honig::__private::{
         ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Incoming,
-        IntoArg, Message, Serialization, Style, apply_auth, check_media, encode_path,
+        IntoArg, JsonText, Message, Serialization, Style, apply_auth, body_response,
+        check_media, check_media_of, encode_path, json_decode, json_encode_unchecked,
         multipart_decode, multipart_encode, new_request, new_response, path_param,
         response_parts, unexpected_status,
     };
@@ -2576,22 +2732,61 @@ pub mod put_label {
     pub enum Response {
         /// Stored
         NoContent,
+        /// The credentials lack a scope that the operation asks for
+        Forbidden(types::Error),
     }
     impl std::fmt::Display for Response {
         fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
             match self {
                 Self::NoContent => f.write_str("status 204 (NoContent)"),
+                Self::Forbidden(body) => {
+                    write!(f, "status 403 (Forbidden): {}", JsonText(body))
+                }
             }
         }
     }
     impl std::error::Error for Response {}
-    pub type ErrorResponse = std::convert::Infallible;
-    impl Response {
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum ErrorResponse {
+        /// The credentials lack a scope that the operation asks for
+        Forbidden(types::Error),
+    }
+    impl std::fmt::Display for ErrorResponse {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::Forbidden(body) => {
+                    write!(f, "status 403 (Forbidden): {}", JsonText(body))
+                }
+            }
+        }
+    }
+    impl std::error::Error for ErrorResponse {}
+    impl ErrorResponse {
         #[must_use]
+        pub fn status(&self) -> http::StatusCode {
+            match self {
+                Self::Forbidden(..) => http::StatusCode::FORBIDDEN,
+            }
+        }
+    }
+    impl From<ErrorResponse> for ::honig::ClientError {
+        fn from(e: ErrorResponse) -> Self {
+            Self::ErrorResponse {
+                status: e.status(),
+                response: Box::new(e),
+            }
+        }
+    }
+    impl Response {
         pub fn into_result(self) -> Result<(), ErrorResponse> {
             match self {
                 Self::NoContent => Ok(()),
+                Self::Forbidden(body) => Err(ErrorResponse::Forbidden(body)),
             }
+        }
+        #[must_use]
+        pub const fn forbidden(body: types::Error) -> Self {
+            Self::Forbidden(body)
         }
     }
     pub type Security<A> = <A as super::Schemes>::Staff;
@@ -2608,6 +2803,11 @@ pub mod put_label {
         path.push_str("/label");
         let query = Vec::new();
         let mut req = new_request("PUT", path, query)?;
+        req.headers_mut()
+            .append(
+                http::header::ACCEPT,
+                http::HeaderValue::from_static("application/json"),
+            );
         let (ct, bytes) = multipart_encode(
             &p.body,
             &p.part_types.choose(&[("image", "image/png, image/jpeg")])?,
@@ -2625,10 +2825,14 @@ pub mod put_label {
         resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = response_parts(resp);
-        if head.status == http::StatusCode::NO_CONTENT {
-            Ok(Response::NoContent)
-        } else {
-            unexpected_status(head, body)
+        let status = head.status.as_u16();
+        match head.status {
+            http::StatusCode::NO_CONTENT => Ok(Response::NoContent),
+            http::StatusCode::FORBIDDEN => {
+                check_media_of(&head, &body, &["application/json"])?;
+                json_decode(Some(status), &body).map(Response::Forbidden)
+            }
+            _ => unexpected_status(head, body),
         }
     }
     #[must_use]
@@ -2660,8 +2864,18 @@ pub mod put_label {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let Self::NoContent = &self;
-            Ok(new_response(http::StatusCode::NO_CONTENT))
+            Ok(
+                match &self {
+                    Self::NoContent => new_response(http::StatusCode::NO_CONTENT),
+                    Self::Forbidden(body) => {
+                        body_response(
+                            http::StatusCode::FORBIDDEN,
+                            "application/json",
+                            json_encode_unchecked(body)?,
+                        )
+                    }
+                },
+            )
         }
     }
 }
@@ -2924,6 +3138,8 @@ pub mod answer_question {
     pub enum Response {
         /// Sent to the shopper
         NoContent,
+        /// The credentials lack a scope that the operation asks for
+        Forbidden(types::Error),
         /// No such question, or the shopper left the chat
         NotFound(types::Error),
     }
@@ -2931,6 +3147,9 @@ pub mod answer_question {
         fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
             match self {
                 Self::NoContent => f.write_str("status 204 (NoContent)"),
+                Self::Forbidden(body) => {
+                    write!(f, "status 403 (Forbidden): {}", JsonText(body))
+                }
                 Self::NotFound(body) => {
                     write!(f, "status 404 (NotFound): {}", JsonText(body))
                 }
@@ -2940,12 +3159,17 @@ pub mod answer_question {
     impl std::error::Error for Response {}
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub enum ErrorResponse {
+        /// The credentials lack a scope that the operation asks for
+        Forbidden(types::Error),
         /// No such question, or the shopper left the chat
         NotFound(types::Error),
     }
     impl std::fmt::Display for ErrorResponse {
         fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
             match self {
+                Self::Forbidden(body) => {
+                    write!(f, "status 403 (Forbidden): {}", JsonText(body))
+                }
                 Self::NotFound(body) => {
                     write!(f, "status 404 (NotFound): {}", JsonText(body))
                 }
@@ -2957,6 +3181,7 @@ pub mod answer_question {
         #[must_use]
         pub fn status(&self) -> http::StatusCode {
             match self {
+                Self::Forbidden(..) => http::StatusCode::FORBIDDEN,
                 Self::NotFound(..) => http::StatusCode::NOT_FOUND,
             }
         }
@@ -2973,8 +3198,13 @@ pub mod answer_question {
         pub fn into_result(self) -> Result<(), ErrorResponse> {
             match self {
                 Self::NoContent => Ok(()),
+                Self::Forbidden(body) => Err(ErrorResponse::Forbidden(body)),
                 Self::NotFound(body) => Err(ErrorResponse::NotFound(body)),
             }
+        }
+        #[must_use]
+        pub const fn forbidden(body: types::Error) -> Self {
+            Self::Forbidden(body)
         }
         #[must_use]
         pub const fn not_found(body: types::Error) -> Self {
@@ -3019,6 +3249,10 @@ pub mod answer_question {
         let status = head.status.as_u16();
         match head.status {
             http::StatusCode::NO_CONTENT => Ok(Response::NoContent),
+            http::StatusCode::FORBIDDEN => {
+                check_media_of(&head, &body, &["application/json"])?;
+                json_decode(Some(status), &body).map(Response::Forbidden)
+            }
             http::StatusCode::NOT_FOUND => {
                 check_media_of(&head, &body, &["application/json"])?;
                 json_decode(Some(status), &body).map(Response::NotFound)
@@ -3057,6 +3291,13 @@ pub mod answer_question {
             Ok(
                 match &self {
                     Self::NoContent => new_response(http::StatusCode::NO_CONTENT),
+                    Self::Forbidden(body) => {
+                        body_response(
+                            http::StatusCode::FORBIDDEN,
+                            "application/json",
+                            json_encode_unchecked(body)?,
+                        )
+                    }
                     Self::NotFound(body) => {
                         body_response(
                             http::StatusCode::NOT_FOUND,

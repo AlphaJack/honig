@@ -261,7 +261,7 @@ impl Client {
             credentials,
         );
         self.call(
-                ops::SECURITY_0,
+                ops::SECURITY_1,
                 ops::Operation::DeleteProduct,
                 encode,
                 ops::delete_product::decode_response,
@@ -394,24 +394,35 @@ impl Client {
         path.push_str("/photo");
         let query = Vec::new();
         let mut req = new_request("PUT", path, query)?;
+        req.headers_mut()
+            .append(
+                ::honig::http::header::ACCEPT,
+                ::honig::http::HeaderValue::from_static("application/json"),
+            );
         if let Some(h) = encode_header(&p.if_match, Serialization::SIMPLE)? {
             Message::set_header(&mut req, "If-Match", h)?;
         }
         set_blob_in(&mut req, "image/*", p.body);
         let credentials = self
             .credentials
-            .resolve(ops::SECURITY_0, ops::Operation::PutProductPhoto)
+            .resolve(ops::SECURITY_1, ops::Operation::PutProductPhoto)
             .await?;
-        apply_auth(&mut req, &credentials.values, ops::SECURITY_0, Credentials::WITH)?;
+        apply_auth(&mut req, &credentials.values, ops::SECURITY_1, Credentials::WITH)?;
         propagate_trace(&mut req);
         let resp = ::honig::send(&self.transport, req, self.max_body_bytes).await?;
         limited(
                 self.max_pattern_time,
                 async {
                     let (head, body, _) = response_parts(resp);
+                    let status = head.status.as_u16();
                     match head.status {
                         ::honig::http::StatusCode::NO_CONTENT => {
                             Ok(ops::put_product_photo::Response::NoContent)
+                        }
+                        ::honig::http::StatusCode::FORBIDDEN => {
+                            check_media_of(&head, &body, &["application/json"])?;
+                            json_decode(Some(status), &body)
+                                .map(ops::put_product_photo::Response::Forbidden)
                         }
                         ::honig::http::StatusCode::NOT_FOUND => {
                             Ok(ops::put_product_photo::Response::NotFound)
@@ -453,12 +464,18 @@ impl Client {
                 async {
                     let (head, body, _) = response_parts(resp);
                     let status = head.status.as_u16();
-                    if head.status == ::honig::http::StatusCode::OK {
-                        check_media_of(&head, &body, &["application/json"])?;
-                        json_decode(Some(status), &body)
-                            .map(ops::import_products::Response::Ok)
-                    } else {
-                        unexpected_status(head, body)
+                    match head.status {
+                        ::honig::http::StatusCode::OK => {
+                            check_media_of(&head, &body, &["application/json"])?;
+                            json_decode(Some(status), &body)
+                                .map(ops::import_products::Response::Ok)
+                        }
+                        ::honig::http::StatusCode::FORBIDDEN => {
+                            check_media_of(&head, &body, &["application/json"])?;
+                            json_decode(Some(status), &body)
+                                .map(ops::import_products::Response::Forbidden)
+                        }
+                        _ => unexpected_status(head, body),
                     }
                 },
             )

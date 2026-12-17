@@ -6,11 +6,14 @@ use hmac::{Hmac, KeyInit as _, Mac as _};
 use honig::OperationRequest;
 use honig::http::{HeaderValue, StatusCode};
 use sha2::Sha256;
+use std::collections::BTreeSet;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
+use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use crate::api::internal::{self as api, types};
+use crate::store::lock;
 
 // ANCHOR: signed-body
 /// The key that the sender and the receiver share. A real one comes from the configuration.
@@ -61,22 +64,32 @@ pub fn sign(mut req: api::Request) -> api::Request {
 ///
 /// # Errors
 ///
-/// `401` when the signature does not match the body or is older than [`TOLERANCE`].
+/// `401` when the signature does not match the body, is older than [`TOLERANCE`] or signs an ID that was accepted
+/// before.
 pub async fn verify<Id, V>(mut req: OperationRequest<Id, V>) -> Result<OperationRequest<Id, V>, api::ApiError> {
+    /// The time and the ID of each accepted request whose time is within [`TOLERANCE`].
+    static ACCEPTED_IDS: Mutex<BTreeSet<(u64, String)>> = Mutex::new(BTreeSet::new());
     let header = |name| req.headers().get(name).and_then(|v| v.to_str().ok()).unwrap_or_default().to_owned();
     let (id, timestamp, signature) = (header("webhook-id"), header("webhook-timestamp"), header("webhook-signature"));
-    let fresh = timestamp.parse::<u64>().is_ok_and(|t| now().abs_diff(t) <= TOLERANCE.as_secs());
+    let now = now();
+    let time = timestamp.parse::<u64>().ok().filter(|t| now.abs_diff(*t) <= TOLERANCE.as_secs());
     let mac = mac(id.as_bytes(), timestamp.as_bytes(), honig::read_body(&mut req).await?);
     // The header may carry several signatures, one per key in use: any of them may match.
     let signed = (signature.split(' '))
         .filter_map(|s| s.strip_prefix("v1,"))
         .filter_map(|s| BASE64_STANDARD.decode(s).ok())
         .any(|s| mac.clone().verify_slice(&s).is_ok());
-    if fresh && signed {
-        Ok(req)
-    } else {
-        Err(api::ApiError::new(StatusCode::UNAUTHORIZED, &types::Error::new("invalid signature")))
+    if let Some(time) = time
+        && signed
+    {
+        let mut accepted_ids = lock(&ACCEPTED_IDS)?;
+        // An older request fails the time check, so its ID is dropped.
+        *accepted_ids = accepted_ids.split_off(&(now.saturating_sub(TOLERANCE.as_secs()), String::new()));
+        if accepted_ids.insert((time, id)) {
+            return Ok(req);
+        }
     }
+    Err(api::ApiError::new(StatusCode::UNAUTHORIZED, &types::Error::new("invalid signature")))
 }
 // ANCHOR_END: signed-body
 
