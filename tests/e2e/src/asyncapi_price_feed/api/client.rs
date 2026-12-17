@@ -206,7 +206,14 @@ impl FeedClient {
         &mut self,
         message: &types::Ping,
     ) -> Result<types::Pong, ::honig::ClientError> {
-        self.0.request(message, Some("/reqid"), Some("/reqid")).await
+        self.0
+            .request(
+                message,
+                Some("/reqid"),
+                Some("/reqid"),
+                ::honig::websocket::decode_json::<types::FeedServerMessage>,
+            )
+            .await
     }
     /// Sends `subscribe` and returns its reply: the next message that is one of its answers and carries its correlation ID.
     ///
@@ -216,7 +223,14 @@ impl FeedClient {
         &mut self,
         message: &types::Subscribe,
     ) -> Result<types::SubscribeReply, ::honig::ClientError> {
-        self.0.request(message, Some("/reqid"), Some("/reqid")).await
+        self.0
+            .request(
+                message,
+                Some("/reqid"),
+                Some("/reqid"),
+                ::honig::websocket::decode_json::<types::FeedServerMessage>,
+            )
+            .await
     }
     /// Sends `unsubscribe` and returns its reply: the next message that is one of its answers and carries its correlation ID.
     ///
@@ -226,6 +240,13 @@ impl FeedClient {
         &mut self,
         message: &types::Unsubscribe,
     ) -> Result<types::SubscriptionStatus, ::honig::ClientError> {
-        self.0.request(message, Some("/reqid"), None).await
+        self.0
+            .request(
+                message,
+                Some("/reqid"),
+                None,
+                ::honig::websocket::decode_json::<types::FeedServerMessage>,
+            )
+            .await
     }
 }

@@ -382,6 +382,45 @@ async fn a_connection_ends_once_its_close_is_answered() {
     drop(stream);
 }
 
+/// A client of a feed that answers the first request with `answer`, then pongs each ping with its `reqid`.
+fn answering(answer: &'static str) -> Client {
+    let feed = support::loopback(move |mut req: Request| async move {
+        let accepted = match accept_socket(&mut req) {
+            Ok(accepted) => accepted,
+            Err(refused) => return refused,
+        };
+        accepted.open(1 << 16, Keepalive::never(), move |mut socket| async move {
+            let _asked = socket.recv().await;
+            let _sent = socket.send(Message::Text(answer.to_owned())).await;
+            let _sent = socket.send(Message::Text(r#"{"event": "pong", "reqid": 7}"#.to_owned())).await;
+            while socket.recv().await.is_some() {}
+        })
+    });
+    Client::new("http://feed.example.com", feed).unwrap().with_key(KEY)
+}
+
+/// A message with the request's correlation ID that is no message of the channel fails the request at once.
+#[tokio::test]
+async fn an_undeclared_message_with_the_id_of_a_request_fails_it() {
+    let mut prices = answering(r#"{"event": "refund", "reqid": 7}"#).open_feed().await.unwrap();
+    let mut ping = types::Ping::new();
+    ping.reqid = Some(7);
+    let pong = tokio::time::timeout(Duration::from_secs(2), prices.receive_ping(&ping)).await.unwrap();
+    assert!(matches!(pong, Err(ClientError::Decode { .. })), "{pong:?}");
+}
+
+/// Another message of the channel with the request's correlation ID waits for `recv`, and the reply still comes.
+#[tokio::test]
+async fn a_declared_message_with_the_id_of_a_request_waits_for_recv() {
+    let mut prices = answering(r#"{"event": "priceInfo", "reqid": 7}"#).open_feed().await.unwrap();
+    let mut ping = types::Ping::new();
+    ping.reqid = Some(7);
+    assert_eq!(prices.receive_ping(&ping).await.unwrap().reqid, Some(7));
+    let mut info = types::PriceInfo::new();
+    info.reqid = Some(7);
+    assert_eq!(prices.recv().await.unwrap().unwrap(), info.into());
+}
+
 /// A pushed message decodes within the `max_pattern_time` of the client that opened its socket. Without the limit
 /// the `batch` match takes seconds.
 #[tokio::test]

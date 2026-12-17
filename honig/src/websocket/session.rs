@@ -327,14 +327,16 @@ impl Session {
     /// [`Session::recv`]. Once they pass `max_message` bytes in all, the socket closes with `1009`: none is lost.
     ///
     /// # Errors
-    /// The request does not encode, the message with its correlation ID does not decode as `R`, the socket closed
-    /// before the reply came, or the messages that arrived before it passed `max_message` bytes. A closed socket's error says its close code.
+    /// The request does not encode, the socket closed before the reply came, or the messages that arrived before it
+    /// passed `max_message` bytes. A closed socket's error says its close code. A message that carries the
+    /// correlation ID but decodes neither as `R` nor with `declared` is `ClientError::Decode`.
     #[doc(hidden)]
-    pub async fn request<R: DeserializeOwned>(
+    pub async fn request<R: DeserializeOwned, M>(
         &mut self,
         request: &impl Serialize,
         asks_at: Option<&str>,
         answers_at: Option<&str>,
+        declared: fn(Message) -> Result<M, CloseFrame>,
     ) -> Result<R, ClientError> {
         let request = serde_json::to_value(request).map_err(|e| ClientError::Encode(e.to_string()))?;
         let id = asks_at.and_then(|at| request.pointer(at)).cloned();
@@ -360,8 +362,11 @@ impl Session {
             {
                 match crate::pattern_time::within(self.pattern_time, || R::deserialize(&value)) {
                     Ok(reply) => return Ok(reply),
-                    // The correlation ID shows that this is the reply.
-                    Err(e) if id.is_some() => {
+                    Err(e)
+                        if id.is_some()
+                            && crate::pattern_time::within(self.pattern_time, || declared(message.clone()))
+                                .is_err() =>
+                    {
                         let body = bytes::Bytes::copy_from_slice(text.as_bytes());
                         let message = e.to_string();
                         return Err(ClientError::Decode { status: None, message, body, pointer: String::new() });
@@ -414,8 +419,8 @@ mod tests {
     /// How long the request may wait before the test fails.
     const PATIENCE: Duration = Duration::from_secs(5);
 
-    /// A message with the correlation ID of the request is its reply: one that does not decode fails the request at
-    /// once, rather than waiting for [`Session::recv`].
+    /// A message with the correlation ID of the request is its reply: one that decodes neither as the reply nor as a
+    /// message of the channel fails the request at once, rather than waiting for [`Session::recv`].
     #[test]
     fn a_reply_with_the_request_id_that_does_not_decode_fails_the_request() {
         #[derive(Debug, serde::Deserialize)]
@@ -439,7 +444,8 @@ mod tests {
             let request = http::Request::get("http://shop.example.com/stock").body(crate::Body::default()).unwrap();
             let mut session = Session::open(BoxTransport::new(server), Signer::unsigned(request), LIMIT).await.unwrap();
             let connect = serde_json::json!({"id": 1, "connect": {"token": "secret"}});
-            let reply = session.request::<Connected>(&connect, Some("/id"), Some("/id"));
+            let undeclared = |_| Err(CloseFrame::new(CloseCode::INTERNAL, "no message of the channel"));
+            let reply = session.request::<Connected, ()>(&connect, Some("/id"), Some("/id"), undeclared);
             let deadline = crate::transport::sleep(PATIENCE);
             match futures_util::future::select(std::pin::pin!(reply), deadline).await {
                 futures_util::future::Either::Left((reply, _)) => {
@@ -472,7 +478,7 @@ mod tests {
             let mut session = Session::open(BoxTransport::new(server), signer, LIMIT).await.unwrap();
             session.set_reconnect(Reconnect::never());
             let order = serde_json::json!({"id": 1});
-            let request = session.request::<serde_json::Value>(&order, Some("/id"), Some("/id"));
+            let request = session.request::<serde_json::Value, Message>(&order, Some("/id"), Some("/id"), Ok);
             let deadline = crate::transport::sleep(PATIENCE);
             let failed = match futures_util::future::select(std::pin::pin!(request), deadline).await {
                 futures_util::future::Either::Left((failed, _)) => failed,
@@ -602,7 +608,9 @@ mod tests {
                 let mut received = 0;
                 if requests {
                     while !session.ended {
-                        received += usize::from(session.request::<serde_json::Value>(&(), None, None).await.is_ok());
+                        received += usize::from(
+                            session.request::<serde_json::Value, Message>(&(), None, None, Ok).await.is_ok(),
+                        );
                     }
                 }
                 while let Some(Ok(_)) = session.recv().await {
