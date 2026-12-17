@@ -7,7 +7,7 @@
 
 use serde_json::{Map, Value};
 
-use crate::json::{Category, Keyword, Pointer, join};
+use crate::json::{Category, Fields, Keyword, Member, Pointer, join};
 
 /// A JSON object.
 pub(crate) type Obj = Map<String, Value>;
@@ -43,29 +43,30 @@ use crate::spec::METHODS;
 pub(crate) fn walk(doc: &mut Value, v: &mut dyn Visit) {
     let Some(root) = doc.as_object_mut() else { return };
     servers(root, &Pointer::root(), v);
-    if let Some(paths) = root.get_mut("paths").and_then(Value::as_object_mut) {
+    if let Some(paths) = root.get_mut(Member::Paths.as_str()).and_then(Value::as_object_mut) {
         for (k, item) in paths.iter_mut() {
             if !k.starts_with("x-") {
                 path_item(item, &join(&Pointer::from_escaped("/paths"), k), v);
             }
         }
     }
-    if let Some(hooks) = root.get_mut("webhooks").and_then(Value::as_object_mut) {
+    if let Some(hooks) = root.get_mut(Member::Webhooks.as_str()).and_then(Value::as_object_mut) {
         for (k, item) in hooks.iter_mut() {
             path_item(item, &join(&Pointer::from_escaped("/webhooks"), k), v);
         }
     }
-    if let Some(c) = root.get_mut("components").and_then(Value::as_object_mut) {
+    if let Some(c) = root.get_mut(Member::Components.as_str()).and_then(Value::as_object_mut) {
         components(c, v);
     }
     // The sections of 2.0. Bundling sees them before the upgrade moves them under `components`.
     let root_ptr = Pointer::root();
-    each_entry(root, "definitions", &root_ptr, &mut |s, p| schema(s, p, v));
-    each_entry(root, "parameters", &root_ptr, &mut |s, p| parameter(s, p, v));
-    each_entry(root, "responses", &root_ptr, &mut |s, p| response(s, p, v));
+    each_entry(root, Keyword::Definitions, &root_ptr, &mut |s, p| schema(s, p, v));
+    each_entry(root, Member::Parameters, &root_ptr, &mut |s, p| parameter(s, p, v));
+    each_entry(root, Member::Responses, &root_ptr, &mut |s, p| response(s, p, v));
 }
 
-fn each_entry(obj: &mut Obj, key: &str, base: &Pointer, f: &mut dyn FnMut(&mut Value, &Pointer)) {
+fn each_entry(obj: &mut Obj, key: impl AsRef<str>, base: &Pointer, f: &mut dyn FnMut(&mut Value, &Pointer)) {
+    let key = key.as_ref();
     if let Some(m) = obj.get_mut(key).and_then(Value::as_object_mut) {
         let base = join(base, key);
         for (k, val) in m.iter_mut() {
@@ -78,17 +79,17 @@ fn each_entry(obj: &mut Obj, key: &str, base: &Pointer, f: &mut dyn FnMut(&mut V
 
 fn components(c: &mut Obj, v: &mut dyn Visit) {
     let base = &Pointer::from_escaped("/components");
-    each_entry(c, "schemas", base, &mut |s, p| schema(s, p, v));
-    each_entry(c, "parameters", base, &mut |s, p| parameter(s, p, v));
-    each_entry(c, "headers", base, &mut |s, p| header(s, p, v));
-    each_entry(c, "requestBodies", base, &mut |s, p| body_like(s, p, v));
-    each_entry(c, "responses", base, &mut |s, p| response(s, p, v));
-    each_entry(c, "mediaTypes", base, &mut |s, p| media_type(s, p, v));
-    each_entry(c, "callbacks", base, &mut |s, p| callback(s, p, v));
-    each_entry(c, "pathItems", base, &mut |s, p| path_item(s, p, v));
-    each_entry(c, "examples", base, &mut |e, p| example(e, p, v));
-    each_entry(c, "securitySchemes", base, &mut |s, p| {
-        if let Some(obj) = s.as_object_mut().filter(|o| !o.contains_key("$ref")) {
+    each_entry(c, Member::Schemas, base, &mut |s, p| schema(s, p, v));
+    each_entry(c, Member::Parameters, base, &mut |s, p| parameter(s, p, v));
+    each_entry(c, Member::Headers, base, &mut |s, p| header(s, p, v));
+    each_entry(c, Member::RequestBodies, base, &mut |s, p| body_like(s, p, v));
+    each_entry(c, Member::Responses, base, &mut |s, p| response(s, p, v));
+    each_entry(c, Member::MediaTypes, base, &mut |s, p| media_type(s, p, v));
+    each_entry(c, Member::Callbacks, base, &mut |s, p| callback(s, p, v));
+    each_entry(c, Member::PathItems, base, &mut |s, p| path_item(s, p, v));
+    each_entry(c, Member::Examples, base, &mut |e, p| example(e, p, v));
+    each_entry(c, Member::SecuritySchemes, base, &mut |s, p| {
+        if let Some(obj) = unless_reference(s) {
             v.security_scheme(obj, p);
         }
     });
@@ -96,7 +97,7 @@ fn components(c: &mut Obj, v: &mut dyn Visit) {
 
 fn path_item(item: &mut Value, ptr: &Pointer, v: &mut dyn Visit) {
     let Some(obj) = item.as_object_mut() else { return };
-    if !obj.contains_key("$ref") {
+    if !obj.has(Member::Ref) {
         v.path_item(obj, ptr);
     }
     servers(obj, ptr, v);
@@ -106,12 +107,12 @@ fn path_item(item: &mut Value, ptr: &Pointer, v: &mut dyn Visit) {
             operation(op, &join(ptr, m), v);
         }
     }
-    each_entry(obj, "additionalOperations", ptr, &mut |op, p| operation(op, p, v));
+    each_entry(obj, Member::AdditionalOperations, ptr, &mut |op, p| operation(op, p, v));
 }
 
 fn params_array(obj: &mut Obj, ptr: &Pointer, v: &mut dyn Visit) {
-    if let Some(ps) = obj.get_mut("parameters").and_then(Value::as_array_mut) {
-        let base = join(ptr, "parameters");
+    if let Some(ps) = obj.get_mut(Member::Parameters.as_str()).and_then(Value::as_array_mut) {
+        let base = join(ptr, Member::Parameters.as_str());
         for (i, p) in ps.iter_mut().enumerate() {
             parameter(p, &join(&base, &i.to_string()), v);
         }
@@ -122,17 +123,17 @@ fn operation(op: &mut Value, ptr: &Pointer, v: &mut dyn Visit) {
     let Some(obj) = op.as_object_mut() else { return };
     servers(obj, ptr, v);
     params_array(obj, ptr, v);
-    if let Some(body) = obj.get_mut("requestBody") {
-        body_like(body, &join(ptr, "requestBody"), v);
+    if let Some(body) = obj.get_mut(Member::RequestBody.as_str()) {
+        body_like(body, &join(ptr, Member::RequestBody.as_str()), v);
     }
-    each_entry(obj, "responses", ptr, &mut |r, p| response(r, p, v));
-    each_entry(obj, "callbacks", ptr, &mut |cb, p| callback(cb, p, v));
+    each_entry(obj, Member::Responses, ptr, &mut |r, p| response(r, p, v));
+    each_entry(obj, Member::Callbacks, ptr, &mut |cb, p| callback(cb, p, v));
 }
 
 fn callback(cb: &mut Value, ptr: &Pointer, v: &mut dyn Visit) {
     let Some(obj) = cb.as_object_mut() else { return };
     for (k, item) in obj.iter_mut() {
-        if !k.starts_with("x-") && k != "$ref" {
+        if !k.starts_with("x-") && k != Member::Ref.as_str() {
             path_item(item, &join(ptr, k), v);
         }
     }
@@ -140,7 +141,7 @@ fn callback(cb: &mut Value, ptr: &Pointer, v: &mut dyn Visit) {
 
 fn parameter(p: &mut Value, ptr: &Pointer, v: &mut dyn Visit) {
     let Some(obj) = p.as_object_mut() else { return };
-    if obj.contains_key("$ref") {
+    if obj.has(Member::Ref) {
         return;
     }
     v.parameter(obj, ptr);
@@ -149,7 +150,7 @@ fn parameter(p: &mut Value, ptr: &Pointer, v: &mut dyn Visit) {
 
 fn header(h: &mut Value, ptr: &Pointer, v: &mut dyn Visit) {
     let Some(obj) = h.as_object_mut() else { return };
-    if obj.contains_key("$ref") {
+    if obj.has(Member::Ref) {
         return;
     }
     v.header(obj, ptr);
@@ -157,79 +158,84 @@ fn header(h: &mut Value, ptr: &Pointer, v: &mut dyn Visit) {
 }
 
 fn header_like(obj: &mut Obj, ptr: &Pointer, v: &mut dyn Visit) {
-    if let Some(s) = obj.get_mut("schema") {
-        schema(s, &join(ptr, "schema"), v);
+    if let Some(s) = obj.get_mut(Member::Schema.as_str()) {
+        schema(s, &join(ptr, Member::Schema.as_str()), v);
     }
-    each_entry(obj, "examples", ptr, &mut |e, p| example(e, p, v));
-    each_entry(obj, "content", ptr, &mut |m, p| media_type(m, p, v));
+    each_entry(obj, Member::Examples, ptr, &mut |e, p| example(e, p, v));
+    each_entry(obj, Member::Content, ptr, &mut |m, p| media_type(m, p, v));
 }
 
 fn body_like(b: &mut Value, ptr: &Pointer, v: &mut dyn Visit) {
     if let Some(obj) = b.as_object_mut() {
-        each_entry(obj, "content", ptr, &mut |m, p| media_type(m, p, v));
+        each_entry(obj, Member::Content, ptr, &mut |m, p| media_type(m, p, v));
     }
 }
 
 fn response(r: &mut Value, ptr: &Pointer, v: &mut dyn Visit) {
     let Some(obj) = r.as_object_mut() else { return };
-    if !obj.contains_key("$ref") {
+    if !obj.has(Member::Ref) {
         v.response(obj, ptr);
     }
     // A 2.0 response contains its schema directly.
-    if let Some(s) = obj.get_mut("schema") {
-        schema(s, &join(ptr, "schema"), v);
+    if let Some(s) = obj.get_mut(Member::Schema.as_str()) {
+        schema(s, &join(ptr, Member::Schema.as_str()), v);
     }
-    each_entry(obj, "headers", ptr, &mut |h, p| header(h, p, v));
-    each_entry(obj, "content", ptr, &mut |m, p| media_type(m, p, v));
+    each_entry(obj, Member::Headers, ptr, &mut |h, p| header(h, p, v));
+    each_entry(obj, Member::Content, ptr, &mut |m, p| media_type(m, p, v));
 }
 
 fn media_type(m: &mut Value, ptr: &Pointer, v: &mut dyn Visit) {
     let Some(obj) = m.as_object_mut() else { return };
-    if obj.contains_key("$ref") {
+    if obj.has(Member::Ref) {
         return;
     }
     v.media_type(obj, ptr);
-    for key in ["schema", "itemSchema"] {
+    for key in [Member::Schema.as_str(), Member::ItemSchema.as_str()] {
         if let Some(s) = obj.get_mut(key) {
             schema(s, &join(ptr, key), v);
         }
     }
-    each_entry(obj, "examples", ptr, &mut |e, p| example(e, p, v));
+    each_entry(obj, Member::Examples, ptr, &mut |e, p| example(e, p, v));
     positional_encodings(obj, ptr, v);
-    each_entry(obj, "encoding", ptr, &mut |e, p| encoding(e, p, v));
+    each_entry(obj, Member::Encoding, ptr, &mut |e, p| encoding(e, p, v));
 }
 
 fn encoding(e: &mut Value, ptr: &Pointer, v: &mut dyn Visit) {
     let Some(obj) = e.as_object_mut() else { return };
     v.encoding(obj, ptr);
-    each_entry(obj, "headers", ptr, &mut |h, p| header(h, p, v));
-    each_entry(obj, "encoding", ptr, &mut |e, p| encoding(e, p, v));
+    each_entry(obj, Member::Headers, ptr, &mut |h, p| header(h, p, v));
+    each_entry(obj, Member::Encoding, ptr, &mut |e, p| encoding(e, p, v));
     positional_encodings(obj, ptr, v);
 }
 
 /// Walks the `prefixEncoding` items and `itemEncoding` of a Media Type Object or a nested Encoding Object.
 fn positional_encodings(obj: &mut Obj, ptr: &Pointer, v: &mut dyn Visit) {
-    if let Some(arr) = obj.get_mut("prefixEncoding").and_then(Value::as_array_mut) {
-        let base = join(ptr, "prefixEncoding");
+    if let Some(arr) = obj.get_mut(Member::PrefixEncoding.as_str()).and_then(Value::as_array_mut) {
+        let base = join(ptr, Member::PrefixEncoding.as_str());
         for (i, e) in arr.iter_mut().enumerate() {
             encoding(e, &join(&base, &i.to_string()), v);
         }
     }
-    if let Some(e) = obj.get_mut("itemEncoding") {
-        encoding(e, &join(ptr, "itemEncoding"), v);
+    if let Some(e) = obj.get_mut(Member::ItemEncoding.as_str()) {
+        encoding(e, &join(ptr, Member::ItemEncoding.as_str()), v);
     }
 }
 
 fn example(e: &mut Value, ptr: &Pointer, v: &mut dyn Visit) {
-    if let Some(obj) = e.as_object_mut().filter(|o| !o.contains_key("$ref")) {
+    if let Some(obj) = unless_reference(e) {
         v.example(obj, ptr);
     }
 }
 
+/// Returns the object of `v` unless it is a Reference Object.
+fn unless_reference(v: &mut Value) -> Option<&mut Obj> {
+    v.as_object_mut().filter(|o| !o.has(Member::Ref))
+}
+
 /// Walks the `servers` list of the document, a path item or an operation.
 fn servers(obj: &mut Obj, ptr: &Pointer, v: &mut dyn Visit) {
-    if let Some(arr) = obj.get_mut("servers").and_then(Value::as_array_mut) {
-        let base = join(ptr, "servers");
+    if let Some(arr) = obj.get_mut(Member::Servers.as_str()).and_then(Value::as_array_mut) {
+        let base = join(ptr, Member::Servers.as_str());
         for (i, s) in arr.iter_mut().enumerate() {
             if let Some(s) = s.as_object_mut() {
                 v.server(s, &join(&base, &i.to_string()));

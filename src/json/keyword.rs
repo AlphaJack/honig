@@ -236,6 +236,14 @@ names! {
         Http = "http",
         SchemeVersion = "schemeVersion",
         ProtocolVersion = "protocolVersion",
+        Overlay = "overlay",
+        Extends = "extends",
+        Actions = "actions",
+        Target = "target",
+        Update = "update",
+        Copy = "copy",
+        Remove = "remove",
+        Fields = "fields",
     }
 }
 

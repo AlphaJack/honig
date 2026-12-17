@@ -13,8 +13,10 @@ use serde_json::{Map, Value};
 
 use crate::diag::Diagnostics;
 use crate::ir::types::scc;
-use crate::json::unescape_token;
-use crate::json::{Category, Doc, Keyword, Pointer, array, escape_token, is_data, join, percent_decode, pointer};
+use crate::json::{
+    Category, Doc, Fields, Keyword, Pointer, array, escape_token, is_data, join, percent_decode, pointer,
+    unescape_token,
+};
 
 /// A `$ref` that a schema applies to its own value.
 struct Edge {
@@ -81,7 +83,7 @@ fn graph(doc: &Doc) -> BTreeMap<Pointer, Vec<Edge>> {
 fn references(v: &Value, parent: &str, f: &mut dyn FnMut(&str)) {
     match v {
         Value::Object(o) => {
-            if let Some(r) = o.get("$ref").and_then(Value::as_str) {
+            if let Some(r) = o.keyword(Keyword::Ref).and_then(Value::as_str) {
                 f(r);
             }
             o.iter().filter(|(k, _)| !is_data(parent, k)).for_each(|(k, x)| references(x, k, f));
@@ -94,29 +96,29 @@ fn references(v: &Value, parent: &str, f: &mut dyn FnMut(&str)) {
 /// Collects the `$ref`s that `s` at `at` applies to its own value into `out`.
 fn edges(doc: &Doc, s: &Value, at: &Pointer, through: Option<&'static str>, out: &mut Vec<Edge>) {
     let Some(o) = s.as_object() else { return };
-    if let Some(to) = o.get("$ref").and_then(Value::as_str).and_then(|r| doc.local_pointer(r)) {
-        out.push(Edge { to, at: join(at, "$ref"), through });
+    if let Some(to) = o.keyword(Keyword::Ref).and_then(Value::as_str).and_then(|r| doc.local_pointer(r)) {
+        out.push(Edge { to, at: join(at, Keyword::Ref.as_str()), through });
     }
     for (key, sub_at, sub) in in_place(o, at) {
-        let negates = matches!(key, "oneOf" | "not" | "if").then_some(key);
+        let negates = matches!(key, Keyword::OneOf | Keyword::Not | Keyword::If).then_some(key.as_str());
         edges(doc, sub, &sub_at, through.or(negates), out);
     }
 }
 
 /// Returns the subschemas of `o` at `at` that apply to the same value, with their keyword and pointer.
-fn in_place<'a>(o: &'a Map<String, Value>, at: &Pointer) -> Vec<(&'static str, Pointer, &'a Value)> {
+fn in_place<'a>(o: &'a Map<String, Value>, at: &Pointer) -> Vec<(Keyword, Pointer, &'a Value)> {
     let mut out = vec![];
-    for key in ["allOf", "anyOf", "oneOf"] {
-        let base = join(at, key);
+    for key in [Keyword::AllOf, Keyword::AnyOf, Keyword::OneOf] {
+        let base = join(at, key.as_str());
         let items = array(o, key).enumerate();
         out.extend(items.map(|(i, s)| (key, join(&base, &i.to_string()), s)));
     }
-    for key in ["not", "if", "then", "else"] {
-        out.extend(o.get(key).map(|s| (key, join(at, key), s)));
+    for key in [Keyword::Not, Keyword::If, Keyword::Then, Keyword::Else] {
+        out.extend(o.keyword(key).map(|s| (key, join(at, key.as_str()), s)));
     }
-    let base = join(at, "dependentSchemas");
-    let dependent = o.get("dependentSchemas").and_then(Value::as_object).into_iter().flatten();
-    out.extend(dependent.map(|(name, s)| ("dependentSchemas", join(&base, name), s)));
+    let base = join(at, Keyword::DependentSchemas.as_str());
+    let dependent = o.keyword(Keyword::DependentSchemas).and_then(Value::as_object).into_iter().flatten();
+    out.extend(dependent.map(|(name, s)| (Keyword::DependentSchemas, join(&base, name), s)));
     out
 }
 
@@ -158,14 +160,14 @@ fn union(doc: &Doc, group: &BTreeSet<Pointer>, diags: &mut Diagnostics) -> Optio
         if o.keys().any(|k| Keyword::of(k) != Some(Keyword::AnyOf) && !prose(k)) {
             return None;
         }
-        for (i, b) in o.get("anyOf")?.as_array()?.iter().enumerate() {
-            let at = join(&join(p, "anyOf"), &i.to_string());
+        for (i, b) in o.keyword(Keyword::AnyOf)?.as_array()?.iter().enumerate() {
+            let at = join(&join(p, Keyword::AnyOf.as_str()), &i.to_string());
             let mut out = vec![];
             edges(doc, b, &at, None, &mut out);
             let into = out.iter().filter(|e| group.contains(&e.to)).count();
-            let bare = b.as_object().is_some_and(|r| r.len() == 1 && r.contains_key("$ref"));
+            let bare = b.as_object().is_some_and(|r| r.len() == 1 && r.has(Keyword::Ref));
             if bare && into == 1 {
-                back.push(join(&at, "$ref"));
+                back.push(join(&at, Keyword::Ref.as_str()));
             } else if into > 0 {
                 return None;
             } else if !stripped.contains(&without_ids(b.clone())) {
@@ -182,7 +184,7 @@ fn union(doc: &Doc, group: &BTreeSet<Pointer>, diags: &mut Diagnostics) -> Optio
     let mut meaning = match branches.as_slice() {
         [] => return None,
         [Value::Object(one)] => one.clone(),
-        _ => Map::from_iter([("anyOf".to_owned(), Value::Array(branches))]),
+        _ => Map::from_iter([(Keyword::AnyOf.as_str().to_owned(), Value::Array(branches))]),
     };
     for (k, v) in annotations(first) {
         meaning.entry(k).or_insert(v);
@@ -193,7 +195,7 @@ fn union(doc: &Doc, group: &BTreeSet<Pointer>, diags: &mut Diagnostics) -> Optio
     let reference = Value::String(format!("#{first}"));
     let others = group.iter().skip(1).map(|p| {
         let mut o = annotations(p);
-        o.insert("$ref".to_owned(), reference.clone());
+        o.insert(Keyword::Ref.as_str().to_owned(), reference.clone());
         (p.clone(), Value::Object(o))
     });
     Some(std::iter::once((first.clone(), Value::Object(meaning))).chain(others).collect())
@@ -257,37 +259,37 @@ impl Expansion<'_> {
         let Some(o) = s.as_object() else { return Some(s.clone()) };
         let mut out = o.clone();
         let mut all = vec![];
-        for (i, m) in array(o, "allOf").enumerate() {
-            all.push(self.expand(m, &join(&join(at, "allOf"), &i.to_string()), path)?);
+        for (i, m) in array(o, Keyword::AllOf).enumerate() {
+            all.push(self.expand(m, &join(&join(at, Keyword::AllOf.as_str()), &i.to_string()), path)?);
         }
-        if let Some(Value::Array(a)) = o.get("anyOf") {
-            let base = join(at, "anyOf");
+        if let Some(Value::Array(a)) = o.keyword(Keyword::AnyOf) {
+            let base = join(at, Keyword::AnyOf.as_str());
             let left: Vec<Value> = (a.iter().enumerate())
                 .filter_map(|(i, b)| self.expand(b, &join(&base, &i.to_string()), path))
                 .collect();
             if left.is_empty() {
                 return None;
             }
-            out.insert("anyOf".to_owned(), Value::Array(left));
+            out.insert(Keyword::AnyOf.as_str().to_owned(), Value::Array(left));
         }
-        for key in ["then", "else"] {
+        for key in [Keyword::Then.as_str(), Keyword::Else.as_str()] {
             if let Some(sub) = o.get(key) {
                 out.insert(key.to_owned(), self.expand(sub, &join(at, key), path).unwrap_or(Value::Bool(false)));
             }
         }
-        if let Some(Value::Object(m)) = o.get("dependentSchemas") {
-            let base = join(at, "dependentSchemas");
+        if let Some(Value::Object(m)) = o.keyword(Keyword::DependentSchemas) {
+            let base = join(at, Keyword::DependentSchemas.as_str());
             let least = (m.iter())
                 .map(|(name, sub)| {
                     (name.clone(), self.expand(sub, &join(&base, name), path).unwrap_or(Value::Bool(false)))
                 })
                 .collect();
-            out.insert("dependentSchemas".to_owned(), Value::Object(least));
+            out.insert(Keyword::DependentSchemas.as_str().to_owned(), Value::Object(least));
         }
-        let reference = o.get("$ref").and_then(Value::as_str).and_then(|r| self.doc.local_pointer(r));
+        let reference = o.keyword(Keyword::Ref).and_then(Value::as_str).and_then(|r| self.doc.local_pointer(r));
         if let Some(to) = reference.filter(|to| self.group.contains(to)) {
             if path.contains(&to) {
-                self.cuts.insert(join(at, "$ref"));
+                self.cuts.insert(join(at, Keyword::Ref.as_str()));
                 return None;
             }
             if self.left == 0 {
@@ -299,11 +301,11 @@ impl Expansion<'_> {
             path.push(to.clone());
             let inner = self.expand(&target, &to, path);
             path.pop();
-            out.remove("$ref");
+            out.remove(Keyword::Ref.as_str());
             all.insert(0, without_ids(inner?));
         }
-        if o.contains_key("allOf") || !all.is_empty() {
-            out.insert("allOf".to_owned(), Value::Array(all));
+        if o.has(Keyword::AllOf) || !all.is_empty() {
+            out.insert(Keyword::AllOf.as_str().to_owned(), Value::Array(all));
         }
         Some(Value::Object(out))
     }
@@ -315,8 +317,8 @@ fn without_ids(mut s: Value) -> Value {
     fn strip(v: &mut Value, parent: &str) {
         match v {
             Value::Object(o) => {
-                for k in ["$id", "$anchor", "$dynamicAnchor"] {
-                    o.remove(k);
+                for k in [Keyword::Id, Keyword::Anchor, Keyword::DynamicAnchor] {
+                    o.remove(k.as_str());
                 }
                 o.iter_mut().filter(|(k, _)| !is_data(parent, k)).for_each(|(k, x)| strip(x, k));
             }

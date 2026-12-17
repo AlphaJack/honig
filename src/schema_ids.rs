@@ -10,7 +10,7 @@ use std::collections::BTreeMap;
 
 use serde_json::Value;
 
-use crate::json::{Pointer, join};
+use crate::json::{Fields, Keyword, Member, Pointer, join};
 use crate::walk::{self, Obj, Visit};
 
 /// The base of a document without `$self`: refs that resolve against it are left as written.
@@ -73,16 +73,16 @@ struct Collect {
 
 impl Visit for Collect {
     fn schema(&mut self, s: &mut Obj, ptr: &Pointer) {
-        let text = |k: &str| s.get(k).and_then(Value::as_str).map(String::from);
-        let anchors = ["$anchor", "$dynamicAnchor"].iter().filter_map(|k| text(k)).collect();
+        let text = |k: Keyword| s.keyword(k).and_then(Value::as_str).map(String::from);
+        let anchors = [Keyword::Anchor, Keyword::DynamicAnchor].iter().filter_map(|&k| text(k)).collect();
         self.schemas.insert(
             ptr.clone(),
             Declared {
-                id: text("$id"),
+                id: text(Keyword::Id),
                 anchors,
-                reference: text("$ref"),
-                dynamic_reference: text("$dynamicRef"),
-                dynamic_anchor: text("$dynamicAnchor"),
+                reference: text(Keyword::Ref),
+                dynamic_reference: text(Keyword::DynamicRef),
+                dynamic_anchor: text(Keyword::DynamicAnchor),
             },
         );
     }
@@ -91,7 +91,7 @@ impl Visit for Collect {
 /// Rewrites the schema `$ref`s of `root` that `$id`s give another base, and records an error for each anchor that two
 /// schemas of one resource declare. See the module.
 pub(crate) fn rebase(root: &mut Value, diags: &mut crate::diag::Diagnostics) {
-    let doc_base = root.get("$self").and_then(Value::as_str).map(String::from);
+    let doc_base = root.keyword(Member::SelfUri).and_then(Value::as_str).map(String::from);
     for (ptr, message) in rebase_from(root, doc_base.as_deref()) {
         diags.error(ptr, message);
     }
@@ -141,7 +141,7 @@ fn rebase_from(root: &mut Value, retrieved: Option<&str>) -> Vec<(Pointer, Strin
     let doc_base = retrieved.unwrap_or(DOCUMENT).to_owned();
     let mut found = Collect::default();
     // A schema file is no OpenAPI document: its root is the schema.
-    if retrieved.is_none() || root.get("openapi").is_some() || root.get("swagger").is_some() {
+    if retrieved.is_none() || root.keyword(Member::OpenApi).is_some() || root.keyword(Member::Swagger).is_some() {
         walk::walk(root, &mut found);
     } else {
         walk::schema(root, &Pointer::root(), &mut found);
@@ -195,7 +195,7 @@ fn rebase_from(root: &mut Value, retrieved: Option<&str>) -> Vec<(Pointer, Strin
             let resource = resources.get(uri).cloned().unwrap_or_default();
             let id = found.schemas.get(&resource).and_then(|d| d.id.as_deref()).unwrap_or(uri);
             errors.push((
-                join(ptr, "$ref"),
+                join(ptr, Keyword::Ref.as_str()),
                 format!(
                     "`{r}` resolves against the `$id` `{id}` of `{resource}` (JSON Schema 2020-12 section 8.2.1), \
                      which has no `/{f}`: remove the `$id`, or refer to a schema inside the one that declares it"
@@ -209,7 +209,7 @@ fn rebase_from(root: &mut Value, retrieved: Option<&str>) -> Vec<(Pointer, Strin
             None => absolute.clone(),
         };
         if let Some(Value::Object(o)) = root.pointer_mut(ptr.as_str()) {
-            o.insert("$ref".to_owned(), Value::String(rewritten));
+            o.insert(Keyword::Ref.as_str().to_owned(), Value::String(rewritten));
         }
     }
     errors
@@ -250,19 +250,19 @@ fn dynamic_refs(root: &mut Value, found: &Collect, index: &Index<'_>) {
         if let Some(Value::Object(o)) = root.pointer_mut(ptr.as_str()) {
             let to = Value::String(format!("#{target}"));
             if bookended {
-                o.insert("$dynamicRef".to_owned(), to);
+                o.insert(Keyword::DynamicRef.as_str().to_owned(), to);
             } else {
-                o.remove("$dynamicRef");
-                if o.contains_key("$ref") {
-                    let member = serde_json::json!({ "$ref": to });
-                    match o.get_mut("allOf") {
+                o.remove(Keyword::DynamicRef.as_str());
+                if o.has(Keyword::Ref) {
+                    let member = serde_json::json!({ Keyword::Ref.as_str(): to });
+                    match o.get_mut(Keyword::AllOf.as_str()) {
                         Some(Value::Array(members)) => members.push(member),
                         _ => {
-                            o.insert("allOf".to_owned(), Value::Array(vec![member]));
+                            o.insert(Keyword::AllOf.as_str().to_owned(), Value::Array(vec![member]));
                         }
                     }
                 } else {
-                    o.insert("$ref".to_owned(), to);
+                    o.insert(Keyword::Ref.as_str().to_owned(), to);
                 }
             }
         }

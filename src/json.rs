@@ -69,7 +69,7 @@ pub(crate) fn flag(v: &(impl Fields + ?Sized), key: impl AsRef<str>) -> bool {
 
 /// Returns the `schema` of a parameter, header or media type. Any value when absent.
 pub(crate) fn schema(v: &(impl Fields + ?Sized)) -> Value {
-    v.field("schema").cloned().unwrap_or(Value::Bool(true))
+    v.field(Member::Schema.as_str()).cloned().unwrap_or(Value::Bool(true))
 }
 
 /// Returns the strings among `values`.
@@ -156,7 +156,7 @@ impl Pointer {
         else {
             return None;
         };
-        (components == "components" && s == section.as_str()).then_some(key)
+        (components == Member::Components.as_str() && s == section.as_str()).then_some(key)
     }
 
     /// Returns whether the pointer is the whole document.
@@ -305,16 +305,16 @@ impl Doc {
         let mut ids = BTreeMap::new();
         // `$anchor`, `$dynamicAnchor` and `$id` outside data, each with the pointer of its object.
         each_object(&root, &Pointer::root(), "", &mut |o, ptr| {
-            for key in ["$anchor", "$dynamicAnchor"] {
+            for key in [Keyword::Anchor.as_str(), Keyword::DynamicAnchor.as_str()] {
                 if let Some(a) = o.get(key).and_then(Value::as_str) {
                     anchors.entry(a.to_owned()).or_insert_with(|| ptr.to_owned());
                 }
             }
-            if let Some(id) = o.get("$id").and_then(Value::as_str) {
+            if let Some(id) = o.keyword(Keyword::Id).and_then(Value::as_str) {
                 ids.entry(id.trim_end_matches('#').to_owned()).or_insert_with(|| ptr.to_owned());
             }
         });
-        let self_uri = root.get("$self").and_then(Value::as_str).map(String::from);
+        let self_uri = root.keyword(Member::SelfUri).and_then(Value::as_str).map(String::from);
         Self { root, anchors, ids, self_uri, externals: Externals::new() }
     }
 
@@ -347,7 +347,7 @@ impl Doc {
         mut hop: impl FnMut(&Value, &mut Value),
     ) -> Option<(Value, Pointer)> {
         let mut seen = BTreeSet::new();
-        while let Some(r) = v.get("$ref").and_then(Value::as_str) {
+        while let Some(r) = v.keyword(Keyword::Ref).and_then(Value::as_str) {
             ptr = self.local_pointer(r)?;
             if !seen.insert(ptr.clone()) {
                 return None;
@@ -384,11 +384,11 @@ impl Doc {
         if let Some(found) = find(s) {
             return Some(found);
         }
-        let mut members = array(s, "allOf");
+        let mut members = array(s, Keyword::AllOf);
         if let Some(found) = members.find_map(|m| self.find_on_path(m, find, seen)) {
             return Some(found);
         }
-        let r = s.get("$ref").and_then(Value::as_str).filter(|r| !seen.contains(r))?;
+        let r = s.keyword(Keyword::Ref).and_then(Value::as_str).filter(|r| !seen.contains(r))?;
         seen.push(r);
         let found = self.find_on_path(self.get(r)?, find, seen);
         seen.pop();
@@ -478,7 +478,8 @@ pub(crate) fn count(v: &Value) -> Option<u64> {
 /// Does schema `s` allow exactly one value: a `const` or a one-value `enum`? A discriminated branch that fixes its
 /// tag this way cannot match another branch's tag.
 pub(crate) fn fixes_one_value(s: &Value) -> bool {
-    s.get("const").is_some() || s.get("enum").and_then(Value::as_array).is_some_and(|e| e.len() == 1)
+    s.keyword(Keyword::Const).is_some()
+        || s.keyword(Keyword::Enum).and_then(Value::as_array).is_some_and(|e| e.len() == 1)
 }
 
 /// Returns a JSON number as the digits of its decimal text and the power of ten they scale by: `2.5` is `(25, -1)`
@@ -498,9 +499,9 @@ pub(crate) fn decimal_parts(n: &serde_json::Number) -> Option<(u128, i32)> {
 
 /// Does schema `s` contain only string keywords (`pattern`, `minLength`, `maxLength`, `type: string`)?
 pub(crate) fn text_only(s: &Map<String, Value>) -> bool {
-    s.iter().all(|(k, v)| match k.as_str() {
-        "pattern" | "minLength" | "maxLength" => true,
-        "type" => v == "string",
+    s.iter().all(|(k, v)| match Keyword::of(k) {
+        Some(Keyword::Pattern | Keyword::MinLength | Keyword::MaxLength) => true,
+        Some(Keyword::Type) => v == "string",
         _ => false,
     })
 }

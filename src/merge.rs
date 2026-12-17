@@ -13,7 +13,7 @@ use std::path::{Path, PathBuf};
 use serde_json::{Map, Value};
 
 use crate::diag::{Diagnostic, Diagnostics};
-use crate::json::{Pointer, join};
+use crate::json::{Fields, Keyword, Member, Pointer, join};
 use crate::{json, resolve, upgrade};
 
 /// The HTTP methods of a path item (3.2 section 4.9).
@@ -41,8 +41,9 @@ pub(crate) fn merge<'a>(
     }
     // The servers and security of an AsyncAPI file apply to its channels alone: its document has paths of none.
     let openapi: Vec<&Value> = docs.iter().zip(&asyncapi).filter(|(_, a)| !**a).map(|((_, d), _)| d).collect();
-    let shared = |key: &str| openapi.windows(2).all(|w| w.first().map(|d| d.get(key)) == w.get(1).map(|d| d.get(key)));
-    let (servers_shared, security_shared) = (shared("servers"), shared("security"));
+    let shared =
+        |key: Member| openapi.windows(2).all(|w| w.first().map(|d| d.keyword(key)) == w.get(1).map(|d| d.keyword(key)));
+    let (servers_shared, security_shared) = (shared(Member::Servers), shared(Member::Security));
     let split: Vec<Option<(String, String)>> = docs.iter().map(|(_, d)| one_server(d)).collect();
     let host = openapi.first().and_then(|d| one_server(d)).map(|(h, _)| h);
     let fold = !servers_shared
@@ -50,42 +51,44 @@ pub(crate) fn merge<'a>(
         && openapi.iter().all(|d| one_server(d).map(|(h, _)| h).as_ref() == host.as_ref());
     let mut out = Map::new();
     if let (true, Some(host)) = (fold, &host) {
-        out.insert("servers".to_owned(), serde_json::json!([{"url": host}]));
+        out.insert(Member::Servers.as_str().to_owned(), serde_json::json!([{Member::Url.as_str(): host}]));
     }
     for ((path, doc), split) in docs.into_iter().zip(split) {
         let Value::Object(mut doc) = doc else { continue };
         let mut own = Diagnostics::default();
         if fold {
-            doc.remove("servers");
+            doc.remove(Member::Servers.as_str());
             let base = split.map_or_else(String::new, |(_, b)| b);
-            if let Some(Value::Object(paths)) = doc.get_mut("paths") {
+            if let Some(Value::Object(paths)) = doc.get_mut(Member::Paths.as_str()) {
                 *paths = std::mem::take(paths).into_iter().map(|(p, item)| (format!("{base}{p}"), item)).collect();
             }
-        } else if !servers_shared && let Some(servers) = doc.remove("servers") {
+        } else if !servers_shared && let Some(servers) = doc.remove(Member::Servers.as_str()) {
             each_item(&mut doc, false, |item| {
-                item.entry("servers").or_insert_with(|| servers.clone());
+                item.entry(Member::Servers.as_str()).or_insert_with(|| servers.clone());
             });
         }
-        if !security_shared && let Some(security) = doc.remove("security") {
-            each_item(&mut doc, true, |item| onto_operations(item, "security", &security));
+        if !security_shared && let Some(security) = doc.remove(Member::Security.as_str()) {
+            each_item(&mut doc, true, |item| onto_operations(item, Member::Security.as_str(), &security));
         }
         for (key, value) in doc {
-            match (key.as_str(), out.get_mut(&key)) {
+            match (Member::of(&key), out.get_mut(&key)) {
                 (_, None) => {
                     out.insert(key, value);
                 }
-                ("paths" | "webhooks", Some(Value::Object(into))) => items(into, value, &key, &mut own),
-                ("components", Some(Value::Object(into))) => components(into, value, &mut own),
-                ("tags", Some(Value::Array(into))) => {
+                (Some(Member::Paths | Member::Webhooks), Some(Value::Object(into))) => {
+                    items(into, value, &key, &mut own);
+                }
+                (Some(Member::Components), Some(Value::Object(into))) => components(into, value, &mut own),
+                (Some(Member::Tags), Some(Value::Array(into))) => {
                     for tag in value.as_array().into_iter().flatten() {
-                        if !into.iter().any(|t| t.get("name") == tag.get("name")) {
+                        if !into.iter().any(|t| t.keyword(Member::Name) == tag.keyword(Member::Name)) {
                             into.push(tag.clone());
                         }
                     }
                 }
                 // Two files that differ in the dialect of their schemas or in the identity of the description would
                 // be read as the first's: a schema written for the other would mean something else.
-                ("jsonSchemaDialect" | "$self", Some(first)) if *first != value => {
+                (Some(Member::JsonSchemaDialect | Member::SelfUri), Some(first)) if *first != value => {
                     own.error(
                         join(&Pointer::root(), &key),
                         format!("`{key}` is `{value}` here and `{first}` in an earlier file: merged files share one"),
@@ -109,14 +112,14 @@ pub(crate) fn addresses_clash(
     diags: &mut Diagnostics,
 ) {
     let paths: Vec<String> =
-        doc.get("paths").and_then(Value::as_object).into_iter().flatten().map(|(p, _)| shape(p)).collect();
+        doc.keyword(Member::Paths).and_then(Value::as_object).into_iter().flatten().map(|(p, _)| shape(p)).collect();
     for (socket, file) in messaging.sockets.iter().zip(socket_files) {
         if paths.contains(&shape(&socket.address)) {
             let message =
                 format!("`{}` is also a path of an OpenAPI file: one path serves one of them", socket.address);
             diags.push(Diagnostic {
                 file: Some(file.display().to_string().into()),
-                ..Diagnostic::error(join(&socket.pointer, "address"), message)
+                ..Diagnostic::error(join(&socket.pointer, Member::Address.as_str()), message)
             });
         }
     }
@@ -145,9 +148,9 @@ fn shape(path: &str) -> String {
 /// several servers or when a variable's alternatives change the base path: folding would drop them. Alternatives
 /// that only change the host (`http` or `https`) do not matter: the client's base URL picks the host.
 fn one_server(doc: &Value) -> Option<(String, String)> {
-    let [server] = doc.get("servers")?.as_array()?.as_slice() else { return None };
-    let template = server.get("url")?.as_str()?;
-    let vars = server.get("variables").and_then(Value::as_object);
+    let [server] = doc.keyword(Member::Servers)?.as_array()?.as_slice() else { return None };
+    let template = server.keyword(Member::Url)?.as_str()?;
+    let vars = server.keyword(Member::Variables).and_then(Value::as_object);
     let expand = |pick: &dyn Fn(&str, &Value) -> Option<String>| -> Option<(String, String)> {
         let mut url = template.to_owned();
         for (name, var) in vars.into_iter().flatten() {
@@ -157,10 +160,10 @@ fn one_server(doc: &Value) -> Option<(String, String)> {
         let (host, base) = rest.split_at(rest.find('/').unwrap_or(rest.len()));
         Some((format!("{scheme}://{host}"), base.trim_end_matches('/').to_owned()))
     };
-    let default = |_: &str, v: &Value| v.get("default")?.as_str().map(str::to_owned);
+    let default = |_: &str, v: &Value| v.keyword(Keyword::Default)?.as_str().map(str::to_owned);
     let found = expand(&default)?;
     for (name, var) in vars.into_iter().flatten() {
-        for alt in json::array(var, "enum").filter_map(Value::as_str) {
+        for alt in json::array(var, Keyword::Enum).filter_map(Value::as_str) {
             let pick = |n: &str, v: &Value| if n == name { Some(alt.to_owned()) } else { default(n, v) };
             if expand(&pick)?.1 != found.1 {
                 return None;
@@ -204,13 +207,13 @@ fn one(
 fn each_item(doc: &mut Map<String, Value>, callbacks: bool, mut f: impl FnMut(&mut Map<String, Value>)) {
     let mut items: Vec<&mut Value> = vec![];
     for (k, v) in doc.iter_mut() {
-        match k.as_str() {
-            "paths" | "webhooks" => items.extend(values(v)),
-            "components" => {
+        match Member::of(k) {
+            Some(Member::Paths | Member::Webhooks) => items.extend(values(v)),
+            Some(Member::Components) => {
                 for (k, v) in v.as_object_mut().into_iter().flatten() {
-                    match k.as_str() {
-                        "pathItems" => items.extend(values(v)),
-                        "callbacks" if callbacks => items.extend(values(v).flat_map(values)),
+                    match Member::of(k) {
+                        Some(Member::PathItems) => items.extend(values(v)),
+                        Some(Member::Callbacks) if callbacks => items.extend(values(v).flat_map(values)),
                         _ => {}
                     }
                 }
@@ -231,7 +234,7 @@ fn each_item(doc: &mut Map<String, Value>, callbacks: bool, mut f: impl FnMut(&m
                 _ => continue,
             };
             for op in ops {
-                if let Some(cbs) = op.get_mut("callbacks") {
+                if let Some(cbs) = op.get_mut(Member::Callbacks.as_str()) {
                     items.extend(values(cbs).flat_map(values));
                 }
             }
@@ -245,7 +248,7 @@ fn values(v: &mut Value) -> impl Iterator<Item = &mut Value> {
 }
 
 /// The path item field with the operations of methods that have no field of their own (3.2 section 4.9).
-const ADDITIONAL: &str = "additionalOperations";
+const ADDITIONAL: &str = Member::AdditionalOperations.as_str();
 
 /// Adds the path items of `from` to `into`. Two files may share a path but not a method of it.
 ///
@@ -308,13 +311,13 @@ fn items(into: &mut Map<String, Value>, from: Value, key: &str, diags: &mut Diag
 fn onto_operations(item: &mut Map<String, Value>, key: &str, value: &Value) {
     let give = |op: &mut Value| {
         let Value::Object(op) = op else { return };
-        match (key, value) {
-            ("parameters", Value::Array(shared)) => {
+        match (Member::of(key), value) {
+            (Some(Member::Parameters), Value::Array(shared)) => {
                 let Value::Array(own) = op.entry(key).or_insert_with(|| Value::Array(vec![])) else { return };
-                let id = |p: &Value| (p.get("name").cloned(), p.get("in").cloned());
+                let id = |p: &Value| (p.keyword(Member::Name).cloned(), p.keyword(Member::In).cloned());
                 let added: Vec<Value> = shared
                     .iter()
-                    .filter(|p| !own.iter().any(|o| o == *p || (o.get("name").is_some() && id(o) == id(p))))
+                    .filter(|p| !own.iter().any(|o| o == *p || (o.keyword(Member::Name).is_some() && id(o) == id(p))))
                     .cloned()
                     .collect();
                 own.extend(added);
@@ -340,8 +343,8 @@ fn onto_operations(item: &mut Map<String, Value>, key: &str, value: &Value) {
 fn without_text(v: &Value) -> Value {
     let mut v = v.clone();
     if let Value::Object(m) = &mut v {
-        m.remove("summary");
-        m.remove("description");
+        m.remove(Keyword::Summary.as_str());
+        m.remove(Keyword::Description.as_str());
     }
     v
 }
