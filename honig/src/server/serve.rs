@@ -24,7 +24,7 @@ pub struct Config<Id> {
     #[cfg(feature = "pattern")]
     pub(crate) max_pattern_time: Option<std::time::Duration>,
     /// When a WebSocket pings a quiet client.
-    #[cfg(feature = "websockets")]
+    #[cfg(feature = "websocket")]
     pub(crate) keepalive: crate::websocket::Keepalive,
     /// Renders a request the server answers without your handler's response: the `error_response` of the `Api`.
     pub(crate) errors: fn(RejectedRequest<Id>) -> Response,
@@ -37,7 +37,7 @@ impl<Id: Clone> Clone for Config<Id> {
             body_limits: self.body_limits.clone(),
             #[cfg(feature = "pattern")]
             max_pattern_time: self.max_pattern_time,
-            #[cfg(feature = "websockets")]
+            #[cfg(feature = "websocket")]
             keepalive: self.keepalive,
             errors: self.errors,
         }
@@ -51,7 +51,7 @@ impl<Id: Operation> Default for Config<Id> {
             body_limits: Vec::new(),
             #[cfg(feature = "pattern")]
             max_pattern_time: None,
-            #[cfg(feature = "websockets")]
+            #[cfg(feature = "websocket")]
             keepalive: crate::websocket::Keepalive::default(),
             errors: |rejection| rejection.response(),
         }
@@ -225,7 +225,7 @@ impl<C, Id: Operation> Call<C, Id> {
     }
 
     /// Returns when a WebSocket of the operation pings a quiet client.
-    #[cfg(feature = "websockets")]
+    #[cfg(feature = "websocket")]
     #[doc(hidden)]
     #[must_use]
     pub fn keepalive(&self) -> crate::websocket::Keepalive {
@@ -629,7 +629,7 @@ mod tests {
     }
     /// A server pings each quiet WebSocket client unless told otherwise: a client that vanished leaves no connection
     /// open.
-    #[cfg(feature = "websockets")]
+    #[cfg(feature = "websocket")]
     #[test]
     fn a_server_pings_quiet_clients_by_default() {
         let config = super::Config::<super::TestOp>::default();

@@ -10,7 +10,7 @@ use honig::ByteStream;
 use honig::Bytes;
 use honig::Rejection;
 use honig::http::StatusCode;
-#[cfg(feature = "websockets")]
+#[cfg(feature = "websocket")]
 use honig::websocket::{Message, accept_key, decode_correlated, encode_correlated};
 use std::collections::BTreeMap;
 use std::hint::black_box;
@@ -1386,7 +1386,7 @@ pub(crate) const PATHS: &[Path] = &[
             (size, on(named_object(size), read))
         },
     },
-    #[cfg(feature = "websockets")]
+    #[cfg(feature = "websocket")]
     Path {
         name: "accept_key",
         prepare: |size| {
@@ -1395,7 +1395,7 @@ pub(crate) const PATHS: &[Path] = &[
             (key.len(), on(key, |k| accept_key(k)))
         },
     },
-    #[cfg(feature = "websockets")]
+    #[cfg(feature = "websocket")]
     Path {
         name: "decode_correlated",
         prepare: |size| {
@@ -1406,7 +1406,7 @@ pub(crate) const PATHS: &[Path] = &[
             (len, on(message, decode))
         },
     },
-    #[cfg(feature = "websockets")]
+    #[cfg(feature = "websocket")]
     Path {
         name: "encode_correlated",
         prepare: |size| {

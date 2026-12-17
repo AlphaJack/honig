@@ -50,7 +50,7 @@ pub(crate) const FEATURES: [(&str, Trigger); 20] = [
     (PKCE, Trigger::Description),
     (PATTERN, Trigger::Description),
     (XML, Trigger::Description),
-    (WEBSOCKETS, Trigger::Description),
+    (WEBSOCKET, Trigger::Description),
     ("simd", Trigger::Chosen),
 ];
 
@@ -77,4 +77,4 @@ pub(crate) const UUID: &str = "uuid";
 /// XML bodies and parts.
 pub(crate) const XML: &str = "xml";
 /// The WebSocket channels of an AsyncAPI description.
-pub(crate) const WEBSOCKETS: &str = "websockets";
+pub(crate) const WEBSOCKET: &str = "websocket";

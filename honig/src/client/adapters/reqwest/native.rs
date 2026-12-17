@@ -24,12 +24,12 @@ pub(crate) fn chunks(resp: reqwest::Response) -> impl futures_core::Stream<Item 
 }
 
 /// How many bytes one read from an upgraded connection takes at most.
-#[cfg(feature = "websockets")]
+#[cfg(feature = "websocket")]
 const READ: usize = 16 * 1024;
 
 /// Returns the body of the answer `resp` to an HTTP/1.1 upgrade. After `101` it brings the bytes of the upgraded
 /// connection, and a task on the current tokio runtime writes `frames`, the request body, to it.
-#[cfg(feature = "websockets")]
+#[cfg(feature = "websocket")]
 pub(crate) async fn upgrade(resp: reqwest::Response, frames: Body) -> Result<Body, ClientError> {
     use futures_util::StreamExt;
     use tokio::io::{AsyncReadExt, AsyncWriteExt};

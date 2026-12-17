@@ -80,7 +80,7 @@ pub trait BodySource: MaybeSend + 'static {
                     | ClientError::UnexpectedStatus { .. }
                     | ClientError::ErrorResponse { .. }
                     | ClientError::Rejected(_)) => BodyError::Unreadable(other.to_string()),
-                    #[cfg(feature = "websockets")]
+                    #[cfg(feature = "websocket")]
                     other @ ClientError::Reconnected(_) => BodyError::Unreadable(other.to_string()),
                 })?;
                 if first.as_ref().map_or(0, bytes::Bytes::len) + out.len() + piece.len() > limit {
