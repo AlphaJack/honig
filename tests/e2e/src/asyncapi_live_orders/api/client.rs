@@ -86,8 +86,13 @@ impl Client {
 #[derive(Debug)]
 pub struct OrdersClient(::honig::websocket::Session);
 impl OrdersClient {
-    pub fn set_reconnect(&mut self, reconnect: ::honig::websocket::Reconnect) {
-        self.0.set_reconnect(reconnect);
+    #[must_use]
+    pub fn max_retries(self, n: u32) -> Self {
+        Self(self.0.max_retries(n))
+    }
+    #[must_use]
+    pub fn no_reconnect(self) -> Self {
+        Self(self.0.no_reconnect())
     }
     pub const fn set_keepalive(&mut self, keepalive: ::honig::websocket::Keepalive) {
         self.0.set_keepalive(keepalive);

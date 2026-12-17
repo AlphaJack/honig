@@ -8,9 +8,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use e2e::asyncapi_price_feed::api::{self, Client, Server, operations as ops, server, types};
-use honig::websocket::{
-    Close, CloseCode, CloseFrame, HyperUpgrades, Inbound, Keepalive, Message, Reconnect, accept_socket, open,
-};
+use honig::websocket::{Close, CloseCode, CloseFrame, HyperUpgrades, Inbound, Keepalive, Message, accept_socket, open};
 use honig::{Body, ClientError, Credential, Granted, Request, ReqwestTransport};
 use hyper::body::Incoming;
 use hyper_util::rt::{TokioExecutor, TokioIo};
@@ -249,8 +247,7 @@ async fn a_token_source_signs_each_handshake() {
     let client = Client::new(&serve_feed(feed.clone()).await, ReqwestTransport::new())
         .unwrap()
         .with_key(Credential::source(source));
-    let mut prices = client.open_feed().await.unwrap();
-    prices.set_reconnect(Reconnect::default().retry(Duration::from_millis(10)));
+    let mut prices = client.open_feed().await.unwrap().max_retries(1);
     assert_eq!(prices.recv().await.unwrap().unwrap(), heartbeat().into());
     let reconnected = prices.recv().await.unwrap();
     assert!(matches!(reconnected, Err(ClientError::Reconnected(_))), "{reconnected:?}");

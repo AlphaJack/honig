@@ -7,7 +7,6 @@
 //! |---|---|---|
 //! | [`HyperUpgrades`] | `hyper` | A server under hyper or axum: it hands the connection after `101` to the socket |
 //! | [`CloseFrame`] and [`CloseCode`] | | A method of a channel returns one to close the connection |
-//! | [`Reconnect`] | `client` | When a client's connection opens again after it dropped |
 //! | [`Keepalive`] | | When a socket pings a quiet peer |
 //!
 //! A socket is two byte streams: the body of the request brings the peer's frames and the body of the response takes
@@ -50,8 +49,6 @@ pub use handshake::{Accepted, accept_socket, serve};
 pub use handshake::{HandshakeError, Opening, RefusedError, accept_key, is_upgrade, open};
 #[cfg(feature = "hyper")]
 pub use hyper::{HyperUpgrades, HyperUpgradesLayer, Inbound, hyper_upgrades};
-#[cfg(feature = "client")]
-pub use session::Reconnect;
 #[cfg(feature = "client")]
 #[doc(hidden)]
 pub use session::{Session, Signer};
