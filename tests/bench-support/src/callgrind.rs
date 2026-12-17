@@ -97,7 +97,7 @@ struct Growth {
 /// Counts every path at every size, prints how each phase grew and fails if one grew faster than [`MAX_EXPONENT`].
 fn check(bench: &str, targets: &[&Target], sizes: &[usize], program: &str) -> ExitCode {
     let mut results = Results::open(bench);
-    let mut steep = vec![];
+    let mut failed = false;
     // In the order of their names, so a path is easy to find in the table. Its phases stay in the order they run.
     let mut targets = targets.to_vec();
     targets.sort_by_key(|t| t.name);
@@ -110,6 +110,7 @@ fn check(bench: &str, targets: &[&Target], sizes: &[usize], program: &str) -> Ex
     }
     columns.extend([
         Column::right("n^k", &format!("{MAX_EXPONENT:.2}")),
+        Column::right("max", &format!("{MAX_EXPONENT:.2}")),
         Column::right("head_Minstr", "99999.9"),
         Column::right("main_Minstr", "99999.9"),
         Column::right("change_%", "+999.9"),
@@ -117,8 +118,6 @@ fn check(bench: &str, targets: &[&Target], sizes: &[usize], program: &str) -> Ex
     ]);
     // Counted first: the header and the rows then print together, however long the runs last.
     let runs = counted(&targets, sizes, program);
-    // The cost grows as n^k with the size n of the input. The limit is the same for every path.
-    println!("k may be at most {MAX_EXPONENT}; stopped: a step was steeper than k = {STOP_EXPONENT}");
     let table = Table::new(&columns);
     let mut functions = vec![];
     for (target, runs) in targets.iter().zip(&runs) {
@@ -135,27 +134,15 @@ fn check(bench: &str, targets: &[&Target], sizes: &[usize], program: &str) -> Ex
         for (phase, growth) in names.iter().zip(growths) {
             let (row, over) = phase_row(target.name, phase, phased, growth, &mut results);
             table.row(&row);
-            if over {
-                steep.push(if phase.is_empty() { target.name.to_owned() } else { format!("{} {phase}", target.name) });
-            }
+            failed |= over;
         }
     }
     results.save();
     print_functions(&targets, &functions);
-    if steep.is_empty() && functions.is_empty() {
-        return ExitCode::SUCCESS;
+    if failed || !functions.is_empty() {
+        return ExitCode::FAILURE;
     }
-    // The verdict goes to stdout under the tables: a CI log collects stdout and stderr apart and can put a line of
-    // stderr between two rows.
-    let mut verdict = vec![];
-    if !steep.is_empty() {
-        verdict.push(format!("{} of the phases above", steep.len()));
-    }
-    if !functions.is_empty() {
-        verdict.push(format!("{} of the functions above", functions.len()));
-    }
-    println!("cost grows faster than n^{MAX_EXPONENT}: {}", verdict.join(" and "));
-    ExitCode::FAILURE
+    ExitCode::SUCCESS
 }
 
 /// The row of one phase of a path, and whether it grew faster than [`MAX_EXPONENT`]. Its instructions at the largest
@@ -180,6 +167,7 @@ fn phase_row(name: &str, phase: &str, phased: bool, growth: Growth, results: &mu
     }
     row.extend([
         format!("{:.2}", growth.steepest),
+        format!("{MAX_EXPONENT:.2}"),
         format!("{millions:.1}"),
         results::shown(main, 1),
         results::change(millions, main),
@@ -218,7 +206,6 @@ fn print_functions(targets: &[&Target], steep: &[(&str, functions::Steep)]) {
     let phased = steep.iter().any(|(n, s)| !phase_name(n, s.phase).is_empty());
     let cut = |f: &str| f.chars().take(FUNCTION_WIDTH).collect::<String>();
     println!();
-    println!("functions whose own cost grows faster than n^{MAX_EXPONENT}:");
     let mut columns = vec![Column::left("bench", steep.iter().map(|(n, _)| n.len()).max().unwrap_or_default())];
     if phased {
         columns.push(Column::left(
@@ -229,7 +216,9 @@ fn print_functions(targets: &[&Target], steep: &[(&str, functions::Steep)]) {
     columns.extend([
         Column::left("function", steep.iter().map(|(_, s)| cut(&s.function).chars().count()).max().unwrap_or_default()),
         Column::right("n^k", "9.99"),
+        Column::right("max", &format!("{MAX_EXPONENT:.2}")),
         Column::right("share", "100.0%"),
+        Column::left("result", "FAIL".len()),
     ]);
     let table = Table::new(&columns);
     for (name, s) in steep {
@@ -237,7 +226,13 @@ fn print_functions(targets: &[&Target], steep: &[(&str, functions::Steep)]) {
         if phased {
             row.push(phase_name(name, s.phase).to_owned());
         }
-        row.extend([cut(&s.function), format!("{:.2}", s.exponent), format!("{:.1}%", s.share * 100.0)]);
+        row.extend([
+            cut(&s.function),
+            format!("{:.2}", s.exponent),
+            format!("{MAX_EXPONENT:.2}"),
+            format!("{:.1}%", s.share * 100.0),
+            "FAIL".to_owned(),
+        ]);
         table.row(&row);
     }
 }
