@@ -320,7 +320,7 @@ pub(crate) fn handshake_sender(channel: &Socket, space: &Space<'_>, imports_type
             ///
             /// # Errors
             /// The connection is closed, or the message does not encode.
-            pub async fn #name(&mut self, message: #arg) -> Result<(), ::honig::websocket::SocketError> {
+            pub async fn #name(&self, message: #arg) -> Result<(), ::honig::websocket::SocketError> {
                 let frame = #encode(#value)
                     .map_err(|close| ::honig::websocket::SocketError::Transport(close.reason().to_owned()))?;
                 self.0.send(frame).await
@@ -344,7 +344,7 @@ pub(crate) fn handshake_sender(channel: &Socket, space: &Space<'_>, imports_type
             ///
             /// # Errors
             /// The connection is gone.
-            pub async fn close(&mut self, frame: ::honig::websocket::CloseFrame)
+            pub async fn close(&self, frame: ::honig::websocket::CloseFrame)
                 -> Result<(), ::honig::websocket::SocketError> {
                 self.0.close(frame).await
             }

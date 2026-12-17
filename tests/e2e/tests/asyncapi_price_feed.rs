@@ -60,7 +60,7 @@ impl server::Api for Feed {
         };
         self.openers.lock().unwrap().push(opener);
         // Before the connection opens: the heartbeat waits for it, and so does the close of a server going away.
-        let mut sender = req.sender;
+        let sender = req.sender;
         sender.heartbeat(heartbeat()).await?;
         if self.restarting.swap(false, Ordering::SeqCst) {
             sender.close(CloseFrame::new(CloseCode::GOING_AWAY, "restarting")).await?;

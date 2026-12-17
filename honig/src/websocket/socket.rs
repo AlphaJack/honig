@@ -2,7 +2,7 @@
 
 use std::fmt;
 use std::pin::Pin;
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::task::{Context, Poll, Waker};
 use std::time::Duration;
 
@@ -131,21 +131,26 @@ fn next_mask(masks: &mut Option<Masks>) -> Result<Option<[u8; MASK_LEN]>, Socket
 /// Each clone queues its frames behind those of the socket. Once the socket is closed every send fails.
 pub struct Sender {
     out: Writer,
-    masks: Option<Masks>,
+    masks: Option<Mutex<Masks>>,
 }
 
 impl Sender {
     /// Returns a sender into `out`. `masked`: it sends as a client, each frame masked.
     pub(crate) fn new(out: Writer, masked: bool) -> Self {
-        Self { out, masks: masked.then(Masks::default) }
+        Self { out, masks: masked.then(Mutex::default) }
+    }
+
+    /// Returns the key that masks the next frame: `None` for a server, whose frames go unmasked.
+    fn mask(&self) -> Result<Option<[u8; MASK_LEN]>, SocketError> {
+        self.masks.as_ref().map(|masks| masks.lock().unwrap_or_else(PoisonError::into_inner).next()).transpose()
     }
 
     /// Sends one message as one frame.
     ///
     /// # Errors
     /// The socket is closed.
-    pub async fn send(&mut self, message: Message) -> Result<(), SocketError> {
-        let mask = next_mask(&mut self.masks)?;
+    pub async fn send(&self, message: Message) -> Result<(), SocketError> {
+        let mask = self.mask()?;
         let (opcode, payload): (Opcode, &[u8]) = match &message {
             Message::Text(text) => (Opcode::Text, text.as_bytes()),
             Message::Binary(data) => (Opcode::Binary, data),
@@ -158,9 +163,9 @@ impl Sender {
     ///
     /// # Errors
     /// The connection is gone.
-    pub async fn close(&mut self, frame: CloseFrame) -> Result<(), SocketError> {
+    pub async fn close(&self, frame: CloseFrame) -> Result<(), SocketError> {
         closing(&frame);
-        let mask = next_mask(&mut self.masks)?;
+        let mask = self.mask()?;
         self.out.frame(true, Opcode::Close, &close_payload(&frame), mask).await
     }
 }
@@ -394,7 +399,7 @@ struct Queue {
 
 /// Returns the queue that `shared` refers to, locked.
 fn locked(shared: &Mutex<Queue>) -> MutexGuard<'_, Queue> {
-    shared.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+    shared.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 /// The end of a queue that writes. Dropping it ends the bytes.
@@ -578,7 +583,7 @@ mod tests {
     use std::pin::Pin;
     use std::task::{Context, Poll};
 
-    use super::{locked, queue};
+    use super::{Message, Sender, locked, queue};
     use crate::source::BodySource;
 
     /// A dropped clone of a writer, such as a dropped `Sender`, leaves the bytes open for the others.
@@ -616,12 +621,28 @@ mod tests {
                 let (head, body) = tower::ServiceExt::oneshot(server, req).await.unwrap().into_parts();
                 let mut socket = opening.finish(&head, body.into_stream(), LIMIT).unwrap().0;
                 let text = "restocked".repeat(LIMIT);
-                socket.send(crate::websocket::Message::Text(text)).await.unwrap();
+                socket.send(Message::Text(text)).await.unwrap();
                 while socket.recv().await.is_some() {}
             });
             let _sent = ended.send(());
         });
         assert!(end.recv_timeout(PATIENCE).is_ok(), "the session of the server receives for ever");
+    }
+
+    /// Two sends through one shared sender both reach the peer, each frame masked by its own key.
+    #[test]
+    fn a_shared_sender_sends_concurrently() {
+        let (out, mut frames) = queue();
+        let sender = Sender::new(out, true);
+        let (first, second) = crate::block_on(futures_util::future::join(
+            sender.send(Message::Text("restocked".to_owned())),
+            sender.send(Message::Text("sold out".to_owned())),
+        ));
+        assert_eq!((first, second), (Ok(()), Ok(())));
+        let mut cx = Context::from_waker(std::task::Waker::noop());
+        let piece = Pin::new(&mut frames).poll_piece(&mut cx);
+        let both = (2 + 4 + "restocked".len()) + (2 + 4 + "sold out".len());
+        assert!(matches!(piece, Poll::Ready(Some(Ok(ref b))) if b.len() == both), "{piece:?}");
     }
 
     /// Frames queued while the body waited leave in one piece: one write for a burst of answers.
