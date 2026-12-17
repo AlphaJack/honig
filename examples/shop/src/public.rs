@@ -563,7 +563,7 @@ impl api::Api for Shop {
         chat: &mut Chat,
         _: types::Question,
     ) -> Result<types::Received, Close<types::Received>> {
-        let mut support = self.support.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut support = lock(&self.support)?;
         let full = |_| CloseFrame::new(CloseCode::INTERNAL, "the support desk takes no more questions");
         let id = i64::try_from(support.question_accounts.len()).map_err(full)?;
         support.question_accounts.push(chat.account.0);

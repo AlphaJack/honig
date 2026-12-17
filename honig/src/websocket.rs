@@ -28,6 +28,8 @@
 //!   `Sec-WebSocket-Extensions`, so a message is never compressed.
 //! - A frame that breaks RFC 6455 closes the socket with `1002`, and text that is not UTF-8 with `1007`.
 
+use crate::ApiError;
+
 mod correlation;
 mod decoder;
 mod frame;
@@ -93,5 +95,37 @@ impl<R> Close<R> {
 impl<R> From<CloseFrame> for Close<R> {
     fn from(frame: CloseFrame) -> Self {
         Self { reply: None, frame }
+    }
+}
+
+/// `?` on an [`ApiError`] in a method of a channel closes the connection with `1011`.
+///
+/// The reason is the text of the status line of the error's response, such as `Internal Server Error`. An error event
+/// records the body or the message of the error: the client gets none of it.
+impl From<ApiError> for CloseFrame {
+    fn from(e: ApiError) -> Self {
+        if let Some(detail) = e.text().or(e.cause) {
+            tracing::error!(error.detail = detail, "a method of the WebSocket failed");
+        }
+        Self::new(CloseCode::INTERNAL, e.status.canonical_reason().unwrap_or_default())
+    }
+}
+
+/// `?` on an [`ApiError`] in a method of a channel that replies: it closes as [`CloseFrame`] does, with no reply.
+impl<R> From<ApiError> for Close<R> {
+    fn from(e: ApiError) -> Self {
+        CloseFrame::from(e).into()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{ApiError, CloseCode, CloseFrame};
+
+    /// An error of the shop's own code closes with `1011` and the status text of a `500`, never its message.
+    #[test]
+    fn an_api_error_closes_without_its_message() {
+        let frame = CloseFrame::from(ApiError::from(std::io::Error::other("the stock database is down")));
+        assert_eq!((frame.code(), frame.reason()), (CloseCode::INTERNAL, "Internal Server Error"));
     }
 }

@@ -1,13 +1,24 @@
 //! Hand-written checks for the `shelf-labels` fixture: a WebSocket channel whose messages are plain text and bytes.
 
 use e2e::asyncapi_shelf_labels::api::{self, Client, Server, channels, operations as ops, server};
-use honig::websocket::{CloseCode, CloseFrame, HyperUpgrades};
+use honig::websocket::{CloseCode, CloseFrame, HyperUpgrades, Message, open};
 use honig::{Bytes, ReqwestTransport};
 use hyper_util::rt::{TokioExecutor, TokioIo};
 use hyper_util::service::TowerToHyperService;
 
 /// Prints each shelf label as the bytes of its text.
 struct Printer;
+
+/// The most characters that fit on the edge of a shelf.
+const LABEL_WIDTH: usize = 32;
+
+/// Returns the printed label of `text`: the bytes of its text.
+fn print(text: String) -> Result<Bytes, api::ApiError> {
+    if text.chars().count() > LABEL_WIDTH {
+        return Err(std::io::Error::other("the label is wider than the shelf edge").into());
+    }
+    Ok(Bytes::from(text.into_bytes()))
+}
 
 /// One connection: it answers each label text with its printed label.
 struct Labels {
@@ -22,9 +33,10 @@ impl server::Api for Printer {
     }
 
     async fn receive_label_text(&self, labels: &mut Labels, message: String) -> Result<(), CloseFrame> {
+        let image = print(message)?;
         labels
             .sender
-            .send_label_image(Bytes::from(message.into_bytes()))
+            .send_label_image(image)
             .await
             .map_err(|closed| CloseFrame::new(CloseCode::GOING_AWAY, closed.to_string()))
     }
@@ -59,4 +71,21 @@ async fn a_text_label_comes_back_as_bytes() {
         panic!("no label image")
     };
     assert_eq!(image, Bytes::from_static(b"A-17 Oak shelf 49.90"));
+}
+
+/// `?` on an `ApiError` in a method of the channel closes the connection with `1011`, never with the error's message.
+#[tokio::test]
+async fn an_api_error_of_a_method_closes_with_1011() {
+    let (mut req, mut opening) =
+        open("http://shop.example.com/labels".parse().unwrap(), http::Version::HTTP_11).unwrap();
+    req.headers_mut().insert(http::header::HOST, http::HeaderValue::from_static("shop.example.com"));
+    *req.body_mut() = opening.frames().unwrap();
+    let resp = tower::ServiceExt::oneshot(Server::new(Printer).into_service(), req).await.unwrap();
+    assert_eq!(resp.status(), http::StatusCode::SWITCHING_PROTOCOLS);
+    let (head, body) = resp.into_parts();
+    let mut socket = opening.finish(&head, body.into_stream(), 1 << 16).unwrap().0;
+    socket.send(Message::Text("A-17 Oak shelf 49.90, solid oak, 180 cm wide".to_owned())).await.unwrap();
+    while socket.recv().await.is_some() {}
+    let frame = socket.close_frame().unwrap();
+    assert_eq!((frame.code(), frame.reason()), (CloseCode::INTERNAL, "Internal Server Error"));
 }
