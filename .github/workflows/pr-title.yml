@@ -1,4 +1,4 @@
-name: PR title
+name: Title
 
 on:
   pull_request:
