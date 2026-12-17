@@ -1,12 +1,14 @@
 //! Hand-written checks for the `price-feed` fixture: channels at one address over one connection, replies on other
 //! channels and messages the server pushes. Its handshake asks for a key or a staff token.
 
+mod support;
+
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use e2e::asyncapi_price_feed::api::{self, Client, Server, operations as ops, server, types};
-use honig::websocket::{CloseCode, CloseFrame, HyperUpgrades, Inbound, Reconnect, open};
+use honig::websocket::{CloseCode, CloseFrame, HyperUpgrades, Inbound, Message, Reconnect, accept_socket, open};
 use honig::{Body, ClientError, Credential, Granted, Request, ReqwestTransport};
 use hyper::body::Incoming;
 use hyper_util::rt::{TokioExecutor, TokioIo};
@@ -370,4 +372,27 @@ async fn a_connection_ends_once_its_close_is_answered() {
     let waited = tokio::time::timeout(Duration::from_secs(2), ended.notified()).await;
     assert!(waited.is_ok(), "the connection waits for the client to end its side");
     drop(stream);
+}
+
+/// A pushed message decodes within the `max_pattern_time` of the client that opened its socket. Without the limit
+/// the `batch` match takes seconds.
+#[tokio::test]
+async fn a_pushed_message_decodes_within_max_pattern_time() {
+    let feed = support::loopback(|mut req: Request| async move {
+        let accepted = match accept_socket(&mut req) {
+            Ok(accepted) => accepted,
+            Err(refused) => return refused,
+        };
+        accepted.open(1 << 16, |mut socket| async move {
+            let status = format!(r#"{{"event": "storeStatus", "batch": "{}"}}"#, "A".repeat(30));
+            let _sent = socket.send(Message::Text(status)).await;
+            while socket.recv().await.is_some() {}
+        })
+    });
+    let client = Client::new("http://feed.example.com", feed).unwrap().with_key(KEY);
+    let mut prices = client.max_pattern_time(Duration::from_millis(10)).open_feed().await.unwrap();
+    let start = Instant::now();
+    let pushed = prices.recv().await.unwrap();
+    assert!(start.elapsed() < Duration::from_secs(1), "{:?}", start.elapsed());
+    assert!(pushed.is_err(), "{pushed:?}");
 }

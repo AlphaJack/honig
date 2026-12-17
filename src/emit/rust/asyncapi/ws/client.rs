@@ -65,7 +65,7 @@ pub(crate) fn open_methods(
                 let base_url = self.base_url.as_str();
                 #build
                 let session = ::honig::websocket::Session::open(self.transport.clone(), #signer, self.max_body_bytes);
-                session.await.map(#handle)
+                ::honig::__private::limited(self.max_pattern_time, session).await.map(#handle)
             }
         })
     });
