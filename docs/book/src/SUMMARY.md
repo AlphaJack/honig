@@ -29,7 +29,7 @@
 - [Sign in with a session cookie](login.md)
 - [Sign in with OAuth2](authorization-code.md)
 - [Send and receive a callback](callbacks.md)
-- [Push changes over a WebSocket](websocket.md)
+- [Chat over a WebSocket](websocket.md)
 - [Run the client in the browser](browser.md)
 - [Read a list page by page](pagination.md)
 

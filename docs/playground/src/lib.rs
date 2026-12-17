@@ -456,23 +456,23 @@ client = true
         }
     }
 
-    /// The example of the internal API with its live catalog: an AsyncAPI channel beside the OpenAPI description, whose
-    /// messages refer to its schemas. The page turns on `websockets`, and the crate compiles.
+    /// The example of the public API with its support chat: an AsyncAPI channel beside the OpenAPI description. The
+    /// page turns on `websockets`, and the crate compiles.
     #[test]
-    fn the_scaffold_of_the_live_catalog_compiles() {
+    fn the_scaffold_of_the_support_chat_compiles() {
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
         let read = |name: &str| std::fs::read_to_string(root.join("../../examples/shop").join(name)).unwrap();
-        let settings = "[package.metadata.honig.api]\ndescriptions = [\"internal.yaml\", \"live.yaml\"]\nclient = true\n\
+        let settings = "[package.metadata.honig.api]\ndescriptions = [\"public.yaml\", \"support.yaml\"]\nclient = true\n\
                         server = true\n\n[dependencies]\nhonig = { features = [] }\n";
         let files = serde_json::json!({
-            "Cargo.toml": settings, "internal.yaml": read("internal.yaml"), "live.yaml": read("live.yaml")
+            "Cargo.toml": settings, "public.yaml": read("public.yaml"), "support.yaml": read("support.yaml")
         });
         let out: serde_json::Value = serde_json::from_str(&super::generate(&files.to_string())).unwrap();
         let errors: Vec<&serde_json::Value> =
             out["diagnostics"].as_array().unwrap().iter().filter(|d| d["level"] == "error").collect();
         assert!(errors.is_empty(), "{errors:#?}");
         assert!(out["settings"].as_str().unwrap().contains("\"websockets\""), "{}", out["settings"]);
-        scaffold_compiles("live", &out);
+        scaffold_compiles("support", &out);
     }
 
     fn scaffold_compiles(api: &str, out: &serde_json::Value) {

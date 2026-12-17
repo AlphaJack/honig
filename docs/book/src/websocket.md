@@ -1,22 +1,23 @@
-# Push changes over a WebSocket
+# Chat over a WebSocket
 
-Use this when the server sends messages whenever something happens, and the client asks questions on the same connection.
+Use this when both sides send messages whenever they want, on one connection.
 
 A feed of server-sent events goes one way: the client can't ask anything on it. A WebSocket goes both ways. Honig reads its channels from an AsyncAPI 3 description, beside your OpenAPI description. Both go in the same module: one server serves the paths and the channels, and one client calls both.
 
 ```mermaid
 sequenceDiagram
-    participant tool as Staff tool
+    participant shopper as Shopper
     participant shop as Shop
-    tool->>shop: GET /products/live, Upgrade: websocket
-    shop-->>tool: 101 Switching Protocols
-    tool->>shop: lookup 0
-    shop-->>tool: found 0, no product
-    Note over shop: POST /products creates a jar
-    shop-->>tool: created Acacia honey
+    participant staff as Staff
+    shopper->>shop: GET /support, Upgrade: websocket
+    shop-->>shopper: 101 Switching Protocols
+    shopper->>shop: question
+    shop-->>shopper: received 0
+    staff->>shop: POST /support/questions/0/answer
+    shop-->>shopper: answer to 0
 ```
 
-The staff tools of the shop follow the catalog live. They open `/products/live`, look up a product by its ID and get each product that is created or deleted.
+The shop has a support chat. A shopper who signed in opens `/support` and asks a question. The staff answer it through the internal API, and the shop pushes the answer to the shopper.
 
 ## Run it
 
@@ -32,50 +33,56 @@ The staff tools of the shop follow the catalog live. They open `/products/live`,
 
 ## Describe the channel
 
-The channel lists its messages. An operation that the server receives answers the client with its `reply`, and an operation that it sends pushes a message unasked. A message refers to the schemas of the OpenAPI description by its file name, so a product is the same type on both:
+The channel lists its messages. An operation that the server receives answers the client with its `reply`, and an operation that it sends pushes a message unasked:
 
 ```yaml
-{{#include ../../../examples/shop/live.yaml:channel}}
+{{#include ../../../examples/shop/support.yaml:channel}}
 ```
 
 Add the file to the `descriptions` of the module:
 
 ```toml
-{{#include ../../../examples/shop/Cargo.toml:live}}
+{{#include ../../../examples/shop/Cargo.toml:support}}
 ```
 
 The `address` of the channel is a path after the base URL, as the paths of the OpenAPI description are. Honig generates the channels whose server has the protocol `ws` or `wss`. A message is JSON in a text frame unless its `contentType`, or the `defaultContentType` of the description, says otherwise.
 
 ## Sign the handshake
 
-The handshake is an HTTP request, so it carries a credential as one does. The server of the channel lists its `security`, and the scheme has the name of the shop's scheme in `internal.yaml`:
+The handshake is an HTTP request, so it carries a credential as one does. The server of the channel lists its `security`, and the scheme has the name of the shop's scheme in `public.yaml`:
 
 ```yaml
-{{#include ../../../examples/shop/live.yaml:security}}
+{{#include ../../../examples/shop/support.yaml:security}}
 ```
 
 ```yaml
-{{#include ../../../examples/shop/live.yaml:scheme}}
+{{#include ../../../examples/shop/support.yaml:scheme}}
 ```
 
-The generated server checks the handshake with the same `verify_bearer` as the HTTP operations: no token gets 401, a missing scope 403. Honig reads the `http`, `httpApiKey`, `oauth2` and `openIdConnect` schemes. It warns about one that no HTTP request carries, such as a broker's user and password. A browser can't set headers on a WebSocket, so a web page sends a cookie or a token in the query instead.
+The generated server checks the handshake with the same `verify_session` as the HTTP operations: no session gets 401. Honig reads the `http`, `httpApiKey`, `oauth2` and `openIdConnect` schemes. It warns about one that no HTTP request carries, such as a broker's user and password. A browser can't set headers on a WebSocket, so a web page sends a cookie or a token in the query. The shop's cookie is `SameSite=Lax`, so a page of another site can't open the chat as the shopper.
 
-The handshake is the request of an operation of its own: `CatalogSocket` of `ops::Operation`. It passes the operation layers as any request does, so the shop's rate limit counts connections too. A plain `GET` to the address gets `426 Upgrade Required`.
+The handshake is the request of an operation of its own: `SupportSocket` of `ops::Operation`. It passes the operation layers as any request does, so the shop's rate limit counts connections too. A plain `GET` to the address gets `426 Upgrade Required`.
 
 ## Accept the connection
 
-The `Api` trait gets a type and a method per channel. `catalog_socket` gets the request of its handshake, as a handler does: its parameters, who sent it, and `req.sender`, which pushes messages at any time from any task. It returns the state of one connection, or refuses with an `ApiError`. The shop starts a task that pushes each change of the catalog:
+The `Api` trait gets a type and a method per channel. `support_socket` gets the request of its handshake, as a handler does: its parameters, who sent it, and `req.sender`, which pushes messages at any time from any task. It returns the state of one connection, or refuses with an `ApiError`. The shop keeps the sender of each shopper:
 
 ```rust
-{{#include ../../../examples/shop/src/internal.rs:socket}}
+{{#include ../../../examples/shop/src/public.rs:socket}}
 ```
 
 ## Answer and push
 
-`api::server::CatalogSocket` has one method per operation that the server receives, named after it: `look_up_product` returns the reply to a `Lookup`:
+`api::server::SupportSocket` has one method per operation that the server receives, named after it: `ask_question` returns the reply to a `Question`:
 
 ```rust
-{{#include ../../../examples/shop/src/internal.rs:watcher}}
+{{#include ../../../examples/shop/src/public.rs:chat}}
+```
+
+The staff answer with `POST /support/questions/{questionId}/answer` of the internal API. Its handler pushes with the sender of the shopper who asked:
+
+```rust
+{{#include ../../../examples/shop/src/public.rs:answer}}
 ```
 
 An `Err(CloseFrame)` from a method closes the connection with its code. Honig answers pings and the close: [`honig::websocket`](https://docs.rs/honig/latest/honig/websocket/index.html) lists what a socket does for you.
@@ -88,8 +95,8 @@ Over HTTP/2 and HTTP/3 a WebSocket is a stream of an extended `CONNECT` (RFC 844
 
 ## Open it from the client
 
-`open_catalog` opens the channel at the client's base URL. `with_bearer` signs its handshake, and each reconnect, as it signs the HTTP requests. Without a token the client does not send the handshake.
+`open_support` opens the channel at the client's base URL. `with_session` signs its handshake, and each reconnect, as it signs the HTTP requests. Without a session the client does not send the handshake.
 
-The client has one method per message that it sends: `look_up_product` sends a `Lookup` and waits for its reply. `recv` returns the next message that the server pushed. The connection opens again after it drops, by default up to 5 times. `set_reconnect` changes that with a [`Reconnect`](https://docs.rs/honig/latest/honig/websocket/struct.Reconnect.html).
+The client has one method per message that it sends: `ask_question` sends a `Question` and waits for its reply. `recv` returns the next message that the server pushed. The connection opens again after it drops, by default up to 5 times. `set_reconnect` changes that with a [`Reconnect`](https://docs.rs/honig/latest/honig/websocket/struct.Reconnect.html).
 
 Next: [run the client in the browser](browser.md).

@@ -356,6 +356,87 @@ impl OrderStatusChange {
         }
     }
 }
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct Question {
+        #[serde(rename = "type")]
+        pub type_: QuestionType,
+        pub text: QuestionText,
+    }
+}
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct Received {
+        #[serde(rename = "type")]
+        pub type_: ReceivedType,
+        pub id: i64,
+    }
+}
+impl Received {
+    #[must_use]
+    pub fn new(id: impl Into<i64>) -> Self {
+        Self {
+            type_: ReceivedType {},
+            id: id.into(),
+        }
+    }
+}
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct Answer {
+        #[serde(rename = "type")]
+        pub type_: AnswerType,
+        pub question: i64,
+        pub text: String,
+    }
+}
+impl Answer {
+    #[must_use]
+    pub fn new(question: impl Into<i64>, text: impl Into<String>) -> Self {
+        Self {
+            type_: AnswerType {},
+            question: question.into(),
+            text: text.into(),
+        }
+    }
+}
+pub type SupportClientMessage = Question;
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SupportServerMessage {
+    Received(Received),
+    Answer(Answer),
+}
+impl serde::Serialize for SupportServerMessage {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        match self {
+            Self::Received(v) => serde::Serialize::serialize(v, s),
+            Self::Answer(v) => serde::Serialize::serialize(v, s),
+        }
+    }
+}
+impl<'de> serde::Deserialize<'de> for SupportServerMessage {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = Content::exact(d)?;
+        match v.tag("type").as_deref() {
+            Some("received") => v.decode_into(Self::Received),
+            Some("answer") => v.decode_into(Self::Answer),
+            _ => Err(fail(Keyword::OneOf, "matches no variant")),
+        }
+    }
+}
+impl From<Received> for SupportServerMessage {
+    fn from(branch: Received) -> Self {
+        Self::Received(branch)
+    }
+}
+impl From<Answer> for SupportServerMessage {
+    fn from(branch: Answer) -> Self {
+        Self::Answer(branch)
+    }
+}
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
 pub struct JarKind;
 impl JarKind {
@@ -509,6 +590,56 @@ impl CartItemQuantity {
     }
 }
 ::honig::checked_num_impls!(CartItemQuantity, i32);
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
+pub struct QuestionType;
+impl QuestionType {
+    pub const VALUE: &'static str = "question";
+}
+::honig::const_impls!(QuestionType, VALUE);
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
+#[serde(transparent)]
+pub struct QuestionText(pub(super) ::std::borrow::Cow<'static, str>);
+impl TryFrom<String> for QuestionText {
+    type Error = ::honig::BuildError;
+    fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
+        collect_violations(|out| {
+                let n = (value.as_str()).chars().count();
+                check_len(
+                    out,
+                    &InstanceLocation::Root,
+                    n,
+                    Some(1),
+                    Some(2000),
+                    Counted::Characters,
+                );
+            })
+            .map(|()| Self(value.into()))
+    }
+}
+impl QuestionText {
+    #[must_use]
+    pub const fn from_static(value: &'static str) -> Option<Self> {
+        let n = char_count(value) as u64;
+        if n >= 1u64 && n <= 2000u64 {
+            Some(Self(::std::borrow::Cow::Borrowed(value)))
+        } else {
+            None
+        }
+    }
+}
+::honig::checked_str_impls!(QuestionText);
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
+pub struct ReceivedType;
+impl ReceivedType {
+    pub const VALUE: &'static str = "received";
+}
+::honig::const_impls!(ReceivedType, VALUE);
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
+pub struct AnswerType;
+impl AnswerType {
+    pub const VALUE: &'static str = "answer";
+}
+::honig::const_impls!(AnswerType, VALUE);
 ::honig::object! {
     #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -2105,6 +2236,181 @@ pub mod builders {
                 at,
             };
             Ok(value)
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct Question<Text = ::honig::Unset> {
+        text: Option<types::QuestionText>,
+        __error: Option<::honig::BuildError>,
+        __state: ::core::marker::PhantomData<(Text,)>,
+    }
+    impl Question {
+        pub const fn new() -> Self {
+            Self {
+                text: None,
+                __error: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for Question {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::Question {
+        pub fn builder() -> Question {
+            Question::new()
+        }
+    }
+    impl<Text> Question<Text> {
+        fn with_state<TextNext>(self) -> Question<TextNext> {
+            Question {
+                text: self.text,
+                __error: self.__error,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Question<::honig::Unset> {
+        pub fn text(
+            mut self,
+            value: impl TryInto<types::QuestionText, Error: ::core::fmt::Display>,
+        ) -> Question<::honig::Checked<types::QuestionText>> {
+            let (value, error) = parse_unless_failed("text", value, self.__error.take());
+            self.__error = error;
+            if let Some(value) = value {
+                self.text = Some(value);
+            }
+            self.with_state()
+        }
+    }
+    impl Question<::honig::Checked<types::QuestionText>> {
+        pub fn build(self) -> Result<super::Question, ::honig::BuildError> {
+            if let Some(e) = self.__error {
+                return Err(e);
+            }
+            let Some(text) = self.text else {
+                return Err(
+                    ::honig::BuildError::value(::honig::Keyword::Required, String::new()),
+                );
+            };
+            let value = super::Question {
+                text,
+                type_: types::QuestionType {},
+            };
+            Ok(value)
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct Received<Id = ::honig::Unset> {
+        id: Option<i64>,
+        __state: ::core::marker::PhantomData<(Id,)>,
+    }
+    impl Received {
+        pub const fn new() -> Self {
+            Self {
+                id: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for Received {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::Received {
+        pub fn builder() -> Received {
+            Received::new()
+        }
+    }
+    impl<Id> Received<Id> {
+        fn with_state<IdNext>(self) -> Received<IdNext> {
+            Received {
+                id: self.id,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Received<::honig::Unset> {
+        pub fn id(mut self, value: impl Into<i64>) -> Received<::honig::Set<i64>> {
+            self.id = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl Received<::honig::Set<i64>> {
+        #[must_use]
+        pub fn build(self) -> super::Received {
+            super::Received {
+                id: set_value(self.id),
+                type_: types::ReceivedType {},
+            }
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct Answer<Question = ::honig::Unset, Text = ::honig::Unset> {
+        question: Option<i64>,
+        text: Option<String>,
+        __state: ::core::marker::PhantomData<(Question, Text)>,
+    }
+    impl Answer {
+        pub const fn new() -> Self {
+            Self {
+                question: None,
+                text: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for Answer {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::Answer {
+        pub fn builder() -> Answer {
+            Answer::new()
+        }
+    }
+    impl<Question, Text> Answer<Question, Text> {
+        fn with_state<QuestionNext, TextNext>(self) -> Answer<QuestionNext, TextNext> {
+            Answer {
+                question: self.question,
+                text: self.text,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl<Text> Answer<::honig::Unset, Text> {
+        pub fn question(
+            mut self,
+            value: impl Into<i64>,
+        ) -> Answer<::honig::Set<i64>, Text> {
+            self.question = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl<Question> Answer<Question, ::honig::Unset> {
+        pub fn text(
+            mut self,
+            value: impl Into<String>,
+        ) -> Answer<Question, ::honig::Set<String>> {
+            self.text = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl Answer<::honig::Set<i64>, ::honig::Set<String>> {
+        #[must_use]
+        pub fn build(self) -> super::Answer {
+            super::Answer {
+                question: set_value(self.question),
+                text: set_value(self.text),
+                type_: types::AnswerType {},
+            }
         }
     }
     #[derive(Debug)]

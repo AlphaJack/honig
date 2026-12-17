@@ -5,6 +5,9 @@ use argon2::password_hash::{PasswordHasher as _, PasswordVerifier as _, phc::Pas
 use honig::http::StatusCode;
 use rust_decimal::Decimal;
 use std::collections::BTreeMap;
+use std::sync::PoisonError;
+
+use honig::websocket::CloseFrame;
 
 use crate::api::internal::operations::StaffScope;
 use crate::api::public::{self as api, operations as ops, operations::AccountScope, types};
@@ -49,6 +52,15 @@ pub(crate) struct Promo {
     pub(crate) ends: honig::jiff::Timestamp,
 }
 // ANCHOR_END: accounts
+
+/// The questions to the staff and the shoppers in the support chat. Shared with each connection to the chat.
+#[derive(Default)]
+pub(crate) struct Support {
+    /// The account that asked each question, by its ID. IDs count up from 0.
+    askers: Vec<AccountId>,
+    /// The connection of each shopper in the chat, by account. A newer one replaces it.
+    chats: BTreeMap<i64, ops::support_socket::Sender>,
+}
 
 // The session and the CSRF token stay out of logs.
 impl std::fmt::Debug for Shopper {
@@ -538,6 +550,18 @@ impl api::Api for Shop {
     }
     // ANCHOR_END: order-events
 
+    // ANCHOR: socket
+    type SupportSocket = Chat;
+
+    /// `verify_session` checked the cookie of the handshake: a shopper who signed in opened it. The staff answer
+    /// through `req.sender`, from the handler of their own request.
+    async fn support_socket(&self, req: ops::support_socket::Request<Self>) -> Result<Chat, api::ApiError> {
+        let account = req.security.account;
+        lock(&self.support)?.chats.insert(account.0, req.sender);
+        Ok(Chat { account, support: std::sync::Arc::clone(&self.support) })
+    }
+    // ANCHOR_END: socket
+
     async fn cancel_order(
         &self,
         req: ops::cancel_order::Request<Self>,
@@ -568,6 +592,44 @@ impl api::Api for Shop {
         Ok(ops::set_gift_note::Response::NoContent)
     }
 }
+
+// ANCHOR: chat
+/// One connection to the support chat: it passes the shopper's questions on to the staff.
+pub struct Chat {
+    account: AccountId,
+    support: std::sync::Arc<std::sync::Mutex<Support>>,
+}
+
+impl std::fmt::Debug for Chat {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Chat").field("account", &self.account).finish_non_exhaustive()
+    }
+}
+
+impl api::server::SupportSocket for Chat {
+    async fn ask_question(&mut self, _: types::Question) -> Result<types::Received, CloseFrame> {
+        let mut support = self.support.lock().unwrap_or_else(PoisonError::into_inner);
+        support.askers.push(self.account);
+        Ok(types::Received::new(support.askers.len() as i64 - 1))
+    }
+}
+// ANCHOR_END: chat
+
+// ANCHOR: answer
+impl Shop {
+    /// Gives the shopper who asked `question` the answer of the staff. `false` when there is no such question or the
+    /// shopper left the chat.
+    pub(crate) async fn answer(&self, question: i64, text: String) -> Result<bool, api::ApiError> {
+        let sender = {
+            let support = lock(&self.support)?;
+            let asker = usize::try_from(question).ok().and_then(|index| support.askers.get(index));
+            asker.and_then(|account| support.chats.get(&account.0)).cloned()
+        };
+        let Some(mut sender) = sender else { return Ok(false) };
+        Ok(sender.send_answer(types::Answer::new(question, text)).await.is_ok())
+    }
+}
+// ANCHOR_END: answer
 
 /// The `session` cookies of a request.
 fn previous_sessions(headers: &honig::http::HeaderMap) -> impl Iterator<Item = &str> {

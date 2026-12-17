@@ -70,7 +70,7 @@ pub enum Operation {
     ImportProducts,
     PutLabel,
     ReportStock,
-    CatalogSocket,
+    AnswerQuestion,
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum WebhookOperation {
@@ -2826,6 +2826,249 @@ pub mod report_stock {
         }
     }
 }
+pub mod answer_question {
+    use ::honig::__private::{
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Incoming,
+        IntoArg, JsonText, Message, Serialization, Style, apply_auth, body_response,
+        check_media, check_media_of, encode_path, json_decode, json_encode_unchecked,
+        new_request, new_response, path_param, response_parts, unexpected_status,
+    };
+    use ::honig::http;
+    use super::super::types;
+    pub const NAME: &str = "answer_question";
+    pub const METHOD: &str = "POST";
+    pub const PATH: &str = "/support/questions/{questionId}/answer";
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct Params {
+        pub question_id: i64,
+        pub body: types::StaffAnswer,
+    }
+    impl Params {
+        #[must_use]
+        pub fn new(question_id: impl Into<i64>, body: types::StaffAnswer) -> Self {
+            Self {
+                question_id: question_id.into(),
+                body,
+            }
+        }
+    }
+    pub mod builders {
+        use ::honig::__private::set_value;
+        use super::types;
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<QuestionId = ::honig::Unset, Body = ::honig::Unset> {
+            question_id: Option<i64>,
+            body: Option<types::StaffAnswer>,
+            __state: ::core::marker::PhantomData<(QuestionId, Body)>,
+        }
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    question_id: None,
+                    body: None,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
+            }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl<QuestionId, Body> Params<QuestionId, Body> {
+            fn with_state<QuestionIdNext, BodyNext>(
+                self,
+            ) -> Params<QuestionIdNext, BodyNext> {
+                Params {
+                    question_id: self.question_id,
+                    body: self.body,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl<Body> Params<::honig::Unset, Body> {
+            pub fn question_id(
+                mut self,
+                value: impl Into<i64>,
+            ) -> Params<::honig::Set<i64>, Body> {
+                self.question_id = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl<QuestionId> Params<QuestionId, ::honig::Unset> {
+            pub fn body(
+                mut self,
+                value: impl Into<types::StaffAnswer>,
+            ) -> Params<QuestionId, ::honig::Set<types::StaffAnswer>> {
+                self.body = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl Params<::honig::Set<i64>, ::honig::Set<types::StaffAnswer>> {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    question_id: set_value(self.question_id),
+                    body: set_value(self.body),
+                }
+            }
+        }
+    }
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// Sent to the shopper
+        NoContent,
+        /// No such question, or the shopper left the chat
+        NotFound(types::Error),
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::NoContent => f.write_str("status 204 (NoContent)"),
+                Self::NotFound(body) => {
+                    write!(f, "status 404 (NotFound): {}", JsonText(body))
+                }
+            }
+        }
+    }
+    impl std::error::Error for Response {}
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum ErrorResponse {
+        /// No such question, or the shopper left the chat
+        NotFound(types::Error),
+    }
+    impl std::fmt::Display for ErrorResponse {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::NotFound(body) => {
+                    write!(f, "status 404 (NotFound): {}", JsonText(body))
+                }
+            }
+        }
+    }
+    impl std::error::Error for ErrorResponse {}
+    impl ErrorResponse {
+        #[must_use]
+        pub fn status(&self) -> http::StatusCode {
+            match self {
+                Self::NotFound(..) => http::StatusCode::NOT_FOUND,
+            }
+        }
+    }
+    impl From<ErrorResponse> for ::honig::ClientError {
+        fn from(e: ErrorResponse) -> Self {
+            Self::ErrorResponse {
+                status: e.status(),
+                response: Box::new(e),
+            }
+        }
+    }
+    impl Response {
+        pub fn into_result(self) -> Result<(), ErrorResponse> {
+            match self {
+                Self::NoContent => Ok(()),
+                Self::NotFound(body) => Err(ErrorResponse::NotFound(body)),
+            }
+        }
+        #[must_use]
+        pub const fn not_found(body: types::Error) -> Self {
+            Self::NotFound(body)
+        }
+    }
+    pub type Security<A> = <A as super::Schemes>::Bearer;
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
+    ::honig::built_arg!(i64, types::StaffAnswer);
+    pub fn encode_request<'p>(
+        base_url: &str,
+        p: impl IntoArg<'p, Params>,
+        credentials: &impl ClientCredentials,
+    ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
+        let p = IntoArg::into_arg(p);
+        let mut path = String::from(base_url);
+        path.push_str("/support/questions/");
+        path.push_str(
+            &encode_path("questionId", &p.question_id, Serialization::SIMPLE)?,
+        );
+        path.push_str("/answer");
+        let query = Vec::new();
+        let mut req = new_request("POST", path, query)?;
+        req.headers_mut()
+            .append(
+                http::header::ACCEPT,
+                http::HeaderValue::from_static("application/json"),
+            );
+        Message::set_body(&mut req, "application/json", json_encode_unchecked(&p.body)?);
+        apply_auth(
+            &mut req,
+            credentials.values(),
+            super::SECURITY_1,
+            credentials.with(),
+        )?;
+        Ok(req.map(|body| body.into_parts().0))
+    }
+    pub fn decode_response(
+        resp: http::Response<::honig::Bytes>,
+    ) -> Result<Response, ::honig::ClientError> {
+        let (head, body, _) = response_parts(resp);
+        let status = head.status.as_u16();
+        match head.status {
+            http::StatusCode::NO_CONTENT => Ok(Response::NoContent),
+            http::StatusCode::NOT_FOUND => {
+                check_media_of(&head, &body, &["application/json"])?;
+                json_decode(Some(status), &body).map(Response::NotFound)
+            }
+            _ => unexpected_status(head, body),
+        }
+    }
+    #[must_use]
+    pub fn security<A: super::Schemes>(
+        passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
+    ) -> Option<Security<A>> {
+        let passed = passed?;
+        let mut values = passed.values.into_iter();
+        match passed.alternative {
+            0 => Some(values.next()?.bearer()?),
+            _ => None,
+        }
+    }
+    impl DecodeRequest for Params {
+        fn decode_request(
+            incoming: DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let DecoderInput { request: req, captures, body, .. } = incoming;
+            check_media(Message::content_type(req), &["application/json"])?;
+            Ok(Self {
+                question_id: path_param(captures, 0, Style::Simple, "/path/questionId")?,
+                body: json_decode(Incoming, &body)?,
+            })
+        }
+    }
+    impl EncodeResponse for Response {
+        fn encode_response(
+            self,
+            _: usize,
+        ) -> Result<::honig::Response, ::honig::ClientError> {
+            Ok(
+                match &self {
+                    Self::NoContent => new_response(http::StatusCode::NO_CONTENT),
+                    Self::NotFound(body) => {
+                        body_response(
+                            http::StatusCode::NOT_FOUND,
+                            "application/json",
+                            json_encode_unchecked(body)?,
+                        )
+                    }
+                },
+            )
+        }
+    }
+}
 pub mod export_ready {
     use ::honig::__private::{
         DecodeRequest, DecoderInput, EncodeResponse, Incoming, Message, check_media,
@@ -2960,56 +3203,4 @@ pub mod export_ready {
             Ok(new_response(http::StatusCode::NO_CONTENT))
         }
     }
-}
-/// The handshake of a connection to `/products/live`.
-pub mod catalog_socket {
-    /// Sends messages to the client of a connection to `/products/live`, from the handshake on: a message sent before the connection opens waits for it.
-    #[derive(Debug, Clone)]
-    pub struct Sender(pub(crate) ::honig::websocket::Sender);
-    impl Sender {
-        /// Tells the client that a product was created or deleted.
-        ///
-        /// # Errors
-        /// The connection is closed, or the message does not encode.
-        pub async fn push_change(
-            &mut self,
-            message: super::super::types::ProductEvent,
-        ) -> Result<(), ::honig::websocket::SocketError> {
-            let frame = ::honig::websocket::encode_json(
-                    super::super::types::CatalogServerMessage::from(message),
-                )
-                .map_err(|close| ::honig::websocket::SocketError::Transport(
-                    close.reason().to_owned(),
-                ))?;
-            self.0.send(frame).await
-        }
-        /// Closes the connection with `frame`, such as when the server goes away. Every send after it fails.
-        ///
-        /// # Errors
-        /// The connection is gone.
-        pub async fn close(
-            &mut self,
-            frame: ::honig::websocket::CloseFrame,
-        ) -> Result<(), ::honig::websocket::SocketError> {
-            self.0.close(frame).await
-        }
-    }
-    pub type Security<A> = <A as super::Schemes>::Bearer;
-    #[must_use]
-    pub fn security<A: super::Schemes>(
-        passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
-    ) -> Option<Security<A>> {
-        let passed = passed?;
-        let mut values = passed.values.into_iter();
-        match passed.alternative {
-            0 => Some(values.next()?.bearer()?),
-            _ => None,
-        }
-    }
-    pub type Request<A> = ::honig::HandlerRequest<
-        (),
-        Security<A>,
-        super::Operation,
-        Sender,
-    >;
 }

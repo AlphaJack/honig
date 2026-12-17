@@ -34,6 +34,10 @@ pub const SECURITY_4: &[&[Requirement]] = &[
     ],
     &[(Scheme::Bearer("account"), &["orders:write"])],
 ];
+#[doc(hidden)]
+pub const SECURITY_5: &[&[Requirement]] = &[
+    &[(Scheme::ApiKey("session", KeyIn::Cookie, "session"), &[])],
+];
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum AccountScope {
     /// See the orders of the account
@@ -74,6 +78,7 @@ pub enum Operation {
     OrderEvents,
     CancelOrder,
     SetGiftNote,
+    SupportSocket,
 }
 #[doc(hidden)]
 pub trait Schemes {
@@ -3554,4 +3559,56 @@ pub mod set_gift_note {
             )
         }
     }
+}
+/// The handshake of a connection to `/support`.
+pub mod support_socket {
+    /// Sends messages to the client of a connection to `/support`, from the handshake on: a message sent before the connection opens waits for it.
+    #[derive(Debug, Clone)]
+    pub struct Sender(pub(crate) ::honig::websocket::Sender);
+    impl Sender {
+        /// Gives the shopper the answer of the staff to a question.
+        ///
+        /// # Errors
+        /// The connection is closed, or the message does not encode.
+        pub async fn send_answer(
+            &mut self,
+            message: super::super::types::Answer,
+        ) -> Result<(), ::honig::websocket::SocketError> {
+            let frame = ::honig::websocket::encode_json(
+                    super::super::types::SupportServerMessage::from(message),
+                )
+                .map_err(|close| ::honig::websocket::SocketError::Transport(
+                    close.reason().to_owned(),
+                ))?;
+            self.0.send(frame).await
+        }
+        /// Closes the connection with `frame`, such as when the server goes away. Every send after it fails.
+        ///
+        /// # Errors
+        /// The connection is gone.
+        pub async fn close(
+            &mut self,
+            frame: ::honig::websocket::CloseFrame,
+        ) -> Result<(), ::honig::websocket::SocketError> {
+            self.0.close(frame).await
+        }
+    }
+    pub type Security<A> = <A as super::Schemes>::Session;
+    #[must_use]
+    pub fn security<A: super::Schemes>(
+        passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
+    ) -> Option<Security<A>> {
+        let passed = passed?;
+        let mut values = passed.values.into_iter();
+        match passed.alternative {
+            0 => Some(values.next()?.session()?),
+            _ => None,
+        }
+    }
+    pub type Request<A> = ::honig::HandlerRequest<
+        (),
+        Security<A>,
+        super::Operation,
+        Sender,
+    >;
 }

@@ -52,15 +52,6 @@ impl api::Api for Server {
     }
     type Bearer = String;
 
-    type CatalogSocket = super::shared::NoLiveCatalog;
-
-    async fn catalog_socket(
-        &self,
-        _req: ops::catalog_socket::Request<Self>,
-    ) -> Result<super::shared::NoLiveCatalog, api::ApiError> {
-        super::shared::no_live_catalog()
-    }
-
     /// Who sent the request, as the function of the server finds it, with no role. 401 for nobody.
     async fn verify_bearer(
         &self,
@@ -105,15 +96,6 @@ impl api::Api for Gated {
     }
 
     type Bearer = String;
-
-    type CatalogSocket = super::shared::NoLiveCatalog;
-
-    async fn catalog_socket(
-        &self,
-        _req: ops::catalog_socket::Request<Self>,
-    ) -> Result<super::shared::NoLiveCatalog, api::ApiError> {
-        super::shared::no_live_catalog()
-    }
 
     /// The layer in front already checked the request, so the token is not checked again. The subject of the claims is
     /// who sent the request, and the roles that the description knows are its scopes. A request without claims gets
@@ -200,15 +182,6 @@ impl api::Api for Accounts {
     }
 
     type Bearer = String;
-
-    type CatalogSocket = super::shared::NoLiveCatalog;
-
-    async fn catalog_socket(
-        &self,
-        _req: ops::catalog_socket::Request<Self>,
-    ) -> Result<super::shared::NoLiveCatalog, api::ApiError> {
-        super::shared::no_live_catalog()
-    }
 
     /// The account that the token belongs to, with no role. `None` for a token that nobody has: the server answers 401.
     async fn verify_bearer(

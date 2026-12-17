@@ -1,5 +1,4 @@
 $ cargo run --package shop --example websocket
-without a token:  the request needs credentials for `bearer`: call `Client::with_bearer`
-lookup of 0:      none
-pushed:           created Acacia honey
-lookup of 0:      Acacia honey
+without a session: the request needs credentials for `session`: call `Client::with_session`
+asked:             question 0
+answer to 0:       Yes: it is never heated.
