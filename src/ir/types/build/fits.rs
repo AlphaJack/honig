@@ -8,7 +8,7 @@ use serde_json::Value;
 
 use super::Builder;
 use super::keywords::{MAX_ALIAS_HOPS, regex};
-use crate::ir::types::{Access, Constraints, Kind, Leaf, Struct, Ty, TypeDef};
+use crate::ir::types::{Access, Constraints, Kind, Leaf, Presence, Struct, Ty, TypeDef};
 use crate::json;
 use crate::json::{Pointer, join};
 use crate::validate::unsatisfiable::less;
@@ -178,7 +178,7 @@ fn named(defs: &[TypeDef], def: &TypeDef, v: &Value, at: &Pointer, hops: usize) 
 fn object(defs: &[TypeDef], s: &Struct, v: &Value, at: &Pointer, hops: usize) -> Fit {
     let Value::Object(members) = v else { return refused(v, at, "is not an object") };
     let fields = s.fields.iter().map(|f| match members.get(&f.wire) {
-        Some(Value::Null) if !f.required || f.null_as_absent => Fit::Yes,
+        Some(Value::Null) if !f.required || f.presence == Presence::NullAsAbsent => Fit::Yes,
         Some(_) if f.access != Access::ReadWrite => Fit::Unknown,
         Some(member) => fits(defs, &f.ty, &f.constraints, member, &join(at, &f.wire), hops),
         None if f.required && f.default.is_none() => {
