@@ -117,10 +117,13 @@ where
     }
 }
 
+/// How long the peer has to end its side once the session's last frame is out.
+const PEER_CLOSE_WAIT: std::time::Duration = std::time::Duration::from_secs(5);
+
 /// Copies an upgraded connection into the session and the session's frames back out.
 ///
-/// It ends once the session's last frame is out and the peer has ended its side. A peer that never ends it keeps the
-/// connection running: put a timeout around it on your executor to bound that.
+/// It ends once the session's last frame is out and the peer has ended its side, or 5 seconds after that last frame
+/// when the peer has not.
 pub(crate) struct Connection {
     on_upgrade: Option<OnUpgrade>,
     io: Option<Upgraded>,
@@ -132,6 +135,8 @@ pub(crate) struct Connection {
     written: bool,
     /// The peer ended its side of the connection.
     peer_done: bool,
+    /// The deadline of the peer once the last frame is out.
+    closing: Option<crate::transport::Sleep>,
 }
 
 impl std::fmt::Debug for Connection {
@@ -151,6 +156,7 @@ impl Connection {
             frames_done: false,
             written: false,
             peer_done: false,
+            closing: None,
         }
     }
 
@@ -234,6 +240,10 @@ impl Future for Connection {
         this.io = Some(io);
         // RFC 6455 section 7.1.1: the side that closes the connection first is the server, and the client waits for
         // it. Dropping the connection after the last frame would reset an HTTP/2 stream before the peer has read it.
-        if this.written && this.peer_done { Poll::Ready(()) } else { Poll::Pending }
+        if !this.written || this.peer_done {
+            return if this.written { Poll::Ready(()) } else { Poll::Pending };
+        }
+        let closing = this.closing.get_or_insert_with(|| crate::transport::sleep(PEER_CLOSE_WAIT));
+        Pin::new(closing).poll(cx)
     }
 }

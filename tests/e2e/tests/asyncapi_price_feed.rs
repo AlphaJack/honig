@@ -289,3 +289,50 @@ async fn the_body_limit_bounds_the_http_body_of_a_handshake() {
     let n = tokio::time::timeout(Duration::from_secs(5), stream.read(&mut answer)).await.unwrap().unwrap();
     assert!(answer[..n].starts_with(b"HTTP/1.1 413"), "{}", String::from_utf8_lossy(&answer[..n]));
 }
+
+/// Runs each connection on tokio and tells `ended` once its task ends.
+#[derive(Clone)]
+struct Ending(Arc<tokio::sync::Notify>);
+
+impl<F: Future<Output = ()> + Send + 'static> hyper::rt::Executor<F> for Ending {
+    fn execute(&self, connection: F) {
+        let ended = Arc::clone(&self.0);
+        tokio::spawn(async move {
+            connection.await;
+            ended.notify_one();
+        });
+    }
+}
+
+/// The server closes the socket and a client never answers it nor ends its side: the session stops waiting for the
+/// answer 5 seconds after its close, and the connection 5 seconds after that.
+#[tokio::test]
+async fn a_connection_ends_after_its_close_though_the_peer_stays() {
+    use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
+    let feed = Feed::default();
+    feed.restarting.store(true, Ordering::SeqCst);
+    let service = Server::new(feed).into_service();
+    let ended = Arc::new(tokio::sync::Notify::new());
+    let listener = tokio::net::TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let executor = Ending(Arc::clone(&ended));
+    tokio::spawn(async move {
+        let (stream, _) = listener.accept().await.unwrap();
+        let upgrades = HyperUpgrades::new(service, executor);
+        let connection = hyper::server::conn::http1::Builder::new()
+            .serve_connection(TokioIo::new(stream), TowerToHyperService::new(upgrades));
+        let _closed = connection.with_upgrades().await;
+    });
+    let mut stream = tokio::net::TcpStream::connect(addr).await.unwrap();
+    let head = format!(
+        "GET / HTTP/1.1\r\nHost: feed.example.com\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n\
+         Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\nX-Feed-Key: {KEY}\r\n\r\n"
+    );
+    stream.write_all(head.as_bytes()).await.unwrap();
+    let mut answer = vec![0; 1024];
+    let n = stream.read(&mut answer).await.unwrap();
+    assert!(answer[..n].starts_with(b"HTTP/1.1 101"), "{}", String::from_utf8_lossy(&answer[..n]));
+    let waited = tokio::time::timeout(Duration::from_secs(15), ended.notified()).await;
+    assert!(waited.is_ok(), "the connection waits for the peer for ever");
+    drop(stream);
+}

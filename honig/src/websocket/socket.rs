@@ -11,12 +11,12 @@ use futures_util::StreamExt;
 use super::decoder::{Decoder, Event, Role, Violation};
 use super::frame::{MASK_LEN, Opcode, encode, encoded_len};
 use super::{CloseCode, CloseFrame};
+#[cfg(feature = "server")]
+use crate::MaybeSend;
 use crate::source::BodySource;
 #[cfg(feature = "server")]
 use crate::source::drive;
-use crate::{ByteStream, ClientError};
-#[cfg(feature = "server")]
-use crate::{MaybeSend, Pending};
+use crate::{ByteStream, ClientError, Pending};
 
 /// The bytes after an upgrade, which [`hyper_upgrades`](super::hyper_upgrades) puts beside the body of the request:
 /// the body stays the HTTP body, so a route that opens no socket reads and answers it as usual.
@@ -160,7 +160,12 @@ pub struct Socket {
     done: bool,
     /// The close frame of the peer.
     closed: Option<CloseFrame>,
+    /// The deadline of the peer's close frame, once this end sent its own.
+    closing: Option<Pending<'static, ()>>,
 }
+
+/// How long the peer has to answer the close frame of this end.
+const CLOSE_WAIT: std::time::Duration = std::time::Duration::from_secs(5);
 
 impl fmt::Debug for Socket {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -169,7 +174,8 @@ impl fmt::Debug for Socket {
 }
 
 impl Socket {
-    /// Returns the next message, or `None` once the socket is closed: also after it returned an error.
+    /// Returns the next message, or `None` once the socket is closed: also after it returned an error, and 5 seconds
+    /// after this end's close frame when the peer has not answered it.
     ///
     /// # Errors
     /// The peer broke the protocol, which closes the socket, or the connection failed.
@@ -214,7 +220,19 @@ impl Socket {
                     return Some(Err(SocketError::Protocol(code, reason)));
                 }
             }
-            match self.inbound.next().await {
+            let next = if self.out.close_sent() {
+                let deadline = self.closing.get_or_insert_with(|| Box::pin(crate::transport::sleep(CLOSE_WAIT)));
+                match futures_util::future::select(self.inbound.next(), deadline.as_mut()).await {
+                    futures_util::future::Either::Left((next, _)) => next,
+                    futures_util::future::Either::Right(((), _)) => {
+                        self.finish();
+                        return None;
+                    }
+                }
+            } else {
+                self.inbound.next().await
+            };
+            match next {
                 Some(Ok(chunk)) => self.decoder.feed(chunk),
                 Some(Err(e)) => {
                     self.finish();
@@ -441,7 +459,7 @@ impl BodySource for SessionBody {
 pub(crate) fn socket(inbound: ByteStream, out: Writer, role: Role, max_message: usize) -> Socket {
     let masks = (role == Role::Client).then(Masks::default);
     let decoder = Decoder::new(role, max_message);
-    Socket { inbound, decoder, out, masks, done: false, closed: None }
+    Socket { inbound, decoder, out, masks, done: false, closed: None, closing: None }
 }
 
 /// Returns the body that runs `session` on a server's socket over `inbound` and carries the frames of `out`, read from
