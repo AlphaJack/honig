@@ -373,7 +373,7 @@ fn methods_page(source: &str, item: &str, block: &str, elsewhere: &[&str]) -> Re
 
 /// When generated code needs `honig` feature `name`, as [`crate::settings::FEATURES`] says.
 fn turned_on(name: &str) -> String {
-    use crate::settings::{FEATURES, Side, Trigger};
+    use crate::settings::features::{FEATURES, Side, Trigger};
     match FEATURES.iter().find(|(n, _)| *n == name).map(|(_, t)| t) {
         Some(Trigger::Half(Side::Client)) => "Required for the client".to_owned(),
         Some(Trigger::Half(Side::Server)) => "Required for the server".to_owned(),
