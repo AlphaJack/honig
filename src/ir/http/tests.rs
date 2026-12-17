@@ -19,13 +19,14 @@ fn statuses_keep_their_variant_names() {
     for (code, name) in names {
         assert_eq!(super::status_name(code), Name::new(name), "{code}");
     }
-    assert_eq!(super::range_name(4), Name::new("ClientError"));
-    assert_eq!(super::range_name(9), Name::new("Status9XX"));
+    assert_eq!(super::responses::range_name(4), Name::new("ClientError"));
+    assert_eq!(super::responses::range_name(9), Name::new("Status9XX"));
 }
 
 use serde_json::{Value, json};
 
-use super::{Location, Status, Style, range_codes, style_of};
+use super::params::style_of;
+use super::{Location, Status, Style, range_codes};
 use crate::diag::Diagnostics;
 use crate::ir::Api;
 use crate::ir::names::Reserved;
