@@ -216,7 +216,7 @@ fn body_path(space: &Space<'_>, body: &Ty, pointer: &Pointer, target: &Ty) -> Op
     let mut optional = false;
     for step in pointer.tokens() {
         let Ty::Named(id) = space.types.unalias(ty) else { return None };
-        let Kind::Struct(s) = &space.types.defs.get(id.0)?.kind else { return None };
+        let Kind::Struct(s) = &space.types.defs.get(id.index())?.kind else { return None };
         let field = s.fields.iter().find(|f| f.wire == step)?;
         let f = snake_ident(&field.name);
         let (value, stored) = crate::emit::rust::types::defaults::field_value(space, field);

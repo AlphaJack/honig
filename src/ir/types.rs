@@ -26,7 +26,14 @@ pub(crate) const MAX_ALIAS_HOPS: usize = 32;
 
 /// Index of a named type in a `TypeSpace`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub(crate) struct TypeId(pub usize);
+pub(crate) struct TypeId(usize);
+
+impl TypeId {
+    /// Returns the position of the type in [`TypeSpace::defs`], for a table with one entry per type.
+    pub(crate) const fn index(self) -> usize {
+        self.0
+    }
+}
 
 /// An integer type by its width and sign.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -965,6 +972,17 @@ impl TypeSpace {
     /// Returns the definition of a named type.
     pub(crate) fn get(&self, id: TypeId) -> &TypeDef {
         &self.defs[id.0]
+    }
+
+    /// Returns every definition with its id.
+    pub(crate) fn iter(&self) -> impl Iterator<Item = (TypeId, &TypeDef)> {
+        self.defs.iter().enumerate().map(|(i, d)| (TypeId(i), d))
+    }
+
+    /// Adds `def` and returns its id.
+    pub(crate) fn push(&mut self, def: TypeDef) -> TypeId {
+        self.defs.push(def);
+        TypeId(self.defs.len() - 1)
     }
 
     /// Creates a space of these definitions.

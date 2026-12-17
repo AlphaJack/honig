@@ -10,7 +10,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use super::http::Http;
 use super::names::{Name, unique};
-use super::types::{Checked, Constraints, Kind, Leaf, Ty, TypeDef, TypeId, TypeSpace, XmlHint};
+use super::types::{Checked, Constraints, Kind, Leaf, Ty, TypeDef, TypeSpace, XmlHint};
 
 /// Wraps every value with checks that its type does not carry in a checked type of its own.
 pub(crate) fn wrap(types: &mut TypeSpace, http: &mut Http) {
@@ -136,7 +136,6 @@ fn split_own_checks(types: &mut TypeSpace, taken: &mut BTreeSet<String>) -> BTre
         if def.rust_type.is_some() || constraints.is_empty() {
             continue;
         }
-        let raw = TypeId(types.defs.len());
         let name = unique(def.name.and(&Name::new(suffix)), taken);
         let (doc, xml) = (def.doc.clone(), def.xml.clone());
         let shape = TypeDef {
@@ -153,8 +152,8 @@ fn split_own_checks(types: &mut TypeSpace, taken: &mut BTreeSet<String>) -> BTre
             // The shape of a lenient response type accepts what the server added, as the type did.
             lenient: types.defs[i].lenient,
         };
-        public.insert(raw.0, types.defs[i].name.clone());
-        types.defs.push(shape);
+        let raw = types.push(shape);
+        public.insert(raw.index(), types.defs[i].name.clone());
         types.defs[i].kind = Kind::Checked(Box::new(Checked { base: Ty::Named(raw), constraints }));
     }
     public
@@ -175,11 +174,10 @@ impl Wrapper<'_> {
         if !needs_checks(self.types, t, c, 0) {
             return t.clone();
         }
-        let id = TypeId(self.types.defs.len());
         // An inline type of the value often has its name already (`EventCharge` for `charge` of `Event`): the checked
         // one says what it adds.
         let name = if self.taken.contains(&name.key()) { name.and(&Name::new("Checked")) } else { name.clone() };
-        self.types.defs.push(TypeDef {
+        let id = self.types.push(TypeDef {
             name: unique(name, self.taken),
             pointer: None,
             doc: None,
@@ -333,8 +331,8 @@ mod tests {
 
     /// Returns the type `name` of `types`.
     fn named(types: &TypeSpace, name: &str) -> Ty {
-        let i = types.defs.iter().position(|d| d.name == Name::new(name)).unwrap_or_else(|| panic!("no {name}"));
-        Ty::Named(TypeId(i))
+        let (id, _) = types.iter().find(|(_, d)| d.name == Name::new(name)).unwrap_or_else(|| panic!("no {name}"));
+        Ty::Named(id)
     }
 
     /// The keywords of the values of an open struct are a checked type of their own.

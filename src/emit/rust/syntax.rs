@@ -537,8 +537,16 @@ mod tests {
     /// A type refers to a generated type or a runtime one when anything it contains does.
     #[test]
     fn a_type_mentions_what_it_holds() {
-        use crate::ir::types::{Leaf, Ty, TypeId};
-        let named = Ty::Named(TypeId(0));
+        use crate::ir::types::{Leaf, Ty};
+        use crate::tests::common;
+        let doc = common::spec(
+            "3.1.0",
+            &serde_json::json!({}),
+            &serde_json::json!({"schemas": {"Product": {"type": "object"}}}),
+        );
+        let (api, _) = common::build(&doc, &[]);
+        let (id, _) = api.types.iter().next().expect("Product");
+        let named = Ty::Named(id);
         assert_eq!(super::mentions(&Ty::Vec(Box::new(named.clone()))), (true, false));
         assert_eq!(super::mentions(&Ty::Vec(Box::new(Ty::Leaf(Leaf::Binary)))), (false, true));
         assert_eq!(super::mentions(&Ty::Tuple(vec![named, Ty::Leaf(Leaf::Binary)])), (true, true));

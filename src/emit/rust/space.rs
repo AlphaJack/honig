@@ -30,7 +30,7 @@ pub(crate) struct Space<'a> {
     /// Whether the crate builds each definition by `TypeId`, so it gets a builder ([`Space::builds`]).
     built: Vec<bool>,
     /// The declared type of each twin that `types.rs` writes as an alias of it, by `TypeId`.
-    declared: BTreeMap<usize, usize>,
+    declared: BTreeMap<TypeId, TypeId>,
 }
 
 /// The checked type that checks for each other one of the same base and keywords: see [`Space::checked_first`]. Of
@@ -41,22 +41,20 @@ fn checked_firsts(types: &TypeSpace) -> Vec<Option<TypeId>> {
         let Kind::Checked(c) = &def.kind else { return None };
         Some(format!("{:?}|{:?}", c.base, c.constraints))
     };
-    let mut kept: BTreeMap<String, usize> = BTreeMap::new();
-    for (i, def) in types.defs.iter().enumerate().filter(|(_, d)| d.rust_type.is_none()) {
+    let mut kept: BTreeMap<String, TypeId> = BTreeMap::new();
+    for (id, def) in types.iter().filter(|(_, d)| d.rust_type.is_none()) {
         if let Some(key) = key(def) {
-            let first = kept.entry(key).or_insert(i);
-            *first = std::cmp::min_by_key(*first, i, |&j| shortest_first(&types.defs[j].name.key()));
+            let first = kept.entry(key).or_insert(id);
+            *first = std::cmp::min_by_key(*first, id, |&j| shortest_first(&types.get(j).name.key()));
         }
     }
-    let first = |(i, def): (usize, &crate::ir::types::TypeDef)| {
-        kept.get(&key(def)?).copied().filter(|first| *first != i).map(TypeId)
-    };
-    types.defs.iter().enumerate().map(first).collect()
+    let first = |(id, def): (TypeId, &crate::ir::types::TypeDef)| kept.get(&key(def)?).copied().filter(|&f| f != id);
+    types.iter().map(first).collect()
 }
 
 /// Returns the mark of the definition `id` in `marks`, one per `TypeId`.
 fn marked(marks: &[bool], id: TypeId) -> bool {
-    marks.get(id.0).copied().unwrap_or_default()
+    marks.get(id.index()).copied().unwrap_or_default()
 }
 
 impl<'a> Space<'a> {
@@ -79,10 +77,15 @@ impl<'a> Space<'a> {
 
     /// Sets the serde traits of each definition. A twin declared as an alias of another adds its own to that one.
     /// A twin also adds whether the crate builds it.
-    pub(crate) fn set_sides(&mut self, mut sides: Vec<Sides>, mut built: Vec<bool>, aliases: &BTreeMap<usize, usize>) {
+    pub(crate) fn set_sides(
+        &mut self,
+        mut sides: Vec<Sides>,
+        mut built: Vec<bool>,
+        aliases: &BTreeMap<TypeId, TypeId>,
+    ) {
         for (&twin, &first) in aliases {
-            sides[first] = sides[first].or(sides[twin]);
-            built[first] |= built[twin];
+            sides[first.index()] = sides[first.index()].or(sides[twin.index()]);
+            built[first.index()] |= built[twin.index()];
         }
         self.sides = sides;
         self.built = built;
@@ -91,22 +94,22 @@ impl<'a> Space<'a> {
 
     /// The type that `types.rs` declares for `id`: the first of its twins, whose name is a tuple constructor.
     pub(crate) fn declared(&self, id: TypeId) -> TypeId {
-        self.declared.get(&id.0).map_or(id, |&first| TypeId(first))
+        self.declared.get(&id).copied().unwrap_or(id)
     }
 
     /// The serde traits of `id`.
     pub(crate) fn sides(&self, id: TypeId) -> Sides {
-        self.sides[id.0]
+        self.sides[id.index()]
     }
 
     /// Whether the crate builds `id`: a client its requests, a server its responses.
     pub(crate) fn builds(&self, id: TypeId) -> bool {
-        self.built[id.0]
+        self.built[id.index()]
     }
 
     /// The earlier checked type of the same base and keywords as the checked type `id`: its checks serve `id`.
     pub(crate) fn checked_first(&self, id: TypeId) -> Option<TypeId> {
-        self.checked_firsts.get(id.0).copied().flatten()
+        self.checked_firsts.get(id.index()).copied().flatten()
     }
 
     /// Returns `ty` with every alias in it replaced by the type that it names: `Vec<Sku>` is `Vec<String>` when
@@ -135,7 +138,7 @@ impl<'a> Space<'a> {
     /// Returns the rough in-memory size in bytes of `ty` on a 64-bit target. It decides which enum variants to box
     /// (`clippy::large_enum_variant`).
     pub(crate) fn approx_size(&self, ty: &Ty) -> usize {
-        size_in(ty, &mut |id| self.sizes.get(id.0).copied().unwrap_or(WORD))
+        size_in(ty, &mut |id| self.sizes.get(id.index()).copied().unwrap_or(WORD))
     }
 
     /// Does `ty` contain a float anywhere (and so cannot derive `Eq`)? Your own type (`x-rust-type`) counts as one:
@@ -148,7 +151,7 @@ impl<'a> Space<'a> {
     /// definition's kind found once.
     pub(crate) fn kind_of(&self, ty: &Ty) -> JsonKind {
         if let Ty::Named(id) = ty {
-            return self.kinds.get(id.0).copied().unwrap_or(JsonKind::Any);
+            return self.kinds.get(id.index()).copied().unwrap_or(JsonKind::Any);
         }
         if let Ty::Option(t) | Ty::Indirect(t) = ty {
             return self.kind_of(t);
@@ -182,7 +185,7 @@ fn reaching(space: &TypeSpace, own: impl Fn(&crate::ir::types::TypeDef) -> bool)
             all_refs(t, &mut refs);
         }
         for r in refs {
-            if let Some(list) = referrers.get_mut(r.0) {
+            if let Some(list) = referrers.get_mut(r.index()) {
                 list.push(i);
             }
         }
@@ -227,7 +230,7 @@ fn def_sizes(types: &TypeSpace) -> Vec<usize> {
             Size::Unknown => {}
         }
         found[i] = Size::Finding;
-        let size = def_size(&types.defs[i].kind, &mut |id| named(types, found, id.0));
+        let size = def_size(&types.defs[i].kind, &mut |id| named(types, found, id.index()));
         found[i] = Size::Found(size);
         size
     }

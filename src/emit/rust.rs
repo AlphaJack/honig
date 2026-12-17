@@ -347,8 +347,8 @@ pub(crate) fn trees(api: &Api, opts: &super::Options) -> Trees {
         &api.types
     } else {
         let mut t = api.types.clone();
-        for (i, name) in renamed {
-            t.defs[i].name = name;
+        for (id, name) in renamed {
+            t.defs[id.index()].name = name;
         }
         for (i, variant) in boxed {
             if let Kind::Union(u) = &mut t.defs[i].kind {
