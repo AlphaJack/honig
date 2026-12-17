@@ -198,7 +198,11 @@ fn one(
         return Some((openapi, true));
     }
     let value = resolve::bundle_with(value, base, diags);
-    upgrade::to_v32(value, diags).map(|v| (v, false))
+    let (openapi, steps) = upgrade::to_v32(value, diags)?;
+    let mut upgraded = crate::asyncapi::Messaging::upgraded_by(steps);
+    upgraded.written_in(path);
+    messaging.extend(upgraded);
+    Some((openapi, false))
 }
 
 /// Runs `f` on every path item of `doc` that the root `servers` and `security` apply to: those of `paths`, `webhooks`

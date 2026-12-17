@@ -109,7 +109,7 @@ fn draft_2019_09_recursive_extension_keeps_its_own_all_of() {
 #[test]
 fn draft_04_boolean_exclusive_bounds_still_bound_in_v31() {
     let mut diags = crate::diag::Diagnostics::default();
-    let up = crate::upgrade::to_v32(
+    let (up, _) = crate::upgrade::to_v32(
         common::spec(
             "3.1.0",
             &json!({}),

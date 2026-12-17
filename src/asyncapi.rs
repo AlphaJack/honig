@@ -19,15 +19,15 @@ pub(crate) struct Messaging {
     pub sockets: Vec<ws::Socket>,
     /// The `OpenAPI` operations that the HTTP channels became.
     pub operations: Vec<Placed>,
-    /// The values that the upgrade of each 1.x or 2.x description moved.
+    /// The values that the upgrade of each AsyncAPI 1.x or 2.x or Swagger 2.0 description moved.
     pub upgraded: Vec<Upgraded>,
 }
 
-/// The values that the upgrade of a 1.x or 2.x description moved, step by step.
+/// The values that the upgrade of an AsyncAPI 1.x or 2.x or a Swagger 2.0 description moved, step by step.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Upgraded {
     /// The moves of each step, the first step first.
-    pub steps: Vec<Vec<upgrade::Move>>,
+    pub steps: Vec<Vec<crate::upgrade::Move>>,
     /// The description, when it is one of several.
     pub file: Option<Box<str>>,
 }
@@ -61,6 +61,12 @@ impl Messaging {
         self.upgraded.extend(other.upgraded);
     }
 
+    /// Returns the values that the upgrade `steps` of an `OpenAPI` description moved, none when no step moved any.
+    pub(crate) fn upgraded_by(steps: Vec<Vec<crate::upgrade::Move>>) -> Self {
+        let upgraded = if steps.iter().all(Vec::is_empty) { vec![] } else { vec![Upgraded { steps, file: None }] };
+        Self { upgraded, ..Self::default() }
+    }
+
     /// Records `file`, one of several descriptions, as the one each message is written in.
     pub(crate) fn written_in(&mut self, file: &std::path::Path) {
         let file: Box<str> = file.display().to_string().into();
@@ -84,12 +90,12 @@ impl Messaging {
     }
 
     /// Returns where `pointer` of the `OpenAPI` document, of `file` when there are several, is written in the AsyncAPI
-    /// description, and its file. A pointer into an upgraded 1.x or 2.x description is where that description is
-    /// written.
+    /// description, and its file. A pointer into an upgraded AsyncAPI 1.x or 2.x or Swagger 2.0 description is where
+    /// that description is written.
     pub(crate) fn written(&self, pointer: &Pointer, file: Option<Box<str>>) -> (Pointer, Option<Box<str>>) {
         let (pointer, file) = self.placed(pointer).unwrap_or_else(|| (pointer.clone(), file));
         let mut upgraded = self.upgraded.iter().filter(|u| u.file == file);
-        let written = upgraded.find_map(|u| upgrade::written(&pointer, &u.steps));
+        let written = upgraded.find_map(|u| crate::upgrade::written(&pointer, &u.steps));
         (written.unwrap_or(pointer), file)
     }
 

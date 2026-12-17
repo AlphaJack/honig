@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 
 use serde_json::Value;
 
+use crate::asyncapi::Messaging;
 use crate::diag::Diagnostics;
 use crate::json::Pointer;
 use crate::json::{Doc, Externals};
@@ -24,7 +25,7 @@ pub(crate) struct Loaded {
     /// The version that the document was written in before its upgrade to 3.2.
     pub source: Option<crate::version::Version>,
     /// The WebSocket channels of the AsyncAPI documents.
-    pub messaging: crate::asyncapi::Messaging,
+    pub messaging: Messaging,
 }
 
 impl Loaded {
@@ -35,7 +36,7 @@ impl Loaded {
             diagnostics,
             externals: Externals::new(),
             source: None,
-            messaging: crate::asyncapi::Messaging::default(),
+            messaging: Messaging::default(),
         }
     }
 
@@ -54,7 +55,7 @@ impl Loaded {
 pub(crate) fn load_str(text: &str) -> Loaded {
     let mut diagnostics = Diagnostics::default();
     match crate::parse::parse_str(text) {
-        Ok((v, _)) => process(v, resolve::Base::new(None), diagnostics),
+        Ok((v, _)) => process(v, resolve::Base::new(None), diagnostics, Messaging::default()),
         Err(e) => {
             diagnostics.push(crate::diag::Diagnostic::error(Pointer::root(), e.message));
             Loaded::failed(diagnostics)
@@ -75,7 +76,7 @@ pub(crate) fn load_path_with(path: &Path, base: resolve::Base<'_>, overlays: &[P
     let mut diagnostics = Diagnostics::default();
     match base.load(path) {
         Ok((mut v, _)) => {
-            let mut messaging = crate::asyncapi::Messaging::default();
+            let mut messaging = Messaging::default();
             if crate::asyncapi::read::is_asyncapi(&v) {
                 let inlined = resolve::inline_externals(v, base, &[path.to_path_buf()], &mut diagnostics);
                 match crate::asyncapi::read(&inlined, &mut diagnostics) {
@@ -89,7 +90,7 @@ pub(crate) fn load_path_with(path: &Path, base: resolve::Base<'_>, overlays: &[P
                     Err(d) => diagnostics.push(d),
                 }
             }
-            Loaded { messaging, ..process(v, base, diagnostics) }
+            process(v, base, diagnostics, messaging)
         }
         Err(d) => {
             diagnostics.push(d);
@@ -152,7 +153,7 @@ fn merged(paths: &[PathBuf], overlays: &[PathBuf], read: resolve::Read<'_>) -> L
         }
     }
     crate::merge::addresses_clash(&v, &messaging, &socket_files, &mut diagnostics);
-    Loaded { messaging, ..process(v, base, diagnostics) }
+    process(v, base, diagnostics, messaging)
 }
 
 /// Applies the overlay `o`, loaded from `file`, to `doc`.
@@ -203,7 +204,7 @@ fn validated(path: &Path, read: resolve::Read<'_>) -> Diagnostics {
     validate::newer_fields(&bundled, version, &mut diagnostics);
     // Upgrading is internal here: only its errors are problems of the document.
     let mut upgrade_notes = Diagnostics::default();
-    let Some(mut value) = upgrade::to_v32(bundled, &mut upgrade_notes) else {
+    let Some((mut value, _)) = upgrade::to_v32(bundled, &mut upgrade_notes) else {
         diagnostics.extend(upgrade_notes);
         return diagnostics;
     };
@@ -226,7 +227,7 @@ fn push_decode_error(diagnostics: &mut Diagnostics, d: crate::diag::Diagnostic) 
     }
 }
 
-fn process(value: Value, base: resolve::Base<'_>, mut diagnostics: Diagnostics) -> Loaded {
+fn process(value: Value, base: resolve::Base<'_>, mut diagnostics: Diagnostics, mut messaging: Messaging) -> Loaded {
     let value = resolve::bundle_with(value, base, &mut diagnostics);
     let externals = resolve::read_externals(&value, base);
     // The upgrade reports what is wrong with the version: this only remembers it.
@@ -234,21 +235,20 @@ fn process(value: Value, base: resolve::Base<'_>, mut diagnostics: Diagnostics) 
     if let Some(version) = source {
         validate::newer_fields(&value, version, &mut diagnostics);
     }
-    let Some(mut value) = upgrade::to_v32(value, &mut diagnostics) else {
+    let Some((mut value, steps)) = upgrade::to_v32(value, &mut diagnostics) else {
         return Loaded::failed(diagnostics);
     };
+    messaging.extend(Messaging::upgraded_by(steps));
     crate::in_place::cut(&mut value, &mut diagnostics);
     let model = match spec::from_value(value.clone()) {
         Ok(m) => m,
         Err(d) => {
             push_decode_error(&mut diagnostics, d);
-            let messaging = crate::asyncapi::Messaging::default();
             return Loaded { value: Some(value), model: None, diagnostics, externals, source, messaging };
         }
     };
     let doc = Doc::new(value.clone());
     let version = source.unwrap_or(crate::version::Version::V32);
     validate::v32::validate_as(&model, &doc, version, &mut diagnostics);
-    let messaging = crate::asyncapi::Messaging::default();
     Loaded { value: Some(value), model: Some(model), diagnostics, externals, source, messaging }
 }

@@ -13,9 +13,7 @@ use serde_json::Value;
 
 use crate::diag::Diagnostics;
 use crate::json::{Fields, Member, Pointer};
-
-/// A value that an upgrade moved: where it was and where it is.
-pub(crate) type Move = (Pointer, Pointer);
+use crate::upgrade::{Move, moved, written};
 
 /// Returns `doc` as an AsyncAPI 3.0 or 3.1 document, with the values that each upgrade step moved. `None` when Honig
 /// reads no document of its version.
@@ -59,21 +57,6 @@ fn step(
     let (mut doc, moves) = upgrade(doc, diags);
     rewrite_refs(&mut doc, &moves);
     (doc, moves)
-}
-
-/// Returns `pointer`, into the document that `steps` upgraded, as a pointer into the document as written. `None` when
-/// no step moved it.
-pub(crate) fn written(pointer: &Pointer, steps: &[Vec<Move>]) -> Option<Pointer> {
-    steps.iter().rev().fold(None, |back: Option<Pointer>, moves| {
-        let at = back.as_ref().unwrap_or(pointer);
-        moved(at, moves.iter().map(|(from, to)| (to, from))).or(back)
-    })
-}
-
-/// Returns `pointer` moved by the longest of `moves` that it is under. `None` when it is under none.
-fn moved<'m>(pointer: &Pointer, moves: impl Iterator<Item = (&'m Pointer, &'m Pointer)>) -> Option<Pointer> {
-    let (from, to) = moves.filter(|(from, _)| pointer.starts_with(from)).max_by_key(|(from, _)| from.as_str().len())?;
-    Some(to.concat(&Pointer::from_escaped(pointer.as_str().strip_prefix(from.as_str())?)))
 }
 
 /// Points each local `$ref` of `doc` at where `moves` moved its target.
