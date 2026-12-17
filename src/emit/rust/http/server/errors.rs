@@ -7,13 +7,12 @@ use quote::quote;
 
 use crate::emit::rust::http::shared::{send_media, status_check, status_pattern};
 use crate::emit::rust::space::Space;
-use crate::emit::rust::syntax::lit;
-use crate::emit::rust::syntax::names_ident;
+use crate::emit::rust::syntax::{lit, names_ident};
 use crate::ir::Api;
 use crate::ir::http::{Content, Operation, Status};
 use crate::ir::media::MediaKind;
 use crate::ir::types::{JsonKind, Kind, Ty, TypeId};
-use crate::json::join;
+use crate::json::{Member, join};
 
 /// Does the problem that the server sends by default fit every error body that the description declares? Then `Api`
 /// has a default `error_response`, else your impl writes it, mapping each refusal to the description's body. The
@@ -100,7 +99,13 @@ pub(crate) fn unset_error_headers(api: &Api) -> Vec<crate::diag::Diagnostic> {
         for r in op.responses.iter().filter(|r| r.is_error()) {
             for h in r.headers.iter().filter(|h| !h.ty.is_option()) {
                 out.push(crate::diag::Diagnostic::warning(
-                    join(&join(&join(&join(&op.pointer, "responses"), &status_key(r.status)), "headers"), &h.wire),
+                    join(
+                        &join(
+                            &join(&join(&op.pointer, Member::Responses.as_str()), &status_key(r.status)),
+                            Member::Headers.as_str(),
+                        ),
+                        &h.wire,
+                    ),
                     "a required header of an error response: the requests that the server refuses itself (an \
                      invalid one, a missing credential) go out without it, so a client that requires it cannot decode \
                      them. Set it in a tower layer around the server",
@@ -116,7 +121,7 @@ fn status_key(status: Status) -> String {
     match status {
         Status::Code(c) => c.to_string(),
         Status::Range(d) => format!("{d}XX"),
-        Status::Default => "default".to_owned(),
+        Status::Default => Member::Default.as_str().to_owned(),
     }
 }
 

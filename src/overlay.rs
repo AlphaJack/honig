@@ -10,8 +10,7 @@ use serde_json::{Map, Value};
 use serde_json_path::JsonPath;
 
 use crate::diag::Diagnostics;
-use crate::json::Pointer;
-use crate::json::{join, unescape_token};
+use crate::json::{Fields, Member, Pointer, join, unescape_token};
 
 /// One step from a node to a child.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -83,7 +82,7 @@ pub(crate) fn apply(doc: &mut Value, overlay: &Value, name: &str, diags: &mut Di
 
 /// Applies the actions of `overlay` to `doc`, with diagnostics at pointers into the overlay.
 fn actions(doc: &mut Value, overlay: &Value, diags: &mut Diagnostics) {
-    let Some(version) = overlay.get("overlay").and_then(Value::as_str) else {
+    let Some(version) = overlay.keyword(Member::Overlay).and_then(Value::as_str) else {
         diags.error(Pointer::root(), "an overlay needs an `overlay` version");
         return;
     };
@@ -96,15 +95,15 @@ fn actions(doc: &mut Value, overlay: &Value, diags: &mut Diagnostics) {
     }
     // 1.0 appends an `update` to an array as one entry; from 1.1 an array is concatenated.
     let append_arrays = version.starts_with("1.0.");
-    let Some(actions) = overlay.get("actions").and_then(Value::as_array) else {
+    let Some(actions) = overlay.keyword(Member::Actions).and_then(Value::as_array) else {
         diags.error(Pointer::root(), "an overlay needs an `actions` list");
         return;
     };
     if actions.is_empty() {
         diags.error(Pointer::from_escaped("/actions"), "`actions` needs at least one action");
     }
-    for field in ["title", "version"] {
-        if overlay.get("info").and_then(|i| i.get(field)).and_then(Value::as_str).is_none() {
+    for field in [Member::Title.as_str(), Member::Version.as_str()] {
+        if overlay.keyword(Member::Info).and_then(|i| i.get(field)).and_then(Value::as_str).is_none() {
             diags.error(join(&Pointer::from_escaped("/info"), field), format!("an overlay needs `info.{field}`"));
         }
     }
@@ -120,7 +119,7 @@ fn actions(doc: &mut Value, overlay: &Value, diags: &mut Diagnostics) {
             Ok(0) => diags.push(crate::diag::Diagnostic {
                 refuses: true,
                 ..crate::diag::Diagnostic::warning(
-                    join(&join(&Pointer::from_escaped("/actions"), &i.to_string()), "target"),
+                    join(&join(&Pointer::from_escaped("/actions"), &i.to_string()), Member::Target.as_str()),
                     "the target selects no nodes: the action does nothing. Fix `target` or remove the action",
                 )
             }),
@@ -132,7 +131,7 @@ fn actions(doc: &mut Value, overlay: &Value, diags: &mut Diagnostics) {
 /// Returns the Overlay 1.2 document identity. `extends` and `$self` name whole documents. So
 /// they carry no fragment. An absolute `extends` refers to the `$self` of the description.
 fn identity(doc: &Value, overlay: &Value, diags: &mut Diagnostics) {
-    for (field, ptr) in [("extends", "/extends"), ("$self", "/$self")] {
+    for (field, ptr) in [(Member::Extends.as_str(), "/extends"), (Member::SelfUri.as_str(), "/$self")] {
         if overlay.get(field).and_then(Value::as_str).is_some_and(|u| u.contains('#')) {
             diags.error(
                 Pointer::from_escaped(ptr),
@@ -142,7 +141,7 @@ fn identity(doc: &Value, overlay: &Value, diags: &mut Diagnostics) {
     }
     let absolute = |u: &str| crate::schema_ids::scheme(u).is_some();
     if let (Some(extends), Some(own)) =
-        (overlay.get("extends").and_then(Value::as_str), doc.get("$self").and_then(Value::as_str))
+        (overlay.keyword(Member::Extends).and_then(Value::as_str), doc.keyword(Member::SelfUri).and_then(Value::as_str))
         && absolute(extends)
         && extends != own
     {
@@ -159,12 +158,12 @@ fn identity(doc: &Value, overlay: &Value, diags: &mut Diagnostics) {
 /// Applies one action; returns how many nodes its target selected.
 fn run(doc: &mut Value, overlay: &Value, action: &Value, append_arrays: bool) -> Result<usize, ActionError> {
     let action = resolved(overlay, action)?;
-    let target = action.get("target").and_then(Value::as_str).ok_or(ActionError::NoTarget)?;
+    let target = action.keyword(Member::Target).and_then(Value::as_str).ok_or(ActionError::NoTarget)?;
     let targets = select(doc, target)?;
-    let change = if action.get("remove") == Some(&Value::Bool(true)) {
+    let change = if action.keyword(Member::Remove) == Some(&Value::Bool(true)) {
         Change::Remove
     } else {
-        match (action.get("update"), action.get("copy")) {
+        match (action.keyword(Member::Update), action.keyword(Member::Copy)) {
             (Some(_), Some(_)) => return Err(ActionError::UpdateAndCopy),
             (Some(update), None) => Change::Merge(update.clone()),
             (None, Some(copy)) => {
@@ -203,16 +202,16 @@ fn run(doc: &mut Value, overlay: &Value, action: &Value, append_arrays: bool) ->
 /// of the reference (its `target`, `description` or any other) win over those of the reusable action.
 fn resolved(overlay: &Value, action: &Value) -> Result<Map<String, Value>, ActionError> {
     let fields = action.as_object().ok_or(ActionError::NotObject)?;
-    let Some(r) = fields.get("$ref") else { return Ok(fields.clone()) };
+    let Some(r) = fields.keyword(Member::Ref) else { return Ok(fields.clone()) };
     let name = r.as_str().and_then(|r| r.strip_prefix("#/components/actions/")).ok_or(ActionError::InvalidRef)?;
     let reusable = overlay
         .pointer(join(&Pointer::from_escaped("/components/actions"), &unescape_token(name)).as_str())
         .ok_or_else(|| ActionError::NoReusable(name.to_owned()))?;
-    let mut out = reusable.get("fields").and_then(Value::as_object).cloned().unwrap_or_default();
-    if out.contains_key("target") {
+    let mut out = reusable.keyword(Member::Fields).and_then(Value::as_object).cloned().unwrap_or_default();
+    if out.has(Member::Target) {
         return Err(ActionError::TargetInFields);
     }
-    out.extend(fields.iter().filter(|(k, _)| *k != "$ref").map(|(k, v)| (k.clone(), v.clone())));
+    out.extend(fields.iter().filter(|(k, _)| *k != Member::Ref.as_str()).map(|(k, v)| (k.clone(), v.clone())));
     Ok(out)
 }
 
