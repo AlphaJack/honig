@@ -108,10 +108,10 @@ async fn report(headers: &[(&'static str, &'static str)], body: &'static str) ->
 #[tokio::test]
 async fn only_a_verified_certificate_reports_the_stock() {
     let line = r#"{"sku": "ACA-0500", "jars": 7}"#;
-    let vouched = [("x-client-verify", "SUCCESS"), ("x-client-subject", "CN=warehouse")];
-    let verified = |secret| [("x-proxy-secret", secret), vouched[0], vouched[1]];
+    let self_verified = [("x-client-verify", "SUCCESS"), ("x-client-subject", "CN=warehouse")];
+    let verified = |secret| [("x-proxy-secret", secret), self_verified[0], self_verified[1]];
     assert_eq!(report(&verified("proxy-secret"), line).await, 204);
-    assert_eq!(report(&vouched, line).await, 401, "a client vouched for itself, without the secret of the proxy");
+    assert_eq!(report(&self_verified, line).await, 401, "a client vouched for itself, without the secret of the proxy");
     assert_eq!(report(&verified("guess"), line).await, 401, "a client guessed the secret of the proxy");
     assert_eq!(report(&[("x-client-subject", "CN=warehouse")], line).await, 401, "the terminator did not vouch for it");
     assert_eq!(report(&[("authorization", "Bearer write")], line).await, 401, "a token of the staff is no certificate");

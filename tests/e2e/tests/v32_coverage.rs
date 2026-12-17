@@ -38,11 +38,11 @@ use serde_json::json;
 #[expect(deprecated, reason = "`note` is deprecated in the description on purpose")]
 async fn form_fields_follow_their_encoding_style() {
     let seen = Arc::new(Mutex::new(String::new()));
-    let saw = Arc::clone(&seen);
+    let shared = Arc::clone(&seen);
     let client = api::Client::new(
         "",
         support::loopback(move |req: api::Request| {
-            let seen = Arc::clone(&saw);
+            let seen = Arc::clone(&shared);
             async move {
                 // The own server of the operation and not the server of the API.
                 assert_eq!(req.uri().to_string(), "https://forms.example.com/forms");

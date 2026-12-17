@@ -137,10 +137,10 @@ async fn times(send: &UnboundedSender<HiveEvent>, mut next: impl AsyncFnMut() ->
         let started = Instant::now();
         send.send(HiveEvent::new(format!("h{i}"), jars)).expect("the handler listens");
         let received = next().await;
-        let took = started.elapsed();
+        let elapsed = started.elapsed();
         assert_eq!(received.jars, jars, "the events arrive in order");
         if i >= WARMUP {
-            out.push(took);
+            out.push(elapsed);
         }
     }
     out

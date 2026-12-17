@@ -57,7 +57,7 @@ fn a_held_keyword_hides_no_other() {
         assert_eq!(unchecked(&s), extra, "{s}");
     }
     let dynamic = json!([{"$dynamicRef": "#m"}]);
-    let unheld = [
+    let uncovered = [
         // A keyword of objects beside `type: string` passes every value: nothing to check.
         (json!({"type": "string", "dependentRequired": {"a": ["b"]}}), ""),
         (json!({"type": "string", "propertyNames": {"maxLength": 3}}), ""),
@@ -65,7 +65,7 @@ fn a_held_keyword_hides_no_other() {
         (json!({"type": "object", "allOf": dynamic, "unevaluatedProperties": false}), "unevaluatedProperties"),
         (json!({"type": "array", "allOf": dynamic, "unevaluatedItems": false}), "unevaluatedItems"),
     ];
-    for (s, keyword) in unheld {
+    for (s, keyword) in uncovered {
         assert_eq!(unchecked(&s), keyword, "{s}");
     }
 }

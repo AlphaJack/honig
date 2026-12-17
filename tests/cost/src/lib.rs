@@ -344,17 +344,20 @@ async fn answer<S: Serves>(service: &S, path: &Path) -> (u16, String, Vec<u8>) {
 /// Both sides succeed, or both refuse a path that is refused, with the same answer: the same status, `Content-Type`
 /// and body bytes. Otherwise their costs compare different work.
 pub async fn same_answer(generated: &impl Serves, baseline: &Router, path: &Path) -> Result<(), String> {
-    let (ours, theirs) = (answer(generated, path).await, answer(baseline, path).await);
+    let (generated_side, baseline_side) = (answer(generated, path).await, answer(baseline, path).await);
     let at = format!("{} at {}", path.name, table::size(size()));
-    if (ours.0 >= 300) != path.refused || (theirs.0 >= 300) != path.refused {
-        return Err(format!("{at}: answered {}, its baseline {}", ours.0, theirs.0));
+    if (generated_side.0 >= 300) != path.refused || (baseline_side.0 >= 300) != path.refused {
+        return Err(format!("{at}: answered {}, its baseline {}", generated_side.0, baseline_side.0));
     }
-    if ours.0 != theirs.0 || ours.1 != theirs.1 {
-        return Err(format!("{at}: answered {} {:?}, its baseline {} {:?}", ours.0, ours.1, theirs.0, theirs.1));
+    if generated_side.0 != baseline_side.0 || generated_side.1 != baseline_side.1 {
+        return Err(format!(
+            "{at}: answered {} {:?}, its baseline {} {:?}",
+            generated_side.0, generated_side.1, baseline_side.0, baseline_side.1
+        ));
     }
-    if ours.2 != theirs.2 {
-        let first = ours.2.iter().zip(&theirs.2).take_while(|(a, b)| a == b).count();
-        let (a, b) = (ours.2.len(), theirs.2.len());
+    if generated_side.2 != baseline_side.2 {
+        let first = generated_side.2.iter().zip(&baseline_side.2).take_while(|(a, b)| a == b).count();
+        let (a, b) = (generated_side.2.len(), baseline_side.2.len());
         return Err(format!("{at}: bodies differ from byte {first} ({a} bytes, its baseline {b})"));
     }
     Ok(())

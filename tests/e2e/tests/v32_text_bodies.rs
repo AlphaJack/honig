@@ -19,9 +19,9 @@ struct Notes;
 impl api::Api for Notes {
     async fn add_note(&self, req: ops::add_note::Request) -> Result<ops::add_note::Response, api::ApiError> {
         assert_ne!(req.params.body.as_ref(), "panic", "the note store is gone");
-        let loud =
+        let upper =
             types::AddNoteOk::try_from(req.params.body.as_str().to_uppercase().as_str()).map_err(api::ApiError::from);
-        loud.map(|body| ops::add_note::Response::ok(body, Some(1)))
+        upper.map(|body| ops::add_note::Response::ok(body, Some(1)))
     }
     async fn set_grade(&self, _: ops::set_grade::Request) -> Result<ops::set_grade::Response, api::ApiError> {
         Ok(ops::set_grade::Response::NoContent)

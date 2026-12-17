@@ -177,8 +177,8 @@ async fn an_account_signs_up_signs_in_buys_and_signs_out() {
 
     let wrong = r#"{"email": "ann@example.com", "password": "another passphrase"}"#;
     assert_eq!(service.handle(request("POST", "/session", anonymous, Some(wrong))).await.status(), 401);
-    let nobody = r#"{"email": "bob@example.com", "password": "a long passphrase"}"#;
-    assert_eq!(service.handle(request("POST", "/session", anonymous, Some(nobody))).await.status(), 401);
+    let unknown_user = r#"{"email": "bob@example.com", "password": "a long passphrase"}"#;
+    assert_eq!(service.handle(request("POST", "/session", anonymous, Some(unknown_user))).await.status(), 401);
 
     let signed_in = service.handle(request("POST", "/session", anonymous, Some(ann))).await;
     assert_eq!(signed_in.status(), 204);

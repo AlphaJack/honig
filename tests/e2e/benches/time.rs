@@ -54,9 +54,9 @@ fn row(
 fn socket_row(runtime: &tokio::runtime::Runtime, socket: &cost::websocket::Socket) -> cost::Measured {
     use cost::websocket::{baseline, connection, generated};
     let timing = runtime.block_on(async {
-        let ours = async || connection(generated(), socket, None).await;
-        let theirs = async || connection(baseline(), socket, None).await;
-        cost::times_of(&ours, &theirs, socket.max_time).await
+        let generated_side = async || connection(generated(), socket, None).await;
+        let baseline_side = async || connection(baseline(), socket, None).await;
+        cost::times_of(&generated_side, &baseline_side, socket.max_time).await
     });
     let micros = |d: Duration| d.as_secs_f64() * 1e6;
     let sides = [micros(timing.generated), micros(timing.baseline)];
