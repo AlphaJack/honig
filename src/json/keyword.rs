@@ -1,107 +1,162 @@
-//! The keywords of a schema: JSON Schema 2020-12, the OpenAPI dialect and the older drafts that an upgrade reads. Each
-//! name is written once, in the call of `keywords!` below.
+//! The keywords of a schema (JSON Schema 2020-12, the OpenAPI dialect and the older drafts that an upgrade reads) and
+//! the members of the other OpenAPI objects. Each name is written once, in a call of `names!` below.
 
-/// Declares [`Keyword`] with the variant and the name of each keyword.
-macro_rules! keywords {
-    ($($variant:ident = $name:literal,)*) => {
-        /// A keyword of a schema, by its name in the document.
+/// Declares the enum `$name` with the variant and the name of each member.
+macro_rules! names {
+    ($(#[$meta:meta])* $name:ident { $($variant:ident = $text:literal,)* }) => {
+        $(#[$meta])*
         #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-        pub(crate) enum Keyword {
-            $(#[doc = concat!("`", $name, "`.")] $variant,)*
+        pub(crate) enum $name {
+            $(#[doc = concat!("`", $text, "`.")] $variant,)*
         }
 
-        impl Keyword {
-            /// Every keyword, in declaration order.
+        impl $name {
+            /// Every variant, in declaration order.
             pub(crate) const ALL: &[Self] = &[$(Self::$variant,)*];
 
-            /// Returns the name of the keyword in the document.
+            /// Returns the name in the document.
             pub(crate) const fn as_str(self) -> &'static str {
                 match self {
-                    $(Self::$variant => $name,)*
+                    $(Self::$variant => $text,)*
                 }
             }
 
-            /// Returns the keyword whose name is `name`.
+            /// Returns the variant whose name is `name`.
             pub(crate) fn of(name: &str) -> Option<Self> {
-                match name {
-                    $($name => Some(Self::$variant),)*
-                    _ => None,
-                }
+                Self::ALL.iter().copied().find(|v| v.as_str() == name)
             }
         }
+
+        impl AsRef<str> for $name {
+            fn as_ref(&self) -> &str {
+                self.as_str()
+            }
+        }
+
+        impl MemberName for $name {}
     };
 }
 
-keywords! {
-    MetaSchema = "$schema",
-    Id = "$id",
-    Ref = "$ref",
-    Anchor = "$anchor",
-    DynamicRef = "$dynamicRef",
-    DynamicAnchor = "$dynamicAnchor",
-    Vocabulary = "$vocabulary",
-    Comment = "$comment",
-    Defs = "$defs",
-    AllOf = "allOf",
-    AnyOf = "anyOf",
-    OneOf = "oneOf",
-    Not = "not",
-    If = "if",
-    Then = "then",
-    Else = "else",
-    DependentSchemas = "dependentSchemas",
-    PrefixItems = "prefixItems",
-    Items = "items",
-    Contains = "contains",
-    Properties = "properties",
-    PatternProperties = "patternProperties",
-    AdditionalProperties = "additionalProperties",
-    PropertyNames = "propertyNames",
-    UnevaluatedItems = "unevaluatedItems",
-    UnevaluatedProperties = "unevaluatedProperties",
-    Type = "type",
-    Enum = "enum",
-    Const = "const",
-    MultipleOf = "multipleOf",
-    Maximum = "maximum",
-    ExclusiveMaximum = "exclusiveMaximum",
-    Minimum = "minimum",
-    ExclusiveMinimum = "exclusiveMinimum",
-    MaxLength = "maxLength",
-    MinLength = "minLength",
-    Pattern = "pattern",
-    MaxItems = "maxItems",
-    MinItems = "minItems",
-    UniqueItems = "uniqueItems",
-    MaxContains = "maxContains",
-    MinContains = "minContains",
-    MaxProperties = "maxProperties",
-    MinProperties = "minProperties",
-    Required = "required",
-    DependentRequired = "dependentRequired",
-    Format = "format",
-    ContentEncoding = "contentEncoding",
-    ContentMediaType = "contentMediaType",
-    ContentSchema = "contentSchema",
-    Title = "title",
-    Description = "description",
-    Default = "default",
-    Deprecated = "deprecated",
-    ReadOnly = "readOnly",
-    WriteOnly = "writeOnly",
-    Examples = "examples",
-    Discriminator = "discriminator",
-    Xml = "xml",
-    ExternalDocs = "externalDocs",
-    Example = "example",
-    Definitions = "definitions",
-    Dependencies = "dependencies",
-    RecursiveRef = "$recursiveRef",
-    RecursiveAnchor = "$recursiveAnchor",
-    Nullable = "nullable",
-    Summary = "summary",
-    Schemas = "schemas",
-    Responses = "responses",
+/// The name of a member of a JSON object in the description: a schema [`Keyword`] or an OpenAPI [`Member`].
+pub(crate) trait MemberName: AsRef<str> + Copy {}
+
+names! {
+    /// A keyword of a schema, by its name in the document.
+    Keyword {
+        MetaSchema = "$schema",
+        Id = "$id",
+        Ref = "$ref",
+        Anchor = "$anchor",
+        DynamicRef = "$dynamicRef",
+        DynamicAnchor = "$dynamicAnchor",
+        Vocabulary = "$vocabulary",
+        Comment = "$comment",
+        Defs = "$defs",
+        AllOf = "allOf",
+        AnyOf = "anyOf",
+        OneOf = "oneOf",
+        Not = "not",
+        If = "if",
+        Then = "then",
+        Else = "else",
+        DependentSchemas = "dependentSchemas",
+        PrefixItems = "prefixItems",
+        Items = "items",
+        Contains = "contains",
+        Properties = "properties",
+        PatternProperties = "patternProperties",
+        AdditionalProperties = "additionalProperties",
+        PropertyNames = "propertyNames",
+        UnevaluatedItems = "unevaluatedItems",
+        UnevaluatedProperties = "unevaluatedProperties",
+        Type = "type",
+        Enum = "enum",
+        Const = "const",
+        MultipleOf = "multipleOf",
+        Maximum = "maximum",
+        ExclusiveMaximum = "exclusiveMaximum",
+        Minimum = "minimum",
+        ExclusiveMinimum = "exclusiveMinimum",
+        MaxLength = "maxLength",
+        MinLength = "minLength",
+        Pattern = "pattern",
+        MaxItems = "maxItems",
+        MinItems = "minItems",
+        UniqueItems = "uniqueItems",
+        MaxContains = "maxContains",
+        MinContains = "minContains",
+        MaxProperties = "maxProperties",
+        MinProperties = "minProperties",
+        Required = "required",
+        DependentRequired = "dependentRequired",
+        Format = "format",
+        ContentEncoding = "contentEncoding",
+        ContentMediaType = "contentMediaType",
+        ContentSchema = "contentSchema",
+        Title = "title",
+        Description = "description",
+        Default = "default",
+        Deprecated = "deprecated",
+        ReadOnly = "readOnly",
+        WriteOnly = "writeOnly",
+        Examples = "examples",
+        Discriminator = "discriminator",
+        Xml = "xml",
+        ExternalDocs = "externalDocs",
+        Example = "example",
+        Definitions = "definitions",
+        Dependencies = "dependencies",
+        RecursiveRef = "$recursiveRef",
+        RecursiveAnchor = "$recursiveAnchor",
+        Nullable = "nullable",
+        Summary = "summary",
+    }
+}
+
+names! {
+    /// A member of an OpenAPI object other than a schema, by its name in the document.
+    Member {
+        Schemas = "schemas",
+        Responses = "responses",
+        Paths = "paths",
+        Webhooks = "webhooks",
+        Servers = "servers",
+        Security = "security",
+        Tags = "tags",
+        OperationId = "operationId",
+        OperationRef = "operationRef",
+        Parameters = "parameters",
+        RequestBody = "requestBody",
+        Callbacks = "callbacks",
+        AdditionalOperations = "additionalOperations",
+        Name = "name",
+        In = "in",
+        Style = "style",
+        Explode = "explode",
+        AllowReserved = "allowReserved",
+        AllowEmptyValue = "allowEmptyValue",
+        Schema = "schema",
+        Content = "content",
+        ItemSchema = "itemSchema",
+        Encoding = "encoding",
+        PrefixEncoding = "prefixEncoding",
+        ItemEncoding = "itemEncoding",
+        ContentType = "contentType",
+        Headers = "headers",
+        Links = "links",
+        Value = "value",
+        DataValue = "dataValue",
+        SerializedValue = "serializedValue",
+        ExternalValue = "externalValue",
+        Ref = "$ref",
+        Summary = "summary",
+        Description = "description",
+        Deprecated = "deprecated",
+        Required = "required",
+        Default = "default",
+        Example = "example",
+        Examples = "examples",
+    }
 }
 
 /// What the generator knows about a keyword: [`Keyword::is`] tells whether a keyword is in a category.
@@ -159,9 +214,7 @@ impl Keyword {
             | Self::Type
             | Self::RecursiveRef
             | Self::RecursiveAnchor
-            | Self::Nullable
-            | Self::Schemas
-            | Self::Responses => &[],
+            | Self::Nullable => &[],
             Self::Comment | Self::Title | Self::Description => &[Category::Descriptive, Category::Prose],
             Self::Defs | Self::Definitions => &[Category::TypeNeutral, Category::SchemaMap],
             Self::AllOf | Self::AnyOf | Self::OneOf => &[Category::SchemaList],
@@ -199,11 +252,5 @@ impl Keyword {
             Self::Deprecated | Self::ExternalDocs | Self::Summary => &[Category::Descriptive],
             Self::Examples | Self::Example => &[Category::Descriptive, Category::Data],
         }
-    }
-}
-
-impl AsRef<str> for Keyword {
-    fn as_ref(&self) -> &str {
-        self.as_str()
     }
 }

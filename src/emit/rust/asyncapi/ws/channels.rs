@@ -12,6 +12,7 @@ use crate::emit::rust::space::Space;
 use crate::emit::rust::syntax::{ident, lit, pascal_ident, snake_ident, type_ident};
 use crate::ir::Api;
 use crate::ir::names::Name;
+use crate::json::Member;
 
 /// The messages each side of `channel` sends, the client's first.
 pub(crate) fn sides(channel: &Socket, role: Role) -> (&[Message], &[Message]) {
@@ -38,7 +39,7 @@ pub(crate) fn schema_type(name: &str, types: &TokenStream, space: &Space<'_>) ->
         .types
         .defs
         .iter()
-        .find(|d| d.pointer.as_ref().and_then(|p| p.component_key("schemas")).as_deref() == Some(name))?;
+        .find(|d| d.pointer.as_ref().and_then(|p| p.component_key(Member::Schemas)).as_deref() == Some(name))?;
     let name = type_ident(&def.name);
     Some(quote!(#types::#name))
 }

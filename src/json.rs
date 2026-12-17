@@ -7,20 +7,20 @@ use honig::__private::pct_decode;
 use serde_json::{Map, Value};
 
 mod keyword;
-pub(crate) use keyword::{Category, Keyword};
+pub(crate) use keyword::{Category, Keyword, Member, MemberName};
 
 /// A JSON object stored as a value or as its map.
 pub(crate) trait Fields {
     /// Returns the member named `key`.
     fn field(&self, key: &str) -> Option<&Value>;
 
-    /// Returns the value of the keyword `k`.
-    fn keyword(&self, k: Keyword) -> Option<&Value> {
-        self.field(k.as_str())
+    /// Returns the value of the member `k`.
+    fn keyword(&self, k: impl MemberName) -> Option<&Value> {
+        self.field(k.as_ref())
     }
 
-    /// Does the object have the keyword `k`?
-    fn has(&self, k: Keyword) -> bool {
+    /// Does the object have the member `k`?
+    fn has(&self, k: impl MemberName) -> bool {
         self.keyword(k).is_some()
     }
 }
@@ -150,13 +150,13 @@ impl Pointer {
     }
 
     /// Returns the key of the entry of `components.<section>` that the pointer is, unescaped. `None` for any other.
-    pub(crate) fn component_key(&self, section: &str) -> Option<String> {
+    pub(crate) fn component_key(&self, section: Member) -> Option<String> {
         let mut tokens = self.tokens();
         let (Some(components), Some(s), Some(key), None) = (tokens.next(), tokens.next(), tokens.next(), tokens.next())
         else {
             return None;
         };
-        (components == "components" && s == section).then_some(key)
+        (components == "components" && s == section.as_str()).then_some(key)
     }
 
     /// Returns whether the pointer is the whole document.
@@ -222,11 +222,11 @@ pub(crate) fn describes(key: &str) -> bool {
 /// names (`properties`, `definitions`, ...) every key is a name: a property
 /// called `default` contains a schema.
 pub(crate) fn is_data(parent: &str, key: &str) -> bool {
-    if Keyword::of(parent).is_some_and(|p| p.is(Category::SchemaMap) || p == Keyword::Schemas) {
+    if Keyword::of(parent).is_some_and(|p| p.is(Category::SchemaMap)) || Member::of(parent) == Some(Member::Schemas) {
         return false;
     }
     match Keyword::of(key) {
-        Some(Keyword::Default) => parent != Keyword::Responses.as_str(),
+        Some(Keyword::Default) => Member::of(parent) != Some(Member::Responses),
         Some(k) => k.is(Category::Data),
         None => false,
     }
