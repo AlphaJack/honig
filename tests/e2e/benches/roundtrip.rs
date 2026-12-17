@@ -21,13 +21,13 @@ fn main() -> std::process::ExitCode {
             let max = trip.max_time[at];
             let measured = runtime.block_on(async {
                 roundtrip::same_answer(&head, &base, trip.kind).await?;
-                let ours = async || {
+                let generated_side = async || {
                     std::hint::black_box(roundtrip::head(&head, trip.kind).await.ok());
                 };
-                let theirs = async || {
+                let baseline_side = async || {
                     std::hint::black_box(roundtrip::base(&base, trip.kind).await.ok());
                 };
-                Ok::<_, String>(cost::times_of(&ours, &theirs, max).await)
+                Ok::<_, String>(cost::times_of(&generated_side, &baseline_side, max).await)
             });
             let timing = match measured {
                 Ok(timing) => timing,

@@ -55,13 +55,13 @@ fn no_generated_roundtrip_allocates_much_more_than_its_baseline() {
         for trip in &roundtrip::TRIPS {
             let (allocs, baseline_allocs) = runtime.block_on(async {
                 roundtrip::same_answer(&head, &base, trip.kind).await.unwrap();
-                let ours = cost::heap_of(async || {
+                let generated_side = cost::heap_of(async || {
                     roundtrip::head(&head, trip.kind).await.ok();
                 });
-                let theirs = cost::heap_of(async || {
+                let baseline_side = cost::heap_of(async || {
                     roundtrip::base(&base, trip.kind).await.ok();
                 });
-                (ours.await.0, theirs.await.0)
+                (generated_side.await.0, baseline_side.await.0)
             });
             let allocs = allocs.saturating_sub(ROUNDTRIP_LOCKS * cost::lock_box());
             let ratio = to_f64(allocs) / to_f64(baseline_allocs.max(1));
@@ -84,9 +84,9 @@ fn no_generated_socket_allocates_much_more_than_its_baseline() {
     for socket in &SOCKETS {
         let (allocs, baseline_allocs) = runtime.block_on(async {
             same_answer(socket).await.unwrap();
-            let ours = cost::heap_of(async || connection(generated(), socket, None).await);
-            let theirs = cost::heap_of(async || connection(baseline(), socket, None).await);
-            (ours.await.0, theirs.await.0)
+            let generated_side = cost::heap_of(async || connection(generated(), socket, None).await);
+            let baseline_side = cost::heap_of(async || connection(baseline(), socket, None).await);
+            (generated_side.await.0, baseline_side.await.0)
         });
         let ratio = to_f64(allocs) / to_f64(baseline_allocs.max(1));
         let sides = [to_f64(allocs), to_f64(baseline_allocs)];

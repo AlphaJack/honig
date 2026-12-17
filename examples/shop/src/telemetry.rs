@@ -35,11 +35,11 @@ impl<W: Fn(String) + Send + Sync + 'static> WideEvents<W> {
         Self { write, slow, sample, seen: AtomicU64::new(0) }
     }
 
-    /// Whether to write the record of a request that took `took`.
-    fn keep(&self, record: &Map<String, Value>, took: Duration) -> bool {
+    /// Whether to write the record of a request that took `elapsed`.
+    fn keep(&self, record: &Map<String, Value>, elapsed: Duration) -> bool {
         let failed = record.contains_key("error.type")
             || record.get("http.response.status_code").and_then(Value::as_u64).is_some_and(|status| status >= 500);
-        failed || took >= self.slow || self.seen.fetch_add(1, Ordering::Relaxed).is_multiple_of(self.sample.max(1))
+        failed || elapsed >= self.slow || self.seen.fetch_add(1, Ordering::Relaxed).is_multiple_of(self.sample.max(1))
     }
 }
 
@@ -113,10 +113,10 @@ where
 
     fn on_close(&self, id: Id, ctx: Context<'_, S>) {
         let Some(event) = ctx.span(&id).and_then(|span| span.extensions_mut().remove::<WideEvent>()) else { return };
-        let took = event.started.elapsed();
+        let elapsed = event.started.elapsed();
         let mut fields = event.fields;
-        fields.insert("duration_us".to_owned(), u64::try_from(took.as_micros()).unwrap_or(u64::MAX).into());
-        if self.keep(&fields, took) {
+        fields.insert("duration_us".to_owned(), u64::try_from(elapsed.as_micros()).unwrap_or(u64::MAX).into());
+        if self.keep(&fields, elapsed) {
             (self.write)(Value::Object(fields).to_string());
         }
     }

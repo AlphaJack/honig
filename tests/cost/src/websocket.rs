@@ -183,11 +183,11 @@ async fn read_head(client: &mut DuplexStream, buf: &mut [u8]) {
 /// # Errors
 /// The replies differ.
 pub async fn same_answer(socket: &Socket) -> Result<(), String> {
-    let (mut ours, mut theirs) = (vec![], vec![]);
-    connection(generated(), socket, Some(&mut ours)).await;
-    connection(baseline(), socket, Some(&mut theirs)).await;
-    if ours == theirs && ours.len() == socket.writes * socket.batch {
+    let (mut generated_side, mut baseline_side) = (vec![], vec![]);
+    connection(generated(), socket, Some(&mut generated_side)).await;
+    connection(baseline(), socket, Some(&mut baseline_side)).await;
+    if generated_side == baseline_side && generated_side.len() == socket.writes * socket.batch {
         return Ok(());
     }
-    Err(format!("{}: the generated side answers {ours:?}, the baseline {theirs:?}", socket.name))
+    Err(format!("{}: the generated side answers {generated_side:?}, the baseline {baseline_side:?}", socket.name))
 }

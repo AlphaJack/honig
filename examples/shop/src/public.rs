@@ -601,8 +601,8 @@ impl api::server::SupportSocket for Chat {
     async fn ask_question(&mut self, _: types::Question) -> Result<types::Received, CloseFrame> {
         let mut support = self.support.lock().unwrap_or_else(PoisonError::into_inner);
         let full = |_| CloseFrame::new(CloseCode::INTERNAL, "the support desk takes no more questions");
-        let id = i64::try_from(support.askers.len()).map_err(full)?;
-        support.askers.push(self.account.0);
+        let id = i64::try_from(support.question_accounts.len()).map_err(full)?;
+        support.question_accounts.push(self.account.0);
         Ok(types::Received::new(id))
     }
 }

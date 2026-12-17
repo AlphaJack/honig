@@ -77,8 +77,8 @@ async fn the_callback_reaches_the_inbox_of_the_partner() {
     let unsigned = api::WebhookClient::new(ReqwestTransport::new()).with_bearer("from-the-shop");
     let refused = notify(&unsigned, &url, ready()).await;
     assert!(matches!(refused, Err(api::ClientError::UnexpectedStatus { status, .. }) if status == 401), "{refused:?}");
-    let stranger = signed(ReqwestTransport::new());
-    let refused = notify(&stranger.with_bearer("guess"), &url, ready()).await;
+    let unknown_sender = signed(ReqwestTransport::new());
+    let refused = notify(&unknown_sender.with_bearer("guess"), &url, ready()).await;
     assert!(matches!(refused, Err(api::ClientError::UnexpectedStatus { status, .. }) if status == 401), "{refused:?}");
 }
 

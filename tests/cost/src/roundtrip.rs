@@ -400,10 +400,12 @@ pub async fn same_answer(h: &Head, b: &Base, trip: Kind) -> Result<(), String> {
         trip.name(),
         bench_support::table::size(crate::payload::SIZE.load(std::sync::atomic::Ordering::Relaxed))
     );
-    let (ours, theirs) = (head(h, trip).await, base(b, trip).await);
-    match (ours, theirs) {
-        (Ok(ours), Ok(theirs)) if ours == theirs => Ok(()),
+    let (generated_side, baseline_side) = (head(h, trip).await, base(b, trip).await);
+    match (generated_side, baseline_side) {
+        (Ok(generated_side), Ok(baseline_side)) if generated_side == baseline_side => Ok(()),
         (Ok(_), Ok(_)) => Err(format!("{at}: the clients ended with different values")),
-        (ours, theirs) => Err(format!("{at}: {:?}, its baseline {:?}", ours.err(), theirs.err())),
+        (generated_side, baseline_side) => {
+            Err(format!("{at}: {:?}, its baseline {:?}", generated_side.err(), baseline_side.err()))
+        }
     }
 }
