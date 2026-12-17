@@ -7,8 +7,8 @@ use serde_json::Value;
 
 use super::super::rewrite::FALLBACK;
 use super::super::{
-    Access, Constraints, EnumValue, Field, Int, JsonKind, Kind, Leaf, NodeType, Struct, Ty, TypeDef, Union, UnionMode,
-    Variant,
+    Access, Constraints, EnumValue, Field, Int, JsonKind, Kind, Leaf, NodeType, Presence, Struct, Ty, TypeDef, Union,
+    UnionMode, Variant,
 };
 use super::Builder;
 use super::keywords::{
@@ -66,10 +66,13 @@ impl Builder<'_> {
                         // Both or neither: the property travels both ways.
                         (true, true) | (false, false) => Access::ReadWrite,
                     },
-                    spec_required: required.contains(wire.as_str()),
+                    presence: match (required.contains(wire.as_str()), self.from_v20) {
+                        (true, _) => Presence::Required,
+                        (false, true) => Presence::NullAsAbsent,
+                        (false, false) => Presence::Optional,
+                    },
                     examples: property_examples(prop, &fptr),
                     default,
-                    null_as_absent: self.from_v20 && !required.contains(wire.as_str()),
                 });
             }
         }

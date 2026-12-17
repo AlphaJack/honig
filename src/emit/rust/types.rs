@@ -15,7 +15,7 @@ use crate::emit::rust::space::Space;
 use crate::emit::rust::syntax::{pascal_ident, snake_ident, type_ident};
 use crate::ir::names::{Name, shortest_first};
 use crate::ir::types::{
-    Branch, Checked, Constraints, Field, Format, Kind, Leaf, NodeType, Struct, Ty, TypeDef, TypeId,
+    Branch, Checked, Constraints, Field, Format, Kind, Leaf, NodeType, Presence, Struct, Ty, TypeDef, TypeId,
 };
 
 pub(crate) mod access;
@@ -623,7 +623,7 @@ fn field(space: &Space<'_>, f: &Field, owner: &str) -> TokenStream {
         }
         return plain(quote!(default, skip_serializing_if = "::honig::Nullable::is_absent"));
     }
-    if f.null_as_absent {
+    if f.presence == Presence::NullAsAbsent {
         // serde's own `Option`: `null` and absent both decode as `None`.
         if let Some(read) = checked(&f.ty, "NullAsNone") {
             return plain(quote!(default, skip_serializing_if = "Option::is_none", #read));
@@ -1325,7 +1325,10 @@ fn unchecked_branches(space: &Space<'_>, c: &Checked) -> Vec<(proc_macro2::Ident
     let excludes = |own: &Struct, other: &Struct| {
         own.additional.is_none()
             && own.patterns.is_empty()
-            && other.fields.iter().any(|f| f.spec_required && !own.fields.iter().any(|o| o.wire == f.wire))
+            && other
+                .fields
+                .iter()
+                .any(|f| f.presence == Presence::Required && !own.fields.iter().any(|o| o.wire == f.wire))
     };
     union
         .variants

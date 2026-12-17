@@ -70,7 +70,7 @@ pub(crate) struct Builder<'a> {
     /// The generated crate's dependencies (`-` as `_`): an object-form `x-rust-type` refers to one of them.
     pub crates: Vec<String>,
     /// The description was Swagger 2.0: an optional property decodes `null` as absent
-    /// ([`crate::ir::types::Field::null_as_absent`]).
+    /// ([`crate::ir::types::Presence::NullAsAbsent`]).
     pub from_v20: bool,
     /// The `$ref` targets whose keywords are being collected: one met again is a cycle, whose keywords its own type
     /// carries.

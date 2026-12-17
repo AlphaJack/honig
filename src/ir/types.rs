@@ -515,10 +515,6 @@ pub(crate) struct Struct {
 
 /// One property of a struct.
 #[derive(Debug, Clone)]
-#[expect(
-    clippy::struct_excessive_bools,
-    reason = "`required` (after `default` and the direction), `deprecated`, the schema's `required` and `null` as absent are independent"
-)]
 pub(crate) struct Field {
     /// Field name.
     pub name: Name,
@@ -541,15 +537,24 @@ pub(crate) struct Field {
     pub default: Option<Value>,
     /// `readOnly` / `writeOnly`: the direction the property travels in.
     pub access: Access,
-    /// In the schema's `required`. [`TypeSpace::split_directions`] uses it to
-    /// make a one-direction property required in the type of its direction.
-    pub spec_required: bool,
+    /// Whether the schema's `required` lists the property. [`TypeSpace::split_directions`] uses it to make a
+    /// one-direction property required in the type of its direction.
+    pub presence: Presence,
     /// The own `example` and `examples` of the property as (JSON pointer, value).
     pub examples: Vec<(Pointer, Value)>,
-    /// An optional property whose `null` decodes as absent. Every optional property of a Swagger 2.0 description is
-    /// one. 2.0 has no `nullable` to say that a property may be `null`, and many 2.0 services send `null` for a
-    /// property that they leave unset. Not tri-state, because 2.0 cannot tell `null` from absent.
-    pub null_as_absent: bool,
+}
+
+/// Whether the schema's `required` lists a property.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Presence {
+    /// In `required`.
+    Required,
+    /// Not in `required`.
+    Optional,
+    /// Not in `required`, and `null` decodes as absent. Every optional property of a Swagger 2.0 description is one.
+    /// 2.0 has no `nullable` to say that a property may be `null`, and many 2.0 services send `null` for a property
+    /// that they leave unset. Not tri-state, because 2.0 cannot tell `null` from absent.
+    NullAsAbsent,
 }
 
 /// The direction a property travels in.

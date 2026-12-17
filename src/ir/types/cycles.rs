@@ -1,6 +1,6 @@
 //! Breaking reference cycles: a type that contains itself by value is boxed where the cycle closes.
 
-use super::{Access, Kind, Ty, TypeDef, TypeId, TypeSpace};
+use super::{Access, Kind, Presence, Ty, TypeDef, TypeId, TypeSpace};
 
 /// Collects the direct (by-value) references from a type expression. `Vec` and `Map`
 /// already allocate. So they do not count.
@@ -20,7 +20,7 @@ pub(crate) fn direction(kind: Kind, keep: Access) -> Kind {
         Kind::Struct(mut s) => {
             s.fields.retain(|f| f.access == Access::ReadWrite || f.access == keep);
             for f in s.fields.iter_mut().filter(|f| f.access == keep) {
-                f.required = f.spec_required || f.default.is_some();
+                f.required = f.presence == Presence::Required || f.default.is_some();
             }
             Kind::Struct(s)
         }
