@@ -40,10 +40,14 @@ async fn labels_session<S: LabelsSocket>(
         };
         let answered: Result<
             Option<::honig::websocket::Message>,
-            ::honig::websocket::CloseFrame,
+            ::honig::websocket::Close<::honig::websocket::Message>,
         > = match message {
             super::channels::LabelsClientMessage::LabelText(message) => {
-                connection.receive_label_text(message).await.map(|()| None)
+                connection
+                    .receive_label_text(message)
+                    .await
+                    .map(|()| None)
+                    .map_err(::honig::websocket::Close::from)
             }
         };
         match answered {
@@ -54,7 +58,10 @@ async fn labels_session<S: LabelsSocket>(
             }
             Ok(None) => {}
             Err(close) => {
-                socket.close(close).await;
+                if let Some(reply) = close.reply {
+                    let _sent = socket.send(reply).await;
+                }
+                socket.close(close.frame).await;
                 return;
             }
         }

@@ -11,7 +11,7 @@ use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
 use axum::http::{Request, Response};
 use axum::routing::any;
 use e2e::asyncapi_live_orders::api::{ApiError, Server, operations, server, types};
-use honig::websocket::{CloseFrame, HyperUpgrades};
+use honig::websocket::{Close, CloseFrame, HyperUpgrades};
 use hyper::body::{Body, Incoming};
 use hyper_util::rt::{TokioExecutor, TokioIo};
 use hyper_util::service::TowerToHyperService;
@@ -71,7 +71,10 @@ impl server::Api for Shop {
 }
 
 impl server::OrdersSocket for Orders {
-    async fn receive_subscribe(&mut self, message: types::Subscribe) -> Result<types::Subscribed, CloseFrame> {
+    async fn receive_subscribe(
+        &mut self,
+        message: types::Subscribe,
+    ) -> Result<types::Subscribed, Close<types::Subscribed>> {
         Ok(types::Subscribed::new(message.order_id, types::SubscribedStatus::Packed))
     }
 

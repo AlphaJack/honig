@@ -7,7 +7,7 @@ use rust_decimal::Decimal;
 use std::collections::BTreeMap;
 use std::sync::PoisonError;
 
-use honig::websocket::{CloseCode, CloseFrame};
+use honig::websocket::{Close, CloseCode, CloseFrame};
 
 use crate::api::internal::operations::StaffScope;
 use crate::api::public::{self as api, operations as ops, operations::AccountScope, types};
@@ -598,7 +598,7 @@ impl std::fmt::Debug for Chat {
 }
 
 impl api::server::SupportSocket for Chat {
-    async fn ask_question(&mut self, _: types::Question) -> Result<types::Received, CloseFrame> {
+    async fn ask_question(&mut self, _: types::Question) -> Result<types::Received, Close<types::Received>> {
         let mut support = self.support.lock().unwrap_or_else(PoisonError::into_inner);
         let full = |_| CloseFrame::new(CloseCode::INTERNAL, "the support desk takes no more questions");
         let id = i64::try_from(support.question_accounts.len()).map_err(full)?;

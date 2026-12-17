@@ -85,7 +85,7 @@ The staff answer with `POST /support/questions/{questionId}/answer` of the inter
 {{#include ../../../examples/shop/src/internal.rs:answer}}
 ```
 
-An `Err(CloseFrame)` from a method closes the connection with its code. Honig answers pings and the close: [`honig::websocket`](https://docs.rs/honig/latest/honig/websocket/index.html) lists what a socket does for you.
+An `Err` from a method closes the connection with its code. A method with a reply returns `Close<R>`: a `CloseFrame` converts into it, and [`Close::after`](https://docs.rs/honig/latest/honig/websocket/struct.Close.html#method.after) sends a reply before the close, as a server that refuses a login does. Honig answers pings and the close: [`honig::websocket`](https://docs.rs/honig/latest/honig/websocket/index.html) lists what a socket does for you.
 
 ## Serve it
 

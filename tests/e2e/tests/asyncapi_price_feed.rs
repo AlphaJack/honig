@@ -9,7 +9,7 @@ use std::time::{Duration, Instant};
 
 use e2e::asyncapi_price_feed::api::{self, Client, Server, operations as ops, server, types};
 use honig::websocket::{
-    CloseCode, CloseFrame, HyperUpgrades, Inbound, Keepalive, Message, Reconnect, accept_socket, open,
+    Close, CloseCode, CloseFrame, HyperUpgrades, Inbound, Keepalive, Message, Reconnect, accept_socket, open,
 };
 use honig::{Body, ClientError, Credential, Granted, Request, ReqwestTransport};
 use hyper::body::Incoming;
@@ -19,6 +19,9 @@ use std::convert::Infallible;
 
 /// The key of a service.
 const KEY: &str = "service-key";
+
+/// A product that the feed no longer carries.
+const RETIRED: &str = "MUG-0";
 
 /// Records who opened each connection. With `restarting` the first connection goes away, as on a deploy.
 #[derive(Clone, Default)]
@@ -76,15 +79,23 @@ fn heartbeat() -> types::Heartbeat {
 }
 
 impl server::FeedSocket for Prices {
-    async fn receive_ping(&mut self, _: types::Ping) -> Result<types::Pong, CloseFrame> {
+    async fn receive_ping(&mut self, _: types::Ping) -> Result<types::Pong, Close<types::Pong>> {
         Ok(types::Pong::new())
     }
 
-    async fn subscribe(&mut self, _: types::Subscribe) -> Result<types::SubscribeReply, CloseFrame> {
+    async fn subscribe(&mut self, _: types::Subscribe) -> Result<types::SubscribeReply, Close<types::SubscribeReply>> {
         Ok(types::PriceInfo::new().into())
     }
 
-    async fn unsubscribe(&mut self, _: types::Unsubscribe) -> Result<types::SubscriptionStatus, CloseFrame> {
+    /// A retired product gets the error status, then the close: the feed carries it no more.
+    async fn unsubscribe(
+        &mut self,
+        message: types::Unsubscribe,
+    ) -> Result<types::SubscriptionStatus, Close<types::SubscriptionStatus>> {
+        if message.products.iter().flatten().any(|p| p == RETIRED) {
+            let status = types::SubscriptionStatusError::new(format!("{RETIRED} is retired")).into();
+            return Err(Close::after(status, CloseFrame::new(CloseCode::POLICY, "retired product")));
+        }
         Ok(types::SubscriptionStatusSuccess::new(1, "prices").into())
     }
 }
@@ -162,6 +173,28 @@ async fn a_branch_of_a_checked_union_is_sent_as_it() {
     let mut prices = client.open_feed().await.unwrap();
     let status = prices.unsubscribe(&types::Unsubscribe::new()).await.unwrap();
     assert_eq!(status, types::SubscriptionStatusSuccess::new(1, "prices").into());
+}
+
+/// A handler that closes after its reply sends the reply first: the client reads the error status, then the close.
+#[tokio::test]
+async fn a_reply_goes_out_before_the_close_it_comes_with() {
+    let (mut req, mut opening) = open("http://feed.example.com/".parse().unwrap(), http::Version::HTTP_11).unwrap();
+    req.headers_mut().insert(http::header::HOST, http::HeaderValue::from_static("feed.example.com"));
+    req.headers_mut().insert("x-feed-key", http::HeaderValue::from_static(KEY));
+    let mut unsubscribe = types::Unsubscribe::new();
+    unsubscribe.products = Some(vec![RETIRED.to_owned()]);
+    *req.body_mut() = opening.frames().unwrap();
+    let resp = tower::ServiceExt::oneshot(Server::new(Feed::default()).into_service(), req).await.unwrap();
+    let (head, body) = resp.into_parts();
+    let mut socket = opening.finish(&head, body.into_stream(), 1 << 16).unwrap().0;
+    socket.send(Message::Text(serde_json::to_string(&unsubscribe).unwrap())).await.unwrap();
+    let mut received = vec![];
+    while let Some(Ok(Message::Text(text))) = socket.recv().await {
+        received.push(serde_json::from_str::<types::FeedServerMessage>(&text).unwrap());
+    }
+    let status = types::SubscriptionStatusError::new(format!("{RETIRED} is retired"));
+    assert_eq!(received, [heartbeat().into(), types::SubscriptionStatus::from(status).into()]);
+    assert_eq!(socket.close_frame().map(CloseFrame::code), Some(CloseCode::POLICY));
 }
 
 /// An operation layer sees the handshake as a request of the socket's operation, so a limit per sender or a timeout
