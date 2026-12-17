@@ -18,12 +18,12 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::{Map, Value};
 
-use crate::json::{Doc, Pointer, join, pointer};
+use crate::json::{Doc, Fields, Keyword, Pointer, join, pointer};
 
 /// Returns the document with every bound generic specialized. `None` when it has
 /// no `$dynamicRef` to specialize.
 pub(crate) fn monomorphize(doc: &Doc) -> Option<Doc> {
-    if !crate::json::mentions(&doc.root, "$dynamicRef") {
+    if !crate::json::mentions(&doc.root, Keyword::DynamicRef.as_str()) {
         return None;
     }
     let mut root = doc.root.clone();
@@ -93,11 +93,17 @@ fn rewrite(
 /// generic, $defs: {.. $dynamicAnchor ..}}`. A `$dynamicAnchor` of `o` itself binds its name to `o`: `{$dynamicAnchor:
 /// node, $ref: tree}` makes the tree's nodes copies of `o`.
 fn specialize_site(doc: &Doc, o: &Map<String, Value>, ptr: &Pointer) -> Option<Map<String, Value>> {
-    let r = o.get("$ref")?.as_str()?;
-    let mut bindings: BTreeMap<String, Pointer> = (o.get("$defs").and_then(Value::as_object).into_iter().flatten())
-        .filter_map(|(k, d)| Some((d.get("$dynamicAnchor")?.as_str()?.to_owned(), join(&join(ptr, "$defs"), k))))
-        .collect();
-    if let Some(own) = o.get("$dynamicAnchor").and_then(Value::as_str) {
+    let r = o.keyword(Keyword::Ref)?.as_str()?;
+    let mut bindings: BTreeMap<String, Pointer> = (o
+        .keyword(Keyword::Defs)
+        .and_then(Value::as_object)
+        .into_iter()
+        .flatten())
+    .filter_map(|(k, d)| {
+        Some((d.keyword(Keyword::DynamicAnchor)?.as_str()?.to_owned(), join(&join(ptr, Keyword::Defs.as_str()), k)))
+    })
+    .collect();
+    if let Some(own) = o.keyword(Keyword::DynamicAnchor).and_then(Value::as_str) {
         bindings.insert(own.to_owned(), ptr.clone());
     }
     if bindings.is_empty() {
@@ -112,20 +118,22 @@ fn specialize_site(doc: &Doc, o: &Map<String, Value>, ptr: &Pointer) -> Option<M
     let Value::Object(mut body) = binder.bind(target, false) else { return None };
     // The generic's own `$id` would make the copy a second resource of that name. The site's own `$id` stays: the
     // site is still its resource, and its `$dynamicAnchor`s scope there.
-    body.remove("$id");
-    let own = o.iter().filter(|(k, _)| *k != "$ref");
+    body.remove(Keyword::Id.as_str());
+    let own = o.iter().filter(|(k, _)| Keyword::of(k) != Some(Keyword::Ref));
     // Both apply. A keyword that both have (`properties`) keeps each: the generic's becomes a member of `allOf`.
     // `$defs` and annotations apply to no value: the site's stand.
     let applies = |k: &str| {
-        !matches!(k, "$defs" | "definitions" | "$dynamicAnchor" | "$anchor" | "$comment" | "$schema" | "description")
-            && !matches!(k, "title" | "examples" | "example" | "deprecated")
+        use Keyword as K;
+        let none = [K::Defs, K::Definitions, K::DynamicAnchor, K::Anchor, K::Comment, K::MetaSchema, K::Description];
+        !Keyword::of(k)
+            .is_some_and(|k| none.contains(&k) || matches!(k, K::Title | K::Examples | K::Example | K::Deprecated))
             && !k.starts_with("x-")
     };
     if own.clone().any(|(k, x)| applies(k) && body.get(k).is_some_and(|b| b != x)) {
         let mut out: Map<String, Value> = own.map(|(k, x)| (k.clone(), x.clone())).collect();
         let mut members = vec![Value::Object(body)];
-        members.extend(out.remove("allOf").and_then(|a| a.as_array().cloned()).into_iter().flatten());
-        out.insert("allOf".into(), Value::Array(members));
+        members.extend(out.remove(Keyword::AllOf.as_str()).and_then(|a| a.as_array().cloned()).into_iter().flatten());
+        out.insert(Keyword::AllOf.as_str().into(), Value::Array(members));
         binder.hoist(&mut out);
         return Some(out);
     }
@@ -144,7 +152,7 @@ fn anchor_name(doc: &Doc, r: &str) -> Option<String> {
     }
     let local = doc.local_pointer(r)?;
     let target = pointer(&doc.root, &local)?;
-    target.get("$dynamicAnchor").and_then(Value::as_str).map(String::from)
+    target.keyword(Keyword::DynamicAnchor).and_then(Value::as_str).map(String::from)
 }
 
 /// Binds the anchors of one site in the generics that it reaches. Each generic is copied once, bound, into the `$defs`
@@ -166,7 +174,7 @@ impl<'d> Binder<'d> {
     /// Returns a binder of `bindings` for the site at `site`, which stands for the generic at `generic`.
     fn new(doc: &'d Doc, bindings: &'d BTreeMap<String, Pointer>, generic: &Pointer, site: &Pointer) -> Self {
         let copies = BTreeMap::from([(generic.clone(), site.clone())]);
-        Self { doc, bindings, defs: join(site, "$defs"), copies, made: vec![] }
+        Self { doc, bindings, defs: join(site, Keyword::Defs.as_str()), copies, made: vec![] }
     }
 
     /// Returns `v` with `$dynamicRef`s to bound anchors replaced, and each `$ref` into a generic that uses them pointed
@@ -175,23 +183,24 @@ impl<'d> Binder<'d> {
     fn bind(&mut self, v: &Value, own_scope: bool) -> Value {
         match v {
             Value::Object(o) => {
-                if let Some(name) = o.get("$dynamicRef").and_then(Value::as_str).and_then(|r| anchor_name(self.doc, r))
+                if let Some(name) =
+                    o.keyword(Keyword::DynamicRef).and_then(Value::as_str).and_then(|r| anchor_name(self.doc, r))
                     && let Some(to) = self.bindings.get(&name)
                 {
                     let mut rest = o.clone();
-                    rest.remove("$dynamicRef");
-                    rest.insert("$ref".into(), Value::String(format!("#{to}")));
+                    rest.remove(Keyword::DynamicRef.as_str());
+                    rest.insert(Keyword::Ref.as_str().into(), Value::String(format!("#{to}")));
                     return Value::Object(rest);
                 }
-                if let Some(copy) = o.get("$ref").and_then(Value::as_str).and_then(|r| self.copy_of(r)) {
+                if let Some(copy) = o.keyword(Keyword::Ref).and_then(Value::as_str).and_then(|r| self.copy_of(r)) {
                     let mut rest = o.clone();
-                    rest.insert("$ref".into(), Value::String(format!("#{copy}")));
+                    rest.insert(Keyword::Ref.as_str().into(), Value::String(format!("#{copy}")));
                     return Value::Object(rest);
                 }
                 Value::Object(
                     o.iter()
                         .map(|(k, x)| {
-                            let kept = own_scope && x.get("$id").is_some();
+                            let kept = own_scope && x.keyword(Keyword::Id).is_some();
                             (k.clone(), if kept { x.clone() } else { self.bind(x, own_scope) })
                         })
                         .collect(),
@@ -228,7 +237,7 @@ impl<'d> Binder<'d> {
         let mut body = self.bind(target, false);
         // The generic's own `$id` would make the copy a second resource of that name.
         if let Value::Object(b) = &mut body {
-            b.remove("$id");
+            b.remove(Keyword::Id.as_str());
         }
         self.made[i].1 = body;
         Some(copy)
@@ -239,7 +248,7 @@ impl<'d> Binder<'d> {
         if self.made.is_empty() {
             return;
         }
-        let defs = o.entry("$defs").or_insert_with(|| Value::Object(Map::new()));
+        let defs = o.entry(Keyword::Defs.as_str()).or_insert_with(|| Value::Object(Map::new()));
         if let Value::Object(defs) = defs {
             defs.extend(self.made);
         }
@@ -250,14 +259,14 @@ impl<'d> Binder<'d> {
 fn uses_any(doc: &Doc, v: &Value, bindings: &BTreeMap<String, Pointer>, seen: &mut BTreeSet<Pointer>) -> bool {
     match v {
         Value::Object(o) => {
-            if o.get("$dynamicRef")
+            if o.keyword(Keyword::DynamicRef)
                 .and_then(Value::as_str)
                 .and_then(|r| anchor_name(doc, r))
                 .is_some_and(|n| bindings.contains_key(&n))
             {
                 return true;
             }
-            if let Some(p) = o.get("$ref").and_then(Value::as_str).and_then(|r| doc.local_pointer(r))
+            if let Some(p) = o.keyword(Keyword::Ref).and_then(Value::as_str).and_then(|r| doc.local_pointer(r))
                 && seen.insert(p.clone())
                 && pointer(&doc.root, &p).is_some_and(|t| uses_any(doc, t, bindings, seen))
             {

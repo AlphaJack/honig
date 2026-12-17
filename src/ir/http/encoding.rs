@@ -3,6 +3,7 @@
 use serde_json::Value;
 
 use crate::json;
+use crate::json::{Fields, Member};
 
 /// Multipart parts nested inside multipart parts that get their own encoding.
 const MAX_ENCODING_DEPTH: usize = 3;
@@ -12,14 +13,14 @@ const MAX_ENCODING_DEPTH: usize = 3;
 /// `prefixEncoding` (`files/0`) and `itemEncoding` (`files/*`).
 pub(super) fn property_encoding(media_obj: &Value) -> Vec<(String, String)> {
     let mut out = vec![];
-    for (prop, enc) in media_obj.get("encoding").and_then(Value::as_object).into_iter().flatten() {
+    for (prop, enc) in media_obj.keyword(Member::Encoding).and_then(Value::as_object).into_iter().flatten() {
         nested_encoding(prop, enc, &mut out, 0);
     }
     out
 }
 
 fn nested_encoding(path: &str, enc: &Value, out: &mut Vec<(String, String)>, depth: usize) {
-    let ct = enc.get("contentType").and_then(Value::as_str);
+    let ct = enc.keyword(Member::ContentType).and_then(Value::as_str);
     if let Some(ct) = ct {
         out.push((path.to_owned(), ct.to_owned()));
     }
@@ -29,26 +30,26 @@ fn nested_encoding(path: &str, enc: &Value, out: &mut Vec<(String, String)>, dep
     {
         return;
     }
-    for (k, e) in enc.get("encoding").and_then(Value::as_object).into_iter().flatten() {
+    for (k, e) in enc.keyword(Member::Encoding).and_then(Value::as_object).into_iter().flatten() {
         nested_encoding(&format!("{path}/{k}"), e, out, depth + 1);
     }
-    for (i, e) in json::items(enc.get("prefixEncoding")) {
+    for (i, e) in json::items(enc.keyword(Member::PrefixEncoding)) {
         nested_encoding(&format!("{path}/{i}"), e, out, depth + 1);
     }
-    if let Some(e) = enc.get("itemEncoding") {
+    if let Some(e) = enc.keyword(Member::ItemEncoding) {
         nested_encoding(&format!("{path}/*"), e, out, depth + 1);
     }
 }
 
 /// Returns `prefixEncoding` / `itemEncoding` content types keyed by position or `*`.
 pub(super) fn positional_encoding(media_obj: &Value, open_prefix: Option<usize>) -> Vec<(String, String)> {
-    let ct = |e: &Value| e.get("contentType").and_then(Value::as_str).map(String::from);
+    let ct = |e: &Value| e.keyword(Member::ContentType).and_then(Value::as_str).map(String::from);
     let mut out: Vec<(String, String)> = media_obj
-        .get("prefixEncoding")
+        .keyword(Member::PrefixEncoding)
         .and_then(Value::as_array)
         .map(|es| es.iter().enumerate().filter_map(|(i, e)| Some((i.to_string(), ct(e)?))).collect())
         .unwrap_or_default();
-    if let Some(c) = media_obj.get("itemEncoding").and_then(ct) {
+    if let Some(c) = media_obj.keyword(Member::ItemEncoding).and_then(ct) {
         out.push(("*".to_owned(), c));
     }
     if let Some(n) = open_prefix {

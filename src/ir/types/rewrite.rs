@@ -6,17 +6,18 @@ use std::collections::BTreeSet;
 use serde_json::Value;
 
 use crate::json;
+use crate::json::{Fields, Keyword};
 
 /// Returns the values that an `if` tests: `{properties: {P: {const: V}}}` or a string
 /// `enum` with an optional `required: [P]`. Returns (P, values).
 pub(crate) fn tested_value(cond: &Value) -> Option<(String, Vec<String>)> {
     let c = cond.as_object()?;
-    if c.keys().any(|k| k != "properties" && k != "required" && k != "type") {
+    if c.keys().any(|k| !matches!(Keyword::of(k), Some(Keyword::Properties | Keyword::Required | Keyword::Type))) {
         return None;
     }
-    let props = c.get("properties")?.as_object()?;
+    let props = c.keyword(Keyword::Properties)?.as_object()?;
     let [(p, test)] = props.iter().collect::<Vec<_>>()[..] else { return None };
-    let values = match (test.get("const"), test.get("enum").and_then(Value::as_array)) {
+    let values = match (test.keyword(Keyword::Const), test.keyword(Keyword::Enum).and_then(Value::as_array)) {
         (Some(Value::String(v)), _) => vec![v.clone()],
         (None, Some(values)) if !values.is_empty() => {
             values.iter().map(json::owned_str).collect::<Option<Vec<String>>>()?
@@ -31,9 +32,9 @@ pub(crate) fn tested_value(cond: &Value) -> Option<(String, Vec<String>)> {
 fn plain(t: Option<&Value>) -> bool {
     match t {
         None | Some(Value::Bool(true)) => true,
-        Some(Value::Object(t)) => {
-            t.keys().all(|k| matches!(k.as_str(), "properties" | "required") || json::describes(k))
-        }
+        Some(Value::Object(t)) => t
+            .keys()
+            .all(|k| matches!(Keyword::of(k), Some(Keyword::Properties | Keyword::Required)) || json::describes(k)),
         Some(_) => false,
     }
 }
@@ -50,16 +51,18 @@ pub(crate) const FALLBACK: &str = "x-honig-fallback";
 /// validation.
 pub(crate) fn conditional_union(o: &serde_json::Map<String, Value>) -> Option<Value> {
     let mut pairs: Vec<(&Value, Option<&Value>, Option<&Value>)> = vec![];
-    if let Some(i) = o.get("if") {
-        pairs.push((i, o.get("then"), o.get("else")));
+    if let Some(i) = o.keyword(Keyword::If) {
+        pairs.push((i, o.keyword(Keyword::Then), o.keyword(Keyword::Else)));
     }
-    let members = o.get("allOf").and_then(Value::as_array);
+    let members = o.keyword(Keyword::AllOf).and_then(Value::as_array);
     let conditional = |m: &Value| {
-        m.as_object()
-            .is_some_and(|m| m.contains_key("if") && m.keys().all(|k| matches!(k.as_str(), "if" | "then" | "else")))
+        m.as_object().is_some_and(|m| {
+            m.has(Keyword::If)
+                && m.keys().all(|k| matches!(Keyword::of(k), Some(Keyword::If | Keyword::Then | Keyword::Else)))
+        })
     };
     for m in members.into_iter().flatten().filter(|m| conditional(m)) {
-        pairs.push((m.get("if")?, m.get("then"), m.get("else")));
+        pairs.push((m.keyword(Keyword::If)?, m.keyword(Keyword::Then), m.keyword(Keyword::Else)));
     }
     if pairs.is_empty() {
         return None;
@@ -88,7 +91,9 @@ pub(crate) fn conditional_union(o: &serde_json::Map<String, Value>) -> Option<Va
     let requires = |v: Option<&Value>| {
         v.and_then(Value::as_array).is_some_and(|r| r.iter().any(|x| x.as_str() == Some(prop.as_str())))
     };
-    if !requires(o.get("required")) && !pairs.iter().all(|(cond, ..)| requires(cond.get("required"))) {
+    if !requires(o.keyword(Keyword::Required))
+        && !pairs.iter().all(|(cond, ..)| requires(cond.keyword(Keyword::Required)))
+    {
         return None;
     }
     if !pairs
@@ -98,17 +103,17 @@ pub(crate) fn conditional_union(o: &serde_json::Map<String, Value>) -> Option<Va
         return None;
     }
     let mut base = o.clone();
-    for k in ["if", "then", "else"] {
-        base.remove(k);
+    for k in [Keyword::If, Keyword::Then, Keyword::Else] {
+        base.remove(k.as_str());
     }
     if let Some(rest) = members.map(|ms| ms.iter().filter(|m| !conditional(m)).cloned().collect::<Vec<_>>()) {
         if rest.is_empty() {
-            base.remove("allOf");
+            base.remove(Keyword::AllOf.as_str());
         } else {
-            base.insert("allOf".into(), Value::Array(rest));
+            base.insert(Keyword::AllOf.as_str().into(), Value::Array(rest));
         }
     }
-    base.entry("type").or_insert_with(|| Value::String("object".into()));
+    base.entry(Keyword::Type.as_str()).or_insert_with(|| Value::String("object".into()));
     let branch = |extra: Option<&Value>, pin: Option<&[String]>| branch(&base, &prop, extra, pin);
     let mut one_of: Vec<Value> = branches.iter().map(|(values, then)| branch(*then, Some(values))).collect();
     if otherwise != Some(&Value::Bool(false)) {
@@ -118,37 +123,37 @@ pub(crate) fn conditional_union(o: &serde_json::Map<String, Value>) -> Option<Va
         }
         one_of.push(fallback);
     }
-    Some(serde_json::json!({ "oneOf": one_of }))
+    Some(serde_json::json!({ Keyword::OneOf.as_str(): one_of }))
 }
 
 /// Returns the branch of a conditional union: `base` with the properties and required names of `extra` (a `then` or an
 /// `else`) and, with `pin`, `prop` fixed to those values. A property that both describe must meet both.
 fn branch(base: &serde_json::Map<String, Value>, prop: &str, extra: Option<&Value>, pin: Option<&[String]>) -> Value {
     let mut b = base.clone();
-    let mut props = json::object(&b, "properties").cloned().unwrap_or_default();
-    let mut required: Vec<Value> = b.get("required").and_then(Value::as_array).cloned().unwrap_or_default();
+    let mut props = json::object(&b, Keyword::Properties).cloned().unwrap_or_default();
+    let mut required: Vec<Value> = b.keyword(Keyword::Required).and_then(Value::as_array).cloned().unwrap_or_default();
     if let Some(t) = extra.and_then(Value::as_object) {
-        for (name, schema) in json::object(t, "properties").into_iter().flatten() {
+        for (name, schema) in json::object(t, Keyword::Properties).into_iter().flatten() {
             let both = match props.remove(name) {
-                Some(own) => serde_json::json!({ "allOf": [own, schema] }),
+                Some(own) => serde_json::json!({ Keyword::AllOf.as_str(): [own, schema] }),
                 None => schema.clone(),
             };
             props.insert(name.clone(), both);
         }
-        required.extend(t.get("required").and_then(Value::as_array).cloned().unwrap_or_default());
+        required.extend(t.keyword(Keyword::Required).and_then(Value::as_array).cloned().unwrap_or_default());
     }
     if let Some(values) = pin {
         let pinned = match values {
-            [v] => serde_json::json!({ "const": v }),
-            _ => serde_json::json!({ "type": "string", "enum": values }),
+            [v] => serde_json::json!({ Keyword::Const.as_str(): v }),
+            _ => serde_json::json!({ Keyword::Type.as_str(): "string", Keyword::Enum.as_str(): values }),
         };
         props.insert(prop.to_owned(), pinned);
         required.push(Value::String(prop.to_owned()));
     }
     let mut seen = BTreeSet::new();
     required.retain(|r| r.as_str().is_some_and(|r| seen.insert(r.to_owned())));
-    b.insert("properties".into(), Value::Object(props));
-    b.insert("required".into(), Value::Array(required));
+    b.insert(Keyword::Properties.as_str().into(), Value::Object(props));
+    b.insert(Keyword::Required.as_str().into(), Value::Array(required));
     Value::Object(b)
 }
 

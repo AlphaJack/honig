@@ -7,7 +7,7 @@ use serde_json::Value;
 use crate::ir::types::rewrite::FALLBACK;
 use crate::ir::types::{UnionMode, Variant};
 use crate::json;
-use crate::json::Pointer;
+use crate::json::{Fields, Keyword, Pointer};
 
 /// Returns a union tagged by one property with distinct constants in every branch
 /// (a conditional union's fallback branch accepts every other value).
@@ -19,7 +19,7 @@ pub(crate) fn inferred_tag(
     let candidates: Vec<String> = resolved
         .first()?
         .as_ref()?
-        .get("properties")
+        .keyword(Keyword::Properties)
         .and_then(Value::as_object)
         .map(|p| p.keys().cloned().collect())?;
     let fallback = branches.iter().position(|(b, _)| b.get(FALLBACK) == Some(&Value::Bool(true)));
@@ -53,10 +53,12 @@ pub(crate) fn inferred_tag(
 /// Does a branch require `prop`, in its own `required` or in that of one of its `allOf` members?
 fn requires(m: &serde_json::Map<String, Value>, prop: &str) -> bool {
     let own = |m: &serde_json::Map<String, Value>| {
-        m.get("required").and_then(Value::as_array).is_some_and(|r| r.iter().any(|x| x == prop))
+        m.keyword(Keyword::Required).and_then(Value::as_array).is_some_and(|r| r.iter().any(|x| x == prop))
     };
     own(m)
-        || m.get("allOf").and_then(Value::as_array).is_some_and(|all| all.iter().filter_map(Value::as_object).any(own))
+        || m.keyword(Keyword::AllOf)
+            .and_then(Value::as_array)
+            .is_some_and(|all| all.iter().filter_map(Value::as_object).any(own))
 }
 
 /// Returns the string values that a branch pins `prop` to. That is its `const` or every value of its `enum`.
@@ -64,17 +66,17 @@ pub(crate) fn consts_of(m: &serde_json::Map<String, Value>, prop: &str) -> Optio
     if let Some(c) = const_of(m, prop) {
         return Some(vec![c]);
     }
-    let values = m.get("properties")?.get(prop)?.get("enum")?.as_array()?;
+    let values = m.keyword(Keyword::Properties)?.get(prop)?.keyword(Keyword::Enum)?.as_array()?;
     let strings: Option<Vec<String>> = values.iter().map(json::owned_str).collect();
     strings.filter(|s| !s.is_empty())
 }
 
 pub(crate) fn const_of(m: &serde_json::Map<String, Value>, prop: &str) -> Option<String> {
-    let p = m.get("properties")?.get(prop)?;
-    if let Some(c) = p.get("const").and_then(Value::as_str) {
+    let p = m.keyword(Keyword::Properties)?.get(prop)?;
+    if let Some(c) = p.keyword(Keyword::Const).and_then(Value::as_str) {
         return Some(c.to_owned());
     }
-    match p.get("enum").and_then(Value::as_array) {
+    match p.keyword(Keyword::Enum).and_then(Value::as_array) {
         Some(values) if values.len() == 1 => values[0].as_str().map(String::from),
         _ => None,
     }
