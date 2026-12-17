@@ -30,7 +30,7 @@ pub(crate) fn now() -> Duration {
 /// Waits `delay` under any executor. One thread for the process wakes each task at its deadline.
 pub(crate) fn sleep(delay: Duration) -> Sleep {
     static IDS: AtomicU64 = AtomicU64::new(0);
-    Sleep { until: Instant::now() + delay, id: IDS.fetch_add(1, Ordering::Relaxed), waiting: false }
+    Sleep { until: Instant::now() + delay, id: IDS.fetch_add(1, Ordering::Relaxed), waiting: None }
 }
 
 /// The future [`sleep`] returns.
@@ -38,8 +38,8 @@ pub(crate) struct Sleep {
     until: Instant,
     /// Tells two sleeps with the same deadline apart in the queue of the timer thread.
     id: u64,
-    /// Whether its waker is in that queue.
-    waiting: bool,
+    /// The waker it put in that queue.
+    waiting: Option<Waker>,
 }
 
 /// The waiting sleeps by deadline and id with the task each wakes, and the signal that the earliest one changed.
@@ -86,17 +86,26 @@ impl Future for Sleep {
         if Instant::now() >= self.until {
             return Poll::Ready(());
         }
+        // A sleep polled again by the same task, as a select polls it on each wake, is already in the queue.
+        if !crate::waker::register(&mut self.waiting, cx) {
+            return Poll::Pending;
+        }
         let t = timers();
-        t.queue.lock().unwrap_or_else(PoisonError::into_inner).insert((self.until, self.id), cx.waker().clone());
-        self.waiting = true;
-        t.changed.notify_one();
+        let mut queue = t.queue.lock().unwrap_or_else(PoisonError::into_inner);
+        queue.insert((self.until, self.id), cx.waker().clone());
+        let earliest = queue.first_key_value().is_some_and(|(key, _)| *key == (self.until, self.id));
+        drop(queue);
+        // The timer thread sleeps until the earliest deadline: a later one does not change when it wakes.
+        if earliest {
+            t.changed.notify_one();
+        }
         Poll::Pending
     }
 }
 
 impl Drop for Sleep {
     fn drop(&mut self) {
-        if self.waiting {
+        if self.waiting.is_some() {
             timers().queue.lock().unwrap_or_else(PoisonError::into_inner).remove(&(self.until, self.id));
         }
     }

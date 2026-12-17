@@ -17,6 +17,7 @@ use crate::MaybeSend;
 use crate::source::BodySource;
 #[cfg(feature = "server")]
 use crate::source::drive;
+use crate::waker::register;
 use crate::{ByteStream, ClientError, Pending};
 
 /// The bytes after an upgrade, which [`hyper_upgrades`](super::hyper_upgrades) puts beside the body of the request:
@@ -389,13 +390,6 @@ struct Queue {
     socket: Option<Waker>,
     /// A close frame went out: no frame follows it (section 5.5.1).
     close_sent: bool,
-}
-
-/// Stores `cx`'s waker in `slot` unless it is there already.
-fn register(slot: &mut Option<Waker>, cx: &Context<'_>) {
-    if !slot.as_ref().is_some_and(|w| w.will_wake(cx.waker())) {
-        *slot = Some(cx.waker().clone());
-    }
 }
 
 /// Returns the queue that `shared` refers to, locked.
