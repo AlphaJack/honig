@@ -28,7 +28,7 @@ pub(crate) const METHODS: &[&str] = &["get", "put", "post", "delete", "options",
 /// The HTTP methods a Swagger 2.0 Path Item has a field for.
 pub(crate) const SWAGGER_METHODS: &[&str] = &["get", "put", "post", "delete", "options", "head", "patch"];
 use crate::json::Pointer;
-use crate::json::escape_token;
+use crate::json::{Fields, Member, escape_token};
 
 /// Ordered JSON object for unmodelled keys.
 pub(crate) type Extra = serde_json::Map<String, Value>;
@@ -168,7 +168,7 @@ impl<T: Serialize> Serialize for RefOr<T> {
 impl<'de, T: DeserializeOwned> Deserialize<'de> for RefOr<T> {
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         let value = Value::deserialize(d)?;
-        let is_ref = value.as_object().is_some_and(|o| o.get("$ref").is_some_and(Value::is_string));
+        let is_ref = value.as_object().is_some_and(|o| o.keyword(Member::Ref).is_some_and(Value::is_string));
         let parsed = if is_ref {
             serde_path_to_error::deserialize::<_, Reference>(value).map(RefOr::Ref)
         } else {

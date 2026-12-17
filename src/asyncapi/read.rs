@@ -512,9 +512,9 @@ impl Reader<'_, '_> {
             reply: op.has(Member::Reply),
             security,
             messages: messages.iter().map(|m| m.schema.clone()).collect(),
-            http: op
-                .pointer("/bindings/http")
-                .and_then(|b| Some(self.resolve(b, &join(&join(at, Member::Bindings.as_str()), "http"))?.0)),
+            http: op.pointer("/bindings/http").and_then(|b| {
+                Some(self.resolve(b, &join(&join(at, Member::Bindings.as_str()), Member::Http.as_str()))?.0)
+            }),
         });
         if !answers.is_empty() {
             for m in &messages {
@@ -554,7 +554,9 @@ impl Reader<'_, '_> {
             let schema = self.payload(h, &at);
             (at, schema)
         });
-        let http = message.pointer("/bindings/http").map(|_| join(&join(&at, Member::Bindings.as_str()), "http"));
+        let http = message
+            .pointer("/bindings/http")
+            .map(|_| join(&join(&at, Member::Bindings.as_str()), Member::Http.as_str()));
         let correlation = self.correlation(&message, &at);
         let examples = crate::json::array(&message, Member::Examples)
             .enumerate()
@@ -663,16 +665,19 @@ fn format_of(format: &str) -> Option<Format> {
     }
 }
 
+/// The name of the one schema of the document that [`openapi_30`] upgrades.
+const WRAPPED: &str = "payload";
+
 /// Returns the `OpenAPI` 3.0 schema `schema` as JSON Schema 2020-12, upgraded as a 3.0 document's schemas are.
 fn openapi_30(schema: &Value, diags: &mut Diagnostics) -> Value {
     let doc = json!({
         Member::OpenApi.as_str(): "3.0.3",
         Member::Info.as_str(): { Member::Title.as_str(): "", Member::Version.as_str(): "" },
         Member::Paths.as_str(): {},
-        Member::Components.as_str(): { Member::Schemas.as_str(): { "payload": schema } },
+        Member::Components.as_str(): { Member::Schemas.as_str(): { WRAPPED: schema } },
     });
     crate::upgrade::to_v32(doc, diags)
-        .and_then(|d| d.pointer("/components/schemas/payload").cloned())
+        .and_then(|d| d.pointer(&format!("/components/schemas/{WRAPPED}")).cloned())
         .unwrap_or_else(|| json!({}))
 }
 

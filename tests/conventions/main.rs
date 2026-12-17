@@ -12,6 +12,7 @@ mod duplicates;
 mod errors;
 mod expects;
 mod imports;
+mod keywords;
 mod literals;
 mod names;
 mod paths;

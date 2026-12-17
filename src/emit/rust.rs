@@ -33,7 +33,7 @@ pub use http::scaffold::Scaffold;
 use crate::error::Error;
 use crate::ir::Api;
 use crate::ir::types::{Kind, Leaf, Ty};
-use crate::json::{Pointer, join};
+use crate::json::{Member, Pointer, join};
 use sides::Sides;
 use space::Space;
 
@@ -237,7 +237,7 @@ pub(crate) fn kept_pointers(root: &serde_json::Value, api: &Api, opts: &super::O
     let mut out: Vec<Pointer> = Vec::new();
     for op in &kept.http.operations {
         let item = op.pointer.parent().unwrap_or_default();
-        out.extend([op.pointer.clone(), join(&item, "parameters")]);
+        out.extend([op.pointer.clone(), join(&item, Member::Parameters.as_str())]);
     }
     let mut next = 0;
     while let Some(at) = out.get(next) {

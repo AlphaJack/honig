@@ -8,7 +8,7 @@ pub(crate) mod ws;
 use serde_json::Value;
 
 use crate::diag::Diagnostics;
-use crate::json::Pointer;
+use crate::json::{Member, Pointer};
 
 /// The channels of a description.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -97,7 +97,7 @@ pub(crate) fn read(doc: &Value, diags: &mut Diagnostics) -> Option<(Value, Messa
         }
     }
     if !carried.is_empty() {
-        openapi["servers"] = http::servers(carried);
+        openapi[Member::Servers.as_str()] = http::servers(carried);
     }
     let role = ws::role(&channels, diags);
     let sockets = ws::read(&channels, role, &mut openapi, diags);
