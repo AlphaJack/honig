@@ -65,11 +65,30 @@ fn has_token(headers: &HeaderMap, name: header::HeaderName, token: &str) -> bool
         .any(|v| v.split(',').any(|t| t.trim().eq_ignore_ascii_case(token)))
 }
 
-/// Is `req` an extended `CONNECT` (RFC 8441 section 4)? A plain `CONNECT` names only an authority: no path.
+/// Is `req` an extended `CONNECT` for a WebSocket (RFC 8441 section 4)?
 fn is_extended_connect<B>(req: &http::Request<B>) -> bool {
-    req.method() == Method::CONNECT
-        && matches!(req.version(), Version::HTTP_2 | Version::HTTP_3)
-        && req.uri().path_and_query().is_some()
+    extended_connect(req.method(), req.version(), req.uri(), req.extensions())
+}
+
+/// Is the request of this method, version, URI and extensions an extended `CONNECT` for a WebSocket? A plain `CONNECT`
+/// names only an authority: no path. Under hyper its `:protocol` must be `websocket`.
+fn extended_connect(method: &Method, version: Version, uri: &http::Uri, extensions: &http::Extensions) -> bool {
+    method == Method::CONNECT
+        && matches!(version, Version::HTTP_2 | Version::HTTP_3)
+        && uri.path_and_query().is_some()
+        && names_websocket(extensions)
+}
+
+/// Does the `:protocol` that hyper put in `extensions` name `websocket`? A request without one has no other protocol.
+#[cfg(feature = "hyper")]
+fn names_websocket(extensions: &http::Extensions) -> bool {
+    extensions.get::<hyper::ext::Protocol>().is_none_or(|p| p.as_str().eq_ignore_ascii_case("websocket"))
+}
+
+/// Returns `true`: without the `hyper` feature no host puts its `:protocol` where this crate reads it.
+#[cfg(not(feature = "hyper"))]
+const fn names_websocket(_: &http::Extensions) -> bool {
+    true
 }
 
 /// Does `req` ask for a WebSocket: an HTTP/1.1 `GET` with `Upgrade: websocket`, or an extended `CONNECT`?
@@ -80,10 +99,8 @@ pub fn is_upgrade<B>(req: &http::Request<B>) -> bool {
 /// [`is_upgrade`] of a request's head.
 #[cfg(feature = "server")]
 pub(crate) fn head_is_upgrade(head: &http::request::Parts) -> bool {
-    let extended = head.method == Method::CONNECT
-        && matches!(head.version, Version::HTTP_2 | Version::HTTP_3)
-        && head.uri.path_and_query().is_some();
-    extended || (head.method == Method::GET && has_token(&head.headers, header::UPGRADE, "websocket"))
+    extended_connect(&head.method, head.version, &head.uri, &head.extensions)
+        || (head.method == Method::GET && has_token(&head.headers, header::UPGRADE, "websocket"))
 }
 
 /// Returns whether the body of `head` brings the client's frames: it is a handshake, and no host such as
@@ -364,5 +381,19 @@ mod tests {
             .unwrap();
         assert!(is_upgrade(&req));
         assert_eq!(accept(&req).unwrap().body(()).unwrap().status(), StatusCode::OK);
+    }
+
+    /// Under hyper an extended `CONNECT` for another protocol, such as `connect-udp`, opens no WebSocket.
+    #[test]
+    #[cfg(feature = "hyper")]
+    fn an_extended_connect_for_another_protocol_is_no_upgrade() {
+        let connect = |protocol| {
+            let mut req =
+                http::Request::connect("https://shop.example/live").version(Version::HTTP_2).body(()).unwrap();
+            req.extensions_mut().insert(hyper::ext::Protocol::from_static(protocol));
+            req
+        };
+        assert!(is_upgrade(&connect("websocket")));
+        assert!(!is_upgrade(&connect("connect-udp")));
     }
 }

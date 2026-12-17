@@ -139,7 +139,7 @@ base64 = ["dep:encodify"]
 ## WebSocket (RFC 6455) sockets over any HTTP version, with no runtime: the request body brings the peer's frames and the response body takes this end's
 websockets = ["base64", "futures-util/std", "dep:sha1_smol", "dep:getrandom"]
 ## WebSocket over HTTP/1.1 under hyper or axum: `hyper_upgrades` turns the upgraded connection into the bodies of the socket
-hyper = ["websockets", "server", "dep:hyper"]
+hyper = ["websockets", "server", "dep:hyper", "hyper/http2"]
 ## XML bodies and parts
 xml = ["dep:quick-xml"]
 ## SIMD for large JSON bodies with `sonic-rs` (`x86_64` and `aarch64`). UTF-8 checks, base64 and multipart boundaries use SIMD with or without it
