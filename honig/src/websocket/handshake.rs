@@ -27,19 +27,23 @@ pub enum HandshakeError {
     Version,
     /// `Sec-WebSocket-Key` is missing or not 16 bytes in base64.
     Key,
+    /// No `HyperUpgrades` takes the bytes that hyper hands over after the upgrade.
+    Upgrades,
 }
 
 impl HandshakeError {
-    /// Returns the answer to the request: `426 Upgrade Required` with `Sec-WebSocket-Version: 13` for a version, `400
-    /// Bad Request` otherwise.
+    /// Returns the answer to the request: `426 Upgrade Required` with `Sec-WebSocket-Version: 13` for a version, `500
+    /// Internal Server Error` for [`HandshakeError::Upgrades`], `400 Bad Request` otherwise.
     pub fn response(&self) -> crate::Response {
         let mut resp = http::Response::new(crate::Body::new(self.to_string()));
-        if *self == Self::Version {
-            *resp.status_mut() = StatusCode::UPGRADE_REQUIRED;
-            resp.headers_mut().insert(header::SEC_WEBSOCKET_VERSION, HeaderValue::from_static("13"));
-        } else {
-            *resp.status_mut() = StatusCode::BAD_REQUEST;
-        }
+        *resp.status_mut() = match self {
+            Self::Version => {
+                resp.headers_mut().insert(header::SEC_WEBSOCKET_VERSION, HeaderValue::from_static("13"));
+                StatusCode::UPGRADE_REQUIRED
+            }
+            Self::Upgrades => StatusCode::INTERNAL_SERVER_ERROR,
+            Self::NotWebSocket | Self::Key => StatusCode::BAD_REQUEST,
+        };
         resp
     }
 }
@@ -50,6 +54,7 @@ impl fmt::Display for HandshakeError {
             Self::NotWebSocket => "the request does not open a WebSocket",
             Self::Version => "Sec-WebSocket-Version is not 13",
             Self::Key => "Sec-WebSocket-Key is not 16 bytes in base64",
+            Self::Upgrades => "the server takes no bytes after the upgrade: wrap its service in HyperUpgrades",
         })
     }
 }
@@ -207,7 +212,7 @@ where
 {
     let head = accept(&req)?;
     let (mut parts, body) = req.into_parts();
-    let inbound = match after_upgrade(&mut parts.extensions) {
+    let inbound = match after_upgrade(&mut parts.extensions)? {
         Some(bytes) => bytes,
         None => crate::request_body::unread(body, &parts.headers, usize::MAX, None),
     };
@@ -236,7 +241,7 @@ pub struct Accepted {
 pub fn accept_socket(req: &mut crate::Request) -> Result<Accepted, crate::Response> {
     let head = accept(req).map_err(|e| e.response())?;
     let (out, frames) = super::socket::queue();
-    let inbound = match after_upgrade(req.extensions_mut()) {
+    let inbound = match after_upgrade(req.extensions_mut()).map_err(|e| e.response())? {
         Some(bytes) => bytes,
         None => std::mem::take(req.body_mut()).into_stream(),
     };
@@ -244,15 +249,24 @@ pub fn accept_socket(req: &mut crate::Request) -> Result<Accepted, crate::Respon
 }
 
 /// Takes the bytes after the upgrade that [`hyper_upgrades`](super::hyper_upgrades) put beside the body.
+///
+/// # Errors
+/// hyper hands over those bytes, and no [`hyper_upgrades`](super::hyper_upgrades) took them.
 #[cfg(feature = "hyper")]
-fn after_upgrade(extensions: &mut http::Extensions) -> Option<crate::ByteStream> {
-    extensions.remove::<super::socket::AfterUpgrade>().map(|super::socket::AfterUpgrade(bytes)| bytes)
+fn after_upgrade(extensions: &mut http::Extensions) -> Result<Option<crate::ByteStream>, HandshakeError> {
+    if let Some(super::socket::AfterUpgrade(bytes)) = extensions.remove() {
+        return Ok(Some(bytes));
+    }
+    if extensions.get::<hyper::upgrade::OnUpgrade>().is_some() {
+        return Err(HandshakeError::Upgrades);
+    }
+    Ok(None)
 }
 
 /// Returns `None`: without the `hyper` feature no host puts the bytes after an upgrade beside the body.
 #[cfg(all(feature = "server", not(feature = "hyper")))]
-const fn after_upgrade(_: &mut http::Extensions) -> Option<crate::ByteStream> {
-    None
+const fn after_upgrade(_: &mut http::Extensions) -> Result<Option<crate::ByteStream>, HandshakeError> {
+    Ok(None)
 }
 
 #[cfg(feature = "server")]
