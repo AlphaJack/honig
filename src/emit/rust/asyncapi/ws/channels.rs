@@ -63,11 +63,6 @@ pub(crate) fn message_type(
     Some(quote!(#channels::#name))
 }
 
-/// Returns the `{parameter}` names of the address of `channel`, in order.
-pub(crate) fn parameters(channel: &Socket) -> Vec<&str> {
-    channel.address.split('{').skip(1).filter_map(|p| p.split_once('}')).map(|(name, _)| name).collect()
-}
-
 /// Returns, for the handshake of each socket, its variant of `Operation` and the static of its `OperationSpec`. A plain
 /// `GET` to the address routes to it, and a token source of the client is asked for it.
 pub(crate) fn socket_variants(api: &Api) -> Vec<(proc_macro2::Ident, proc_macro2::Ident)> {
@@ -81,15 +76,9 @@ pub(crate) fn socket_variants(api: &Api) -> Vec<(proc_macro2::Ident, proc_macro2
         .collect()
 }
 
-/// Returns the argument of each `{parameter}` of the address of `channel`, in order.
-pub(crate) fn parameter_args(channel: &Socket) -> Vec<proc_macro2::Ident> {
-    parameters(channel).into_iter().map(|p| snake_ident(&Name::new(p))).collect()
-}
-
-/// Returns the constant of the address of `channel`.
-pub(crate) fn address(channel: &Socket) -> TokenStream {
-    let name = ident(&snake_with(&Name::new(&channel.key), "address").to_uppercase());
-    quote!(super::channels::#name)
+/// Returns the `GET` of the handshake of `channel`.
+pub(crate) fn handshake<'a>(api: &'a Api, channel: &Socket) -> Option<&'a crate::ir::http::Operation> {
+    api.http.handshakes.iter().find(|op| op.pointer == channel.handshake)
 }
 
 /// Returns the function that decodes a frame into a message of `messages`, `suffix` naming their side.

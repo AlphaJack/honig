@@ -6,8 +6,7 @@ use quote::quote;
 
 use crate::asyncapi::read::{Kind, Message};
 use crate::emit::rust::asyncapi::ws::channels::{
-    address, argument, client_asks, decode_path, encode_path, message_type, method, operation, parameter_args,
-    schema_type, sides, wrap,
+    argument, client_asks, decode_path, encode_path, message_type, method, operation, schema_type, sides, wrap,
 };
 use crate::emit::rust::names::{pascal_with, snake_with};
 use crate::emit::rust::space::Space;
@@ -16,35 +15,33 @@ use crate::ir::Api;
 use crate::ir::names::Name;
 
 /// Returns the `open_` methods of `Client`.
-/// `requirements` are the `security` of each socket's handshake, as paths of its constants.
-pub(crate) fn open_methods(api: &Api, requirements: &[TokenStream]) -> Option<TokenStream> {
+/// `requirements` are the `security` of each socket's handshake, as paths of its constants. `requests` are the argument
+/// of each socket's `Params` and the statements that build `req`, its handshake, from it, as an operation's.
+pub(crate) fn open_methods(
+    api: &Api,
+    requirements: &[TokenStream],
+    requests: &[Option<(Option<TokenStream>, TokenStream)>],
+) -> Option<TokenStream> {
     if api.messaging.sockets.is_empty() {
         return None;
     }
     let variants = crate::emit::rust::asyncapi::ws::channels::socket_variants(api);
-    let sockets = api.messaging.sockets.iter().zip(requirements).zip(variants);
-    let methods = sockets.map(|((channel, requirements), (variant, _))| {
+    let sockets = api.messaging.sockets.iter().zip(requirements).zip(variants).zip(requests);
+    let methods = sockets.filter_map(|(((channel, requirements), (variant, _)), request)| {
+        let (arg, build) = request.as_ref()?;
         let name = Name::new(&channel.key);
         let method = ident(&snake_with(&Name::new("open"), &channel.key));
         let handle = ident(&pascal_with(&name, "Client"));
-        let address = address(channel);
-        let args = parameter_args(channel);
-        let path = if args.is_empty() {
-            quote!(#address)
-        } else {
-            let values = &args;
-            quote!(::honig::websocket::fill(#address, &[#(#values),*]))
-        };
         let doc = format!(" Opens a connection to `{}`.", channel.address);
         let (signer, errors) = if channel.security.is_empty() {
             let errors = quote! {
-                /// The transport failed or the server did not accept the WebSocket.
+                /// The parameters do not encode, the transport failed or the server did not accept the WebSocket.
             };
-            (quote!(::honig::websocket::Signer::unsigned(uri)), errors)
+            (quote!(::honig::websocket::Signer::unsigned(req)), errors)
         } else {
             let signer = quote! {
                 ::honig::websocket::Signer::signed(
-                    uri,
+                    req,
                     self.credentials.values.clone(),
                     #requirements,
                     Credentials::WITH,
@@ -55,21 +52,22 @@ pub(crate) fn open_methods(api: &Api, requirements: &[TokenStream]) -> Option<To
                 /// - [`::honig::ClientError::MissingCredentials`] when the client has the credentials of none of the
                 ///   alternatives of its `security`.
                 /// - The error of a token source, which each handshake asks again.
-                /// - The transport failed or the server did not accept the WebSocket.
+                /// - The parameters do not encode, the transport failed or the server did not accept the WebSocket.
             };
             (signer, missing)
         };
-        quote! {
+        Some(quote! {
             #[doc = #doc]
             ///
             /// # Errors
             #errors
-            pub async fn #method(&self #(, #args: &str)*) -> Result<#handle, ::honig::ClientError> {
-                let uri = format!("{}{}", self.base_url, #path).parse().map_err(::honig::ClientError::transport)?;
+            pub async fn #method(&self, #arg) -> Result<#handle, ::honig::ClientError> {
+                let base_url = self.base_url.as_str();
+                #build
                 let session = ::honig::websocket::Session::open(self.transport.clone(), #signer, self.max_body_bytes);
                 session.await.map(#handle)
             }
-        }
+        })
     });
     Some(quote!(impl Client { #(#methods)* }))
 }

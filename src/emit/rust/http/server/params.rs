@@ -55,6 +55,11 @@ pub(crate) fn taken_media(op: &Operation) -> Option<Vec<(&str, bool)>> {
     Some(ranked.into_iter().map(|c| (c.media.as_str(), taken(c))).chain([("*/*", taken(first))]).collect())
 }
 
+/// Whether `op` has nothing to decode from the request: no parameter, no body and one media type to answer in.
+pub(crate) fn takes_nothing(op: &Operation) -> bool {
+    op.params.is_empty() && op.body.is_none() && !crate::emit::rust::http::shared::chooses_media(op)
+}
+
 pub(crate) fn param_inputs(op: &Operation) -> ParamInputs {
     let has = |l: Location| op.params.iter().any(|p| p.location == l);
     ParamInputs {

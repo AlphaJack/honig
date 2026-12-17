@@ -2,14 +2,17 @@
 
 use std::sync::{Arc, Mutex};
 
-use e2e::asyncapi_live_orders::api::{self, Server, operations as ops, server, types};
-use honig::websocket::{CloseFrame, Message, Opening, Socket, open};
+use e2e::asyncapi_live_orders::api::{self, Client, Server, operations as ops, server, types};
+use honig::ReqwestTransport;
+use honig::websocket::{CloseFrame, HyperUpgrades, Message, Opening, Socket, open};
+use hyper_util::rt::{TokioExecutor, TokioIo};
+use hyper_util::service::TowerToHyperService;
 
 /// Answers each subscription with the order as packed, or as shipped once the client tracked it.
-#[derive(Default)]
+#[derive(Clone, Default)]
 struct Shop {
-    /// The region of each connection that it accepted.
-    regions: Arc<Mutex<Vec<types::OrdersRegion>>>,
+    /// The parameters of each handshake that it accepted.
+    handshakes: Arc<Mutex<Vec<ops::orders_socket::Params>>>,
 }
 
 /// The orders that one connection tracked.
@@ -22,7 +25,7 @@ impl server::Api for Shop {
     type OrdersSocket = Orders;
 
     async fn orders_socket(&self, req: ops::orders_socket::Request) -> Result<Orders, api::ApiError> {
-        self.regions.lock().unwrap().push(req.params.region);
+        self.handshakes.lock().unwrap().push(req.params);
         Ok(Orders::default())
     }
 }
@@ -43,22 +46,32 @@ impl server::OrdersSocket for Orders {
     }
 }
 
-/// Sends the handshake of a socket to `path` to `server`, the generated router of the fixture, from a web page at
-/// `origin`.
-async fn handshake(server: Server<Shop>, path: &str, origin: Option<&'static str>) -> (honig::Response, Opening) {
+/// Sends the handshake of a socket to `path` with the headers `headers` to the generated router of the fixture serving
+/// `shop`.
+async fn handshake_with(
+    shop: Shop,
+    path: &str,
+    headers: &[(&'static str, &'static str)],
+) -> (honig::Response, Opening) {
+    let service = Server::new(shop).into_service();
     let uri = format!("http://shop.example.com{path}").parse().unwrap();
     let (mut req, mut opening) = open(uri, http::Version::HTTP_11).unwrap();
     *req.body_mut() = opening.frames().unwrap();
     req.headers_mut().insert(http::header::HOST, http::HeaderValue::from_static("shop.example.com"));
-    if let Some(origin) = origin {
-        req.headers_mut().insert(http::header::ORIGIN, http::HeaderValue::from_static(origin));
+    for (name, value) in headers {
+        req.headers_mut().insert(*name, http::HeaderValue::from_static(value));
     }
-    (tower::ServiceExt::oneshot(server.into_service(), req).await.unwrap(), opening)
+    (tower::ServiceExt::oneshot(service, req).await.unwrap(), opening)
+}
+
+/// Sends the handshake of a socket to `path` to the generated router of the fixture serving `shop`.
+async fn handshake(shop: Shop, path: &str) -> (honig::Response, Opening) {
+    handshake_with(shop, path, &[]).await
 }
 
 /// Opens a socket to the generated router of the fixture.
 async fn connect() -> Socket {
-    let (resp, opening) = handshake(Server::new(Shop::default()), "/v1/eu/orders", None).await;
+    let (resp, opening) = handshake(Shop::default(), "/v1/eu/orders?locale=en").await;
     let (head, body) = resp.into_parts();
     opening.finish(&head, body.into_stream(), 1 << 16).unwrap().0
 }
@@ -67,13 +80,45 @@ async fn connect() -> Socket {
 #[tokio::test]
 async fn an_address_parameter_arrives_as_its_enum() {
     let shop = Shop::default();
-    let regions = Arc::clone(&shop.regions);
-    let (resp, _) = handshake(Server::new(shop), "/v1/us/orders", None).await;
+    let (resp, _) = handshake(shop.clone(), "/v1/us/orders?locale=en").await;
     assert_eq!(resp.status(), http::StatusCode::SWITCHING_PROTOCOLS);
-    let shop = Shop { regions: Arc::clone(&regions) };
-    let (resp, _) = handshake(Server::new(shop), "/v1/mars/orders", None).await;
+    let (resp, _) = handshake(shop.clone(), "/v1/mars/orders?locale=en").await;
     assert_eq!(resp.status(), http::StatusCode::BAD_REQUEST);
-    assert_eq!(*regions.lock().unwrap(), [types::OrdersRegion::Us]);
+    let regions: Vec<types::OrdersRegion> = shop.handshakes.lock().unwrap().iter().map(|p| p.region).collect();
+    assert_eq!(regions, [types::OrdersRegion::Us]);
+}
+
+/// Returns the parameters of a handshake to `eu` in German for the app version `4.2`, a page of 20 orders with
+/// their items and totals.
+fn german_page() -> ops::orders_socket::Params {
+    ops::orders_socket::Params::builder()
+        .region(types::OrdersRegion::Eu)
+        .locale("de")
+        .page_size(20)
+        .include(vec![types::OrdersSocketIncludeItem::Items, types::OrdersSocketIncludeItem::Totals])
+        .x_client_version("4.2")
+        .build()
+}
+
+/// The handshake method gets each property of the query and of the headers of the binding as a typed parameter.
+#[tokio::test]
+async fn query_and_headers_arrive_typed() {
+    let shop = Shop::default();
+    let path = "/v1/eu/orders?locale=de&pageSize=20&include=items&include=totals";
+    let (resp, _) = handshake_with(shop.clone(), path, &[("x-client-version", "4.2")]).await;
+    assert_eq!(resp.status(), http::StatusCode::SWITCHING_PROTOCOLS);
+    assert_eq!(*shop.handshakes.lock().unwrap(), [german_page()]);
+}
+
+/// A handshake without its required query parameter, or with a value of another type, never reaches the method.
+#[tokio::test]
+async fn a_missing_or_mistyped_query_parameter_is_refused() {
+    let shop = Shop::default();
+    for path in ["/v1/eu/orders", "/v1/eu/orders?locale=de&pageSize=many", "/v1/eu/orders?locale=de&include=taxes"] {
+        let (resp, _) = handshake(shop.clone(), path).await;
+        assert_eq!(resp.status(), http::StatusCode::BAD_REQUEST, "{path}");
+    }
+    assert!(shop.handshakes.lock().unwrap().is_empty());
 }
 
 /// A web page of another site gets `403`, and its handshake never reaches the handshake method: a browser sends its
@@ -81,12 +126,55 @@ async fn an_address_parameter_arrives_as_its_enum() {
 #[tokio::test]
 async fn a_handshake_from_another_site_is_refused() {
     let shop = Shop::default();
-    let regions = Arc::clone(&shop.regions);
-    let (resp, _) = handshake(Server::new(shop), "/v1/eu/orders", Some("https://evil.example")).await;
+    let path = "/v1/eu/orders?locale=en";
+    let (resp, _) = handshake_with(shop.clone(), path, &[("origin", "https://evil.example")]).await;
     assert_eq!(resp.status(), http::StatusCode::FORBIDDEN);
-    assert!(regions.lock().unwrap().is_empty());
-    let (resp, _) = handshake(Server::new(Shop::default()), "/v1/eu/orders", Some("http://shop.example.com")).await;
+    assert!(shop.handshakes.lock().unwrap().is_empty());
+    let (resp, _) = handshake_with(shop, path, &[("origin", "http://shop.example.com")]).await;
     assert_eq!(resp.status(), http::StatusCode::SWITCHING_PROTOCOLS);
+}
+
+/// A client that leaves out the region of the address sends its default.
+#[tokio::test]
+async fn the_client_sends_the_default_of_an_address_parameter() {
+    let shop = Shop::default();
+    let client = Client::new(&serve(shop.clone()).await, ReqwestTransport::new()).unwrap();
+    let params = ops::orders_socket::Params::builder().locale("en").build();
+    assert_eq!(params.region, types::OrdersRegion::Eu);
+    let mut orders = client.open_orders(params.clone()).await.unwrap();
+    orders.receive_subscribe(&types::Subscribe::new("A-17")).await.unwrap();
+    assert_eq!(*shop.handshakes.lock().unwrap(), [params]);
+}
+
+/// Serves `shop` on a local port and returns its base URL.
+async fn serve(shop: Shop) -> String {
+    let service = Server::new(shop).into_service();
+    let listener = tokio::net::TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    tokio::spawn(async move {
+        loop {
+            let (stream, _) = listener.accept().await.unwrap();
+            let upgrades = HyperUpgrades::new(service.clone(), TokioExecutor::new());
+            tokio::spawn(async move {
+                let connection = hyper::server::conn::http1::Builder::new()
+                    .serve_connection(TokioIo::new(stream), TowerToHyperService::new(upgrades));
+                let _closed: Result<(), hyper::Error> = connection.with_upgrades().await;
+            });
+        }
+    });
+    base
+}
+
+/// The client sends the parameters of the handshake in its path, query and headers, and the server decodes them as
+/// they were.
+#[tokio::test]
+async fn the_client_sends_the_parameters_of_the_handshake() {
+    let shop = Shop::default();
+    let client = Client::new(&serve(shop.clone()).await, ReqwestTransport::new()).unwrap();
+    let mut orders = client.open_orders(german_page()).await.unwrap();
+    let reply = orders.receive_subscribe(&types::Subscribe::new("A-17")).await.unwrap();
+    assert_eq!(reply, types::Subscribed::new("A-17", types::SubscribedStatus::Packed));
+    assert_eq!(*shop.handshakes.lock().unwrap(), [german_page()]);
 }
 
 /// Sends `text` and returns the next message of the server as a subscription status.

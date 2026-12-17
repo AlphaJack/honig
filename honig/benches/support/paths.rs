@@ -10,7 +10,7 @@ use honig::ByteStream;
 use honig::Bytes;
 use honig::http::StatusCode;
 #[cfg(feature = "websockets")]
-use honig::websocket::{Message, accept_key, decode_correlated, encode_correlated, fill};
+use honig::websocket::{Message, accept_key, decode_correlated, encode_correlated};
 use std::collections::BTreeMap;
 use std::hint::black_box;
 
@@ -392,12 +392,6 @@ static LETTERS: __private::Pattern = __private::Pattern::new("^a+$");
 /// An API key in the query: what `check_auth` looks for among the pairs.
 static KEY_IN_QUERY: &[&[__private::Requirement]] =
     &[&[(__private::Scheme::ApiKey("key", __private::KeyIn::Query, "key"), &[])]];
-
-/// An address of `size` bytes: one `{parameter}` segment per 16 bytes, as a channel's template.
-#[cfg(feature = "websockets")]
-fn address(size: usize) -> String {
-    (0..size.div_ceil(16)).map(|i| format!("/{{p{i:011}}}")).collect()
-}
 
 pub(crate) const PATHS: &[Path] = &[
     Path {
@@ -1389,16 +1383,6 @@ pub(crate) const PATHS: &[Path] = &[
                 __private::no_other_entries(&mut d, &["^x-"]).is_ok()
             };
             (size, on(named_object(size), read))
-        },
-    },
-    #[cfg(feature = "websockets")]
-    Path {
-        name: "fill",
-        prepare: |size| {
-            let template = address(size);
-            let values: Vec<String> = (0..size.div_ceil(16)).map(|i| format!("v{i:014}")).collect();
-            let fill = |(t, v): &(String, Vec<String>)| fill(t, &v.iter().map(String::as_str).collect::<Vec<_>>());
-            (template.len(), on((template, values), fill))
         },
     },
     #[cfg(feature = "websockets")]

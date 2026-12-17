@@ -28,7 +28,6 @@
 
 use std::fmt;
 
-mod address;
 mod correlation;
 mod decoder;
 mod frame;
@@ -40,7 +39,6 @@ mod session;
 mod socket;
 
 #[doc(hidden)]
-pub use address::fill;
 #[doc(hidden)]
 pub use correlation::{decode_correlated, decode_json, encode_correlated, encode_json};
 #[cfg(feature = "server")]

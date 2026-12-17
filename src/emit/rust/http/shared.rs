@@ -368,7 +368,8 @@ pub(crate) fn is_const(space: &Space<'_>, t: &Ty) -> bool {
 /// Returns `use super::operations as ops;` when `api` has an operation or a security scheme: the client and the server
 /// refer to `ops` only through one, or to a scope enum.
 pub(crate) fn ops_import(api: &Api) -> Option<TokenStream> {
-    (!api.http.operations.is_empty() || !api.schemes.is_empty()).then(|| {
+    let handshakes = api.http.handshakes.iter().any(|op| !op.params.is_empty());
+    (!api.http.operations.is_empty() || !api.schemes.is_empty() || handshakes).then(|| {
         quote!(
             use super::operations as ops;
         )
@@ -532,7 +533,8 @@ pub(crate) fn set_cookie(space: &Space<'_>, h: &crate::ir::http::ResponseHeader)
 
 /// Is `p` an argument of `Params::new` and a required value of its builder? A `const` is not: it has one value.
 pub(crate) fn is_required_param(space: &Space<'_>, p: &Param) -> bool {
-    p.location == Location::Path || (!p.ty.is_option() && spec_default(space, p).is_none() && !is_const(space, &p.ty))
+    (p.location == Location::Path && p.default.is_none())
+        || (!p.ty.is_option() && spec_default(space, p).is_none() && !is_const(space, &p.ty))
 }
 
 #[cfg(test)]

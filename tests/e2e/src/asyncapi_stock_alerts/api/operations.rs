@@ -75,9 +75,85 @@ impl<A: Schemes> SchemeValue<A> {
         }
     }
 }
-/// The handshake of a connection to `/alerts`.
+/// The handshake of a connection to `/alerts/{feed}`.
 pub mod alerts_socket {
-    /// Sends messages to the client of a connection to `/alerts`, from the handshake on: a message sent before the connection opens waits for it.
+    use ::honig::__private::{DecodeRequest, DecoderInput, Style, path_param};
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct Params {
+        /// The feed of alerts, such as `north@restock`.
+        pub feed: String,
+    }
+    impl Params {
+        #[must_use]
+        pub fn new(feed: impl Into<String>) -> Self {
+            Self { feed: feed.into() }
+        }
+    }
+    pub mod builders {
+        use ::honig::__private::set_value;
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<Feed = ::honig::Unset> {
+            feed: Option<String>,
+            __state: ::core::marker::PhantomData<(Feed,)>,
+        }
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    feed: None,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
+            }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl<Feed> Params<Feed> {
+            fn with_state<FeedNext>(self) -> Params<FeedNext> {
+                Params {
+                    feed: self.feed,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Params<::honig::Unset> {
+            pub fn feed(
+                mut self,
+                value: impl Into<String>,
+            ) -> Params<::honig::Set<String>> {
+                self.feed = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl Params<::honig::Set<String>> {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    feed: set_value(self.feed),
+                }
+            }
+        }
+    }
+    ::honig::value_arg!(String;);
+    ::honig::built_arg!(String);
+    impl DecodeRequest for Params {
+        fn decode_request(
+            incoming: DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let DecoderInput { captures, .. } = incoming;
+            Ok(Self {
+                feed: path_param(captures, 0, Style::Simple, "/path/feed")?,
+            })
+        }
+    }
+    /// Sends messages to the client of a connection to `/alerts/{feed}`, from the handshake on: a message sent before the connection opens waits for it.
     #[derive(Debug, Clone)]
     pub struct Sender(pub(crate) ::honig::websocket::Sender);
     impl Sender {
@@ -146,7 +222,7 @@ pub mod alerts_socket {
         }
     }
     pub type Request<A> = ::honig::HandlerRequest<
-        (),
+        Params,
         Security<A>,
         super::Operation,
         Sender,

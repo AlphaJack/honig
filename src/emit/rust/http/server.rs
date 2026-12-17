@@ -81,11 +81,6 @@ pub(crate) fn api_handler(op: &Operation) -> TokenStream {
     }
 }
 
-/// Whether `op` has nothing to decode from the request: no parameter, no body and one media type to answer in.
-pub(crate) fn takes_nothing(op: &Operation) -> bool {
-    op.params.is_empty() && op.body.is_none() && !crate::emit::rust::http::shared::chooses_media(op)
-}
-
 /// Returns the server trait of `op` as your code names it below the module: `Api` for a path operation,
 /// `webhooks::Api` for a webhook or callback.
 pub(crate) fn server_trait(op: &Operation) -> &'static str {

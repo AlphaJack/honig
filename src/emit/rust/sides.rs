@@ -41,7 +41,7 @@ fn push(stack: &mut Vec<(TypeId, Sides)>, t: &Ty, sides: Sides) {
 /// and its headers, both for a parameter (links read it). Also the subschemas that the checks of a parameter decode.
 pub(super) fn roots(api: &Api, request: Sides, response: Sides) -> (Vec<(TypeId, Sides)>, Vec<usize>) {
     let (mut stack, mut subschemas) = (vec![], vec![]);
-    for op in &api.http.operations {
+    for op in api.http.all() {
         op.params.iter().for_each(|p| push(&mut stack, &p.ty, Sides::BOTH));
         op.body.iter().flat_map(|b| &b.contents).for_each(|c| push(&mut stack, &c.ty, request));
         let headers = op.responses.iter().flat_map(|r| &r.headers).map(|h| &h.ty);

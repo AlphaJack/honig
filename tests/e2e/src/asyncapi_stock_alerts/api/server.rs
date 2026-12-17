@@ -25,13 +25,13 @@ pub trait Api: Send + Sync + Sized + 'static {
         Output = Result<Option<::honig::Granted<Self::Staff, StaffScope>>, ApiError>,
     > + Send;
     type AlertsSocket: AlertsSocket;
-    /// Accepts or refuses a connection to `/alerts`: `req` is its handshake.
+    /// Accepts or refuses a connection to `/alerts/{feed}`: `req` is its handshake.
     fn alerts_socket(
         &self,
         req: super::operations::alerts_socket::Request<Self>,
     ) -> impl Future<Output = Result<Self::AlertsSocket, ApiError>> + Send;
 }
-/// A connection to `/alerts`.
+/// A connection to `/alerts/{feed}`.
 pub trait AlertsSocket: Send + 'static {}
 async fn alerts_session<S: AlertsSocket>(
     _connection: S,
@@ -99,6 +99,7 @@ static METHODS: &[&[(&str, Operation)]] = &[
 ];
 static ROUTES: &[Node] = &[
     node(&[("alerts", 1)], &[], Node::NONE, Node::NONE),
+    node(&[], &[], 2, Node::NONE),
     node(&[], &[], Node::NONE, 0),
 ];
 pub struct Routes<A>(std::sync::Arc<A>);
@@ -235,5 +236,5 @@ type OpCall<A> = Call<
 static ALERTS_SOCKET_OP: OperationSpec = OperationSpec {
     security: super::operations::SECURITY_0,
     socket: true,
-    ..OperationSpec::new("alerts_socket", "GET", "/alerts", "GET /alerts")
+    ..OperationSpec::new("alerts_socket", "GET", "/alerts/{feed}", "GET /alerts/{feed}")
 };

@@ -56,10 +56,6 @@ impl Messaging {
 /// Returns the AsyncAPI document `doc` as an `OpenAPI` 3.2 document and its channels. `None` when it cannot be read.
 pub(crate) fn read(doc: &Value, diags: &mut Diagnostics) -> Option<(Value, Messaging)> {
     let (mut openapi, channels) = read::read(doc, diags)?;
-    let sockets = openapi
-        .pointer_mut("/components/schemas")
-        .and_then(Value::as_object_mut)
-        .map(|schemas| ws::read(&channels, schemas, diags))
-        .unwrap_or_default();
+    let sockets = ws::read(&channels, &mut openapi, diags);
     Some((openapi, Messaging { channels, sockets }))
 }
