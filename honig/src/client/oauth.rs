@@ -298,12 +298,34 @@ pub struct AuthMetadata {
 }
 
 /// Fetches authorization server metadata from `url` (an `openIdConnectUrl` or `oauth2MetadataUrl`).
-/// Errors: a transport failure or a non-2xx or undecodable response.
+///
+/// Errors: a transport failure, a non-2xx or undecodable response, or an `issuer` other than the one that a well-known
+/// `url` is built from (RFC 8414 section 3.3, `OpenID` Connect Discovery section 4.3).
 pub async fn discover<T: Transport>(transport: &T, url: &str) -> Result<AuthMetadata, ClientError> {
     let mut req = crate::message::new_request("GET", url.to_owned(), vec![])?;
     req.set_header("Accept", "application/json")?;
     let resp = crate::send(transport, req, BODY_LIMIT).await?;
-    answer(resp)
+    let (status, body) = (resp.status(), bytes::Bytes::copy_from_slice(resp.body().bytes()));
+    let metadata: AuthMetadata = answer(resp)?;
+    match issuer_of(url) {
+        Some(issuer) if issuer != metadata.issuer => Err(ClientError::Decode {
+            status: Some(status),
+            message: format!("the issuer is not `{issuer}`, which the URL of the metadata is built from"),
+            body,
+            pointer: "/issuer".to_owned(),
+        }),
+        _ => Ok(metadata),
+    }
+}
+
+/// Returns the issuer that a well-known metadata URL is built from: `OpenID` Connect appends its path to the issuer, and
+/// RFC 8414 puts it between the host and the path of the issuer.
+fn issuer_of(url: &str) -> Option<String> {
+    if let Some(issuer) = url.strip_suffix("/.well-known/openid-configuration") {
+        return Some(issuer.to_owned());
+    }
+    let (origin, path) = url.split_once("/.well-known/oauth-authorization-server")?;
+    Some(format!("{origin}{path}"))
 }
 
 /// Returns a token from the `OAuth2` client credentials grant (RFC 6749 section 4.4). The grant is for a client
@@ -538,6 +560,20 @@ mod tests {
     }
 
     #[test]
+    fn a_well_known_url_gives_its_issuer() {
+        let issuer = |url| issuer_of(url);
+        assert_eq!(
+            issuer("https://id.example/eu/.well-known/openid-configuration").as_deref(),
+            Some("https://id.example/eu")
+        );
+        assert_eq!(
+            issuer("https://id.example/.well-known/oauth-authorization-server/eu").as_deref(),
+            Some("https://id.example/eu")
+        );
+        assert_eq!(issuer("https://id.example/metadata.json"), None);
+    }
+
+    #[test]
     fn discover_reads_the_metadata_document() {
         let url = "https://id.example/.well-known/openid-configuration";
         let body = r#"{"issuer":"https://id.example","token_endpoint":"https://id.example/token","scopes_supported":["openid"],"extra":1}"#;
@@ -551,6 +587,9 @@ mod tests {
                 ..AuthMetadata::default()
             }
         );
+        let other = r#"{"issuer":"https://evil.example","token_endpoint":"https://evil.example/token"}"#;
+        let impostor = crate::block_on(discover(&metadata(200, other), url));
+        assert_matches!(impostor, Err(ClientError::Decode { ref pointer, .. }) if pointer == "/issuer", "{impostor:?}");
         let missing = crate::block_on(discover(&metadata(404, "{}"), url));
         assert_matches!(
             missing,
