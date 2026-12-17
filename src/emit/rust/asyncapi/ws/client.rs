@@ -148,6 +148,14 @@ pub(crate) fn handles(api: &Api, space: &Space<'_>) -> TokenStream {
                     self.0.set_keepalive(keepalive);
                 }
 
+                /// Closes the connection with `frame` and waits for the server's answer.
+                ///
+                /// # Errors
+                /// The server broke the protocol or the connection failed before it answered.
+                pub async fn close(self, frame: ::honig::websocket::CloseFrame) -> Result<(), ::honig::ClientError> {
+                    self.0.close(frame).await
+                }
+
                 #recv
                 #(#sends)*
             }

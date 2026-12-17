@@ -70,6 +70,16 @@ impl LabelsClient {
     pub const fn set_keepalive(&mut self, keepalive: ::honig::websocket::Keepalive) {
         self.0.set_keepalive(keepalive);
     }
+    /// Closes the connection with `frame` and waits for the server's answer.
+    ///
+    /// # Errors
+    /// The server broke the protocol or the connection failed before it answered.
+    pub async fn close(
+        self,
+        frame: ::honig::websocket::CloseFrame,
+    ) -> Result<(), ::honig::ClientError> {
+        self.0.close(frame).await
+    }
     /// Returns the next message of the server, or `None` once the connection is closed and does not open
     /// again.
     ///
