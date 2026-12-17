@@ -55,6 +55,6 @@ The program passes the token through `refreshing`, which renews it before `expir
 
 ## On the server
 
-A token is a credential like any other: `verify_account` says who it belongs to and which scopes it grants. The shop stores when each one ends, as its `expires_in` says: a token after an hour, a code after a minute, a device code after ten minutes. A refresh token has no end: the token endpoint accepts it once and replaces it. [OAuth2](client-oauth.md) lists the functions of the other flows.
+A token is a credential like any other: `verify_account` says who it belongs to and which scopes it grants. The shop stores when each one ends, as its `expires_in` says: a token after an hour, a code after a minute, a device code after ten minutes, a refresh token after 30 days. The token endpoint accepts a code or a refresh token once, a failed exchange included, and replaces a refresh token with a new one. [OAuth2](client-oauth.md) lists the functions of the other flows.
 
 Next: [send and receive a callback](callbacks.md).
