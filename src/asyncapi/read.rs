@@ -7,6 +7,7 @@
 
 use serde_json::{Map, Value, json};
 
+use super::upgrade::Move;
 use crate::diag::Diagnostics;
 use crate::json::{Fields, Keyword, Member, Pointer, join, unescape_token};
 
@@ -159,9 +160,10 @@ pub(crate) fn is_asyncapi(doc: &Value) -> bool {
     doc.has(Member::AsyncApi)
 }
 
-/// Returns `doc` as an `OpenAPI` 3.2 document and its channels. `None` when Honig reads no document of its version.
-pub(crate) fn read(doc: &Value, diags: &mut Diagnostics) -> Option<(Value, Vec<Channel>)> {
-    let upgraded = super::upgrade::to_v3(doc, diags)?;
+/// Returns `doc` as an `OpenAPI` 3.2 document, its channels and the values that each step of its upgrade to 3.0 moved.
+/// `None` when Honig reads no document of its version.
+pub(crate) fn read(doc: &Value, diags: &mut Diagnostics) -> Option<(Value, Vec<Channel>, Vec<Vec<Move>>)> {
+    let (upgraded, steps) = super::upgrade::to_v3(doc, diags)?;
     let doc: &Value = &upgraded;
     let mut reader =
         Reader { doc, schemas: Map::new(), schemes: Map::new(), servers: std::collections::BTreeMap::new(), diags };
@@ -203,7 +205,7 @@ pub(crate) fn read(doc: &Value, diags: &mut Diagnostics) -> Option<(Value, Vec<C
             Member::SecuritySchemes.as_str(): reader.schemes,
         },
     });
-    Some((openapi, channels))
+    Some((openapi, channels, steps))
 }
 
 /// Returns the `OpenAPI` security scheme of the AsyncAPI one `scheme`: an HTTP header, query parameter or cookie.
@@ -818,7 +820,7 @@ components:
     Order: {type: object, properties: {total: {type: number}}}
 ";
         let mut diags = Diagnostics::default();
-        let (openapi, channels) = read(&doc(text), &mut diags).unwrap();
+        let (openapi, channels, _) = read(&doc(text), &mut diags).unwrap();
         let schemas = &openapi["components"]["schemas"];
         assert_eq!(schemas["Order"]["properties"]["total"]["type"], "number");
         assert_eq!(schemas["Order2"]["properties"]["id"]["type"], "string");
@@ -842,7 +844,7 @@ operations:
   sendOrder: {action: send, channel: {$ref: '#/channels/orders~1{region}'}}
 ";
         let mut diags = Diagnostics::default();
-        let (openapi, channels) = read(&doc(text), &mut diags).unwrap();
+        let (openapi, channels, _) = read(&doc(text), &mut diags).unwrap();
         let keys: Vec<&str> = channels.iter().map(|c| c.key.as_str()).collect();
         assert_eq!(keys, ["orders__region_", "orders__region_2"]);
         assert_eq!(channels[0].sends[0].schema, "order_id_");
@@ -866,7 +868,7 @@ operations:
   sendLevel: {action: send, channel: {$ref: '#/channels/levels'}}
 ";
         let mut diags = Diagnostics::default();
-        let (openapi, channels) = read(&doc(text), &mut diags).unwrap();
+        let (openapi, channels, _) = read(&doc(text), &mut diags).unwrap();
         let [levels] = channels.as_slice() else { panic!("{channels:?}") };
         assert_eq!(levels.address.as_deref(), Some("/levels/{sku}"));
         assert_eq!((levels.servers[0].protocol.as_str(), levels.servers[0].pathname.as_str()), ("mqtt", "/stock"));
@@ -892,7 +894,7 @@ operations:
     reply: {channel: {$ref: '#/channels/answer'}}
 ";
         let mut diags = Diagnostics::default();
-        let (_, channels) = read(&doc(text), &mut diags).unwrap();
+        let (_, channels, _) = read(&doc(text), &mut diags).unwrap();
         let reply = Reply { request: "quoteRequest".into(), answers: vec!["quote".into()], asks: false };
         assert_eq!(channels[0].replies, [reply]);
         assert_eq!(channels[0].sends[0].schema, "quote");
@@ -918,7 +920,7 @@ components:
     login: {type: userPassword}
 ";
         let mut diags = Diagnostics::default();
-        let (openapi, _) = read(&doc(text), &mut diags).unwrap();
+        let (openapi, _, _) = read(&doc(text), &mut diags).unwrap();
         assert!(diags.is_empty(), "{diags:?}");
         assert!(openapi.pointer("/components/securitySchemes").and_then(Value::as_object).is_none_or(Map::is_empty));
     }
@@ -969,7 +971,7 @@ operations:
   sendPlaced: {action: send, channel: {$ref: '#/channels/orders'}}
 ";
         let mut diags = Diagnostics::default();
-        let (_, channels) = read(&doc(text), &mut diags).unwrap();
+        let (_, channels, _) = read(&doc(text), &mut diags).unwrap();
         let placed = &channels[0].sends[0];
         assert_eq!((placed.kind, placed.correlation.as_deref()), (Kind::Text, Some("/second")));
     }
@@ -997,7 +999,7 @@ operations:
     traits: [{summary: Receives an order.}]
 ";
         let mut diags = Diagnostics::default();
-        let (_, channels) = read(&doc(text), &mut diags).unwrap();
+        let (_, channels, _) = read(&doc(text), &mut diags).unwrap();
         let docs: Vec<Option<&str>> = channels[0].operations.iter().map(|o| o.doc.as_deref()).collect();
         assert_eq!(docs, [Some("Sends a placed order."), Some("Receives a placed order.")]);
     }
@@ -1021,7 +1023,7 @@ operations:
   sendAll: {action: send, channel: {$ref: '#/channels/orders'}}
 ";
         let mut diags = Diagnostics::default();
-        let (openapi, _) = read(&doc(text), &mut diags).unwrap();
+        let (openapi, _, _) = read(&doc(text), &mut diags).unwrap();
         let schemas = openapi.pointer("/components/schemas").unwrap();
         assert_eq!(schemas["draft"], json!({"type": "object"}));
         assert_eq!(schemas["legacy"]["type"], json!(["string", "null"]));
