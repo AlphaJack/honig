@@ -28,6 +28,10 @@ pub(crate) struct Placed {
     pub at: Pointer,
     /// The AsyncAPI operation.
     pub source: Pointer,
+    /// The messages that its request carries.
+    pub requests: Vec<Pointer>,
+    /// The messages that its `200` response carries.
+    pub replies: Vec<Pointer>,
     /// The description the AsyncAPI operation is written in, when it is one of several.
     pub file: Option<Box<str>>,
 }

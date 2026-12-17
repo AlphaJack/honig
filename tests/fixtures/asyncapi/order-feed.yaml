@@ -75,18 +75,33 @@ components:
             'orders:write': Places orders
   messages:
     Order:
+      headers:
+        type: object
+        required: [Idempotency-Key]
+        properties:
+          Idempotency-Key: {type: string, minLength: 8, description: Places the order once however often it is sent.}
       payload:
         type: object
         required: [productId, quantity]
         properties:
           productId: {type: string}
           quantity: {type: integer, minimum: 1}
+      examples:
+        - headers: {Idempotency-Key: order-0042}
+          payload: {productId: A-17, quantity: 2}
     Accepted:
+      headers:
+        type: object
+        properties:
+          X-Queue-Position: {type: integer, minimum: 0, description: How many orders the shop packs before this one.}
       payload:
         type: object
         required: [orderId]
         properties:
           orderId: {type: string}
+      examples:
+        - headers: {X-Queue-Position: 3}
+          payload: {orderId: O-A-17}
     Packed:
       payload:
         type: object

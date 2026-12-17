@@ -84,10 +84,12 @@ impl<A: Schemes> SchemeValue<A> {
 /// Takes an order.
 pub mod place_order {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Incoming,
-        IntoArg, JsonText, Message, apply_auth, at_base, body_response, check_media,
-        check_media_of, json_decode, json_encode_unchecked, new_request, operation_path,
-        response_parts, unexpected_status,
+        ClientCredentials, DeclaresIdempotencyKey, DecodeRequest, DecoderInput,
+        EncodeResponse, Explode, Incoming, IntoArg, JsonText, Message, Serialization,
+        Shape, Style, apply_auth, at_base, check_media, check_media_of, decode_header,
+        encode_header, from_param, from_text, header_error, joined_header, json_decode,
+        json_encode_unchecked, new_request, new_response, operation_path, response_parts,
+        trimmed_header, unexpected_status,
     };
     use ::honig::http;
     use super::super::types;
@@ -99,27 +101,27 @@ pub mod place_order {
     ];
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub struct Params {
+        /// Places the order once however often it is sent.
+        pub idempotency_key: types::PlaceOrderIdempotencyKey,
         pub body: types::Order,
     }
-    impl Params {
-        #[must_use]
-        pub const fn new(body: types::Order) -> Self {
-            Self { body }
-        }
-    }
     pub mod builders {
-        use ::honig::__private::set_value;
+        use ::honig::__private::parse_unless_failed;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params<Body = ::honig::Unset> {
+        pub struct Params<IdempotencyKey = ::honig::Unset, Body = ::honig::Unset> {
+            idempotency_key: Option<types::PlaceOrderIdempotencyKey>,
             body: Option<types::Order>,
-            __state: ::core::marker::PhantomData<(Body,)>,
+            __error: Option<::honig::BuildError>,
+            __state: ::core::marker::PhantomData<(IdempotencyKey, Body)>,
         }
         impl Params {
             pub const fn new() -> Self {
                 Self {
+                    idempotency_key: None,
                     body: None,
+                    __error: None,
                     __state: ::core::marker::PhantomData,
                 }
             }
@@ -134,41 +136,105 @@ pub mod place_order {
                 Params::new()
             }
         }
-        impl<Body> Params<Body> {
-            fn with_state<BodyNext>(self) -> Params<BodyNext> {
+        impl<IdempotencyKey, Body> Params<IdempotencyKey, Body> {
+            fn with_state<IdempotencyKeyNext, BodyNext>(
+                self,
+            ) -> Params<IdempotencyKeyNext, BodyNext> {
                 Params {
+                    idempotency_key: self.idempotency_key,
                     body: self.body,
+                    __error: self.__error,
                     __state: ::core::marker::PhantomData,
                 }
             }
         }
-        impl Params<::honig::Unset> {
-            pub fn body(
+        impl<Body> Params<::honig::Unset, Body> {
+            pub fn idempotency_key(
                 mut self,
-                value: impl Into<types::Order>,
-            ) -> Params<::honig::Set<types::Order>> {
-                self.body = Some(value.into());
+                value: impl TryInto<
+                    types::PlaceOrderIdempotencyKey,
+                    Error: ::core::fmt::Display,
+                >,
+            ) -> Params<::honig::Checked<types::PlaceOrderIdempotencyKey>, Body> {
+                let (value, error) = parse_unless_failed(
+                    "Idempotency-Key",
+                    value,
+                    self.__error.take(),
+                );
+                self.__error = error;
+                if let Some(value) = value {
+                    self.idempotency_key = Some(value);
+                }
                 self.with_state()
             }
         }
-        impl Params<::honig::Set<types::Order>> {
-            #[must_use]
-            pub fn build(self) -> super::Params {
-                super::Params {
-                    body: set_value(self.body),
+        impl<IdempotencyKey> Params<IdempotencyKey, ::honig::Unset> {
+            pub fn body(
+                mut self,
+                value: impl TryInto<types::Order, Error: ::core::fmt::Display>,
+            ) -> Params<IdempotencyKey, ::honig::Checked<types::Order>> {
+                let (value, error) = parse_unless_failed(
+                    "body",
+                    value,
+                    self.__error.take(),
+                );
+                self.__error = error;
+                if let Some(value) = value {
+                    self.body = Some(value);
                 }
+                self.with_state()
+            }
+        }
+        impl Params<
+            ::honig::Checked<types::PlaceOrderIdempotencyKey>,
+            ::honig::Checked<types::Order>,
+        > {
+            pub fn build(self) -> Result<super::Params, ::honig::BuildError> {
+                if let Some(e) = self.__error {
+                    return Err(e);
+                }
+                let Some(idempotency_key) = self.idempotency_key else {
+                    return Err(
+                        ::honig::BuildError::value(
+                            ::honig::Keyword::Required,
+                            String::new(),
+                        ),
+                    );
+                };
+                let Some(body) = self.body else {
+                    return Err(
+                        ::honig::BuildError::value(
+                            ::honig::Keyword::Required,
+                            String::new(),
+                        ),
+                    );
+                };
+                let value = super::Params {
+                    idempotency_key,
+                    body,
+                };
+                Ok(value)
             }
         }
     }
     #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct Success {
+        pub body: types::Accepted,
+        pub x_queue_position: Option<types::PlaceOrderOkXQueuePosition>,
+    }
+    #[derive(Debug, Clone, PartialEq, Eq)]
     pub enum Response {
         /// The reply.
-        Ok(types::Accepted),
+        Ok {
+            body: types::Accepted,
+            /// How many orders the shop packs before this one.
+            x_queue_position: Option<types::PlaceOrderOkXQueuePosition>,
+        },
     }
     impl std::fmt::Display for Response {
         fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
             match self {
-                Self::Ok(body) => write!(f, "status 200 (Ok): {}", JsonText(body)),
+                Self::Ok { body, .. } => write!(f, "status 200 (Ok): {}", JsonText(body)),
             }
         }
     }
@@ -176,14 +242,19 @@ pub mod place_order {
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]
-        pub fn into_result(self) -> Result<types::Accepted, ErrorResponse> {
+        pub fn into_result(self) -> Result<Success, ErrorResponse> {
             match self {
-                Self::Ok(body) => Ok(body),
+                Self::Ok { body, x_queue_position } => {
+                    Ok(Success { body, x_queue_position })
+                }
             }
         }
         #[must_use]
-        pub const fn ok(body: types::Accepted) -> Self {
-            Self::Ok(body)
+        pub const fn ok(
+            body: types::Accepted,
+            x_queue_position: Option<types::PlaceOrderOkXQueuePosition>,
+        ) -> Self {
+            Self::Ok { body, x_queue_position }
         }
     }
     pub enum Security<A: super::Schemes> {
@@ -208,8 +279,6 @@ pub mod place_order {
         }
     }
     pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
-    ::honig::value_arg!(types::Order;);
-    ::honig::built_arg!(types::Order);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl IntoArg<'p, Params>,
@@ -220,11 +289,15 @@ pub mod place_order {
         let (path, climb) = operation_path(SERVERS, path);
         let query = Vec::new();
         let mut req = new_request("POST", path, query)?;
+        req.extensions_mut().insert(DeclaresIdempotencyKey);
         req.headers_mut()
             .append(
                 http::header::ACCEPT,
                 http::HeaderValue::from_static("application/json"),
             );
+        if let Some(h) = encode_header(&p.idempotency_key, Serialization::SIMPLE)? {
+            Message::set_header(&mut req, "Idempotency-Key", h)?;
+        }
         Message::set_body(&mut req, "application/json", json_encode_unchecked(&p.body)?);
         apply_auth(
             &mut req,
@@ -242,7 +315,21 @@ pub mod place_order {
         let status = head.status.as_u16();
         if head.status == http::StatusCode::OK {
             check_media_of(&head, &body, &["application/json"])?;
-            json_decode(Some(status), &body).map(Response::Ok)
+            Ok(Response::Ok {
+                body: json_decode(Some(status), &body)?,
+                x_queue_position: from_param(
+                        decode_header(
+                                joined_header(&head.headers, "X-Queue-Position").as_deref(),
+                                "/header/X-Queue-Position",
+                                Style::Simple,
+                                Shape::Primitive,
+                                Explode(false),
+                            )
+                            .map_err(|e| header_error(head.status, &body, e))?,
+                        "/header/X-Queue-Position",
+                    )
+                    .map_err(|e| header_error(head.status, &body, e))?,
+            })
         } else {
             unexpected_status(head, body)
         }
@@ -272,6 +359,10 @@ pub mod place_order {
             let DecoderInput { request: req, body, .. } = incoming;
             check_media(Message::content_type(req), &["application/json"])?;
             Ok(Self {
+                idempotency_key: from_text(
+                    joined_header(req.headers(), "Idempotency-Key").map(trimmed_header),
+                    "/header/Idempotency-Key",
+                )?,
                 body: json_decode(Incoming, &body)?,
             })
         }
@@ -281,14 +372,22 @@ pub mod place_order {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let Self::Ok(body) = &self;
-            Ok(
-                body_response(
-                    http::StatusCode::OK,
+            let Self::Ok { body, x_queue_position } = &self;
+            Ok({
+                let mut r = new_response(http::StatusCode::OK);
+                if let Some(h) = encode_header(
+                    &x_queue_position,
+                    Serialization::SIMPLE,
+                )? {
+                    Message::set_header(&mut r, "X-Queue-Position", h)?;
+                }
+                Message::set_body(
+                    &mut r,
                     "application/json",
                     json_encode_unchecked(body)?,
-                ),
-            )
+                );
+                r
+            })
         }
     }
 }

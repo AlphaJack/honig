@@ -24,6 +24,7 @@ macro_rules! fixtures {
 }
 
 fixtures! {
+    asyncapi_order_feed => "../../src/asyncapi_order_feed/api",
     asyncapi_price_feed => "../../src/asyncapi_price_feed/api",
     v30_edge => "../../src/v30_edge/api",
     v32_coverage => "../../src/v32_coverage/api",
