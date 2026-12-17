@@ -1,5 +1,6 @@
 $ cargo run --package shop --example hyper
 internal: created Acacia honey
 public:   1 product, Acacia honey
+support:  question 0 received
 closed:   a client that never reads
 stopped:  every connection finished

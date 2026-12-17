@@ -1,5 +1,6 @@
 //! Both APIs of the shop served by hyper alone: no router, one runtime per core, each with a listener of its own on
-//! the same port. Then the generated clients send one request to each API over the network, and the servers stop.
+//! the same port. Then the generated clients send one request to each API and one question over the support chat's
+//! WebSocket, and the servers stop.
 
 // ANCHOR: main
 use std::net::SocketAddr;
@@ -7,13 +8,14 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use futures_util::future::Either;
+use honig::websocket::HyperUpgrades;
 use hyper::body::Incoming;
 use hyper_util::rt::{TokioExecutor, TokioIo};
 use hyper_util::server::conn::auto;
 use hyper_util::server::graceful::GracefulShutdown;
 use hyper_util::service::TowerToHyperService;
-use shop::Shop;
 use shop::api::{internal, public};
+use shop::{AccountId, Shop};
 use tokio::io::AsyncWriteExt as _;
 use tokio_io_timeout::TimeoutStream;
 use tower::ServiceExt as _;
@@ -22,8 +24,9 @@ use tower::ServiceExt as _;
 const WRITE_TIMEOUT: Duration = Duration::from_secs(5);
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let shop = Arc::new(Shop::default());
-    let public = public::Server::new(Arc::clone(&shop)).into_service();
+    let shop = Arc::new(Shop::default().with_session("s-ann", "c-ann", AccountId(0)));
+    // After `101 Switching Protocols` hyper hands over the connection: `HyperUpgrades` gives its bytes to the socket.
+    let public = HyperUpgrades::new(public::Server::new(Arc::clone(&shop)).into_service(), TokioExecutor::new());
     let internal = internal::Server::new(shop).into_service();
     // One service picks the API by the prefix of the path. Each server accepts the path with its base path.
     let service = tower::service_fn(move |request: honig::http::Request<Incoming>| {
@@ -64,6 +67,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let shopper = public::Client::new(format!("{base}/api/v1"), honig::ReqwestTransport::new())?;
         let products = shopper.list_products().await?.into_result()?;
         println!("public:   {} product, {}", products.len(), products[0].name());
+        let mut chat = shopper.with_session("s-ann".to_owned()).open_support().await?;
+        let question = public::types::Question::builder().text("Is the acacia honey raw?").build()?;
+        let received = chat.ask_question(&question).await?;
+        println!("support:  question {} received", received.id);
         // A client that sends requests and never reads the answers: once the server's writes wait, it closes.
         let mut stalled = tokio::net::TcpStream::connect(addr).await?;
         let requests = b"GET /api/v1/products HTTP/1.1\r\nHost: shop\r\n\r\n".repeat(1024);
@@ -136,7 +143,8 @@ where
             request.extensions_mut().insert(addr);
             request
         });
-        let connection = builder.serve_connection(TokioIo::new(stream), TowerToHyperService::new(service));
+        let connection =
+            builder.serve_connection_with_upgrades(TokioIo::new(stream), TowerToHyperService::new(service));
         let connection = graceful.watch(connection.into_owned());
         tokio::spawn(async move {
             if let Err(error) = connection.await {
