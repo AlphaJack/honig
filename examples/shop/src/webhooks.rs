@@ -16,24 +16,46 @@ use crate::api::internal::{self as api, types};
 use crate::store::lock;
 
 // ANCHOR: signed-body
-/// The key that the sender and the receiver share. A real one comes from the configuration.
-const SIGNING_KEY: &[u8] = b"a key of at least 32 random bytes";
+/// The key from which the shop derives the key of each receiver. A real one comes from the configuration.
+const SHOP_KEY: &[u8] = b"a key of at least 32 random bytes";
 /// How far the time of a signature may be from now. An older request is a replay.
 pub const TOLERANCE: Duration = Duration::from_mins(5);
 
-/// Returns the HMAC-SHA256 of a request over `id.timestamp.body`.
+/// The key that the shop and one receiver share.
+pub type Key = [u8; 32];
+
+/// Returns an HMAC-SHA256 under `key`.
 #[expect(clippy::expect_used, reason = "HMAC accepts a key of any length")]
-fn mac(id: &[u8], timestamp: &[u8], body: &[u8]) -> Hmac<Sha256> {
-    let mut mac = Hmac::<Sha256>::new_from_slice(SIGNING_KEY).expect("HMAC accepts a key of any length");
+fn hmac(key: &[u8]) -> Hmac<Sha256> {
+    Hmac::<Sha256>::new_from_slice(key).expect("HMAC accepts a key of any length")
+}
+
+/// Returns the key of the receiver at `url`: the HMAC of its origin under the shop's key. The receiver gets it when it
+/// signs up, so a callback signed for one receiver fails at every other.
+///
+/// # Errors
+///
+/// When `url` is not a URL with a scheme, a host and a port.
+pub fn receiver_key(url: &str) -> Result<Key, String> {
+    let origin = reqwest::Url::parse(url).map_err(|e| e.to_string())?.origin();
+    if !origin.is_tuple() {
+        return Err(format!("{url} has no origin"));
+    }
+    Ok(hmac(SHOP_KEY).chain_update(origin.ascii_serialization()).finalize().into_bytes().into())
+}
+
+/// Returns the HMAC-SHA256 of a request under `key` over `id.timestamp.body`.
+fn mac(key: &Key, id: &[u8], timestamp: &[u8], body: &[u8]) -> Hmac<Sha256> {
+    let mut mac = hmac(key);
     for part in [id, b".", timestamp, b".", body] {
         mac.update(part);
     }
     mac
 }
 
-/// Returns the value of the `webhook-signature` header of a request.
-pub fn signature(id: &str, timestamp: &str, body: &[u8]) -> String {
-    let mac = mac(id.as_bytes(), timestamp.as_bytes(), body).finalize().into_bytes();
+/// Returns the value of the `webhook-signature` header of a request under `key`.
+pub fn signature(key: &Key, id: &str, timestamp: &str, body: &[u8]) -> String {
+    let mac = mac(key, id.as_bytes(), timestamp.as_bytes(), body).finalize().into_bytes();
     format!("v1,{}", BASE64_STANDARD.encode(mac))
 }
 
@@ -42,38 +64,41 @@ fn now() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs())
 }
 
-/// Signs a request in the transport of a client, where the request is final and includes the body.
+/// Signs a request under `key` in the transport of a client, where the request is final and includes the body.
 ///
 /// # Panics
 ///
 /// Never: the ID, the timestamp and the signature are ASCII.
 #[expect(clippy::expect_used, reason = "the header values are ASCII")]
-pub fn sign(mut req: api::Request) -> api::Request {
+pub fn sign(key: &Key, mut req: api::Request) -> api::Request {
     static SENT: AtomicU64 = AtomicU64::new(0);
     let id = format!("msg_{}_{}", now(), SENT.fetch_add(1, Ordering::Relaxed));
     let timestamp = now().to_string();
-    let signature = signature(&id, &timestamp, req.body().bytes());
+    let signature = signature(key, &id, &timestamp, req.body().bytes());
     for (name, value) in [("webhook-id", id), ("webhook-timestamp", timestamp), ("webhook-signature", signature)] {
         req.headers_mut().insert(name, HeaderValue::try_from(value).expect("the value is ASCII"));
     }
     req
 }
 
-/// Verifies the signature of a request over its body. The filter owns the request, so it collects the body itself.
-/// The operation then decodes the same bytes and collects nothing again.
+/// Verifies the signature under `key` of a request over its body. The filter owns the request, so it collects the body
+/// itself. The operation then decodes the same bytes and collects nothing again.
 ///
 /// # Errors
 ///
-/// `401` when the signature does not match the body, is older than [`TOLERANCE`] or signs an ID that was accepted
-/// before.
-pub async fn verify<Id, V>(mut req: OperationRequest<Id, V>) -> Result<OperationRequest<Id, V>, api::ApiError> {
+/// `401` when the signature does not match the body under `key`, is older than [`TOLERANCE`] or signs an ID that was
+/// accepted before.
+pub async fn verify<Id, V>(
+    key: Key,
+    mut req: OperationRequest<Id, V>,
+) -> Result<OperationRequest<Id, V>, api::ApiError> {
     /// The time and the ID of each accepted request whose time is within [`TOLERANCE`].
     static ACCEPTED_IDS: Mutex<BTreeSet<(u64, String)>> = Mutex::new(BTreeSet::new());
     let header = |name| req.headers().get(name).and_then(|v| v.to_str().ok()).unwrap_or_default().to_owned();
     let (id, timestamp, signature) = (header("webhook-id"), header("webhook-timestamp"), header("webhook-signature"));
     let now = now();
     let time = timestamp.parse::<u64>().ok().filter(|t| now.abs_diff(*t) <= TOLERANCE.as_secs());
-    let mac = mac(id.as_bytes(), timestamp.as_bytes(), honig::read_body(&mut req).await?);
+    let mac = mac(&key, id.as_bytes(), timestamp.as_bytes(), honig::read_body(&mut req).await?);
     // The header may carry several signatures, one per key in use: any of them may match.
     let signed = (signature.split(' '))
         .filter_map(|s| s.strip_prefix("v1,"))
@@ -94,8 +119,10 @@ pub async fn verify<Id, V>(mut req: OperationRequest<Id, V>) -> Result<Operation
 // ANCHOR_END: signed-body
 
 // ANCHOR: sender
-/// Returns a client that signs each callback and reaches only the public addresses of the host of `url`, over
-/// `https`. A client chooses `url`, so without this check it could make the shop call its own network.
+/// Returns a client that signs each callback for the receiver at `url` and reaches only its public addresses.
+///
+/// It signs under the key of that receiver and sends over `https`. A client chooses `url`, so without this check it
+/// could make the shop call its own network.
 ///
 /// # Errors
 ///
@@ -111,7 +138,7 @@ pub async fn sender(url: &str) -> Result<api::WebhookClient, String> {
     }
     // The connection uses the addresses checked here: the name cannot resolve to another one in between.
     let client = builder().resolve_to_addrs(host, &addrs).build().map_err(|e| e.to_string())?;
-    Ok(signed(honig::ReqwestTransport::with_client(client)))
+    Ok(signed(honig::ReqwestTransport::with_client(client), receiver_key(url.as_str())?))
 }
 
 /// Returns the client settings of `sender`. A redirect or a proxy would reach an address that `sender` never checked.
@@ -119,9 +146,9 @@ fn builder() -> reqwest::ClientBuilder {
     reqwest::Client::builder().https_only(true).redirect(reqwest::redirect::Policy::none()).no_proxy()
 }
 
-/// Returns a client over `transport` that signs each callback.
-pub fn signed(transport: impl honig::Transport) -> api::WebhookClient {
-    api::WebhookClient::new(tower::ServiceBuilder::new().map_request(sign).service(transport))
+/// Returns a client over `transport` that signs each callback under `key`.
+pub fn signed(transport: impl honig::Transport, key: Key) -> api::WebhookClient {
+    api::WebhookClient::new(tower::ServiceBuilder::new().map_request(move |req| sign(&key, req)).service(transport))
 }
 // ANCHOR_END: sender
 
