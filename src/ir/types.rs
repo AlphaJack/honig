@@ -9,6 +9,7 @@ mod format;
 mod rewrite;
 
 use build::kind_in;
+
 pub(crate) use build::{Builder, doc_of, literal_default, text_of, with_external_docs};
 pub(crate) use build::{binary_media, is_annotation_only, string_format};
 
@@ -22,6 +23,7 @@ use serde_json::Value;
 
 use super::names::{Name, unique};
 use crate::json::Pointer;
+use crate::json::{Fields, Keyword, Member};
 
 /// `$ref` and alias chains followed before giving up: a chain may loop.
 pub(crate) const MAX_ALIAS_HOPS: usize = 32;
@@ -416,32 +418,32 @@ pub(crate) enum NodeType {
 impl XmlHint {
     /// Reads the `xml` object of a schema (and of its `items`).
     pub(crate) fn of(schema: &Value) -> Self {
-        let x = schema.get("xml");
-        let s = |k: &str| x.and_then(|x| x.get(k)).and_then(Value::as_str).map(String::from);
-        let b = |k: &str| x.and_then(|x| x.get(k)).and_then(Value::as_bool).unwrap_or(false);
+        let x = schema.keyword(Keyword::Xml);
+        let s = |k: Member| x.and_then(|x| x.keyword(k)).and_then(Value::as_str).map(String::from);
+        let b = |k: Member| x.and_then(|x| x.keyword(k)).and_then(Value::as_bool).unwrap_or(false);
         // The validator refuses `nodeType` beside `attribute` or `wrapped`. Without it, `attribute` wins, as in the
         // upgrade from 3.1.
-        let node = match s("nodeType").as_deref() {
+        let node = match s(Member::NodeType).as_deref() {
             Some("element") => Some(NodeType::Element),
             Some("attribute") => Some(NodeType::Attribute),
             Some("text") => Some(NodeType::Text),
             Some("cdata") => Some(NodeType::Cdata),
             Some("none") => Some(NodeType::None),
-            Some(_) | None if b("attribute") => Some(NodeType::Attribute),
-            Some(_) | None if b("wrapped") => Some(NodeType::Element),
+            Some(_) | None if b(Member::Attribute) => Some(NodeType::Attribute),
+            Some(_) | None if b(Member::Wrapped) => Some(NodeType::Element),
             Some(_) | None => None,
         };
         Self {
-            name: s("name"),
-            namespace: s("namespace"),
-            prefix: s("prefix"),
+            name: s(Member::Name),
+            namespace: s(Member::Namespace),
+            prefix: s(Member::Prefix),
             // `nodeType: element` on an array is its wrapper (3.2). The array may be reached through `allOf` or
             // `$ref` and have no `items` here: only lists use the wrapper.
             node,
             item: schema
-                .get("items")
-                .and_then(|i| i.get("xml"))
-                .and_then(|x| x.get("name"))
+                .keyword(Keyword::Items)
+                .and_then(|i| i.keyword(Keyword::Xml))
+                .and_then(|x| x.keyword(Member::Name))
                 .and_then(Value::as_str)
                 .map(String::from),
         }

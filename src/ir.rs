@@ -10,9 +10,10 @@ pub(crate) mod refs;
 pub(crate) mod security;
 pub(crate) mod types;
 
-use crate::diag::Diagnostics;
-use crate::json::Doc;
 use names::Reserved;
+
+use crate::diag::Diagnostics;
+use crate::json::{Doc, Fields, Keyword, Member};
 
 pub(crate) use http::Http;
 pub(crate) use security::SecurityScheme;
@@ -111,7 +112,7 @@ pub(crate) fn build_with(doc: &Doc, diags: &mut Diagnostics, opts: &BuildOptions
     checked::wrap(&mut types, &mut http);
     let servers = doc
         .root
-        .get("servers")
+        .keyword(Member::Servers)
         .and_then(|v| v.as_array())
         .map(|a| a.iter().filter_map(http::servers::server).collect())
         .unwrap_or_default();
@@ -122,18 +123,18 @@ pub(crate) fn build_with(doc: &Doc, diags: &mut Diagnostics, opts: &BuildOptions
 /// Returns the top-level `tags` of `root` and then each name in `used` that they do not declare.
 fn tags<'a>(root: &serde_json::Value, used: impl IntoIterator<Item = &'a str>) -> Vec<Tag> {
     let mut tags: Vec<Tag> = root
-        .get("tags")
+        .keyword(Member::Tags)
         .and_then(|v| v.as_array())
         .into_iter()
         .flatten()
         .filter_map(|t| {
-            let text = |k: &str| t.get(k).and_then(serde_json::Value::as_str).map(String::from);
-            let both = match (text("summary"), text("description")) {
+            let text = |k: Member| t.keyword(k).and_then(serde_json::Value::as_str).map(String::from);
+            let both = match (text(Member::Summary), text(Member::Description)) {
                 (Some(s), Some(d)) => Some(format!("{s}\n\n{d}")),
                 (s, d) => s.or(d),
             };
             let doc = types::with_external_docs(both, t);
-            Some(Tag { name: text("name")?, doc, parent: text("parent") })
+            Some(Tag { name: text(Member::Name)?, doc, parent: text(Member::Parent) })
         })
         .collect();
     for name in used {
@@ -146,11 +147,11 @@ fn tags<'a>(root: &serde_json::Value, used: impl IntoIterator<Item = &'a str>) -
 
 /// Returns the Info Object of `root`.
 fn info(root: &serde_json::Value) -> Info {
-    let info = root.get("info");
-    let s = |k: &str| info.and_then(|i| i.get(k)).and_then(|v| v.as_str()).map(String::from);
+    let info = root.keyword(Member::Info);
+    let s = |k: Member| info.and_then(|i| i.keyword(k)).and_then(|v| v.as_str()).map(String::from);
     Info {
-        title: s("title").unwrap_or_default(),
-        version: s("version").unwrap_or_default(),
+        title: s(Member::Title).unwrap_or_default(),
+        version: s(Member::Version).unwrap_or_default(),
         description: types::with_external_docs(info_doc(info), root),
     }
 }
@@ -194,7 +195,8 @@ fn known_dialect(uri: &str) -> bool {
 /// Also warn about `$vocabulary`. Schemas are always interpreted with the OAS dialect.
 fn dialects(root: &serde_json::Value, diags: &mut Diagnostics) {
     crate::json::each_object(root, &crate::json::Pointer::root(), "", &mut |o, ptr| {
-        for key in ["jsonSchemaDialect", "$schema"].iter().filter(|k| ptr.is_root() || **k == "$schema") {
+        let keys = [Member::JsonSchemaDialect.as_str(), Keyword::MetaSchema.as_str()];
+        for key in keys.iter().filter(|k| ptr.is_root() || **k == Keyword::MetaSchema.as_str()) {
             if let Some(uri) = o.get(*key).and_then(serde_json::Value::as_str).filter(|u| !known_dialect(u)) {
                 diags.warning(
                     crate::json::join(ptr, key),
@@ -205,9 +207,9 @@ fn dialects(root: &serde_json::Value, diags: &mut Diagnostics) {
                 );
             }
         }
-        if o.contains_key("$vocabulary") {
+        if o.has(Keyword::Vocabulary) {
             diags.warning(
-                crate::json::join(ptr, "$vocabulary"),
+                crate::json::join(ptr, Keyword::Vocabulary.as_str()),
                 "`$vocabulary` is not applied: schemas are interpreted with every OpenAPI dialect keyword. Remove \
                  `$vocabulary`",
             );

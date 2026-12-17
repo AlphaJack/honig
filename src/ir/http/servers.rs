@@ -8,7 +8,7 @@ use crate::ir::Server;
 use crate::ir::names::{Name, unique_sorted};
 use crate::ir::types::Builder;
 use crate::json;
-use crate::json::{Pointer, join};
+use crate::json::{Fields, Keyword, Member, Pointer, join};
 
 /// Names each of several servers, for the caller to pick one by name: a position would follow the document order. A
 /// server without a `name` or `description`, or with one that another server shares, is named after the words of its
@@ -46,27 +46,31 @@ pub(super) fn name_servers(b: &mut Builder<'_>, servers: &mut [Server], ptr: &Po
 
 /// Returns one Server Object (url, name, variables).
 pub(crate) fn server(s: &Value) -> Option<Server> {
-    let url = s.get("url")?.as_str()?.to_owned();
+    let url = s.keyword(Member::Url)?.as_str()?.to_owned();
     let variables = s
-        .get("variables")
+        .keyword(Member::Variables)
         .and_then(Value::as_object)
         .map(|vars| {
             vars.iter()
                 .map(|(name, v)| {
-                    let default = v.get("default").and_then(Value::as_str).unwrap_or("").to_owned();
-                    let allowed = v.get("enum").and_then(Value::as_array).map(|a| json::strings(a)).unwrap_or_default();
+                    let default = v.keyword(Member::Default).and_then(Value::as_str).unwrap_or("").to_owned();
+                    let allowed = v
+                        .keyword(Keyword::Enum)
+                        .and_then(Value::as_array)
+                        .map(|a| json::strings(a))
+                        .unwrap_or_default();
                     (name.clone(), default, allowed)
                 })
                 .collect()
         })
         .unwrap_or_default();
-    let text = |k: &str| json::string(s, k);
-    let mut lines: Vec<String> = text("description").into_iter().collect();
-    for (name, v) in s.get("variables").and_then(Value::as_object).into_iter().flatten() {
-        if let Some(d) = v.get("description").and_then(Value::as_str).filter(|d| !d.trim().is_empty()) {
+    let text = |k: Member| json::string(s, k);
+    let mut lines: Vec<String> = text(Member::Description).into_iter().collect();
+    for (name, v) in s.keyword(Member::Variables).and_then(Value::as_object).into_iter().flatten() {
+        if let Some(d) = v.keyword(Member::Description).and_then(Value::as_str).filter(|d| !d.trim().is_empty()) {
             lines.push(format!("`{name}`: {}", d.trim()));
         }
     }
     let doc = (!lines.is_empty()).then(|| lines.join("\n\n"));
-    Some(Server { url, name: text("name").or_else(|| text("description")), variables, doc })
+    Some(Server { url, name: text(Member::Name).or_else(|| text(Member::Description)), variables, doc })
 }

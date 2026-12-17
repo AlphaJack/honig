@@ -1,13 +1,14 @@
 //! Security schemes and the requirements that operations make of them.
 
-use serde_json::Value;
 use std::collections::BTreeMap;
+
+use serde_json::Value;
 
 use super::refs::resolve_value;
 use super::types::Builder;
 use crate::ir::names::Name;
 use crate::json;
-use crate::json::{Pointer, join};
+use crate::json::{Fields, Member, Pointer, join};
 use crate::requirement::Requirement;
 
 /// A security scheme.
@@ -64,7 +65,8 @@ pub(crate) enum SchemeKind {
 /// the document order, so a reorder would swap their validators.
 pub(crate) fn schemes(b: &mut Builder<'_>) -> Vec<SecurityScheme> {
     let root = &b.doc.root;
-    let Some(Value::Object(defs)) = root.get("components").and_then(|c| c.get("securitySchemes")) else {
+    let Some(Value::Object(defs)) = root.keyword(Member::Components).and_then(|c| c.keyword(Member::SecuritySchemes))
+    else {
         return vec![];
     };
     let mut out = vec![];
@@ -73,14 +75,14 @@ pub(crate) fn schemes(b: &mut Builder<'_>) -> Vec<SecurityScheme> {
         else {
             continue;
         };
-        let kind = match s.get("type").and_then(Value::as_str) {
+        let kind = match s.keyword(Member::Type).and_then(Value::as_str) {
             Some("apiKey") => SchemeKind::ApiKey {
-                location: s.get("in").and_then(Value::as_str).unwrap_or("header").to_owned(),
-                param: s.get("name").and_then(Value::as_str).unwrap_or("api_key").to_owned(),
+                location: s.keyword(Member::In).and_then(Value::as_str).unwrap_or("header").to_owned(),
+                param: s.keyword(Member::Name).and_then(Value::as_str).unwrap_or("api_key").to_owned(),
             },
             // The scheme is case-insensitive (RFC 9110 section 11.1), but a server may compare it as written. So
             // `OtherHttp` keeps the spelling of the description.
-            Some("http") => match s.get("scheme").and_then(Value::as_str) {
+            Some("http") => match s.keyword(Member::Scheme).and_then(Value::as_str) {
                 Some(b) if b.eq_ignore_ascii_case("basic") => SchemeKind::Basic,
                 Some(b) if b.eq_ignore_ascii_case("bearer") => SchemeKind::Bearer,
                 None => SchemeKind::Bearer,
@@ -92,8 +94,8 @@ pub(crate) fn schemes(b: &mut Builder<'_>) -> Vec<SecurityScheme> {
         };
         let token_url = s.pointer("/flows/clientCredentials/tokenUrl").and_then(Value::as_str).map(String::from);
         let device = s.pointer("/flows/deviceAuthorization").and_then(|f| {
-            let url = f.get("deviceAuthorizationUrl")?.as_str()?;
-            Some((url.to_owned(), f.get("tokenUrl")?.as_str()?.to_owned()))
+            let url = f.keyword(Member::DeviceAuthorizationUrl)?.as_str()?;
+            Some((url.to_owned(), f.keyword(Member::TokenUrl)?.as_str()?.to_owned()))
         });
         let url = |p: &str| s.pointer(p).and_then(Value::as_str).map(String::from);
         let password_url = url("/flows/password/tokenUrl");
@@ -116,12 +118,12 @@ pub(crate) fn schemes(b: &mut Builder<'_>) -> Vec<SecurityScheme> {
             kind,
             token_url,
             device,
-            deprecated: s.get("deprecated") == Some(&Value::Bool(true)),
-            doc: json::string(&s, "description"),
+            deprecated: s.keyword(Member::Deprecated) == Some(&Value::Bool(true)),
+            doc: json::string(&s, Member::Description),
             scopes: {
                 let mut scopes: BTreeMap<String, String> = BTreeMap::new();
-                for flow in s.get("flows").and_then(Value::as_object).into_iter().flat_map(|f| f.values()) {
-                    for (name, d) in flow.get("scopes").and_then(Value::as_object).into_iter().flatten() {
+                for flow in s.keyword(Member::Flows).and_then(Value::as_object).into_iter().flat_map(|f| f.values()) {
+                    for (name, d) in flow.keyword(Member::Scopes).and_then(Value::as_object).into_iter().flatten() {
                         scopes.entry(name.clone()).or_insert_with(|| d.as_str().unwrap_or_default().to_owned());
                     }
                 }
@@ -162,11 +164,15 @@ pub(crate) fn one_variant_per_scope(b: &mut Builder<'_>, schemes: &[SecuritySche
                 // At the second scope, in the flow that declares it; at the scheme for one that only a requirement
                 // lists.
                 let at = join(&Pointer::from_escaped("/components/securitySchemes"), &scheme.name);
-                let flows = json::pointer(&b.doc.root, &join(&at, "flows")).and_then(Value::as_object);
-                let flow =
-                    flows.into_iter().flatten().find(|(_, f)| f.get("scopes").and_then(|s| s.get(name)).is_some());
-                let at = flow
-                    .map_or_else(|| at.clone(), |(f, _)| join(&join(&join(&join(&at, "flows"), f), "scopes"), name));
+                let flows = json::pointer(&b.doc.root, &join(&at, Member::Flows.as_str())).and_then(Value::as_object);
+                let flow = flows
+                    .into_iter()
+                    .flatten()
+                    .find(|(_, f)| f.keyword(Member::Scopes).and_then(|s| s.get(name)).is_some());
+                let at = flow.map_or_else(
+                    || at.clone(),
+                    |(f, _)| join(&join(&join(&join(&at, Member::Flows.as_str()), f), Member::Scopes.as_str()), name),
+                );
                 b.diags.error(
                     at,
                     format!("the scopes `{first}` and `{name}` are one variant of its scope enum (`{}`)", scheme.name),

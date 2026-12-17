@@ -217,6 +217,8 @@ names! {
         Attribute = "attribute",
         Wrapped = "wrapped",
         Parent = "parent",
+        Namespace = "namespace",
+        Prefix = "prefix",
     }
 }
 

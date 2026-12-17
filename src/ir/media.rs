@@ -4,9 +4,7 @@ use serde_json::Value;
 
 use super::names::Name;
 use super::types::{Builder, Kind, Leaf, Ty};
-use crate::json::Pointer;
-use crate::json::join;
-use crate::json::{Category, Fields, Keyword};
+use crate::json::{Category, Fields, Keyword, Member, Pointer, join};
 
 pub(crate) use super::encoding::MediaKind;
 
@@ -14,7 +12,7 @@ pub(crate) use super::encoding::MediaKind;
 pub(crate) fn limits_text(schema: Option<&Value>) -> bool {
     schema.is_some_and(|s| {
         Keyword::all(Category::Text).any(|k| s.has(k))
-            || s.get("format").and_then(Value::as_str).and_then(crate::ir::types::string_format).is_some()
+            || s.keyword(Keyword::Format).and_then(Value::as_str).and_then(crate::ir::types::string_format).is_some()
     })
 }
 
@@ -29,10 +27,11 @@ pub(crate) fn unchecked_keywords(
 ) {
     // A text body is a string: no check reads a schema of another type against it.
     if kind == MediaKind::Text
-        && let Some(t) = schema.and_then(|s| s.get("type")).and_then(Value::as_str).filter(|t| *t != "string")
+        && let Some(t) =
+            schema.and_then(|s| s.keyword(Keyword::Type)).and_then(Value::as_str).filter(|t| *t != "string")
     {
         b.diags.warning(
-            join(ptr, "type"),
+            join(ptr, Keyword::Type.as_str()),
             format!("a `{media}` body is text: it is not checked as `{t}`. Use `type: string`"),
         );
     }
@@ -61,7 +60,7 @@ pub(crate) fn sequence_kind(
     if !items {
         return kind;
     }
-    let at = join(ptr, "itemSchema");
+    let at = join(ptr, Member::ItemSchema.as_str());
     match kind {
         MediaKind::Json => MediaKind::JsonLines,
         MediaKind::Bytes => {
@@ -112,7 +111,7 @@ pub(crate) fn xml_ty(b: &mut Builder<'_>, ty: Ty, ptr: &Pointer, media: &str) ->
         "is no object, list or value: it"
     };
     b.diags.warning(
-        join(ptr, "schema"),
+        join(ptr, Member::Schema.as_str()),
         format!(
             "a `{media}` body {why} stays the raw text of the document. Use an object, list or value schema to decode \
              it"
@@ -170,7 +169,7 @@ pub(crate) fn xml_root(
     let list = matches!(t, Ty::Vec(_) | Ty::Array(..));
     let xml = schema.map(|s| b.root_xml(s)).unwrap_or_default();
     let component = schema
-        .and_then(|s| s.get("$ref"))
+        .and_then(|s| s.keyword(Keyword::Ref))
         .and_then(Value::as_str)
         .and_then(|r| r.strip_prefix("#/components/schemas/"))
         .map(|c| Name::new(&crate::json::unescape_token(c)));
@@ -181,7 +180,7 @@ pub(crate) fn xml_root(
             let name = hint.pascal();
             let what = if list { "list" } else { "value" };
             b.diags.warning(
-                join(ptr, "schema"),
+                join(ptr, Member::Schema.as_str()),
                 format!("an XML {what} has no root name: Honig writes `<{name}>`. Set `xml.name` to choose it"),
             );
             name
