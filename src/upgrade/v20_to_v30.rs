@@ -21,46 +21,28 @@ use serde_json::{Value, json};
 use crate::diag::Diagnostics;
 use crate::json;
 use crate::json::join;
+use crate::json::{Category, Fields, Keyword, Member};
 use crate::walk::Obj;
 
 const DEFAULT_MEDIA: &str = "application/json";
 use crate::json::Pointer;
 use crate::spec::SWAGGER_METHODS as METHODS;
-/// Keywords that move from a 2.0 parameter / header / items into a schema.
-const SCHEMA_KEYS: &[&str] = &[
-    "type",
-    "format",
-    "items",
-    "default",
-    "maximum",
-    "exclusiveMaximum",
-    "minimum",
-    "exclusiveMinimum",
-    "maxLength",
-    "minLength",
-    "pattern",
-    "maxItems",
-    "minItems",
-    "uniqueItems",
-    "enum",
-    "multipleOf",
-];
 
 pub(super) fn upgrade(doc: Value, diags: &mut Diagnostics) -> Value {
     let Value::Object(src) = doc else { return doc };
     let mut cx = Cx { src: &src, diags };
     let mut out = Obj::new();
-    out.insert("openapi".into(), json!("3.0.3"));
-    if let Some(v) = src.get("info") {
-        out.insert("info".into(), v.clone());
+    out.insert(Member::OpenApi.as_str().into(), json!("3.0.3"));
+    if let Some(v) = src.keyword(Member::Info) {
+        out.insert(Member::Info.as_str().into(), v.clone());
     }
     if let Some(servers) = cx.servers() {
-        out.insert("servers".into(), servers);
+        out.insert(Member::Servers.as_str().into(), servers);
     }
-    let global_consumes = media_list(src.get("consumes"));
-    let global_produces = media_list(src.get("produces"));
+    let global_consumes = media_list(src.keyword(Member::Consumes));
+    let global_produces = media_list(src.keyword(Member::Produces));
 
-    if let Some(Value::Object(paths)) = src.get("paths") {
+    if let Some(Value::Object(paths)) = src.keyword(Member::Paths) {
         let mut new_paths = Obj::new();
         for (path, item) in paths {
             if path.starts_with("x-") {
@@ -70,23 +52,23 @@ pub(super) fn upgrade(doc: Value, diags: &mut Diagnostics) -> Value {
             let ptr = join(&Pointer::from_escaped("/paths"), path);
             new_paths.insert(path.clone(), cx.path_item(item, &ptr, &global_consumes, &global_produces));
         }
-        out.insert("paths".into(), Value::Object(new_paths));
+        out.insert(Member::Paths.as_str().into(), Value::Object(new_paths));
     }
 
     let mut comps = Obj::new();
-    if let Some(Value::Object(defs)) = src.get("definitions") {
+    if let Some(Value::Object(defs)) = src.keyword(Member::Definitions) {
         let schemas: Obj = defs.iter().map(|(k, s)| (k.clone(), schema(s))).collect();
-        comps.insert("schemas".into(), Value::Object(schemas));
+        comps.insert(Member::Schemas.as_str().into(), Value::Object(schemas));
     }
-    if let Some(Value::Object(resps)) = src.get("responses") {
+    if let Some(Value::Object(resps)) = src.keyword(Member::Responses) {
         let r: Obj = resps.iter().map(|(k, r)| (k.clone(), Cx::response(r, &global_produces))).collect();
-        comps.insert("responses".into(), Value::Object(r));
+        comps.insert(Member::Responses.as_str().into(), Value::Object(r));
     }
-    if let Some(Value::Object(params)) = src.get("parameters") {
+    if let Some(Value::Object(params)) = src.keyword(Member::Parameters) {
         let mut ps = Obj::new();
         let mut bodies = Obj::new();
         for (k, p) in params {
-            match p.get("in").and_then(Value::as_str) {
+            match p.keyword(Member::In).and_then(Value::as_str) {
                 Some("body") => {
                     bodies.insert(k.clone(), body_request(p, &global_consumes));
                 }
@@ -99,25 +81,25 @@ pub(super) fn upgrade(doc: Value, diags: &mut Diagnostics) -> Value {
             }
         }
         if !ps.is_empty() {
-            comps.insert("parameters".into(), Value::Object(ps));
+            comps.insert(Member::Parameters.as_str().into(), Value::Object(ps));
         }
         if !bodies.is_empty() {
-            comps.insert("requestBodies".into(), Value::Object(bodies));
+            comps.insert(Member::RequestBodies.as_str().into(), Value::Object(bodies));
         }
     }
-    if let Some(Value::Object(defs)) = src.get("securityDefinitions") {
+    if let Some(Value::Object(defs)) = src.keyword(Member::SecurityDefinitions) {
         let s: Obj = defs
             .iter()
             .map(|(k, d)| (k.clone(), cx.security_scheme(d, &join(&Pointer::from_escaped("/securityDefinitions"), k))))
             .collect();
-        comps.insert("securitySchemes".into(), Value::Object(s));
+        comps.insert(Member::SecuritySchemes.as_str().into(), Value::Object(s));
     }
     if !comps.is_empty() {
-        out.insert("components".into(), Value::Object(comps));
+        out.insert(Member::Components.as_str().into(), Value::Object(comps));
     }
-    for key in ["security", "tags", "externalDocs"] {
-        if let Some(v) = src.get(key) {
-            out.insert(key.into(), v.clone());
+    for key in [Member::Security, Member::Tags, Member::ExternalDocs] {
+        if let Some(v) = src.keyword(key) {
+            out.insert(key.as_str().into(), v.clone());
         }
     }
     copy_extensions(&src, &mut out);
@@ -134,18 +116,18 @@ struct Cx<'a> {
 
 impl Cx<'_> {
     fn servers(&self) -> Option<Value> {
-        let host = self.src.get("host").and_then(Value::as_str);
-        let base = self.src.get("basePath").and_then(Value::as_str).unwrap_or("");
+        let host = self.src.keyword(Member::Host).and_then(Value::as_str);
+        let base = self.src.keyword(Member::BasePath).and_then(Value::as_str).unwrap_or("");
         if host.is_none() && base.is_empty() {
             return None;
         }
         let base = if base.is_empty() || base.starts_with('/') { base.to_owned() } else { format!("/{base}") };
         let Some(host) = host else {
-            return Some(json!([{"url": base}]));
+            return Some(json!([{Member::Url.as_str(): base}]));
         };
         let schemes: Vec<&str> = self
             .src
-            .get("schemes")
+            .keyword(Member::Schemes)
             .and_then(Value::as_array)
             .map(|s| json::strs(s).collect())
             .filter(|s: &Vec<&str>| !s.is_empty())
@@ -156,14 +138,14 @@ impl Cx<'_> {
     fn path_item(&mut self, item: &Value, ptr: &Pointer, consumes: &[String], produces: &[String]) -> Value {
         let Value::Object(item) = item else { return item.clone() };
         let mut out = Obj::new();
-        if let Some(r) = item.get("$ref") {
-            out.insert("$ref".into(), r.clone());
+        if let Some(r) = item.keyword(Member::Ref) {
+            out.insert(Member::Ref.as_str().into(), r.clone());
         }
         // Path-level body/formData parameters must move into each operation.
-        let (path_params, path_body_params) = self.split_params(item.get("parameters"));
+        let (path_params, path_body_params) = self.split_params(item.keyword(Member::Parameters));
         if let Some(ps) = &path_params {
             let converted = self.parameters(ps, ptr);
-            out.insert("parameters".into(), Value::Array(converted));
+            out.insert(Member::Parameters.as_str().into(), Value::Array(converted));
         }
         for m in METHODS {
             if let Some(op) = item.get(*m) {
@@ -183,7 +165,7 @@ impl Cx<'_> {
         let mut body = vec![];
         for p in ps {
             let resolved = self.resolve_param(p);
-            match resolved.and_then(|r| r.get("in")).and_then(Value::as_str) {
+            match resolved.and_then(|r| r.keyword(Member::In)).and_then(Value::as_str) {
                 Some("body" | "formData") => body.push(p.clone()),
                 _ => plain.push(p.clone()),
             }
@@ -192,10 +174,10 @@ impl Cx<'_> {
     }
 
     fn resolve_param<'b>(&'b self, p: &'b Value) -> Option<&'b Value> {
-        match p.get("$ref").and_then(Value::as_str) {
+        match p.keyword(Member::Ref).and_then(Value::as_str) {
             Some(r) => {
                 let name = r.strip_prefix("#/parameters/")?;
-                self.src.get("parameters")?.get(json::unescape_token(name))
+                self.src.keyword(Member::Parameters)?.get(json::unescape_token(name))
             }
             None => Some(p),
         }
@@ -210,22 +192,21 @@ impl Cx<'_> {
         produces: &[String],
     ) -> Value {
         let Value::Object(op) = op else { return op.clone() };
-        let consumes = media_list(op.get("consumes")).or_default(consumes);
-        let produces = media_list(op.get("produces")).or_default(produces);
+        let consumes = media_list(op.keyword(Member::Consumes)).or_default(consumes);
+        let produces = media_list(op.keyword(Member::Produces)).or_default(produces);
         let mut out = Obj::new();
-        for key in ["tags", "summary", "description", "externalDocs", "operationId"] {
-            if let Some(v) = op.get(key) {
-                out.insert(key.into(), v.clone());
+        for key in [Member::Tags, Member::Summary, Member::Description, Member::ExternalDocs, Member::OperationId] {
+            if let Some(v) = op.keyword(key) {
+                out.insert(key.as_str().into(), v.clone());
             }
         }
 
-        let (params, mut body_params) = self.split_params(op.get("parameters"));
+        let (params, mut body_params) = self.split_params(op.keyword(Member::Parameters));
         // Operation-level parameters override path-level ones with the same name+in.
         for pb in path_body {
-            let key = self.resolve_param(pb).map(|p| (p.get("name").cloned(), p.get("in").cloned()));
-            let overridden = body_params
-                .iter()
-                .any(|b| self.resolve_param(b).map(|p| (p.get("name").cloned(), p.get("in").cloned())) == key);
+            let name_in = |p: &Value| (p.keyword(Member::Name).cloned(), p.keyword(Member::In).cloned());
+            let key = self.resolve_param(pb).map(name_in);
+            let overridden = body_params.iter().any(|b| self.resolve_param(b).map(name_in) == key);
             if !overridden {
                 body_params.push(pb.clone());
             }
@@ -233,13 +214,13 @@ impl Cx<'_> {
         if let Some(ps) = params {
             let converted = self.parameters(&ps, ptr);
             if !converted.is_empty() {
-                out.insert("parameters".into(), Value::Array(converted));
+                out.insert(Member::Parameters.as_str().into(), Value::Array(converted));
             }
         }
         if let Some(rb) = self.request_body(&body_params, &consumes) {
-            out.insert("requestBody".into(), rb);
+            out.insert(Member::RequestBody.as_str().into(), rb);
         }
-        if let Some(Value::Object(resps)) = op.get("responses") {
+        if let Some(Value::Object(resps)) = op.keyword(Member::Responses) {
             let mut r = Obj::new();
             for (code, resp) in resps {
                 if code.starts_with("x-") {
@@ -248,18 +229,18 @@ impl Cx<'_> {
                     r.insert(code.clone(), Self::response(resp, &produces));
                 }
             }
-            out.insert("responses".into(), Value::Object(r));
+            out.insert(Member::Responses.as_str().into(), Value::Object(r));
         }
-        for key in ["deprecated", "security"] {
-            if let Some(v) = op.get(key) {
-                out.insert(key.into(), v.clone());
+        for key in [Member::Deprecated, Member::Security] {
+            if let Some(v) = op.keyword(key) {
+                out.insert(key.as_str().into(), v.clone());
             }
         }
-        if let Some(Value::Array(schemes)) = op.get("schemes")
-            && let Some(host) = self.src.get("host").and_then(Value::as_str)
+        if let Some(Value::Array(schemes)) = op.keyword(Member::Schemes)
+            && let Some(host) = self.src.keyword(Member::Host).and_then(Value::as_str)
         {
-            let base = self.src.get("basePath").and_then(Value::as_str).unwrap_or("");
-            out.insert("servers".into(), servers(json::strs(schemes), host, base));
+            let base = self.src.keyword(Member::BasePath).and_then(Value::as_str).unwrap_or("");
+            out.insert(Member::Servers.as_str().into(), servers(json::strs(schemes), host, base));
         }
         copy_extensions(op, &mut out);
         Value::Object(out)
@@ -269,15 +250,15 @@ impl Cx<'_> {
         let mut form = vec![];
         for p in params {
             let resolved = self.resolve_param(p)?.clone();
-            match resolved.get("in").and_then(Value::as_str) {
+            match resolved.keyword(Member::In).and_then(Value::as_str) {
                 Some("body") => {
                     // A $ref to a global body parameter maps to a requestBody ref.
-                    if let Some(r) = p.get("$ref").and_then(Value::as_str) {
+                    if let Some(r) = p.keyword(Member::Ref).and_then(Value::as_str) {
                         let name = r.trim_start_matches("#/parameters/");
-                        return Some(json!({"$ref": format!("#/components/requestBodies/{name}")}));
+                        return Some(json!({Member::Ref.as_str(): format!("#/components/requestBodies/{name}")}));
                     }
                     let mut rb = body_request(&resolved, consumes);
-                    if let Some(name) = resolved.get("name") {
+                    if let Some(name) = resolved.keyword(Member::Name) {
                         rb["x-codegen-request-body-name"] = name.clone();
                     }
                     return Some(rb);
@@ -289,92 +270,95 @@ impl Cx<'_> {
         if form.is_empty() {
             return None;
         }
-        let has_file = form.iter().any(|p| p.get("type").and_then(Value::as_str) == Some("file"));
+        let has_file = form.iter().any(|p| p.keyword(Keyword::Type).and_then(Value::as_str) == Some("file"));
         let mut props = Obj::new();
         let mut required = vec![];
         for p in &form {
-            let name = p.get("name").and_then(Value::as_str).unwrap_or_default().to_owned();
+            let name = p.keyword(Member::Name).and_then(Value::as_str).unwrap_or_default().to_owned();
             let mut s = Self::param_schema(p);
-            if let Some(d) = p.get("description")
+            if let Some(d) = p.keyword(Member::Description)
                 && let Some(o) = s.as_object_mut()
             {
-                o.insert("description".into(), d.clone());
+                o.insert(Keyword::Description.as_str().into(), d.clone());
             }
             props.insert(name.clone(), s);
-            if p.get("required") == Some(&Value::Bool(true)) {
+            if p.keyword(Member::Required) == Some(&Value::Bool(true)) {
                 required.push(json!(name));
             }
         }
-        let mut schema = json!({"type": "object", "properties": props});
+        let mut schema = json!({Keyword::Type.as_str(): "object", Keyword::Properties.as_str(): props});
         if !required.is_empty() {
-            schema["required"] = Value::Array(required);
+            schema[Keyword::Required.as_str()] = Value::Array(required);
         }
         let mut types: Vec<&str> = consumes.iter().map(String::as_str).filter(|c| is_form(c)).collect();
         if types.is_empty() || (has_file && !types.contains(&"multipart/form-data")) {
             types = vec![if has_file { "multipart/form-data" } else { "application/x-www-form-urlencoded" }];
         }
         // An array field keeps its `collectionFormat` in a urlencoded body. A multipart part has none.
-        let encoding: Obj =
-            form.iter().filter_map(|p| Some((p.get("name")?.as_str()?.to_owned(), Self::form_encoding(p)?))).collect();
+        let encoding: Obj = form
+            .iter()
+            .filter_map(|p| Some((p.keyword(Member::Name)?.as_str()?.to_owned(), Self::form_encoding(p)?)))
+            .collect();
         let content: Obj = types
             .iter()
             .map(|t| {
-                let mut media = json!({"schema": schema.clone()});
+                let mut media = json!({Member::Schema.as_str(): schema.clone()});
                 if *t == "application/x-www-form-urlencoded" && !encoding.is_empty() {
-                    media["encoding"] = Value::Object(encoding.clone());
+                    media[Member::Encoding.as_str()] = Value::Object(encoding.clone());
                 }
                 (t.to_string(), media)
             })
             .collect();
-        let required_body = form.iter().any(|p| p.get("required") == Some(&Value::Bool(true)));
-        let mut rb = json!({"content": content});
+        let required_body = form.iter().any(|p| p.keyword(Member::Required) == Some(&Value::Bool(true)));
+        let mut rb = json!({Member::Content.as_str(): content});
         if required_body {
-            rb["required"] = json!(true);
+            rb[Member::Required.as_str()] = json!(true);
         }
         Some(rb)
     }
 
     /// Each parameter of `ps` at `ptr/parameters/<i>` in 3.0 form.
     fn parameters(&mut self, ps: &[Value], ptr: &Pointer) -> Vec<Value> {
-        ps.iter().enumerate().map(|(i, p)| self.parameter(p, &join(&join(ptr, "parameters"), &i.to_string()))).collect()
+        let ptr = join(ptr, Member::Parameters.as_str());
+        ps.iter().enumerate().map(|(i, p)| self.parameter(p, &join(&ptr, &i.to_string()))).collect()
     }
 
     fn parameter(&mut self, p: &Value, ptr: &Pointer) -> Value {
         let Value::Object(p) = p else { return p.clone() };
-        if let Some(r) = p.get("$ref") {
-            return json!({"$ref": r});
+        if let Some(r) = p.keyword(Member::Ref) {
+            return json!({Member::Ref.as_str(): r});
         }
         let mut out = Obj::new();
-        for key in ["name", "in", "description", "required", "allowEmptyValue"] {
-            if let Some(v) = p.get(key) {
-                out.insert(key.into(), v.clone());
+        for key in [Member::Name, Member::In, Member::Description, Member::Required, Member::AllowEmptyValue] {
+            if let Some(v) = p.keyword(key) {
+                out.insert(key.as_str().into(), v.clone());
             }
         }
-        let location = p.get("in").and_then(Value::as_str).unwrap_or("query");
+        let location = p.keyword(Member::In).and_then(Value::as_str).unwrap_or("query");
         if let Some((style, explode)) = self.collection_style(p, location, ptr) {
-            out.insert("style".into(), json!(style));
-            out.insert("explode".into(), json!(explode));
+            out.insert(Member::Style.as_str().into(), json!(style));
+            out.insert(Member::Explode.as_str().into(), json!(explode));
         }
         // No 3.x style is tab separated, and 3.x allows the delimited styles in a query only. Keep the format as an
         // extension: the generator decodes it back. Other tools see the 3.x default of the location.
-        let format = p.get("collectionFormat").and_then(Value::as_str);
+        let format = p.keyword(Member::CollectionFormat).and_then(Value::as_str);
         let query_like = matches!(location, "query" | "formData");
-        if p.get("type").and_then(Value::as_str) == Some("array")
+        if p.keyword(Keyword::Type).and_then(Value::as_str) == Some("array")
             && (format == Some("tsv") || (!query_like && matches!(format, Some("ssv" | "pipes"))))
         {
             out.insert("x-collection-format".into(), json!(format));
         }
-        out.insert("schema".into(), Self::param_schema(&Value::Object(p.clone())));
+        out.insert(Member::Schema.as_str().into(), Self::param_schema(&Value::Object(p.clone())));
         copy_extensions(p, &mut out);
         Value::Object(out)
     }
 
     /// Maps `collectionFormat` to a 3.0 style. `None` means the 3.0 default is right.
     fn collection_style(&mut self, p: &Obj, location: &str, ptr: &Pointer) -> Option<(&'static str, bool)> {
-        if p.get("type").and_then(Value::as_str) != Some("array") {
+        if p.keyword(Keyword::Type).and_then(Value::as_str) != Some("array") {
             return None;
         }
-        let format = p.get("collectionFormat").and_then(Value::as_str).unwrap_or("csv");
+        let format = p.keyword(Member::CollectionFormat).and_then(Value::as_str).unwrap_or("csv");
         let query_like = matches!(location, "query" | "formData");
         match format {
             "csv" if query_like => Some(("form", false)),
@@ -385,7 +369,7 @@ impl Cx<'_> {
             "tsv" => query_like.then_some(("form", false)),
             other => {
                 self.diags.warning(
-                    join(ptr, "collectionFormat"),
+                    join(ptr, Member::CollectionFormat.as_str()),
                     format!(
                         "collectionFormat `{other}` has no OpenAPI 3 equivalent: `csv` is used. Use `csv`, `ssv`, \
                          `tsv`, `pipes` or `multi`"
@@ -399,77 +383,83 @@ impl Cx<'_> {
     /// Returns the `encoding` of a 2.0 form field of type array: its `collectionFormat` as a style, `csv` when it has
     /// none. `None` for a field of another type.
     fn form_encoding(p: &Value) -> Option<Value> {
-        if p.get("type").and_then(Value::as_str) != Some("array") {
+        if p.keyword(Keyword::Type).and_then(Value::as_str) != Some("array") {
             return None;
         }
-        Some(match p.get("collectionFormat").and_then(Value::as_str).unwrap_or("csv") {
-            "multi" => json!({"style": "form", "explode": true}),
-            "ssv" => json!({"style": "spaceDelimited", "explode": false}),
-            "pipes" => json!({"style": "pipeDelimited", "explode": false}),
-            "tsv" => json!({"style": "form", "explode": false, "x-collection-format": "tsv"}),
-            _ => json!({"style": "form", "explode": false}),
-        })
+        let format = p.keyword(Member::CollectionFormat).and_then(Value::as_str).unwrap_or("csv");
+        let (style, explode) = match format {
+            "multi" => ("form", true),
+            "ssv" => ("spaceDelimited", false),
+            "pipes" => ("pipeDelimited", false),
+            _ => ("form", false),
+        };
+        let mut encoding = json!({Member::Style.as_str(): style, Member::Explode.as_str(): explode});
+        if format == "tsv" {
+            encoding["x-collection-format"] = json!(format);
+        }
+        Some(encoding)
     }
 
     /// Builds a schema from a 2.0 parameter / header / items object.
     fn param_schema(p: &Value) -> Value {
-        if let Some(s) = p.get("schema") {
+        if let Some(s) = p.keyword(Member::Schema) {
             return schema(s);
         }
         let mut s = Obj::new();
-        for key in SCHEMA_KEYS {
-            if let Some(v) = p.get(*key) {
-                let v = if *key == "items" { Self::param_schema(v) } else { v.clone() };
-                s.insert((*key).into(), v);
+        for key in Keyword::all(Category::Inline) {
+            if let Some(v) = p.keyword(key) {
+                let v = if key == Keyword::Items { Self::param_schema(v) } else { v.clone() };
+                s.insert(key.as_str().into(), v);
             }
         }
-        if s.get("type").and_then(Value::as_str) == Some("file") {
-            s.insert("type".into(), json!("string"));
-            s.insert("format".into(), json!("binary"));
+        if s.keyword(Keyword::Type).and_then(Value::as_str) == Some("file") {
+            s.insert(Keyword::Type.as_str().into(), json!("string"));
+            s.insert(Keyword::Format.as_str().into(), json!("binary"));
         }
         if matches!(p.get("x-nullable"), Some(Value::Bool(true))) {
-            s.insert("nullable".into(), json!(true));
+            s.insert(Keyword::Nullable.as_str().into(), json!(true));
         }
         Value::Object(s)
     }
 
     fn response(r: &Value, produces: &[String]) -> Value {
         let Value::Object(r) = r else { return r.clone() };
-        if let Some(rf) = r.get("$ref") {
-            return json!({"$ref": rf});
+        if let Some(rf) = r.keyword(Member::Ref) {
+            return json!({Member::Ref.as_str(): rf});
         }
         let mut out = Obj::new();
-        out.insert("description".into(), r.get("description").cloned().unwrap_or_else(|| json!("")));
-        if let Some(Value::Object(headers)) = r.get("headers") {
+        let description = r.keyword(Member::Description).cloned().unwrap_or_else(|| json!(""));
+        out.insert(Member::Description.as_str().into(), description);
+        if let Some(Value::Object(headers)) = r.keyword(Member::Headers) {
             let h: Obj = headers
                 .iter()
                 .map(|(k, h)| {
                     let mut o = Obj::new();
-                    if let Some(d) = h.get("description") {
-                        o.insert("description".into(), d.clone());
+                    if let Some(d) = h.keyword(Member::Description) {
+                        o.insert(Member::Description.as_str().into(), d.clone());
                     }
-                    o.insert("schema".into(), Self::param_schema(h));
+                    o.insert(Member::Schema.as_str().into(), Self::param_schema(h));
                     (k.clone(), Value::Object(o))
                 })
                 .collect();
-            out.insert("headers".into(), Value::Object(h));
+            out.insert(Member::Headers.as_str().into(), Value::Object(h));
         }
-        let examples = r.get("examples").and_then(Value::as_object);
-        if let Some(s) = r.get("schema") {
+        let examples = r.keyword(Member::Examples).and_then(Value::as_object);
+        if let Some(s) = r.keyword(Member::Schema) {
             let s = schema(s);
             let mut content = Obj::new();
             for mt in produces {
-                let mut media = json!({"schema": s.clone()});
+                let mut media = json!({Member::Schema.as_str(): s.clone()});
                 if let Some(ex) = examples.and_then(|e| e.get(mt)) {
-                    media["example"] = ex.clone();
+                    media[Member::Example.as_str()] = ex.clone();
                 }
                 content.insert(mt.clone(), media);
             }
-            out.insert("content".into(), Value::Object(content));
+            out.insert(Member::Content.as_str().into(), Value::Object(content));
         } else if let Some(ex) = examples {
             // Examples without a schema still describe the media types.
-            let content: Obj = ex.iter().map(|(mt, v)| (mt.clone(), json!({"example": v}))).collect();
-            out.insert("content".into(), Value::Object(content));
+            let content: Obj = ex.iter().map(|(mt, v)| (mt.clone(), json!({Member::Example.as_str(): v}))).collect();
+            out.insert(Member::Content.as_str().into(), Value::Object(content));
         }
         copy_extensions(r, &mut out);
         Value::Object(out)
@@ -478,29 +468,29 @@ impl Cx<'_> {
     fn security_scheme(&mut self, d: &Value, ptr: &Pointer) -> Value {
         let Value::Object(d) = d else { return d.clone() };
         let mut out = Obj::new();
-        match d.get("type").and_then(Value::as_str) {
+        match d.keyword(Member::Type).and_then(Value::as_str) {
             Some("basic") => {
-                out.insert("type".into(), json!("http"));
-                out.insert("scheme".into(), json!("basic"));
+                out.insert(Member::Type.as_str().into(), json!("http"));
+                out.insert(Member::Scheme.as_str().into(), json!("basic"));
             }
             Some("apiKey") => {
-                out.insert("type".into(), json!("apiKey"));
-                for key in ["name", "in"] {
-                    if let Some(v) = d.get(key) {
-                        out.insert(key.into(), v.clone());
+                out.insert(Member::Type.as_str().into(), json!("apiKey"));
+                for key in [Member::Name, Member::In] {
+                    if let Some(v) = d.keyword(key) {
+                        out.insert(key.as_str().into(), v.clone());
                     }
                 }
             }
             Some("oauth2") => {
-                out.insert("type".into(), json!("oauth2"));
-                let flow_name = match d.get("flow").and_then(Value::as_str) {
+                out.insert(Member::Type.as_str().into(), json!("oauth2"));
+                let flow_name = match d.keyword(Member::Flow).and_then(Value::as_str) {
                     Some("implicit") => "implicit",
                     Some("password") => "password",
                     Some("application") => "clientCredentials",
                     Some("accessCode") => "authorizationCode",
                     other => {
                         self.diags.warning(
-                            join(ptr, "flow"),
+                            join(ptr, Member::Flow.as_str()),
                             format!(
                                 "unknown OAuth2 flow {other:?}: `implicit` is used. Use `implicit`, `password`, \
                                  `application` or `accessCode`"
@@ -510,17 +500,20 @@ impl Cx<'_> {
                     }
                 };
                 let mut flow = Obj::new();
-                for key in ["authorizationUrl", "tokenUrl"] {
-                    if let Some(v) = d.get(key) {
-                        flow.insert(key.into(), v.clone());
+                for key in [Member::AuthorizationUrl, Member::TokenUrl] {
+                    if let Some(v) = d.keyword(key) {
+                        flow.insert(key.as_str().into(), v.clone());
                     }
                 }
-                flow.insert("scopes".into(), d.get("scopes").cloned().unwrap_or_else(|| json!({})));
-                out.insert("flows".into(), json!({ flow_name: flow }));
+                flow.insert(
+                    Member::Scopes.as_str().into(),
+                    d.keyword(Member::Scopes).cloned().unwrap_or_else(|| json!({})),
+                );
+                out.insert(Member::Flows.as_str().into(), json!({ flow_name: flow }));
             }
             other => {
                 self.diags.warning(
-                    join(ptr, "type"),
+                    join(ptr, Member::Type.as_str()),
                     format!(
                         "unknown security scheme type {other:?}: it is kept as it is. Use `basic`, `apiKey` or `oauth2`"
                     ),
@@ -528,8 +521,8 @@ impl Cx<'_> {
                 return Value::Object(d.clone());
             }
         }
-        if let Some(desc) = d.get("description") {
-            out.insert("description".into(), desc.clone());
+        if let Some(desc) = d.keyword(Member::Description) {
+            out.insert(Member::Description.as_str().into(), desc.clone());
         }
         copy_extensions(d, &mut out);
         Value::Object(out)
@@ -538,19 +531,19 @@ impl Cx<'_> {
 
 /// Returns a 2.0 body parameter as a 3.0 Request Body.
 fn body_request(p: &Value, consumes: &[String]) -> Value {
-    let s = p.get("schema").map_or_else(|| json!({}), schema);
+    let s = p.keyword(Member::Schema).map_or_else(|| json!({}), schema);
     let mut types: Vec<&String> = consumes.iter().filter(|c| !is_form(c)).collect();
     let fallback = DEFAULT_MEDIA.to_owned();
     if types.is_empty() {
         types.push(&fallback);
     }
-    let content: Obj = types.into_iter().map(|t| (t.clone(), json!({"schema": s.clone()}))).collect();
-    let mut rb = json!({"content": content});
-    if let Some(d) = p.get("description") {
-        rb["description"] = d.clone();
+    let content: Obj = types.into_iter().map(|t| (t.clone(), json!({Member::Schema.as_str(): s.clone()}))).collect();
+    let mut rb = json!({Member::Content.as_str(): content});
+    if let Some(d) = p.keyword(Member::Description) {
+        rb[Member::Description.as_str()] = d.clone();
     }
-    if p.get("required") == Some(&Value::Bool(true)) {
-        rb["required"] = json!(true);
+    if p.keyword(Member::Required) == Some(&Value::Bool(true)) {
+        rb[Member::Required.as_str()] = json!(true);
     }
     if let (Value::Object(o), Some(out)) = (p, rb.as_object_mut()) {
         copy_extensions(o, out);
@@ -568,33 +561,33 @@ fn schema(s: &Value) -> Value {
         Value::Object(o) => {
             let mut out = Obj::new();
             for (k, v) in o {
-                let v = match k.as_str() {
-                    "properties" | "definitions" => match v.as_object() {
+                if k == "x-nullable" {
+                    if v == &Value::Bool(true) {
+                        out.insert(Keyword::Nullable.as_str().into(), json!(true));
+                    }
+                    continue;
+                }
+                let v = match Keyword::of(k) {
+                    Some(Keyword::Properties | Keyword::Definitions) => match v.as_object() {
                         Some(m) => Value::Object(m.iter().map(|(k, s)| (k.clone(), schema(s))).collect()),
                         None => v.clone(),
                     },
-                    "items" | "additionalProperties" | "not" => schema(v),
-                    "allOf" | "anyOf" | "oneOf" => match v.as_array() {
+                    Some(Keyword::Items | Keyword::AdditionalProperties | Keyword::Not) => schema(v),
+                    Some(Keyword::AllOf | Keyword::AnyOf | Keyword::OneOf) => match v.as_array() {
                         Some(a) => Value::Array(a.iter().map(schema).collect()),
                         None => v.clone(),
                     },
-                    "discriminator" => match v.as_str() {
-                        Some(name) => json!({"propertyName": name}),
+                    Some(Keyword::Discriminator) => match v.as_str() {
+                        Some(name) => json!({Member::PropertyName.as_str(): name}),
                         None => v.clone(),
                     },
-                    "x-nullable" => {
-                        if v == &Value::Bool(true) {
-                            out.insert("nullable".into(), json!(true));
-                        }
-                        continue;
-                    }
-                    _ => v.clone(),
+                    Some(_) | None => v.clone(),
                 };
                 out.insert(k.clone(), v);
             }
-            if out.get("type").and_then(Value::as_str) == Some("file") {
-                out.insert("type".into(), json!("string"));
-                out.insert("format".into(), json!("binary"));
+            if out.keyword(Keyword::Type).and_then(Value::as_str) == Some("file") {
+                out.insert(Keyword::Type.as_str().into(), json!("string"));
+                out.insert(Keyword::Format.as_str().into(), json!("binary"));
             }
             Value::Object(out)
         }
@@ -634,7 +627,7 @@ fn copy_extensions(from: &Obj, to: &mut Obj) {
 /// and for the fragment part of external refs (`other.yaml#/definitions/A`).
 fn rewrite_refs(v: &mut Value, src: &Obj) {
     json::each_object_mut(v, &Pointer::root(), "", &mut |o, _| {
-        if let Some(Value::String(r)) = o.get_mut("$ref") {
+        if let Some(Value::String(r)) = o.get_mut(Member::Ref.as_str()) {
             *r = rewrite_ref(r, src);
         }
     });
@@ -650,9 +643,9 @@ fn rewrite_ref(r: &str, src: &Obj) -> String {
         // Only local refs can be classified; external ones are assumed non-body.
         let is_body = file.is_empty()
             && src
-                .get("parameters")
+                .keyword(Member::Parameters)
                 .and_then(|p| p.get(json::unescape_token(rest.split('/').next().unwrap_or(rest))))
-                .and_then(|p| p.get("in"))
+                .and_then(|p| p.keyword(Member::In))
                 .and_then(Value::as_str)
                 == Some("body");
         if is_body { format!("/components/requestBodies/{rest}") } else { format!("/components/parameters/{rest}") }
@@ -664,7 +657,7 @@ fn rewrite_ref(r: &str, src: &Obj) -> String {
 
 /// Returns a server per scheme at `host` and `base`.
 fn servers<'s>(schemes: impl IntoIterator<Item = &'s str>, host: &str, base: &str) -> Value {
-    Value::Array(schemes.into_iter().map(|s| json!({"url": format!("{s}://{host}{base}")})).collect())
+    Value::Array(schemes.into_iter().map(|s| json!({Member::Url.as_str(): format!("{s}://{host}{base}")})).collect())
 }
 
 #[cfg(test)]
