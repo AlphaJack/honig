@@ -6,6 +6,8 @@ use quote::quote;
 
 use super::codec::xml_root;
 use super::shared::{param_enc, query_media};
+use crate::asyncapi::read::Kind as MessageKind;
+use crate::emit::rust::asyncapi::ws::channels::schema_type;
 use crate::emit::rust::space::Space;
 use crate::emit::rust::syntax::type_ident;
 use crate::emit::rust::syntax::{lit, ty};
@@ -147,6 +149,18 @@ pub(crate) fn documented_examples<'a>(
             }
         }
     }
+    // The payload of a message example decodes into the type of its payload.
+    let mut seen = vec![];
+    for m in api.messaging.messages() {
+        if m.kind != MessageKind::Json || seen.contains(&&m.pointer) {
+            continue;
+        }
+        seen.push(&m.pointer);
+        let Some(t) = schema_type(&m.schema, &quote!(types), space) else { continue };
+        for (at, v) in &m.examples {
+            out.push((at, t.clone(), v, false));
+        }
+    }
     out
 }
 
@@ -240,7 +254,7 @@ fn xml_rows(api: &Api, space: &Space<'_>) -> (Vec<TokenStream>, Vec<TokenStream>
     (shaped, rooted)
 }
 
-/// Returns `tests.rs`: one test that every example in the description (schemas, media types, parameters)
+/// Returns `tests.rs`: one test that every example in the description (schemas, media types, parameters, messages)
 /// decodes into its generated type. It also tests that every `serializedValue` is what the client sends. `None`
 /// without examples.
 pub(crate) fn tests(api: &Api, space: &Space<'_>) -> Option<TokenStream> {

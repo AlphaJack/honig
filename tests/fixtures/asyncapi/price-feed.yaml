@@ -91,6 +91,8 @@ components:
           data: {type: object}
         required: [event]
       correlationId: {location: '$message.payload#/reqid'}
+      examples:
+        - payload: {event: priceInfo, reqid: 7, data: {MUG-1: 12.5}}
     ping:
       payload: {$ref: '#/components/schemas/ping'}
       correlationId: {location: '$message.payload#/reqid'}
@@ -100,6 +102,9 @@ components:
     subscribe:
       payload: {$ref: '#/components/schemas/subscribe'}
       correlationId: {location: '$message.payload#/reqid'}
+      examples:
+        - name: prices
+          payload: {event: subscribe, reqid: 7, products: [MUG-1], subscription: {name: price, interval: 5}}
     unsubscribe:
       payload: {$ref: '#/components/schemas/unsubscribe'}
       correlationId: {location: '$message.payload#/reqid'}

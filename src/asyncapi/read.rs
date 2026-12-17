@@ -119,6 +119,8 @@ pub(crate) struct Message {
     pub http: Option<Pointer>,
     /// Where its payload is written, when Honig moved it under `components/schemas`.
     pub payload: Option<Pointer>,
+    /// The payload of each of its `examples`, with where it is written.
+    pub examples: Vec<(Pointer, Value)>,
     /// The description it is written in, when it is one of several.
     pub file: Option<Box<str>>,
 }
@@ -513,6 +515,12 @@ impl Reader<'_, '_> {
         let headers = message.get("headers").map(|_| join(&at, "headers"));
         let http = message.pointer("/bindings/http").map(|_| join(&join(&at, "bindings"), "http"));
         let correlation = self.correlation(&message, &at);
+        let examples = crate::json::array(&message, "examples")
+            .enumerate()
+            .filter_map(|(i, e)| {
+                Some((join(&join(&join(&at, "examples"), &i.to_string()), "payload"), e.get("payload")?.clone()))
+            })
+            .collect();
         let read = |schema, payload| Message {
             schema,
             kind,
@@ -522,6 +530,7 @@ impl Reader<'_, '_> {
             pointer: at.clone(),
             headers,
             payload,
+            examples,
             file: None,
         };
         if kind != Kind::Json {

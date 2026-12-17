@@ -33,6 +33,11 @@ pub(crate) struct Placed {
 }
 
 impl Messaging {
+    /// Returns the messages of every channel. Channels share a message.
+    pub(crate) fn messages(&self) -> impl Iterator<Item = &read::Message> {
+        self.channels.iter().flat_map(|c| c.sends.iter().chain(&c.receives))
+    }
+
     /// Adds the channels and sockets of `other`.
     pub(crate) fn extend(&mut self, other: Self) {
         self.channels.extend(other.channels);
@@ -54,8 +59,8 @@ impl Messaging {
     /// Points each diagnostic inside a payload that Honig moved under `components/schemas` at where the payload is
     /// written, and each inside an `OpenAPI` operation of an HTTP channel at its AsyncAPI operation.
     pub(crate) fn locate(&self, diags: &mut Diagnostics) {
-        let messages = self.channels.iter().flat_map(|c| c.sends.iter().chain(&c.receives));
-        let moved: Vec<(Pointer, &read::Message)> = messages
+        let moved: Vec<(Pointer, &read::Message)> = self
+            .messages()
             .filter(|m| m.payload.is_some())
             .map(|m| (crate::json::join(&Pointer::from_escaped("/components/schemas"), &m.schema), m))
             .collect();
