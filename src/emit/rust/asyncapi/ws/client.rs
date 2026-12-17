@@ -128,10 +128,12 @@ pub(crate) fn handles(api: &Api, space: &Space<'_>) -> TokenStream {
             pub struct #handle(::honig::websocket::Session);
 
             impl #handle {
-                /// Sets when the connection opens again after it closed: by default up to 5 times after each close but
-                /// `1000`.
                 pub fn set_reconnect(&mut self, reconnect: ::honig::websocket::Reconnect) {
                     self.0.set_reconnect(reconnect);
+                }
+
+                pub const fn set_keepalive(&mut self, keepalive: ::honig::websocket::Keepalive) {
+                    self.0.set_keepalive(keepalive);
                 }
 
                 #recv

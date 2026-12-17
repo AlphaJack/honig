@@ -9,7 +9,7 @@ use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 
-use super::{CloseCode, CloseFrame, Message, RefusedError, Socket};
+use super::{CloseCode, CloseFrame, Keepalive, Message, RefusedError, Socket};
 use crate::ClientError;
 use crate::auth::Requirement;
 use crate::client::auth::{Credentials, apply_auth, resolve_auth};
@@ -165,6 +165,7 @@ pub struct Session {
     /// The time each pattern match of a decode may take: the one in force when the session opened.
     pattern_time: Option<Duration>,
     reconnect: Reconnect,
+    keepalive: Keepalive,
 }
 
 impl fmt::Debug for Session {
@@ -219,12 +220,19 @@ impl Session {
             queued_bytes: 0,
             pattern_time,
             reconnect,
+            keepalive: Keepalive::never(),
         })
     }
 
     /// Sets when the socket opens again.
     pub fn set_reconnect(&mut self, reconnect: Reconnect) {
         self.reconnect = reconnect;
+    }
+
+    /// Sets when the socket pings a quiet server, also once it opens again.
+    pub const fn set_keepalive(&mut self, keepalive: Keepalive) {
+        self.keepalive = keepalive;
+        self.socket.set_keepalive(keepalive);
     }
 
     /// Opens the socket again after `close`, if the [`Reconnect`] allows. Returns whether it is open.
@@ -235,7 +243,8 @@ impl Session {
         }
         for attempt in 0..self.reconnect.attempts {
             crate::transport::sleep(self.reconnect.retry.saturating_mul(1 << attempt.min(MAX_DOUBLINGS))).await;
-            if let Ok(socket) = open(&self.transport, &self.signer, self.max_message).await {
+            if let Ok(mut socket) = open(&self.transport, &self.signer, self.max_message).await {
+                socket.set_keepalive(self.keepalive);
                 self.socket = socket;
                 return true;
             }
@@ -369,7 +378,7 @@ mod tests {
     use super::{Session, Signer};
     use crate::client::transport::BoxTransport;
     use crate::pattern_time::{limit, limited};
-    use crate::websocket::{CloseCode, CloseFrame, Message, Reconnect};
+    use crate::websocket::{CloseCode, CloseFrame, Keepalive, Message, Reconnect};
 
     /// The updates that the server pushes.
     const UPDATES: usize = 10;
@@ -392,7 +401,7 @@ mod tests {
                     Ok(accepted) => accepted,
                     Err(refused) => return Ok::<_, Infallible>(refused),
                 };
-                Ok(accepted.open(SERVER_LIMIT, |mut socket| async move {
+                Ok(accepted.open(SERVER_LIMIT, Keepalive::never(), |mut socket| async move {
                     for _ in 0..UPDATES {
                         let _sent = socket.send(Message::Text("u".repeat(UPDATE))).await;
                     }
@@ -443,7 +452,7 @@ mod tests {
                             Ok(accepted) => accepted,
                             Err(refused) => return Ok::<_, Infallible>(refused),
                         };
-                        Ok(accepted.open(BOTH_LIMIT, move |mut socket| async move {
+                        Ok(accepted.open(BOTH_LIMIT, Keepalive::never(), move |mut socket| async move {
                             *seen.lock().unwrap() = Some(limit());
                             let _sent = socket.send(Message::Text("restocked".to_owned())).await;
                             while socket.recv().await.is_some() {}
@@ -458,6 +467,37 @@ mod tests {
             let decoded = session.recv_as(|_| Ok(limit())).await.unwrap().unwrap();
             assert_eq!(decoded, CLIENT);
             assert_eq!(*seen.lock().unwrap(), Some(SERVER));
+        });
+    }
+
+    /// The quiet time before the client pings, and its wait for an answer after.
+    const QUIET: Duration = Duration::from_millis(100);
+
+    /// A server that stays open but answers nothing, not even a ping, ends the client's socket by its keepalive.
+    #[test]
+    fn a_silent_server_ends_the_socket_by_its_keepalive() {
+        crate::block_on(async {
+            let server = tower::service_fn(|mut req: crate::Request| async move {
+                let accepted = match crate::websocket::handshake::accept_socket(&mut req) {
+                    Ok(accepted) => accepted,
+                    Err(refused) => return Ok::<_, Infallible>(refused),
+                };
+                Ok(accepted.open(BOTH_LIMIT, Keepalive::never(), |socket| async move {
+                    let _open = socket;
+                    std::future::pending::<()>().await;
+                }))
+            });
+            let request = http::Request::get("http://shop.example.com/stock").body(crate::Body::default()).unwrap();
+            let signer = Signer::unsigned(request);
+            let mut session = Session::open(BoxTransport::new(server), signer, BOTH_LIMIT).await.unwrap();
+            session.set_reconnect(Reconnect::never());
+            session.set_keepalive(Keepalive::new(QUIET, QUIET));
+            let deadline = crate::transport::sleep(PATIENCE);
+            let ended = match futures_util::future::select(std::pin::pin!(session.recv()), deadline).await {
+                futures_util::future::Either::Left((ended, _)) => ended,
+                futures_util::future::Either::Right(_) => panic!("the client waits for the silent server for ever"),
+            };
+            assert!(matches!(ended, Some(Err(_))), "{ended:?}");
         });
     }
 }

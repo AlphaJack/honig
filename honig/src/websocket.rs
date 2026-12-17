@@ -8,6 +8,7 @@
 //! | [`HyperUpgrades`] | `hyper` | A server under hyper or axum: it hands the connection after `101` to the socket |
 //! | [`CloseFrame`] and [`CloseCode`] | | A method of a channel returns one to close the connection |
 //! | [`Reconnect`] | `client` | When a client's connection opens again after it dropped |
+//! | [`Keepalive`] | | When a socket pings a quiet peer |
 //!
 //! A socket is two byte streams: the body of the request brings the peer's frames and the body of the response takes
 //! this end's frames. That is what an extended `CONNECT` over HTTP/2 and HTTP/3 carries (RFC 8441, RFC 9220). A host
@@ -18,8 +19,8 @@
 //!
 //! # What a socket does for you, and what it does not
 //!
-//! - It answers each ping with a pong and does the closing handshake. It sends no ping of its own: a peer that
-//!   vanishes without closing the connection is noticed only by the timeouts of your server or transport.
+//! - It answers each ping with a pong and does the closing handshake. It pings a quiet peer by its [`Keepalive`],
+//!   which ends the socket once the peer stays silent past the deadline: by default it sends no ping.
 //! - A message longer than `max_message` bytes closes the socket with `1009`. A generated server and client pass their
 //!   `max_body_bytes`.
 //! - It negotiates no subprotocol and no extension: the answer to a handshake has no `Sec-WebSocket-Protocol` and no
@@ -53,9 +54,9 @@ pub use session::Reconnect;
 #[cfg(feature = "client")]
 #[doc(hidden)]
 pub use session::{Session, Signer};
+pub use socket::{Keepalive, Sender, SocketError};
 #[doc(hidden)]
 pub use socket::{Message, Socket};
-pub use socket::{Sender, SocketError};
 
 /// The status code of a close frame (RFC 6455 section 7.4): one that an endpoint may send.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]

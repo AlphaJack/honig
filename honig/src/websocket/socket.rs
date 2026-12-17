@@ -4,6 +4,7 @@ use std::fmt;
 use std::pin::Pin;
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::task::{Context, Poll, Waker};
+use std::time::Duration;
 
 use bytes::{Bytes, BytesMut};
 use futures_util::StreamExt;
@@ -58,6 +59,34 @@ impl fmt::Display for SocketError {
 }
 
 impl std::error::Error for SocketError {}
+
+/// When a socket pings a peer that sent nothing, which tells a quiet peer from one that vanished without closing the
+/// connection.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Keepalive {
+    /// The silence of the peer before a ping, then the silence after it before the socket gives up.
+    pings: Option<(Duration, Duration)>,
+}
+
+impl Keepalive {
+    /// Pings the peer once it sent nothing for a whole `interval`. A peer that then sends nothing for `deadline`, not
+    /// even the pong, ends the socket with [`SocketError::Transport`].
+    #[must_use]
+    pub const fn new(interval: Duration, deadline: Duration) -> Self {
+        Self { pings: Some((interval, deadline)) }
+    }
+
+    /// Sends no ping: a peer that vanishes is noticed only by the timeouts of the transport.
+    #[must_use]
+    pub const fn never() -> Self {
+        Self { pings: None }
+    }
+
+    /// Returns how long the socket waits for the peer: until a ping, or after one once `pinged`.
+    fn wait(self, pinged: bool) -> Option<Duration> {
+        self.pings.map(|(interval, deadline)| if pinged { deadline } else { interval })
+    }
+}
 
 /// How many masking keys one fetch of randomness gives.
 const KEYS_PER_FETCH: usize = 64;
@@ -151,7 +180,7 @@ impl fmt::Debug for Sender {
 /// One end of a WebSocket: it receives the peer's messages and sends its own.
 ///
 /// Pings are answered as they arrive and the closing handshake is done for you: [`Socket::recv`] returns `None` once
-/// it is over.
+/// it is over. While [`Socket::recv`] waits, the socket pings a quiet peer by its [`Keepalive`].
 pub struct Socket {
     inbound: ByteStream,
     decoder: Decoder,
@@ -162,10 +191,17 @@ pub struct Socket {
     closed: Option<CloseFrame>,
     /// The deadline of the peer's close frame, once this end sent its own.
     closing: Option<Pending<'static, ()>>,
+    keepalive: Keepalive,
+    /// The end of the current wait of the keepalive.
+    quiet: Option<Pending<'static, ()>>,
+    /// The peer sent bytes since the current wait began.
+    heard: bool,
+    /// The current wait is for the answer to a ping.
+    pinged: bool,
 }
 
 /// How long the peer has to answer the close frame of this end.
-const CLOSE_WAIT: std::time::Duration = std::time::Duration::from_secs(5);
+const CLOSE_WAIT: Duration = Duration::from_secs(5);
 
 impl fmt::Debug for Socket {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -178,7 +214,8 @@ impl Socket {
     /// after this end's close frame when the peer has not answered it.
     ///
     /// # Errors
-    /// The peer broke the protocol, which closes the socket, or the connection failed.
+    /// The peer broke the protocol, which closes the socket, the connection failed, or the peer stayed silent past the
+    /// deadline of the [`Keepalive`].
     pub async fn recv(&mut self) -> Option<Result<Message, SocketError>> {
         if self.done {
             return None;
@@ -220,18 +257,28 @@ impl Socket {
                     return Some(Err(SocketError::Protocol(code, reason)));
                 }
             }
-            let next = if self.out.close_sent() {
-                let deadline = self.closing.get_or_insert_with(|| Box::pin(crate::transport::sleep(CLOSE_WAIT)));
-                match futures_util::future::select(self.inbound.next(), deadline.as_mut()).await {
+            let closing = self.out.close_sent();
+            let deadline = if closing {
+                Some(self.closing.get_or_insert_with(|| Box::pin(crate::transport::sleep(CLOSE_WAIT))))
+            } else {
+                let wait = self.keepalive.wait(self.pinged);
+                wait.map(|wait| self.quiet.get_or_insert_with(|| Box::pin(crate::transport::sleep(wait))))
+            };
+            let next = match deadline {
+                None => self.inbound.next().await,
+                Some(deadline) => match futures_util::future::select(self.inbound.next(), deadline.as_mut()).await {
                     futures_util::future::Either::Left((next, _)) => next,
-                    futures_util::future::Either::Right(((), _)) => {
+                    futures_util::future::Either::Right(((), _)) if closing => {
                         self.finish();
                         return None;
                     }
-                }
-            } else {
-                self.inbound.next().await
+                    futures_util::future::Either::Right(((), _)) => match self.quiet_for_a_while().await {
+                        Some(ended) => return ended,
+                        None => continue,
+                    },
+                },
             };
+            self.heard = true;
             match next {
                 Some(Ok(chunk)) => self.decoder.feed(chunk),
                 Some(Err(e)) => {
@@ -244,6 +291,27 @@ impl Socket {
                 }
             }
         }
+    }
+
+    /// Runs once the peer has been quiet for the interval of the [`Keepalive`]: a peer heard since the last time is
+    /// alive, else it gets a ping, and one that answered no ping ends the socket. `Some` with what [`Socket::recv`]
+    /// returns once the socket ended.
+    async fn quiet_for_a_while(&mut self) -> Option<Option<Result<Message, SocketError>>> {
+        self.quiet = None;
+        if std::mem::take(&mut self.heard) {
+            self.pinged = false;
+        } else if self.pinged {
+            tracing::warn!("the peer of the WebSocket answered no ping");
+            self.finish();
+            return Some(Some(Err(SocketError::Transport("the peer answered no ping".to_owned()))));
+        } else {
+            self.pinged = true;
+            if self.write(true, Opcode::Ping, &[]).await.is_err() {
+                self.finish();
+                return Some(None);
+            }
+        }
+        None
     }
 
     /// Returns the close frame of the peer once [`Socket::recv`] has returned `None` for it. `None` before, and when
@@ -261,6 +329,12 @@ impl Socket {
             Message::Text(text) => self.write(true, Opcode::Text, text.as_bytes()).await,
             Message::Binary(data) => self.write(true, Opcode::Binary, &data).await,
         }
+    }
+
+    /// Sets when the socket pings a quiet peer.
+    #[cfg(any(feature = "client", feature = "server"))]
+    pub(crate) const fn set_keepalive(&mut self, keepalive: Keepalive) {
+        self.keepalive = keepalive;
     }
 
     /// Returns a sender of messages on this socket that another task can keep.
@@ -459,7 +533,20 @@ impl BodySource for SessionBody {
 pub(crate) fn socket(inbound: ByteStream, out: Writer, role: Role, max_message: usize) -> Socket {
     let masks = (role == Role::Client).then(Masks::default);
     let decoder = Decoder::new(role, max_message);
-    Socket { inbound, decoder, out, masks, done: false, closed: None, closing: None }
+    let keepalive = Keepalive::never();
+    Socket {
+        inbound,
+        decoder,
+        out,
+        masks,
+        done: false,
+        closed: None,
+        closing: None,
+        keepalive,
+        quiet: None,
+        heard: false,
+        pinged: false,
+    }
 }
 
 /// Returns the body that runs `session` on a server's socket over `inbound` and carries the frames of `out`, read from
@@ -513,7 +600,9 @@ mod tests {
                         Ok(accepted) => accepted,
                         Err(refused) => return Ok::<_, std::convert::Infallible>(refused),
                     };
-                    Ok(accepted.open(LIMIT, |mut socket| async move { while socket.recv().await.is_some() {} }))
+                    Ok(accepted.open(LIMIT, crate::websocket::Keepalive::never(), |mut socket| async move {
+                        while socket.recv().await.is_some() {}
+                    }))
                 });
                 let uri = "http://shop.example.com/stock".parse().unwrap();
                 let (mut req, mut opening) = crate::websocket::open(uri, http::Version::HTTP_11).unwrap();

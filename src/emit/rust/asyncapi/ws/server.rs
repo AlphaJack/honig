@@ -365,10 +365,10 @@ pub(crate) fn socket_fns(api: &Api) -> TokenStream {
                     Ok(accepted) => accepted,
                     Err(answer) => return Ok(answer),
                 };
-                let max_message = call.max_message();
+                let (max_message, keepalive) = (call.max_message(), call.keepalive());
                 let req = #arrived.read_body().await?.decode()? #sending;
                 let connection = req.call(api, A::#method).await?.into_inner();
-                Ok(accepted.open(max_message, move |socket| #session(connection, socket)))
+                Ok(accepted.open(max_message, keepalive, move |socket| #session(connection, socket)))
             }
         }
     });

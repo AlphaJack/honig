@@ -8,7 +8,9 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use e2e::asyncapi_price_feed::api::{self, Client, Server, operations as ops, server, types};
-use honig::websocket::{CloseCode, CloseFrame, HyperUpgrades, Inbound, Message, Reconnect, accept_socket, open};
+use honig::websocket::{
+    CloseCode, CloseFrame, HyperUpgrades, Inbound, Keepalive, Message, Reconnect, accept_socket, open,
+};
 use honig::{Body, ClientError, Credential, Granted, Request, ReqwestTransport};
 use hyper::body::Incoming;
 use hyper_util::rt::{TokioExecutor, TokioIo};
@@ -309,10 +311,16 @@ impl<F: Future<Output = ()> + Send + 'static> hyper::rt::Executor<F> for Ending 
 /// Opens a socket over HTTP/1.1 to a feed that closes it at once. Returns the client's connection, its bytes read so far,
 /// and what tells once the server's connection task ends.
 async fn closing_feed() -> (tokio::net::TcpStream, Vec<u8>, Arc<tokio::sync::Notify>) {
-    use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
     let feed = Feed::default();
     feed.restarting.store(true, Ordering::SeqCst);
-    let service = Server::new(feed).into_service();
+    upgraded(Server::new(feed)).await
+}
+
+/// Opens a socket over HTTP/1.1 to `server`. Returns the client's connection, its bytes read so far, and what tells once
+/// the server's connection task ends.
+async fn upgraded(server: Server<Feed>) -> (tokio::net::TcpStream, Vec<u8>, Arc<tokio::sync::Notify>) {
+    use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
+    let service = server.into_service();
     let ended = Arc::new(tokio::sync::Notify::new());
     let listener = tokio::net::TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
     let addr = listener.local_addr().unwrap();
@@ -383,7 +391,7 @@ async fn a_pushed_message_decodes_within_max_pattern_time() {
             Ok(accepted) => accepted,
             Err(refused) => return refused,
         };
-        accepted.open(1 << 16, |mut socket| async move {
+        accepted.open(1 << 16, Keepalive::never(), |mut socket| async move {
             let status = format!(r#"{{"event": "storeStatus", "batch": "{}"}}"#, "A".repeat(30));
             let _sent = socket.send(Message::Text(status)).await;
             while socket.recv().await.is_some() {}
@@ -395,4 +403,19 @@ async fn a_pushed_message_decodes_within_max_pattern_time() {
     let pushed = prices.recv().await.unwrap();
     assert!(start.elapsed() < Duration::from_secs(1), "{:?}", start.elapsed());
     assert!(pushed.is_err(), "{pushed:?}");
+}
+
+/// A client that sends nothing after its handshake, not even the pong to a ping: the server pings it once it is quiet,
+/// then ends the connection by its keepalive.
+#[tokio::test]
+async fn a_connection_ends_once_a_quiet_client_answers_no_ping() {
+    use tokio::io::AsyncReadExt as _;
+    const QUIET: Duration = Duration::from_millis(100);
+    let server = Server::new(Feed::default()).keepalive(Keepalive::new(QUIET, QUIET));
+    let (mut stream, mut read, ended) = upgraded(server).await;
+    let waited = tokio::time::timeout(Duration::from_secs(5), ended.notified()).await;
+    assert!(waited.is_ok(), "the connection waits for the quiet client for ever");
+    stream.read_to_end(&mut read).await.unwrap();
+    // An unmasked ping frame without a payload.
+    assert!(read.windows(2).any(|frame| frame == [0x89, 0]), "the server sent no ping");
 }

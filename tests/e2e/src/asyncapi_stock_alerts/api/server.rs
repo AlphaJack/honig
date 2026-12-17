@@ -219,7 +219,7 @@ async fn alerts_socket<A: Api>(
         Ok(accepted) => accepted,
         Err(answer) => return Ok(answer),
     };
-    let max_message = call.max_message();
+    let (max_message, keepalive) = (call.max_message(), call.keepalive());
     let req = Arrived::new(routed, call)
         .signed_in(super::operations::alerts_socket::security)?
         .read_body()
@@ -227,7 +227,14 @@ async fn alerts_socket<A: Api>(
         .decode()?
         .sending(super::operations::alerts_socket::Sender(accepted.sender()));
     let connection = req.call(api, A::alerts_socket).await?.into_inner();
-    Ok(accepted.open(max_message, move |socket| alerts_session(connection, socket)))
+    Ok(
+        accepted
+            .open(
+                max_message,
+                keepalive,
+                move |socket| alerts_session(connection, socket),
+            ),
+    )
 }
 type OpCall<A> = Call<
     Option<::honig::SatisfiedSecurity<<Routes<A> as Operations>::Value>>,

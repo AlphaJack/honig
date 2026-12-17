@@ -184,7 +184,7 @@ async fn restocks_warehouse_socket<A: Api>(
         Ok(accepted) => accepted,
         Err(answer) => return Ok(answer),
     };
-    let max_message = call.max_message();
+    let (max_message, keepalive) = (call.max_message(), call.keepalive());
     let req = Arrived::new(routed, call)
         .anonymous()
         .read_body()
@@ -198,6 +198,7 @@ async fn restocks_warehouse_socket<A: Api>(
         accepted
             .open(
                 max_message,
+                keepalive,
                 move |socket| restocks_warehouse_session(connection, socket),
             ),
     )

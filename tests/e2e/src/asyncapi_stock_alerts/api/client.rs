@@ -198,10 +198,11 @@ impl Client {
 #[derive(Debug)]
 pub struct AlertsClient(::honig::websocket::Session);
 impl AlertsClient {
-    /// Sets when the connection opens again after it closed: by default up to 5 times after each close but
-    /// `1000`.
     pub fn set_reconnect(&mut self, reconnect: ::honig::websocket::Reconnect) {
         self.0.set_reconnect(reconnect);
+    }
+    pub const fn set_keepalive(&mut self, keepalive: ::honig::websocket::Keepalive) {
+        self.0.set_keepalive(keepalive);
     }
     /// Returns the next message of the server, or `None` once the connection is closed and does not open
     /// again.
