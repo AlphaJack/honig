@@ -37,3 +37,42 @@ async fn a_route_that_opens_no_socket_answers_an_upgrade_request() {
     let n = read.expect("the route answers").unwrap();
     assert!(answer[..n].starts_with(b"HTTP/1.1 204"), "{}", String::from_utf8_lossy(&answer[..n]));
 }
+
+/// Returns the status line that a route answers to `request`: `204` when the body that reaches it tells its end and
+/// length as hyper's body tells them, `400` when it does not.
+async fn status_of_body_hints(request: &[u8], ended: bool, length: Option<u64>) -> String {
+    let route = tower::service_fn(move |req: http::Request<Inbound<Incoming>>| async move {
+        let body = req.body();
+        let kept = http_body::Body::is_end_stream(body) == ended && http_body::Body::size_hint(body).exact() == length;
+        let status = if kept { http::StatusCode::NO_CONTENT } else { http::StatusCode::BAD_REQUEST };
+        Ok::<_, Infallible>(http::Response::builder().status(status).body(Body::default()).unwrap())
+    });
+    let service =
+        hyper_util::service::TowerToHyperService::new(HyperUpgrades::new(route, hyper_util::rt::TokioExecutor::new()));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    tokio::spawn(async move {
+        let (stream, _) = listener.accept().await.unwrap();
+        let io = hyper_util::rt::TokioIo::new(stream);
+        hyper::server::conn::http1::Builder::new().serve_connection(io, service).with_upgrades().await
+    });
+    let mut stream = tokio::net::TcpStream::connect(addr).await.unwrap();
+    stream.write_all(request).await.unwrap();
+    let mut answer = vec![0; 64];
+    let n = stream.read(&mut answer).await.unwrap();
+    String::from_utf8_lossy(&answer[..n]).lines().next().unwrap_or_default().to_owned()
+}
+
+/// A request without a body reaches the route as an ended body, so the server skips reading one.
+#[tokio::test]
+async fn a_get_reaches_the_route_with_an_ended_body() {
+    let get = b"GET /products HTTP/1.1\r\nHost: shop.example.com\r\n\r\n";
+    assert_eq!(status_of_body_hints(get, true, Some(0)).await, "HTTP/1.1 204 No Content");
+}
+
+/// A body with `Content-Length` reaches the route with that length.
+#[tokio::test]
+async fn a_post_reaches_the_route_with_its_length() {
+    let post = b"POST /products HTTP/1.1\r\nHost: shop.example.com\r\nContent-Length: 5\r\n\r\nchair";
+    assert_eq!(status_of_body_hints(post, false, Some(5)).await, "HTTP/1.1 204 No Content");
+}

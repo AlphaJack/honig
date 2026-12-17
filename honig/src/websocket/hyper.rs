@@ -79,6 +79,14 @@ where
             .poll_frame(cx)
             .map(|f| f.map(|f| f.map_err(|e| ClientError::Transport(e.to_string()))))
     }
+
+    fn is_end_stream(&self) -> bool {
+        self.0.is_end_stream()
+    }
+
+    fn size_hint(&self) -> http_body::SizeHint {
+        self.0.size_hint()
+    }
 }
 
 impl<S, E, B> Service<http::Request<B>> for HyperUpgrades<S, E>
