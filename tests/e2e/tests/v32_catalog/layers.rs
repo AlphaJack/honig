@@ -15,7 +15,7 @@ use tower::ServiceExt;
 
 use super::Shop;
 use shop::layers::{Counts, Settings, WRITE, client_addr, count_by_operation, router};
-use shop::webhooks::{TOLERANCE, sign, signature, verify};
+use shop::webhooks::{Key, TOLERANCE, sign, signature, verify};
 
 /// The router with `settings`, over an empty catalog.
 pub(super) fn shop(settings: Settings) -> axum::Router {
@@ -183,14 +183,17 @@ async fn a_rejection_names_its_operation() {
     assert_eq!(*NAMED.lock().unwrap(), [Some(ops::Operation::GetProduct), None]);
 }
 
+/// The key that the sender and the server of the signature tests share.
+const KEY: Key = [7; 32];
+
 #[tokio::test]
 async fn a_guard_checks_a_signature_over_the_body_that_the_operation_then_decodes() {
     use api::operations::create_product;
     let client = |tamper: fn(api::Request) -> api::Request| {
         let service = api::Server::new(Shop::default())
-            .operation_layer(tower::filter::AsyncFilterLayer::new(verify))
+            .operation_layer(tower::filter::AsyncFilterLayer::new(|req| verify(KEY, req)))
             .into_service();
-        api::Client::new("", crate::support::loopback(move |req| service.handle(tamper(sign(req)))))
+        api::Client::new("", crate::support::loopback(move |req| service.handle(tamper(sign(&KEY, req)))))
             .unwrap()
             .with_bearer("secret")
     };
@@ -205,7 +208,7 @@ async fn a_guard_checks_a_signature_over_the_body_that_the_operation_then_decode
         let id = req.headers()["webhook-id"].clone();
         let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_secs();
         let timestamp = (now - TOLERANCE.as_secs() - 1).to_string();
-        let signature = signature(id.to_str().unwrap(), &timestamp, req.body().bytes());
+        let signature = signature(&KEY, id.to_str().unwrap(), &timestamp, req.body().bytes());
         req.headers_mut().insert("webhook-timestamp", HeaderValue::try_from(timestamp).unwrap());
         req.headers_mut().insert("webhook-signature", HeaderValue::try_from(signature).unwrap());
         req
@@ -213,7 +216,7 @@ async fn a_guard_checks_a_signature_over_the_body_that_the_operation_then_decode
     // Signed right and in time, with the ID of a request that the server accepted: a replay.
     let replayed = |mut req: api::Request| {
         let timestamp = req.headers()["webhook-timestamp"].clone();
-        let signature = signature("msg_replayed", timestamp.to_str().unwrap(), req.body().bytes());
+        let signature = signature(&KEY, "msg_replayed", timestamp.to_str().unwrap(), req.body().bytes());
         req.headers_mut().insert("webhook-id", HeaderValue::from_static("msg_replayed"));
         req.headers_mut().insert("webhook-signature", HeaderValue::try_from(signature).unwrap());
         req

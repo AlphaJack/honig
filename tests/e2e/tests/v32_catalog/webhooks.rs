@@ -2,7 +2,7 @@
 
 use honig::ReqwestTransport;
 use honig::http::StatusCode;
-use shop::webhooks::{sender, signed, verify};
+use shop::webhooks::{Key, receiver_key, sender, signed, verify};
 use std::sync::{Arc, Mutex};
 use subtle::ConstantTimeEq as _;
 
@@ -50,12 +50,21 @@ impl api::webhooks::Api for Inbox {
     }
 }
 
-/// Serves the callback at whatever URL the router is mounted on.
-fn inbox(inbox: Arc<Inbox>) -> axum::Router {
+/// Serves the callback at whatever URL the router is mounted on, verified under `key`.
+fn inbox(inbox: Arc<Inbox>, key: Key) -> axum::Router {
     let service = (api::webhooks::serve(inbox, api::webhooks::Webhook::ExportReady))
-        .operation_layer(tower::filter::AsyncFilterLayer::new(verify))
+        .operation_layer(tower::filter::AsyncFilterLayer::new(move |req| verify(key, req)))
         .into_service();
     axum::Router::new().fallback_service(service)
+}
+
+/// Serves `received` on the loopback address under the key of its URL, and returns that URL.
+async fn listen(received: Arc<Inbox>) -> String {
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("http://{}/hooks/exports", listener.local_addr().unwrap());
+    let app = inbox(received, receiver_key(&url).unwrap());
+    tokio::spawn(async move { axum::serve(listener, app).await });
+    url
 }
 
 /// The export 7, built at a URL of the shop.
@@ -66,20 +75,31 @@ fn ready() -> types::ExportReady {
 #[tokio::test]
 async fn the_callback_reaches_the_inbox_of_the_partner() {
     let received = Arc::new(Inbox::default());
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let url = format!("http://{}/hooks/exports", listener.local_addr().unwrap());
-    let app = inbox(Arc::clone(&received));
-    tokio::spawn(async move { axum::serve(listener, app).await });
+    let url = listen(Arc::clone(&received)).await;
     // The inbox listens on the loopback address, which `sender` refuses: the test signs over a plain transport.
-    let sender = signed(ReqwestTransport::new()).with_bearer("from-the-shop");
+    let key = receiver_key(&url).unwrap();
+    let sender = signed(ReqwestTransport::new(), key).with_bearer("from-the-shop");
     notify(&sender, &url, ready()).await.unwrap();
     assert_eq!(*received.exports.lock().unwrap(), [ready()]);
     let unsigned = api::WebhookClient::new(ReqwestTransport::new()).with_bearer("from-the-shop");
     let refused = notify(&unsigned, &url, ready()).await;
     assert!(matches!(refused, Err(api::ClientError::UnexpectedStatus { status, .. }) if status == 401), "{refused:?}");
-    let unknown_sender = signed(ReqwestTransport::new());
+    let unknown_sender = signed(ReqwestTransport::new(), key);
     let refused = notify(&unknown_sender.with_bearer("guess"), &url, ready()).await;
     assert!(matches!(refused, Err(api::ClientError::UnexpectedStatus { status, .. }) if status == 401), "{refused:?}");
+}
+
+/// A callback signed under the key of another receiver is refused: each receiver checks its own key.
+#[tokio::test]
+async fn a_callback_for_another_receiver_is_refused() {
+    let received = Arc::new(Inbox::default());
+    let url = listen(Arc::clone(&received)).await;
+    let other = receiver_key(&url.replace("127.0.0.1", "localhost")).unwrap();
+    assert_ne!(other, receiver_key(&url).unwrap());
+    let misdirected = signed(ReqwestTransport::new(), other).with_bearer("from-the-shop");
+    let refused = notify(&misdirected, &url, ready()).await;
+    assert!(matches!(refused, Err(api::ClientError::UnexpectedStatus { status, .. }) if status == 401), "{refused:?}");
+    assert!(received.exports.lock().unwrap().is_empty());
 }
 
 /// A callback URL that is not `https` or reaches the network of the shop gets no client.
@@ -109,11 +129,8 @@ async fn a_poisoned_inbox_answers_500() {
     })
     .join()
     .unwrap_err();
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let url = format!("http://{}/hooks/exports", listener.local_addr().unwrap());
-    let app = inbox(received);
-    tokio::spawn(async move { axum::serve(listener, app).await });
-    let sender = signed(ReqwestTransport::new()).with_bearer("from-the-shop");
+    let url = listen(received).await;
+    let sender = signed(ReqwestTransport::new(), receiver_key(&url).unwrap()).with_bearer("from-the-shop");
     let answer = notify(&sender, &url, ready()).await;
     let Err(api::ClientError::UnexpectedStatus { status, body, .. }) = answer else { panic!("{answer:?}") };
     assert_eq!(status, 500);
