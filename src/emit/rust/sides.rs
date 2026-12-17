@@ -72,12 +72,12 @@ pub(super) fn reach(
             continue;
         }
         let Some((id, sides)) = stack.pop() else { break };
-        let new = sides.without(reached[id.0]);
+        let new = sides.without(reached[id.index()]);
         if new == Sides::NONE {
             continue;
         }
-        reached[id.0] = reached[id.0].or(new);
-        let def = &api.types.defs[id.0];
+        reached[id.index()] = reached[id.index()].or(new);
+        let def = &api.types.defs[id.index()];
         let kind = &def.kind;
         let both = matches!(kind, Kind::JsonText(_) | Kind::Union(_) | Kind::Checked(_));
         let inner = if both && spread { Sides::BOTH } else { new };
@@ -111,7 +111,7 @@ pub(super) fn sides(api: &Api, opts: &crate::emit::Options) -> Vec<Sides> {
     }
     let request = Sides { serialize: opts.client.is_some(), deserialize: opts.server.is_some() };
     let (mut stack, subschemas) = roots(api, request, Sides::BOTH);
-    for (i, def) in api.types.defs.iter().enumerate() {
+    for (id, def) in api.types.iter() {
         let name = super::names::type_name(&def.name);
         let listed = opts.rust.derives.iter().filter(|(key, _)| key == "*" || *key == name).flat_map(|(_, list)| list);
         let mut sides = Sides::NONE;
@@ -119,7 +119,7 @@ pub(super) fn sides(api: &Api, opts: &crate::emit::Options) -> Vec<Sides> {
             sides.serialize |= last == "Serialize";
             sides.deserialize |= last == "Deserialize";
         }
-        stack.push((TypeId(i), sides));
+        stack.push((id, sides));
     }
     let reached = reach(api, stack, subschemas, true);
     reached.into_iter().map(|s| if s == Sides::NONE { Sides::BOTH } else { s }).collect()

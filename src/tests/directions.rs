@@ -38,17 +38,13 @@ fn each_direction_gets_its_own_type() {
     let (api, _) = common::build(&doc, &[]);
     assert_eq!(fields(&api, "Login"), [("user".to_owned(), true), ("token".to_owned(), true)]);
     assert_eq!(fields(&api, "LoginRequest"), [("user".to_owned(), true), ("password".to_owned(), true)]);
-    let request = api
-        .types
-        .defs
-        .iter()
-        .position(|d| d.name == crate::ir::names::Name::new("SessionRequest"))
-        .expect("SessionRequest");
+    let named = |name: &str| {
+        let (id, _) = api.types.iter().find(|(_, d)| d.name == crate::ir::names::Name::new(name)).expect(name);
+        Ty::Named(id)
+    };
     let op = &api.http.operations[0];
-    assert_eq!(op.body.as_ref().expect("body").contents[0].ty, Ty::Named(crate::ir::types::TypeId(request)));
-    let response =
-        api.types.defs.iter().position(|d| d.name == crate::ir::names::Name::new("Session")).expect("Session");
-    assert_eq!(op.responses[0].contents[0].ty, Ty::Named(crate::ir::types::TypeId(response)));
+    assert_eq!(op.body.as_ref().expect("body").contents[0].ty, named("SessionRequest"));
+    assert_eq!(op.responses[0].contents[0].ty, named("Session"));
 }
 
 /// A type that only responses reach gets no request type: nothing could send it. It keeps what responses carry.

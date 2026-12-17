@@ -108,7 +108,7 @@ pub(crate) fn xml_ty(b: &mut Builder<'_>, ty: Ty, ptr: &Pointer, media: &str) ->
         "is an object with no properties: its schema names none of its elements, so it"
     } else if is_string(b, t) {
         "is a string: it"
-    } else if matches!(t, Ty::Named(id) if matches!(b.defs[id.0].kind, Kind::Union(_))) {
+    } else if matches!(t, Ty::Named(id) if matches!(b.defs[id.index()].kind, Kind::Union(_))) {
         "can be one of several types: it"
     } else {
         "is no object, list or value: it"
@@ -134,7 +134,7 @@ fn is_value(b: &Builder<'_>, ty: &Ty) -> bool {
         Ty::Leaf(
             Leaf::Bool | Leaf::Int(_) | Leaf::F32 | Leaf::F64 | Leaf::Decimal | Leaf::Decimal128 | Leaf::Format(_),
         ) => true,
-        Ty::Named(id) => match &b.defs[id.0].kind {
+        Ty::Named(id) => match &b.defs[id.index()].kind {
             Kind::StrEnum(_) | Kind::IntEnum(_) => true,
             Kind::Checked(c) => c.base != Ty::Leaf(Leaf::String),
             Kind::Struct(_)
@@ -153,7 +153,7 @@ fn is_value(b: &Builder<'_>, ty: &Ty) -> bool {
 fn is_string(b: &Builder<'_>, ty: &Ty) -> bool {
     let t = b.unaliased(ty);
     *t == Ty::Leaf(Leaf::String)
-        || matches!(t, Ty::Named(id) if matches!(&b.defs[id.0].kind, Kind::Checked(c) if c.base == Ty::Leaf(Leaf::String)))
+        || matches!(t, Ty::Named(id) if matches!(&b.defs[id.index()].kind, Kind::Checked(c) if c.base == Ty::Leaf(Leaf::String)))
 }
 
 /// Returns the [`XmlRoot`] of an XML body of type `ty` and `schema` that is no object. A schema without `xml.name` that

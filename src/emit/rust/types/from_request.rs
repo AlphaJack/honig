@@ -17,7 +17,7 @@ type Args = Vec<(Ident, TokenStream)>;
 /// Returns `impl T { fn from_request }` for the response type `id`, when it can move every value of its request type
 /// and takes no two arguments of one type. A union gets it when each of its branches does with the same arguments.
 pub(super) fn from_request(space: &Space<'_>, id: TypeId) -> Option<TokenStream> {
-    let request = (*space.types.request_of.get(id.0)?)?;
+    let request = (*space.types.request_of.get(id.index())?)?;
     let def = space.types.get(id);
     let (n, r) = (type_ident(&def.name), type_ident(&space.types.get(request).name));
     // A request with no value to move is taken and dropped.
@@ -82,7 +82,7 @@ pub(super) fn from_request(space: &Space<'_>, id: TypeId) -> Option<TokenStream>
 /// Returns the name of the branch type `t` and the arguments of its `from_request`.
 fn branch_args(space: &Space<'_>, t: &Ty) -> Option<(Ident, Args)> {
     let Ty::Named(id) = space.types.unalias(t) else { return None };
-    let request = (*space.types.request_of.get(id.0)?)?;
+    let request = (*space.types.request_of.get(id.index())?)?;
     let (Kind::Struct(s), Kind::Struct(req)) = (&space.types.get(*id).kind, &space.types.get(request).kind) else {
         return None;
     };

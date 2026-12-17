@@ -14,6 +14,7 @@ use crate::emit::rust::syntax::{converts, ident, lit, snake_ident, ty_with, type
 use crate::ir::Api;
 use crate::ir::http::{Operation, Resp};
 use crate::ir::security::SchemeKind;
+use crate::ir::types::TypeId;
 
 /// What the files around the module need: the base path of the routes, the items of the server's `impl` and the
 /// operation that the client calls.
@@ -47,7 +48,7 @@ struct Example {
 pub(crate) fn scaffold(
     api: &Api,
     space: &Space<'_>,
-    twins: &std::collections::BTreeMap<usize, usize>,
+    twins: &std::collections::BTreeMap<TypeId, TypeId>,
     ops: &[&Operation],
     server: bool,
     client: bool,
@@ -75,7 +76,7 @@ fn base_path(api: &Api) -> String {
 fn server_items(
     api: &Api,
     space: &Space<'_>,
-    twins: &std::collections::BTreeMap<usize, usize>,
+    twins: &std::collections::BTreeMap<TypeId, TypeId>,
     ops: &[&Operation],
 ) -> [Vec<TokenStream>; 4] {
     let schemes = used_schemes(api, &super::server::requirements_of(api, ops, true));

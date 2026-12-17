@@ -30,7 +30,7 @@ pub(crate) fn default_fits(api: &Api, space: &Space<'_>) -> bool {
 pub(crate) fn shared_error_body(
     ops: &[&Operation],
     space: &Space<'_>,
-    twins: &std::collections::BTreeMap<usize, usize>,
+    twins: &std::collections::BTreeMap<TypeId, TypeId>,
 ) -> Option<TypeId> {
     let mut found = None;
     for c in error_contents(ops.iter().copied()) {
@@ -51,10 +51,10 @@ pub(crate) fn error_contents<'o>(ops: impl Iterator<Item = &'o Operation>) -> im
 pub(crate) fn error_body(
     c: &Content,
     space: &Space<'_>,
-    twins: &std::collections::BTreeMap<usize, usize>,
+    twins: &std::collections::BTreeMap<TypeId, TypeId>,
 ) -> Option<TypeId> {
     let Ty::Named(id) = space.types.unalias(&c.ty) else { return None };
-    let id = twins.get(&id.0).map_or(*id, |first| TypeId(*first));
+    let id = twins.get(id).copied().unwrap_or(*id);
     let object = matches!(space.types.get(id).kind, Kind::Struct(_) | Kind::Union(_));
     (c.kind == MediaKind::Json && object).then_some(id)
 }

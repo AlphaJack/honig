@@ -149,7 +149,7 @@ fn error_response_method(rejection: &TokenStream, filled: bool, typed: Option<&T
 pub(crate) fn typed_error(
     ops: &[&Operation],
     space: &Space<'_>,
-    twins: &std::collections::BTreeMap<usize, usize>,
+    twins: &std::collections::BTreeMap<TypeId, TypeId>,
     filled: bool,
     types: &TokenStream,
 ) -> Option<TokenStream> {
@@ -171,7 +171,7 @@ fn renderer(typed: bool) -> TokenStream {
 pub(crate) fn server(
     api: &Api,
     space: &Space<'_>,
-    twins: &std::collections::BTreeMap<usize, usize>,
+    twins: &std::collections::BTreeMap<TypeId, TypeId>,
     opts: &crate::emit::Options,
 ) -> TokenStream {
     let allow_unimplemented = opts.server.is_some_and(|s| s.allow_unimplemented);
@@ -308,7 +308,7 @@ pub(crate) fn sends_problem(api: &Api) -> bool {
 
 /// Returns `impl ErrorBody` for each object or union that the JSON body of an error response declares: a handler
 /// builds an `ApiError` from one of them. A twin is the type that it aliases.
-fn error_bodies(api: &Api, space: &Space<'_>, twins: &std::collections::BTreeMap<usize, usize>) -> Vec<TokenStream> {
+fn error_bodies(api: &Api, space: &Space<'_>, twins: &std::collections::BTreeMap<TypeId, TypeId>) -> Vec<TokenStream> {
     let mut ids: Vec<TypeId> =
         error_contents(api.http.operations.iter()).filter_map(|c| error_body(c, space, twins)).collect();
     ids.sort_unstable();
@@ -348,7 +348,7 @@ fn webhook_route(found: &[TokenStream]) -> TokenStream {
 fn webhooks(
     api: &Api,
     space: &Space<'_>,
-    twins: &std::collections::BTreeMap<usize, usize>,
+    twins: &std::collections::BTreeMap<TypeId, TypeId>,
     sec: &Securities,
     allow_unimplemented: bool,
     filled: bool,

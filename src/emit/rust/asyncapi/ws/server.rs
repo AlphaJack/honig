@@ -218,7 +218,7 @@ fn patterns(channel: &Socket, space: &Space<'_>) -> Option<(TokenStream, Vec<(St
         defs.iter().find(|d| d.pointer.as_ref().and_then(|p| p.component_key("schemas")) == Some(name.clone()))?;
     let (scrutinee, union_def) = if let TypeKind::Checked(checked) = &def.kind {
         let Ty::Named(id) = &checked.base else { return None };
-        (quote!(message.into_inner()), defs.get(id.0)?)
+        (quote!(message.into_inner()), defs.get(id.index())?)
     } else {
         (quote!(message), def)
     };
@@ -226,7 +226,7 @@ fn patterns(channel: &Socket, space: &Space<'_>) -> Option<(TokenStream, Vec<(St
     let ty = type_ident(&union_def.name);
     let arms = union.variants.iter().filter_map(|v| {
         let Ty::Named(id) = &v.ty else { return None };
-        let schema = defs.get(id.0)?.pointer.as_ref()?.component_key("schemas")?;
+        let schema = defs.get(id.index())?.pointer.as_ref()?.component_key("schemas")?;
         let variant = pascal_ident(&v.name);
         Some((schema, quote!(super::types::#ty::#variant(message))))
     });

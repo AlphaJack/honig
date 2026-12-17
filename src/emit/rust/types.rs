@@ -32,7 +32,7 @@ use enums::{one_of, reads_added, str_enum, union};
 pub(super) fn emit(
     api: &crate::ir::Api,
     space: &Space<'_>,
-    aliases: &BTreeMap<usize, usize>,
+    aliases: &BTreeMap<TypeId, TypeId>,
     opts: &crate::emit::Options,
 ) -> Vec<Part> {
     // Whether any body travels as XML.
@@ -49,17 +49,16 @@ pub(super) fn emit(
     let mut builders = vec![];
     // Whether a builder refers to a generated type: then the module imports `types`.
     let mut builders_name_types = false;
-    for (i, def) in space.types.defs.iter().enumerate() {
-        let id = TypeId(i);
+    for (id, def) in space.types.iter() {
         let name = type_ident(&def.name);
-        starts.push((items.len(), entry(def, &name, aliases.contains_key(&i))));
+        starts.push((items.len(), entry(def, &name, aliases.contains_key(&id))));
         if let Some(path) = &def.rust_type {
             external(&mut items, def, path);
             continue;
         }
         let doc = doc_opt(space.types.get(id).doc.as_deref());
-        if let Some(&first) = aliases.get(&i) {
-            let first = type_ident(&space.types.defs[first].name);
+        if let Some(&first) = aliases.get(&id) {
+            let first = type_ident(&space.types.get(first).name);
             // A unit struct is a value too: `use` brings in both, where `type` brings in only the type.
             if matches!(def.kind, Kind::Const(_)) {
                 items.push(quote! { #doc pub use #first as #name; });
@@ -165,9 +164,9 @@ fn item_kind(kind: &Kind) -> Option<ItemKind> {
 /// Inlines types declared as an alias of an identical earlier one (one inline schema per operation): index to the
 /// first. A schema of `components/schemas` is never one, nor does an inline one alias it.
 /// A twin with derives of its own or a deprecation keeps its own declaration.
-pub(super) fn aliases(space: &Space<'_>, extra: &[(String, Vec<String>)]) -> BTreeMap<usize, usize> {
+pub(super) fn aliases(space: &Space<'_>, extra: &[(String, Vec<String>)]) -> BTreeMap<TypeId, TypeId> {
     let mut twins = twins(space);
-    twins.retain(|&i, _| extra_derives(&space.types.defs[i], extra).is_none() && !space.types.defs[i].deprecated);
+    twins.retain(|&id, _| extra_derives(space.types.get(id), extra).is_none() && !space.types.get(id).deprecated);
     twins
 }
 
@@ -194,18 +193,18 @@ pub(super) fn boxed_variants(space: &Space<'_>) -> Vec<(usize, usize)> {
 /// names share. `<Operation>Ok` envelopes that each spell out `usage` alias `OkUsage` and not the name of the first one
 /// built. Bigger groups pick first. A name another type has is skipped for the next ending. When one twin is just those
 /// words it is the schema they all repeat, so the group keeps its name.
-pub(super) fn shared_names(space: &Space<'_>, aliases: &BTreeMap<usize, usize>) -> Vec<(usize, Name)> {
-    let defs = &space.types.defs;
-    let mut groups: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
+pub(super) fn shared_names(space: &Space<'_>, aliases: &BTreeMap<TypeId, TypeId>) -> Vec<(TypeId, Name)> {
+    let types = space.types;
+    let mut groups: BTreeMap<TypeId, Vec<TypeId>> = BTreeMap::new();
     for (&twin, &first) in aliases {
         groups.entry(first).or_insert_with(|| vec![first]).push(twin);
     }
     let mut taken = space.types.name_keys();
     let mut out = vec![];
-    let mut groups: Vec<(usize, Vec<usize>)> = groups.into_iter().collect();
+    let mut groups: Vec<(TypeId, Vec<TypeId>)> = groups.into_iter().collect();
     groups.sort_by_key(|(first, members)| (std::cmp::Reverse(members.len()), *first));
     for (first, members) in groups {
-        let words: Vec<&[String]> = members.iter().map(|&i| defs[i].name.words()).collect();
+        let words: Vec<&[String]> = members.iter().map(|&id| types.get(id).name.words()).collect();
         // Every ending of two words or more, with how many twins end with it.
         let mut endings: BTreeMap<&[String], usize> = BTreeMap::new();
         for w in &words {
@@ -217,7 +216,8 @@ pub(super) fn shared_names(space: &Space<'_>, aliases: &BTreeMap<usize, usize>) 
         let mut endings: Vec<(&[String], usize)> = endings.into_iter().filter(|(_, n)| n * 2 > members.len()).collect();
         endings.sort_by_key(|(e, n)| std::cmp::Reverse((e.len(), *n)));
         let mine = |name: &Name| {
-            name.key() == defs[first].name.key() || members.iter().any(|&i| defs[i].name.key() == name.key())
+            name.key() == types.get(first).name.key()
+                || members.iter().any(|&id| types.get(id).name.key() == name.key())
         };
         let Some(name) =
             endings.iter().map(|(e, _)| Name::new(&e.join("_"))).find(|n| mine(n) || !taken.contains(&n.key()))
@@ -237,16 +237,17 @@ pub(super) fn shared_names(space: &Space<'_>, aliases: &BTreeMap<usize, usize>) 
 /// Maps each inline type identical to another one in the same role (the last word of their names) to the one of them
 /// with the shortest name, then the first in order. Two types are identical when their kinds are.
 /// References to twins resolve to that one. So a struct of twin enums is a twin too. Repeated until nothing changes.
-fn twins(space: &Space<'_>) -> BTreeMap<usize, usize> {
+fn twins(space: &Space<'_>) -> BTreeMap<TypeId, TypeId> {
     // Where each type points: itself, or the twin that is kept. An index per lookup: every reference of every type
     // is looked up on every pass.
     let defs = &space.types.defs;
+    let ids: Vec<TypeId> = space.types.iter().map(|(id, _)| id).collect();
     let mut first: Vec<usize> = (0..defs.len()).collect();
     // The type that each request copy was made from.
     let mut base_of: Vec<Option<usize>> = vec![None; defs.len()];
     for (base, request) in space.types.request_of.iter().enumerate() {
         if let Some(request) = request {
-            base_of[request.0] = Some(base);
+            base_of[request.index()] = Some(base);
         }
     }
     let last_word = |i: usize| defs[i].name.words().last().cloned().unwrap_or_default();
@@ -267,8 +268,8 @@ fn twins(space: &Space<'_>) -> BTreeMap<usize, usize> {
             let reached = std::cell::RefCell::new(vec![]);
             // References to a twin resolve to the twin that is kept.
             let canon = |id: TypeId| {
-                reached.borrow_mut().push(id.0);
-                TypeId(first.get(id.0).copied().unwrap_or(id.0))
+                reached.borrow_mut().push(id.index());
+                first.get(id.index()).map_or(id, |&f| ids[f])
             };
             // The last word of the name is the role (`type`, `usage`, `Ok`): twins with different roles stay apart, so
             // an order's `type` does not merge with a user's `status` although both are `enum: [0, 1]`. A request copy
@@ -301,7 +302,12 @@ fn twins(space: &Space<'_>) -> BTreeMap<usize, usize> {
             }
         }
         if next == first {
-            return first.into_iter().enumerate().filter(|(i, twin)| i != twin).collect();
+            return first
+                .into_iter()
+                .enumerate()
+                .filter(|(i, twin)| i != twin)
+                .map(|(i, twin)| (ids[i], ids[twin]))
+                .collect();
         }
         changed = Some(next.iter().zip(&first).map(|(n, f)| n != f).collect());
         first = next;

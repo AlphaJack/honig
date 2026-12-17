@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 #[global_allocator]
 static ALLOCATOR: mimalloc::MiMalloc = mimalloc::MiMalloc;
 
-mod common;
+pub(crate) mod common;
 mod compliance;
 mod coverage;
 mod dialects;
