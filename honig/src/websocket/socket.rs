@@ -158,6 +158,12 @@ impl Sender {
         self.out.frame(true, opcode, payload, mask).await
     }
 
+    /// Returns whether every send fails: the connection ended, or a close frame went out.
+    #[must_use]
+    pub fn is_closed(&self) -> bool {
+        self.out.is_closed()
+    }
+
     /// Starts the closing handshake with `frame`: the socket then receives until the peer answers, and every send
     /// fails. A socket that already sent its close frame sends no other.
     ///
@@ -445,6 +451,12 @@ impl Writer {
     /// Whether a close frame went out.
     fn close_sent(&self) -> bool {
         locked(&self.0).close_sent
+    }
+
+    /// Whether no frame goes out any more: the reader is gone, the bytes ended or a close frame went out.
+    fn is_closed(&self) -> bool {
+        let queue = locked(&self.0);
+        queue.dropped || queue.finished || queue.close_sent
     }
 
     /// Appends `bytes` and wakes the reader.

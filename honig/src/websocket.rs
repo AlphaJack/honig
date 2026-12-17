@@ -7,6 +7,7 @@
 //! |---|---|---|
 //! | [`HyperUpgrades`] | `hyper` | A server under hyper or axum: it hands the connection after `101` to the socket |
 //! | [`CloseFrame`] and [`CloseCode`] | | A method of a channel returns one to close the connection |
+//! | [`Senders`] | | To push to a connection by a key of yours, such as the account that opened it |
 //! | [`Keepalive`] | | When a socket pings a quiet peer |
 //!
 //! A socket is two byte streams: the body of the request brings the peer's frames and the body of the response takes
@@ -35,6 +36,7 @@ mod frame;
 pub(crate) mod handshake;
 #[cfg(feature = "hyper")]
 mod hyper;
+mod senders;
 #[cfg(feature = "client")]
 mod session;
 mod socket;
@@ -51,6 +53,9 @@ pub use handshake::{Accepted, accept_socket, serve};
 pub use handshake::{HandshakeError, Opening, RefusedError, accept_key, is_upgrade, open};
 #[cfg(feature = "hyper")]
 pub use hyper::{HyperUpgrades, HyperUpgradesLayer, Inbound, hyper_upgrades};
+#[doc(hidden)]
+pub use senders::ChannelSender;
+pub use senders::Senders;
 #[cfg(feature = "client")]
 #[doc(hidden)]
 pub use session::{Session, Signer};

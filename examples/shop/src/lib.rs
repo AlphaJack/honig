@@ -60,6 +60,8 @@ pub struct Shop {
     events: tokio::sync::broadcast::Sender<(AccountId, api::public::types::OrderStatusChange)>,
     deals: Vec<public::Offer>,
     support: std::sync::Arc<Mutex<internal::Support>>,
+    /// The connection of each shopper in the support chat, by account.
+    chats: honig::websocket::Senders<i64, api::public::operations::support_socket::Sender>,
 }
 // ANCHOR_END: shop
 
@@ -108,6 +110,7 @@ impl Default for Shop {
             events: tokio::sync::broadcast::channel(64).0,
             deals: Vec::new(),
             support: std::sync::Arc::default(),
+            chats: honig::websocket::Senders::new(),
         }
     }
 }
