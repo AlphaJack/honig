@@ -16,6 +16,8 @@ use crate::json::pointer;
 use crate::json::{escape_token, join};
 use crate::requirement::Requirement;
 
+mod header_name;
+pub(crate) use header_name::HeaderName;
 mod links;
 mod not_modified;
 pub(crate) mod servers;
@@ -48,6 +50,12 @@ impl Location {
             "cookie" => Some(Self::Cookie),
             _ => None,
         }
+    }
+
+    /// Do `a` and `b` name one parameter here? A header name ignores ASCII case (RFC 9110 section 5.1, OAS 3.2
+    /// section 3.2). Any other name does not.
+    pub(crate) fn same_name(self, a: &str, b: &str) -> bool {
+        if self == Self::Header { a.eq_ignore_ascii_case(b) } else { a == b }
     }
 }
 
@@ -228,7 +236,7 @@ pub(crate) struct ResponseHeader {
     /// Field name.
     pub name: Name,
     /// Header name.
-    pub wire: String,
+    pub wire: HeaderName,
     /// Type, already `Option` when not required.
     pub ty: Ty,
     /// How the value is written in the header.
@@ -751,6 +759,19 @@ fn ignored_header(b: &mut Builder<'_>, wire: &str, param: &Value, ptr: &Pointer)
     true
 }
 
+/// Do `first` and `second` describe one parameter: the same `in` and `name` (OAS 3.2 section 4.12)?
+fn same_param(first: &Value, second: &Value) -> bool {
+    fn name(param: &Value) -> Option<&str> {
+        param.get("name").and_then(Value::as_str)
+    }
+    let location = second.get("in").and_then(Value::as_str).and_then(Location::of);
+    first.get("in") == second.get("in")
+        && match (name(first), name(second), location) {
+            (Some(first_name), Some(second_name), Some(location)) => location.same_name(first_name, second_name),
+            _ => first.get("name") == second.get("name"),
+        }
+}
+
 fn params(b: &mut Builder<'_>, site: &Site<'_>, prefix: &Name) -> Vec<Param> {
     let mut raw: Vec<(Value, Pointer)> = vec![];
     let lists = [
@@ -761,8 +782,7 @@ fn params(b: &mut Builder<'_>, site: &Site<'_>, prefix: &Name) -> Vec<Param> {
         let Some(Value::Array(ps)) = list else { continue };
         for (i, p) in ps.iter().enumerate() {
             let Some((p, pptr)) = resolve_value(b, p, &join(&base, &i.to_string())) else { continue };
-            let key = (p.get("name").cloned(), p.get("in").cloned());
-            if !raw.iter().any(|(q, _)| (q.get("name").cloned(), q.get("in").cloned()) == key) {
+            if !raw.iter().any(|(q, _)| same_param(q, &p)) {
                 raw.push((p, pptr));
             }
         }
@@ -1129,7 +1149,7 @@ fn response_headers(b: &mut Builder<'_>, r: &Value, rptr: &Pointer, prefix: &Nam
         let ty = b.ty(&s, &sptr, &prefix.and(&Name::new(hname)));
         out.push(ResponseHeader {
             name: Name::new(hname),
-            wire: hname.clone(),
+            wire: HeaderName::new(hname),
             ty: if required { ty } else { ty.option() },
             codec,
             doc: json::string(&h, "description"),
@@ -1138,7 +1158,7 @@ fn response_headers(b: &mut Builder<'_>, r: &Value, rptr: &Pointer, prefix: &Nam
         });
     }
     let names =
-        unique_sorted(out.iter().map(|x| (x.name.clone(), (x.wire.len(), x.wire.clone()))).collect(), &mut taken);
+        unique_sorted(out.iter().map(|x| (x.name.clone(), (x.wire.len(), x.wire.to_string()))).collect(), &mut taken);
     for (x, n) in out.iter_mut().zip(names) {
         x.name = n;
     }

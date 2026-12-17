@@ -63,6 +63,6 @@ impl Operation {
         let place =
             key.split_once('.').and_then(|(l, w)| Some((Location::of(l).filter(|l| *l != Location::QueryString)?, w)));
         let (location, wire) = place.map_or((None, key), |(l, w)| (Some(l), w));
-        self.params.iter().find(|p| p.wire == wire && location.is_none_or(|l| l == p.location))
+        self.params.iter().find(|p| p.location.same_name(&p.wire, wire) && location.is_none_or(|l| l == p.location))
     }
 }
