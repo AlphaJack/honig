@@ -6,7 +6,7 @@ use hmac::{Hmac, KeyInit as _, Mac as _};
 use honig::OperationRequest;
 use honig::http::{HeaderValue, StatusCode};
 use sha2::Sha256;
-use std::net::{IpAddr, SocketAddr};
+use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -97,28 +97,13 @@ pub async fn sender(url: &str) -> Result<api::WebhookClient, String> {
         return Err(format!("{host} is not a public address"));
     }
     // The connection uses the addresses checked here: the name cannot resolve to another one in between.
-    let client = (reqwest::Client::builder().https_only(true).resolve_to_addrs(host, &addrs).build())
-        .map_err(|e| e.to_string())?;
+    let client = builder().resolve_to_addrs(host, &addrs).build().map_err(|e| e.to_string())?;
     Ok(signed(honig::ReqwestTransport::with_client(client)))
 }
 
-/// Returns whether `ip` is reachable from the internet: not private, loopback, link-local or reserved.
-fn public(ip: IpAddr) -> bool {
-    match ip.to_canonical() {
-        IpAddr::V4(v4) => {
-            let shared = v4.octets()[0] == 100 && v4.octets()[1] & 0xc0 == 64;
-            !(v4.is_private()
-                || v4.is_loopback()
-                || v4.is_link_local()
-                || v4.is_unspecified()
-                || v4.is_broadcast()
-                || v4.is_documentation()
-                || shared)
-        }
-        IpAddr::V6(v6) => {
-            !(v6.is_loopback() || v6.is_unspecified() || v6.is_unique_local() || v6.is_unicast_link_local())
-        }
-    }
+/// Returns the client settings of `sender`. A redirect or a proxy would reach an address that `sender` never checked.
+fn builder() -> reqwest::ClientBuilder {
+    reqwest::Client::builder().https_only(true).redirect(reqwest::redirect::Policy::none()).no_proxy()
 }
 
 /// Returns a client over `transport` that signs each callback.
@@ -126,3 +111,102 @@ pub fn signed(transport: impl honig::Transport) -> api::WebhookClient {
     api::WebhookClient::new(tower::ServiceBuilder::new().map_request(sign).service(transport))
 }
 // ANCHOR_END: sender
+
+/// The IPv4 blocks that the internet does not route to a host: the special-purpose ones of IANA, multicast and the
+/// reserved block.
+const NOT_PUBLIC_V4: [(Ipv4Addr, u8); 14] = [
+    (Ipv4Addr::UNSPECIFIED, 8),
+    (Ipv4Addr::new(10, 0, 0, 0), 8),
+    (Ipv4Addr::new(100, 64, 0, 0), 10),
+    (Ipv4Addr::new(127, 0, 0, 0), 8),
+    (Ipv4Addr::new(169, 254, 0, 0), 16),
+    (Ipv4Addr::new(172, 16, 0, 0), 12),
+    (Ipv4Addr::new(192, 0, 0, 0), 24),
+    (Ipv4Addr::new(192, 0, 2, 0), 24),
+    (Ipv4Addr::new(192, 88, 99, 0), 24),
+    (Ipv4Addr::new(192, 168, 0, 0), 16),
+    (Ipv4Addr::new(198, 18, 0, 0), 15),
+    (Ipv4Addr::new(198, 51, 100, 0), 24),
+    (Ipv4Addr::new(203, 0, 113, 0), 24),
+    (Ipv4Addr::new(224, 0, 0, 0), 3),
+];
+
+/// The special-purpose IPv6 blocks inside the global unicast block `2000::/3`.
+const NOT_PUBLIC_V6: [(Ipv6Addr, u8); 4] = [
+    (Ipv6Addr::new(0x2001, 0, 0, 0, 0, 0, 0, 0), 23),
+    (Ipv6Addr::new(0x2001, 0xdb8, 0, 0, 0, 0, 0, 0), 32),
+    (Ipv6Addr::new(0x2002, 0, 0, 0, 0, 0, 0, 0), 16),
+    (Ipv6Addr::new(0x3fff, 0, 0, 0, 0, 0, 0, 0), 20),
+];
+
+/// Returns whether `ip` is reachable from the internet: a unicast address outside every special-purpose block. An
+/// address of the NAT64 prefix `64:ff9b::/96` is the IPv4 address that it ends with.
+fn public(ip: IpAddr) -> bool {
+    let within = |ip: u128, net: u128, len: u8, bits: u8| (ip ^ net) >> (bits - len) == 0;
+    match ip.to_canonical() {
+        IpAddr::V4(v4) => {
+            !NOT_PUBLIC_V4.iter().any(|(net, len)| within(u32::from(v4).into(), u32::from(*net).into(), *len, 32))
+        }
+        IpAddr::V6(v6) => match v6.segments() {
+            [0x64, 0xff9b, 0, 0, 0, 0, _, _] => {
+                let [.., a, b, c, d] = v6.octets();
+                public(IpAddr::V4(Ipv4Addr::new(a, b, c, d)))
+            }
+            _ => {
+                within(v6.to_bits(), 0x2000 << 112, 3, 128)
+                    && !NOT_PUBLIC_V6.iter().any(|(net, len)| within(v6.to_bits(), net.to_bits(), *len, 128))
+            }
+        },
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_addresses_that_the_internet_routes_are_public() {
+        let routed = ["8.8.4.4", "1.1.1.1", "2a00:1450::1", "64:ff9b::808:404"];
+        let unrouted = [
+            "0.1.2.3",
+            "10.0.0.1",
+            "100.64.0.1",
+            "127.0.0.1",
+            "169.254.169.254",
+            "198.18.0.1",
+            "224.0.0.1",
+            "240.0.0.1",
+            "255.255.255.255",
+            "::",
+            "::1",
+            "::ffff:127.0.0.1",
+            "64:ff9b::a00:1",
+            "64:ff9b:1::1",
+            "fc00::1",
+            "fe80::1",
+            "ff02::1",
+            "2001:db8::1",
+            "2002:a00:1::1",
+        ];
+        for address in routed {
+            assert!(public(address.parse().unwrap()), "{address}");
+        }
+        for address in unrouted {
+            assert!(!public(address.parse().unwrap()), "{address}");
+        }
+    }
+
+    /// A redirect is the answer: the client never sends the callback to the address that it names.
+    #[tokio::test]
+    async fn a_redirect_is_not_followed() {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let app = axum::Router::new()
+            .route("/", axum::routing::post(|| async { axum::response::Redirect::temporary("/inside") }))
+            .route("/inside", axum::routing::post(|| async { "inside" }));
+        tokio::spawn(async move { axum::serve(listener, app).await });
+        let client = builder().https_only(false).build().unwrap();
+        let answer = client.post(format!("http://{addr}/")).send().await.unwrap();
+        assert_eq!(answer.status(), StatusCode::TEMPORARY_REDIRECT);
+    }
+}
