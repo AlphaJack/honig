@@ -73,7 +73,7 @@ The `Api` trait gets a type and a method per channel. `support_socket` gets the 
 
 ## Answer and push
 
-`api::server::SupportSocket` has one method per operation that the server receives, named after it: `ask_question` returns the reply to a `Question`:
+`api::server::SupportSocket` has one method per operation that the server receives, named after it: `ask_question` returns the reply to a `Question`. The `Chat` drops when its connection ends, so its `Drop` takes the shopper out of the chat, unless a newer connection replaced it:
 
 ```rust
 {{#include ../../../examples/shop/src/public.rs:chat}}

@@ -548,8 +548,12 @@ impl api::Api for Shop {
     /// through `req.sender`, from the handler of their own request.
     async fn support_socket(&self, req: ops::support_socket::Request<Self>) -> Result<Chat, api::ApiError> {
         let account = req.security.account;
-        lock(&self.support)?.chats.insert(account.0, req.sender);
-        Ok(Chat { account, support: std::sync::Arc::clone(&self.support) })
+        let mut support = lock(&self.support)?;
+        let connection = support.connections;
+        support.connections += 1;
+        support.chats.insert(account.0, (connection, req.sender));
+        drop(support);
+        Ok(Chat { account, connection, support: std::sync::Arc::clone(&self.support) })
     }
     // ANCHOR_END: socket
 
@@ -588,12 +592,24 @@ impl api::Api for Shop {
 /// One connection to the support chat: it passes the shopper's questions on to the staff.
 pub struct Chat {
     account: AccountId,
+    /// Its number in `Support::chats`.
+    connection: u64,
     support: std::sync::Arc<std::sync::Mutex<crate::internal::Support>>,
 }
 
 impl std::fmt::Debug for Chat {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("Chat").field("account", &self.account).finish_non_exhaustive()
+    }
+}
+
+/// A closed connection leaves the chat, unless a newer one of the same shopper replaced it.
+impl Drop for Chat {
+    fn drop(&mut self) {
+        let mut support = self.support.lock().unwrap_or_else(PoisonError::into_inner);
+        if support.chats.get(&self.account.0).is_some_and(|(connection, _)| *connection == self.connection) {
+            support.chats.remove(&self.account.0);
+        }
     }
 }
 
@@ -696,5 +712,39 @@ mod tests {
             &redirect_uri=https%3A%2F%2Fapp.example.com%2Fback";
         let (status, body) = send(shop, "POST", "/oauth/token", &form, exchange).await;
         assert_eq!((status, body.contains(r#""invalid_grant""#)), (400, true), "{body}");
+    }
+
+    /// Waits until `open` connections to the chat of `shop` are left: each holds the support desk.
+    async fn connections_open(shop: &Shop, open: usize) {
+        let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(5);
+        while std::sync::Arc::strong_count(&shop.support) != 1 + open {
+            assert!(tokio::time::Instant::now() < deadline, "{open} connections never were left");
+            tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+        }
+    }
+
+    /// A closed chat leaves the support desk: an answer to its question finds no shopper. The close of a connection
+    /// that a newer one replaced keeps the newer one.
+    #[tokio::test]
+    async fn a_closed_chat_takes_no_answer() {
+        let shop = std::sync::Arc::new(Shop::default().with_session("s-ann", "c-ann", AccountId(0)));
+        let public = api::Server::new(std::sync::Arc::clone(&shop)).into_service();
+        let public = honig::websocket::HyperUpgrades::new(public, hyper_util::rt::TokioExecutor::new());
+        let addr = crate::demo::serve(axum::Router::new().nest_service("/api/v1", public)).await.unwrap();
+        let client =
+            api::Client::new(format!("http://{addr}/api/v1").as_str(), honig::ReqwestTransport::new()).unwrap();
+        let ann = client.with_session("s-ann".to_owned());
+        let first = ann.open_support().await.unwrap();
+        let mut second = ann.open_support().await.unwrap();
+        let question = types::Question::builder().text("Is the acacia honey raw?").build().unwrap();
+        let received = second.ask_question(&question).await.unwrap();
+        drop(first);
+        connections_open(&shop, 1).await;
+        let answer = || shop.answer(received.id, "Bea".to_owned(), "Yes.".to_owned());
+        assert!(answer().await.unwrap(), "the newer connection takes the answer");
+        drop(second);
+        connections_open(&shop, 0).await;
+        assert!(lock(&shop.support).unwrap().chats.is_empty());
+        assert!(!answer().await.unwrap(), "no shopper is left to answer");
     }
 }
