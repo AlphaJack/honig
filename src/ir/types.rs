@@ -587,6 +587,9 @@ pub(crate) struct Union {
     /// `oneOf`: exactly one branch accepts a value. An untagged union then decodes every branch and counts. `anyOf`
     /// accepts the first branch that decodes.
     pub exclusive: bool,
+    /// An untagged union's property that several variants pin to distinct constants, and the constant of each variant:
+    /// a value that no variant accepts reports the error of the variant its constant picks.
+    pub pins: Option<(String, Vec<Option<String>>)>,
 }
 
 /// One variant of a union.

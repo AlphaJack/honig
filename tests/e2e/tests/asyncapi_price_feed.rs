@@ -422,7 +422,7 @@ async fn a_declared_message_with_the_id_of_a_request_waits_for_recv() {
 }
 
 /// A pushed message decodes within the `max_pattern_time` of the client that opened its socket. Without the limit
-/// the `batch` match takes seconds.
+/// the `batch` match takes seconds. The error is that of `storeStatus`, the message its `event` picks.
 #[tokio::test]
 async fn a_pushed_message_decodes_within_max_pattern_time() {
     let feed = support::loopback(|mut req: Request| async move {
@@ -441,7 +441,8 @@ async fn a_pushed_message_decodes_within_max_pattern_time() {
     let start = Instant::now();
     let pushed = prices.recv().await.unwrap();
     assert!(start.elapsed() < Duration::from_secs(1), "{:?}", start.elapsed());
-    assert!(pushed.is_err(), "{pushed:?}");
+    let error = pushed.unwrap_err().to_string();
+    assert!(error.contains("max_pattern_time"), "{error}");
 }
 
 /// A client that sends nothing after its handshake, not even the pong to a ping: the server pings it once it is quiet,

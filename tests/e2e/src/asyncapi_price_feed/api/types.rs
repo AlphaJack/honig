@@ -562,8 +562,15 @@ impl<'de> serde::Deserialize<'de> for FeedServerMessage {
                     found.get_or_insert(Self::Heartbeat(x));
                 }
                 Err(e) => {
-                    first
-                        .get_or_insert_with(|| (e.to_string(), point_into::<Heartbeat>));
+                    if v.tag("event").as_deref() == Some("heartbeat") {
+                        first = Some((e.to_string(), point_into::<Heartbeat>));
+                    } else {
+                        first
+                            .get_or_insert_with(|| (
+                                e.to_string(),
+                                point_into::<Heartbeat>,
+                            ));
+                    }
                 }
             }
         }
@@ -574,7 +581,11 @@ impl<'de> serde::Deserialize<'de> for FeedServerMessage {
                     found.get_or_insert(Self::Pong(x));
                 }
                 Err(e) => {
-                    first.get_or_insert_with(|| (e.to_string(), point_into::<Pong>));
+                    if v.tag("event").as_deref() == Some("pong") {
+                        first = Some((e.to_string(), point_into::<Pong>));
+                    } else {
+                        first.get_or_insert_with(|| (e.to_string(), point_into::<Pong>));
+                    }
                 }
             }
         }
@@ -585,8 +596,15 @@ impl<'de> serde::Deserialize<'de> for FeedServerMessage {
                     found.get_or_insert(Self::PriceInfo(x));
                 }
                 Err(e) => {
-                    first
-                        .get_or_insert_with(|| (e.to_string(), point_into::<PriceInfo>));
+                    if v.tag("event").as_deref() == Some("priceInfo") {
+                        first = Some((e.to_string(), point_into::<PriceInfo>));
+                    } else {
+                        first
+                            .get_or_insert_with(|| (
+                                e.to_string(),
+                                point_into::<PriceInfo>,
+                            ));
+                    }
                 }
             }
         }
@@ -597,11 +615,15 @@ impl<'de> serde::Deserialize<'de> for FeedServerMessage {
                     found.get_or_insert(Self::StoreStatus(x));
                 }
                 Err(e) => {
-                    first
-                        .get_or_insert_with(|| (
-                            e.to_string(),
-                            point_into::<StoreStatus>,
-                        ));
+                    if v.tag("event").as_deref() == Some("storeStatus") {
+                        first = Some((e.to_string(), point_into::<StoreStatus>));
+                    } else {
+                        first
+                            .get_or_insert_with(|| (
+                                e.to_string(),
+                                point_into::<StoreStatus>,
+                            ));
+                    }
                 }
             }
         }

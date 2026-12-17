@@ -2484,7 +2484,7 @@ fn an_inferred_tag_is_a_required_property() {
         let types =
             common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
                 .to_owned();
-        types.contains(r#"v.tag("kind")"#)
+        types.contains(r#"match v.tag("kind")"#)
     };
     assert!(tagged(true), "a required `kind` tags the union");
     assert!(!tagged(false), "a `kind` that may be absent does not");

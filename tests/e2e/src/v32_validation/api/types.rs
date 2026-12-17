@@ -636,11 +636,15 @@ impl<'de> serde::Deserialize<'de> for LooseKind {
                     match v.decode_ref::<LooseKindKindA>() {
                         Ok(x) => return Ok(Self::A(x)),
                         Err(e) => {
-                            first
-                                .get_or_insert_with(|| (
-                                    e.to_string(),
-                                    point_into::<LooseKindKindA>,
-                                ));
+                            if v.tag("kind").as_deref() == Some("a") {
+                                first = Some((e.to_string(), point_into::<LooseKindKindA>));
+                            } else {
+                                first
+                                    .get_or_insert_with(|| (
+                                        e.to_string(),
+                                        point_into::<LooseKindKindA>,
+                                    ));
+                            }
                         }
                     }
                 }
@@ -648,11 +652,15 @@ impl<'de> serde::Deserialize<'de> for LooseKind {
                     match v.decode_ref::<LooseKindKindB>() {
                         Ok(x) => return Ok(Self::B(x)),
                         Err(e) => {
-                            first
-                                .get_or_insert_with(|| (
-                                    e.to_string(),
-                                    point_into::<LooseKindKindB>,
-                                ));
+                            if v.tag("kind").as_deref() == Some("b") {
+                                first = Some((e.to_string(), point_into::<LooseKindKindB>));
+                            } else {
+                                first
+                                    .get_or_insert_with(|| (
+                                        e.to_string(),
+                                        point_into::<LooseKindKindB>,
+                                    ));
+                            }
                         }
                     }
                 }
