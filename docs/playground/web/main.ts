@@ -164,14 +164,11 @@ const unmarked = (text: string) =>
     .join("\n");
 // Each example is a crate: its descriptions by file name, built into the page or from a URL.
 const EXAMPLES: { label: string; files?: Record<string, string>; url?: string }[] = [
-  { label: "Honey Shop (public)", files: { "public.yaml": unmarked(publicYaml) } },
   { label: "Honey Shop (internal)", files: { "internal.yaml": unmarked(internalYaml) } },
-  // An AsyncAPI channel beside the OpenAPI description: one server and one client for both.
   {
-    label: "Honey Shop (public + WebSocket)",
+    label: "Honey Shop (public)",
     files: { "public.yaml": unmarked(publicYaml), "support.yaml": unmarked(supportYaml) },
   },
-  // A public description: it fills the URL bar, so the source of the file stays in view.
   { label: "PokéAPI", url: "https://raw.githubusercontent.com/PokeAPI/pokeapi/master/openapi.yml" },
   {
     label: "Stripe",
