@@ -2,15 +2,17 @@
 
 use std::collections::VecDeque;
 use std::fmt;
-use std::sync::Arc;
-use std::task::{Context, Poll};
+use std::future::{Future, poll_fn};
+use std::pin::Pin;
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::task::{Context, Poll, Waker};
 use std::time::Duration;
 
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 
-use super::{CloseCode, CloseFrame, Keepalive, Message, RefusedError, Socket};
+use super::{CloseCode, CloseFrame, Keepalive, Message, RefusedError, Sender, Socket};
 use crate::ClientError;
 use crate::auth::Requirement;
 use crate::client::auth::{Credentials, apply_auth, resolve_auth};
@@ -103,39 +105,134 @@ impl Signer {
 
 /// A WebSocket that a generated client opened.
 ///
+/// Its calls run at the same time: while [`Session::request`] waits for its reply, [`Session::recv`] returns what else
+/// arrives and other messages go out. Whichever call waits reads the socket for all of them: a reply goes to the request
+/// that waits for it, any other message to [`Session::recv`]. Once the messages that wait for [`Session::recv`] pass
+/// the limit of one message in all, a request reads no further until [`Session::recv`] takes one.
+///
 /// [`Session::recv`] reopens the socket, up to [`Session::max_retries`] times, when the peer closes it with any code but
-/// `1000` or the connection breaks off, and then returns [`ClientError::Reconnected`] once. [`Session::request`] sends a
-/// message and waits for its reply. What arrives meanwhile waits for [`Session::recv`]: once they pass the limit of one
-/// message in all, the socket closes.
+/// `1000` or the connection breaks off, and then returns [`ClientError::Reconnected`] once.
 pub struct Session {
     transport: BoxTransport,
     signer: Arc<Signer>,
     max_message: usize,
+    /// The time each pattern match of a decode may take: the one in force when the session opened.
+    pattern_time: Option<Duration>,
+    reconnect: Reconnect,
+    keepalive: Keepalive,
+    /// The call that locks it reads the next message for every call that waits.
+    reader: futures_util::lock::Mutex<Reader>,
+    shared: Mutex<Shared>,
+}
+
+/// The socket of a [`Session`] and what only the call that reads it touches.
+struct Reader {
     socket: Socket,
-    /// The socket ended and does not open again.
-    ended: bool,
-    /// The attempts to open the socket again since the last message.
-    attempted: u32,
     /// The attempts to open the socket again that a `recv` or `send` started: the socket and its attempt, or `None`
     /// once each failed.
     reopening: Option<Pending<'static, Option<(Socket, u32)>>>,
     /// The error that ended the socket that `reopening` replaces: `recv` returns it when no attempt opens one.
     failed: Option<ClientError>,
+}
+
+/// Decides whether a message is the reply of a waiting request, and keeps it for the request when it is.
+type Claim = Box<dyn FnMut(&Message) -> bool + Send>;
+
+/// What the calls of a [`Session`] share besides its socket.
+struct Shared {
+    /// Sends on the socket that is open now.
+    sender: Sender,
+    /// Counts the ends of sockets: a request waits for its reply only while the socket it went out on is open.
+    closed: u64,
+    /// The socket ended and does not open again.
+    ended: bool,
+    /// The attempts to open the socket again since the last message.
+    attempted: u32,
     /// [`ClientError::Reconnected`] when the socket opened again since the last `recv`.
     reconnected: Option<ClientError>,
-    /// Messages that arrived while a request waited for its reply.
+    /// Messages that wait for [`Session::recv`].
     queued: VecDeque<Message>,
-    /// The bytes of `queued`: past `max_message` the socket closes.
+    /// The bytes of `queued`: past `max_message` a request waits for [`Session::recv`] before it reads.
     queued_bytes: usize,
-    /// The time each pattern match of a decode may take: the one in force when the session opened.
-    pattern_time: Option<Duration>,
-    reconnect: Reconnect,
-    keepalive: Keepalive,
+    /// The requests that wait for their reply, by key.
+    waiting: Vec<(u64, Claim)>,
+    /// The key of the next request.
+    next_key: u64,
+    /// The calls to wake when any of this changes.
+    wakers: Vec<Waker>,
+}
+
+impl Shared {
+    /// Hands `message` to the request that it answers, or else returns it.
+    fn claim(&mut self, message: Message) -> Option<Message> {
+        self.attempted = 0;
+        let claimed = self.waiting.iter_mut().any(|(_, claim)| claim(&message));
+        self.wake();
+        (!claimed).then_some(message)
+    }
+
+    /// Keeps `message` for [`Session::recv`].
+    fn queue(&mut self, message: Message) {
+        self.queued_bytes += len(&message);
+        self.queued.push_back(message);
+        self.wake();
+    }
+
+    /// Returns what [`Session::recv`] returns without reading the socket: a queued message, a reconnect, or the end.
+    fn next(&mut self) -> Step<Option<Result<Message, ClientError>>> {
+        if let Some(message) = self.queued.pop_front() {
+            self.queued_bytes -= len(&message);
+            self.wake();
+            return Step::Done(Some(Ok(message)));
+        }
+        if let Some(reconnected) = self.reconnected.take() {
+            return Step::Done(Some(Err(reconnected)));
+        }
+        if self.ended { Step::Done(None) } else { Step::Read }
+    }
+
+    /// Counts the end of the socket, so the requests that wait on it fail.
+    fn close(&mut self) {
+        self.closed += 1;
+        self.wake();
+    }
+
+    fn wake(&mut self) {
+        self.wakers.drain(..).for_each(Waker::wake);
+    }
+}
+
+/// What a call does after it waited for its turn.
+enum Step<T> {
+    /// It returns `T`.
+    Done(T),
+    /// It waits for a change without reading the socket.
+    Wait,
+    /// It reads the socket.
+    Read,
+}
+
+/// The turn of a call: its result, or the socket to read.
+enum Turn<'a, T> {
+    Done(T),
+    Read(futures_util::lock::MutexGuard<'a, Reader>),
+}
+
+/// Takes a waiting request out of its [`Session`] once it returns or is dropped.
+struct Waiting<'a> {
+    session: &'a Session,
+    key: u64,
+}
+
+impl Drop for Waiting<'_> {
+    fn drop(&mut self) {
+        self.session.shared().waiting.retain(|(key, _)| *key != self.key);
+    }
 }
 
 impl fmt::Debug for Session {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("Session").field("uri", &self.signer.uri).field("socket", &self.socket).finish_non_exhaustive()
+        f.debug_struct("Session").field("uri", &self.signer.uri).finish_non_exhaustive()
     }
 }
 
@@ -172,24 +269,27 @@ impl Session {
     #[doc(hidden)]
     pub async fn open(transport: BoxTransport, signer: Signer, max_message: usize) -> Result<Self, ClientError> {
         let socket = open(&transport, &signer, max_message).await?;
-        let reconnect = Reconnect { attempts: ATTEMPTS, retry: Duration::from_secs(1) };
-        let queued = VecDeque::new();
-        let pattern_time = crate::pattern_time::limit();
+        let shared = Shared {
+            sender: socket.sender(),
+            closed: 0,
+            ended: false,
+            attempted: 0,
+            reconnected: None,
+            queued: VecDeque::new(),
+            queued_bytes: 0,
+            waiting: Vec::new(),
+            next_key: 0,
+            wakers: Vec::new(),
+        };
         Ok(Self {
             transport,
             signer: Arc::new(signer),
             max_message,
-            socket,
-            ended: false,
-            attempted: 0,
-            reopening: None,
-            failed: None,
-            reconnected: None,
-            queued,
-            queued_bytes: 0,
-            pattern_time,
-            reconnect,
+            pattern_time: crate::pattern_time::limit(),
+            reconnect: Reconnect { attempts: ATTEMPTS, retry: Duration::from_secs(1) },
             keepalive: Keepalive::default(),
+            reader: futures_util::lock::Mutex::new(Reader { socket, reopening: None, failed: None }),
+            shared: Mutex::new(shared),
         })
     }
 
@@ -208,33 +308,70 @@ impl Session {
     }
 
     /// Sets when the socket pings a quiet server, also once it opens again.
-    pub const fn set_keepalive(&mut self, keepalive: Keepalive) {
+    pub fn set_keepalive(&mut self, keepalive: Keepalive) {
         self.keepalive = keepalive;
-        self.socket.set_keepalive(keepalive);
+        self.reader.get_mut().socket.set_keepalive(keepalive);
+    }
+
+    fn shared(&self) -> MutexGuard<'_, Shared> {
+        self.shared.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Waits until `check` says the call is done, or until the call may read the socket and `check` says it should.
+    async fn turn<T>(&self, mut check: impl FnMut(&mut Shared) -> Step<T>) -> Turn<'_, T> {
+        let mut lock = None;
+        poll_fn(|cx| {
+            let mut shared = self.shared();
+            let step = check(&mut shared);
+            if !matches!(step, Step::Done(_)) {
+                crate::waker::register_among(&mut shared.wakers, cx);
+            }
+            drop(shared);
+            match step {
+                Step::Done(done) => Poll::Ready(Turn::Done(done)),
+                Step::Wait => {
+                    // Dropped, a lock that was handed to it goes on to the next call that waits.
+                    lock = None;
+                    Poll::Pending
+                }
+                Step::Read => Pin::new(lock.get_or_insert_with(|| self.reader.lock())).poll(cx).map(Turn::Read),
+            }
+        })
+        .await
     }
 
     /// Opens the socket again after `close`, if the [`Reconnect`] allows. Returns whether it is open. The attempts of a
     /// `recv` or `send` that stopped early go on where they were.
-    async fn reopen(&mut self, close: Option<&CloseFrame>) -> bool {
-        if self.reopening.is_none() && (self.ended || !self.reconnect.allows(close)) {
-            self.ended = true;
-            return false;
-        }
-        let reopening = self.reopening.get_or_insert_with(|| {
+    async fn reopen(&self, reader: &mut Reader, close: Option<&CloseFrame>) -> bool {
+        let attempted = {
+            let mut shared = self.shared();
+            shared.close();
+            if reader.reopening.is_none() && (shared.ended || !self.reconnect.allows(close)) {
+                shared.ended = true;
+                return false;
+            }
+            shared.attempted
+        };
+        let reopening = reader.reopening.get_or_insert_with(|| {
             let (transport, signer) = (self.transport.clone(), Arc::clone(&self.signer));
-            Box::pin(reopened(transport, signer, self.max_message, self.attempted, self.reconnect))
+            Box::pin(reopened(transport, signer, self.max_message, attempted, self.reconnect))
         });
         let opened = reopening.await;
-        self.reopening = None;
+        reader.reopening = None;
+        let mut shared = self.shared();
         let Some((mut socket, attempt)) = opened else {
-            self.ended = true;
+            shared.ended = true;
+            shared.wake();
             return false;
         };
         socket.set_keepalive(self.keepalive);
-        self.socket = socket;
-        self.attempted = attempt + 1;
-        self.failed = None;
-        self.reconnected = Some(ClientError::Reconnected(close.cloned()));
+        shared.sender = socket.sender();
+        shared.attempted = attempt + 1;
+        shared.reconnected = Some(ClientError::Reconnected(close.cloned()));
+        // A request sent on the old socket while it reopened gets no reply.
+        shared.close();
+        reader.socket = socket;
+        reader.failed = None;
         true
     }
 
@@ -243,29 +380,30 @@ impl Session {
     /// # Errors
     /// The peer broke the protocol or the connection failed, and the socket did not open again. Or the socket opened
     /// again: [`ClientError::Reconnected`], once, before the messages of the new connection.
-    pub async fn recv(&mut self) -> Option<Result<Message, ClientError>> {
-        if let Some(message) = self.queued.pop_front() {
-            self.queued_bytes -= len(&message);
-            return Some(Ok(message));
-        }
+    pub async fn recv(&self) -> Option<Result<Message, ClientError>> {
+        let mut reader = match self.turn(Shared::next).await {
+            Turn::Done(next) => return next,
+            Turn::Read(reader) => reader,
+        };
         loop {
-            if let Some(reconnected) = self.reconnected.take() {
-                return Some(Err(reconnected));
+            let next = self.shared().next();
+            if let Step::Done(next) = next {
+                return next;
             }
-            if self.ended {
-                return None;
-            }
-            match self.socket.recv().await {
+            match reader.socket.recv().await {
                 Some(Ok(message)) => {
-                    self.attempted = 0;
-                    return Some(Ok(message));
+                    let unclaimed = self.shared().claim(message);
+                    match unclaimed {
+                        Some(message) => return Some(Ok(message)),
+                        None => continue,
+                    }
                 }
-                Some(Err(e)) => self.failed = Some(ClientError::transport(e)),
+                Some(Err(e)) => reader.failed = Some(ClientError::transport(e)),
                 None => {}
             }
-            let close = self.socket.close_frame().cloned();
-            if !self.reopen(close.as_ref()).await {
-                return self.failed.take().map(Err);
+            let close = reader.socket.close_frame().cloned();
+            if !self.reopen(&mut reader, close.as_ref()).await {
+                return reader.failed.take().map(Err);
             }
         }
     }
@@ -275,7 +413,7 @@ impl Session {
     /// # Errors
     /// As [`Session::recv`], or the message is none that the channel declares.
     #[doc(hidden)]
-    pub async fn recv_as<T>(&mut self, decode: fn(Message) -> Result<T, CloseFrame>) -> Option<Result<T, ClientError>> {
+    pub async fn recv_as<T>(&self, decode: fn(Message) -> Result<T, CloseFrame>) -> Option<Result<T, ClientError>> {
         let message = match self.recv().await? {
             Ok(message) => message,
             Err(e) => return Some(Err(e)),
@@ -293,9 +431,10 @@ impl Session {
     ///
     /// # Errors
     /// The peer broke the protocol or the connection failed before it answered.
-    pub async fn close(mut self, frame: CloseFrame) -> Result<(), ClientError> {
-        self.socket.close(frame).await;
-        while let Some(next) = self.socket.recv().await {
+    pub async fn close(self, frame: CloseFrame) -> Result<(), ClientError> {
+        let mut reader = self.reader.into_inner();
+        reader.socket.close(frame).await;
+        while let Some(next) = reader.socket.recv().await {
             next.map_err(ClientError::transport)?;
         }
         Ok(())
@@ -305,7 +444,7 @@ impl Session {
     /// loses no message and no reconnect.
     #[doc(hidden)]
     pub fn poll_recv_as<T>(
-        &mut self,
+        &self,
         cx: &mut Context<'_>,
         decode: fn(Message) -> Result<T, CloseFrame>,
     ) -> Poll<Option<Result<T, ClientError>>> {
@@ -316,28 +455,48 @@ impl Session {
     ///
     /// # Errors
     /// The socket is closed for good or the connection failed.
-    pub async fn send(&mut self, message: Message) -> Result<(), ClientError> {
-        if self.socket.send(message.clone()).await.is_ok() {
-            return Ok(());
+    pub async fn send(&self, message: Message) -> Result<(), ClientError> {
+        self.send_on(message).await.map(drop)
+    }
+
+    /// Sends `message` as [`Session::send`] does, and returns the count of socket ends when it went out.
+    async fn send_on(&self, message: Message) -> Result<u64, ClientError> {
+        let current = || {
+            let shared = self.shared();
+            (shared.sender.clone(), shared.closed)
+        };
+        let (sender, closed) = current();
+        if sender.send(message.clone()).await.is_ok() {
+            return Ok(closed);
         }
-        let close = self.socket.close_frame().cloned();
-        if !self.reopen(close.as_ref()).await {
+        let mut reader = self.reader.lock().await;
+        // Another call may have opened the socket again meanwhile.
+        let (sender, closed) = current();
+        if sender.send(message.clone()).await.is_ok() {
+            return Ok(closed);
+        }
+        let close = reader.socket.close_frame().cloned();
+        if !self.reopen(&mut reader, close.as_ref()).await {
             return Err(ClientError::transport(super::SocketError::Closed));
         }
-        self.socket.send(message).await.map_err(ClientError::transport)
+        drop(reader);
+        let (sender, closed) = current();
+        sender.send(message).await.map_err(ClientError::transport)?;
+        Ok(closed)
     }
 
     /// Sends `request` as JSON and returns the first message after it that decodes as `R` and, when `asks_at` points
     /// at a value of the request, carries that value at `answers_at`: its correlation ID. Other messages wait for
-    /// [`Session::recv`]. Once they pass `max_message` bytes in all, the socket closes with `1009`: none is lost.
+    /// [`Session::recv`]: once they pass `max_message` bytes in all, the request reads no further until
+    /// [`Session::recv`] takes one.
     ///
     /// # Errors
-    /// The request does not encode, the socket closed before the reply came, or the messages that arrived before it
-    /// passed `max_message` bytes. A closed socket's error says its close code. A message that carries the
-    /// correlation ID but decodes neither as `R` nor with `declared` is `ClientError::Decode`.
+    /// The request does not encode, or the socket closed before the reply came. A closed socket's error says its close
+    /// code. A message that carries the correlation ID but decodes neither as `R` nor with `declared` is
+    /// `ClientError::Decode`.
     #[doc(hidden)]
-    pub async fn request<R: DeserializeOwned, M>(
-        &mut self,
+    pub async fn request<R: DeserializeOwned + Send + 'static, M: 'static>(
+        &self,
         request: &impl Serialize,
         asks_at: Option<&str>,
         answers_at: Option<&str>,
@@ -345,51 +504,96 @@ impl Session {
     ) -> Result<R, ClientError> {
         let request = serde_json::to_value(request).map_err(|e| ClientError::Encode(e.to_string()))?;
         let id = asks_at.and_then(|at| request.pointer(at)).cloned();
-        self.send(Message::Text(request.to_string())).await?;
-        loop {
-            let message = match self.socket.recv().await {
-                Some(Ok(message)) => {
-                    self.attempted = 0;
-                    message
+        let reply = Arc::new(Mutex::new(None));
+        let claim: Claim = {
+            let (reply, answers_at, pattern_time) =
+                (Arc::clone(&reply), answers_at.map(str::to_owned), self.pattern_time);
+            Box::new(move |message| {
+                let mut reply = reply.lock().unwrap_or_else(PoisonError::into_inner);
+                if reply.is_some() {
+                    return false;
                 }
-                Some(Err(e)) => return Err(ClientError::transport(e)),
+                *reply = answer(message, id.as_ref(), answers_at.as_deref(), declared, pattern_time);
+                reply.is_some()
+            })
+        };
+        let _waiting = {
+            let mut shared = self.shared();
+            let key = shared.next_key;
+            shared.next_key += 1;
+            shared.waiting.push((key, claim));
+            Waiting { session: self, key }
+        };
+        let sent = self.send_on(Message::Text(request.to_string())).await?;
+        let check = |shared: &mut Shared| {
+            let taken = reply.lock().unwrap_or_else(PoisonError::into_inner).take();
+            if let Some(reply) = taken {
+                return Step::Done(reply);
+            }
+            if shared.closed != sent || shared.ended {
+                return Step::Done(Err(ClientError::Transport(
+                    "the WebSocket closed before the reply came".to_owned(),
+                )));
+            }
+            if shared.queued_bytes > self.max_message { Step::Wait } else { Step::Read }
+        };
+        loop {
+            let mut reader = match self.turn(check).await {
+                Turn::Done(reply) => return reply,
+                Turn::Read(reader) => reader,
+            };
+            let step = check(&mut self.shared());
+            match step {
+                Step::Done(reply) => return reply,
+                Step::Wait => continue,
+                Step::Read => {}
+            }
+            match reader.socket.recv().await {
+                Some(Ok(message)) => {
+                    let mut shared = self.shared();
+                    if let Some(message) = shared.claim(message) {
+                        shared.queue(message);
+                    }
+                }
+                Some(Err(e)) => {
+                    self.shared().close();
+                    return Err(ClientError::transport(e));
+                }
                 None => {
-                    let reason = match self.socket.close_frame() {
+                    self.shared().close();
+                    let reason = match reader.socket.close_frame() {
                         Some(close) => format!("the WebSocket closed with {} before the reply came", close.code()),
                         None => "the WebSocket closed before the reply came".to_owned(),
                     };
                     return Err(ClientError::Transport(reason));
                 }
-            };
-            if let Message::Text(text) = &message
-                && let Ok(value) = serde_json::from_slice::<Value>(text.as_bytes())
-                && id.as_ref().is_none_or(|id| answers_at.and_then(|at| value.pointer(at)) == Some(id))
-            {
-                match crate::pattern_time::within(self.pattern_time, || R::deserialize(&value)) {
-                    Ok(reply) => return Ok(reply),
-                    Err(e)
-                        if id.is_some()
-                            && crate::pattern_time::within(self.pattern_time, || declared(message.clone()))
-                                .is_err() =>
-                    {
-                        let body = bytes::Bytes::copy_from_slice(text.as_bytes());
-                        let message = e.to_string();
-                        return Err(ClientError::Decode { status: None, message, body, pointer: String::new() });
-                    }
-                    Err(_) => {}
-                }
-            }
-            self.queued_bytes += len(&message);
-            self.queued.push_back(message);
-            if self.queued_bytes > self.max_message {
-                let reason = "the messages before the reply are longer than this endpoint accepts";
-                self.socket.close(CloseFrame::new(CloseCode::TOO_BIG, reason)).await;
-                return Err(ClientError::Transport(format!(
-                    "{reason}: more than {} bytes came before the reply",
-                    self.max_message
-                )));
             }
         }
+    }
+}
+
+/// Returns the reply in `message` of a request that carries `id`: `message` carries `id` at `answers_at` and decodes as
+/// `R`, or without `id` it decodes as `R`. A message that carries `id` but decodes neither as `R` nor with `declared` is
+/// an error.
+fn answer<R: DeserializeOwned, M>(
+    message: &Message,
+    id: Option<&Value>,
+    answers_at: Option<&str>,
+    declared: fn(Message) -> Result<M, CloseFrame>,
+    pattern_time: Option<Duration>,
+) -> Option<Result<R, ClientError>> {
+    let Message::Text(text) = message else { return None };
+    let value = serde_json::from_slice::<Value>(text.as_bytes()).ok()?;
+    if id.is_some_and(|id| answers_at.and_then(|at| value.pointer(at)) != Some(id)) {
+        return None;
+    }
+    match crate::pattern_time::within(pattern_time, || R::deserialize(&value)) {
+        Ok(reply) => Some(Ok(reply)),
+        Err(e) if id.is_some() && crate::pattern_time::within(pattern_time, || declared(message.clone())).is_err() => {
+            let body = bytes::Bytes::copy_from_slice(text.as_bytes());
+            Some(Err(ClientError::Decode { status: None, message: e.to_string(), body, pointer: String::new() }))
+        }
+        Err(_) => None,
     }
 }
 
@@ -465,7 +669,7 @@ mod tests {
                 }))
             });
             let request = http::Request::get("http://shop.example.com/stock").body(crate::Body::default()).unwrap();
-            let mut session = Session::open(BoxTransport::new(server), Signer::unsigned(request), LIMIT).await.unwrap();
+            let session = Session::open(BoxTransport::new(server), Signer::unsigned(request), LIMIT).await.unwrap();
             let connect = serde_json::json!({"id": 1, "connect": {"token": "secret"}});
             let undeclared = |_| Err(CloseFrame::new(CloseCode::INTERNAL, "no message of the channel"));
             let reply = session.request::<Connected, ()>(&connect, Some("/id"), Some("/id"), undeclared);
@@ -479,10 +683,10 @@ mod tests {
         });
     }
 
-    /// A server that pushes ten updates of 100 bytes and never answers stops a request once they pass its limit: the
-    /// request fails, the socket closes with `1009`, and every update still arrives.
+    /// A server that pushes ten updates of 100 bytes before the reply of a request: the request gets its reply while
+    /// `recv` takes every update, though together they pass the limit of one message.
     #[test]
-    fn the_messages_before_a_reply_stop_at_the_limit_of_one_message() {
+    fn a_request_gets_its_reply_while_recv_takes_the_messages_before_it() {
         crate::block_on(async {
             let server = tower::service_fn(|mut req: crate::Request| async move {
                 let accepted = match crate::websocket::handshake::accept_socket(&mut req) {
@@ -490,30 +694,37 @@ mod tests {
                     Err(refused) => return Ok::<_, Infallible>(refused),
                 };
                 Ok(accepted.open(SERVER_LIMIT, Keepalive::never(), |mut socket| async move {
+                    let _request = socket.recv().await;
                     for _ in 0..UPDATES {
                         let _sent = socket.send(Message::Text("u".repeat(UPDATE))).await;
                     }
+                    let _sent = socket.send(Message::Text(r#"{"id":1}"#.to_owned())).await;
                     while socket.recv().await.is_some() {}
                 }))
             });
             let request = http::Request::get("http://shop.example.com/orders").body(crate::Body::default()).unwrap();
             let signer = Signer::unsigned(request);
-            let mut session = Session::open(BoxTransport::new(server), signer, LIMIT).await.unwrap().no_reconnect();
+            let session = Session::open(BoxTransport::new(server), signer, LIMIT).await.unwrap().no_reconnect();
             let order = serde_json::json!({"id": 1});
-            let request = session.request::<serde_json::Value, Message>(&order, Some("/id"), Some("/id"), Ok);
-            let deadline = crate::transport::sleep(PATIENCE);
-            let failed = match futures_util::future::select(std::pin::pin!(request), deadline).await {
-                futures_util::future::Either::Left((failed, _)) => failed,
-                futures_util::future::Either::Right(_) => panic!("the request waits for ever"),
+            let reply = session.request::<serde_json::Value, Message>(&order, Some("/id"), Some("/id"), Ok);
+            let updates = async {
+                let mut kept = 0;
+                while kept < UPDATES {
+                    match session.recv().await {
+                        Some(Ok(_)) => kept += 1,
+                        other => panic!("{other:?}"),
+                    }
+                }
+                kept
             };
-            assert!(failed.is_err(), "{failed:?}");
-            assert_eq!(session.socket.close_frame().map(CloseFrame::code), None);
-            let mut kept = 0;
-            while let Some(Ok(_)) = session.recv().await {
-                kept += 1;
-            }
+            let both = futures_util::future::join(reply, updates);
+            let deadline = crate::transport::sleep(PATIENCE);
+            let (reply, kept) = match futures_util::future::select(std::pin::pin!(both), deadline).await {
+                futures_util::future::Either::Left((both, _)) => both,
+                futures_util::future::Either::Right(_) => panic!("the request or recv waits for ever"),
+            };
+            assert_eq!(reply.unwrap(), serde_json::json!({"id": 1}));
             assert_eq!(kept, UPDATES);
-            assert_eq!(session.socket.close_frame().map(CloseFrame::code), Some(CloseCode::TOO_BIG));
         });
     }
 
@@ -549,8 +760,7 @@ mod tests {
             };
             let request = http::Request::get("http://shop.example.com/stock").body(crate::Body::default()).unwrap();
             let signer = Signer::unsigned(request);
-            let mut session =
-                limited(CLIENT, Session::open(BoxTransport::new(server), signer, BOTH_LIMIT)).await.unwrap();
+            let session = limited(CLIENT, Session::open(BoxTransport::new(server), signer, BOTH_LIMIT)).await.unwrap();
             let decoded = session.recv_as(|_| Ok(limit())).await.unwrap().unwrap();
             assert_eq!(decoded, CLIENT);
             assert_eq!(*seen.lock().unwrap(), Some(SERVER));
@@ -635,7 +845,7 @@ mod tests {
             let received = async {
                 let mut received = 0;
                 if requests {
-                    while !session.ended {
+                    while !session.shared().ended {
                         received += usize::from(
                             session.request::<serde_json::Value, Message>(&(), None, None, Ok).await.is_ok(),
                         );

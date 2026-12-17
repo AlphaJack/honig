@@ -65,7 +65,7 @@ async fn serve() -> String {
 #[tokio::test]
 async fn a_text_label_comes_back_as_bytes() {
     let client = Client::new(&serve().await, ReqwestTransport::new()).unwrap();
-    let mut labels = client.open_labels().await.unwrap();
+    let labels = client.open_labels().await.unwrap();
     labels.receive_label_text("A-17 Oak shelf 49.90".to_owned()).await.unwrap();
     let Some(Ok(channels::LabelsServerMessage::LabelImage(image))) = labels.recv().await else {
         panic!("no label image")

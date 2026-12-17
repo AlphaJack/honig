@@ -89,7 +89,7 @@ async fn an_address_value_keeps_the_characters_of_a_path_segment() {
         let (shop, paths) = (Shop::default(), Arc::default());
         let base = serve(shop.clone(), Arc::clone(&paths)).await;
         let client = Client::new(&base, ReqwestTransport::new()).unwrap().with_warehouse(KEY).with_staff("reader");
-        let mut alerts = client.open_alerts(ops::alerts_socket::Params::new(feed)).await.unwrap();
+        let alerts = client.open_alerts(ops::alerts_socket::Params::new(feed)).await.unwrap();
         assert!(alerts.recv().await.is_some());
         assert_eq!(*paths.lock().unwrap(), [path]);
         assert_eq!(*shop.feeds.lock().unwrap(), [feed]);
@@ -175,7 +175,7 @@ async fn a_server_without_with_upgrades_logs_an_error() {
     let logged = Logged::default();
     let _subscriber = tracing::subscriber::set_default(tracing_subscriber::registry().with(logged.clone()));
     let base = serve_without(Missing::Upgrades).await;
-    let mut alerts = client(&base).open_alerts(ops::alerts_socket::Params::new("north")).await.unwrap().no_reconnect();
+    let alerts = client(&base).open_alerts(ops::alerts_socket::Params::new("north")).await.unwrap().no_reconnect();
     let ended = tokio::time::timeout(PATIENCE, alerts.recv()).await.expect("the connection ends within a second");
     assert!(ended.is_none(), "{ended:?}");
     let error = async {

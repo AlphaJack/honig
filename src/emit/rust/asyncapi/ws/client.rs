@@ -108,7 +108,7 @@ pub(crate) fn handles(api: &Api, space: &Space<'_>) -> TokenStream {
                 ///
                 /// # Errors
                 /// The message does not encode, or the connection is closed and does not open again.
-                pub async fn #name(&mut self, message: #arg) -> Result<(), ::honig::ClientError> {
+                pub async fn #name(&self, message: #arg) -> Result<(), ::honig::ClientError> {
                     let frame = #encode(#value)
                         .map_err(|close| ::honig::ClientError::Encode(close.reason().to_owned()))?;
                     self.0.send(frame).await
@@ -125,7 +125,7 @@ pub(crate) fn handles(api: &Api, space: &Space<'_>) -> TokenStream {
                 /// The message is none that the server sends on its own, such as a reply that no request waits for, or
                 /// the connection failed. Once each time the connection opens again `ClientError::Reconnected`: send
                 /// again what the server lost with the old one.
-                pub async fn recv(&mut self) -> Option<Result<#ty, ::honig::ClientError>> {
+                pub async fn recv(&self) -> Option<Result<#ty, ::honig::ClientError>> {
                     self.0.recv_as(#decode).await
                 }
             }
@@ -147,7 +147,7 @@ pub(crate) fn handles(api: &Api, space: &Space<'_>) -> TokenStream {
                     Self(self.0.no_reconnect())
                 }
 
-                pub const fn set_keepalive(&mut self, keepalive: ::honig::websocket::Keepalive) {
+                pub fn set_keepalive(&mut self, keepalive: ::honig::websocket::Keepalive) {
                     self.0.set_keepalive(keepalive);
                 }
 
@@ -247,7 +247,7 @@ fn request_method(
         ///
         /// # Errors
         /// The message does not encode, or the connection closed before the reply came.
-        pub async fn #method(&mut self, message: #ty) -> Result<#reply, ::honig::ClientError> {
+        pub async fn #method(&self, message: #ty) -> Result<#reply, ::honig::ClientError> {
             self.0.request(&message, #asks_at, #answers_at, #declared).await
         }
     })

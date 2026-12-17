@@ -67,7 +67,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let shopper = public::Client::new(format!("{base}/api/v1"), honig::ReqwestTransport::new())?;
         let products = shopper.list_products().await?.into_result()?;
         println!("public:   {} product, {}", products.len(), products[0].name());
-        let mut chat = shopper.with_session("s-ann".to_owned()).open_support().await?;
+        let chat = shopper.with_session("s-ann".to_owned()).open_support().await?;
         let question = public::types::Question::builder().text("Is the acacia honey raw?").build()?;
         let received = chat.ask_question(question).await?;
         println!("support:  question {} received", received.id);

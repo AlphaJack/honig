@@ -708,7 +708,7 @@ mod tests {
             api::Client::new(format!("http://{addr}/api/v1").as_str(), honig::ReqwestTransport::new()).unwrap();
         let ann = client.with_session("s-ann".to_owned());
         let first = ann.open_support().await.unwrap();
-        let mut second = ann.open_support().await.unwrap();
+        let second = ann.open_support().await.unwrap();
         let question = types::Question::builder().text("Is the acacia honey raw?").build().unwrap();
         let received = second.ask_question(question).await.unwrap();
         drop(first);
