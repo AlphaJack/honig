@@ -350,6 +350,9 @@ impl api::Api for Shop {
 
 // Only the ID, the kind and the name, to keep the example short.
 /// The products as CSV: a header, then one row per product. A name is quoted, with its quotes doubled.
+///
+/// A name that a spreadsheet would run as a formula, one that starts with `=`, `+`, `-`, `@`, a tab or a carriage
+/// return, gets a `'` in front, so it shows as text.
 fn csv(products: &[types::Product]) -> String {
     let mut text = "id,kind,name\n".to_owned();
     for product in products {
@@ -357,7 +360,9 @@ fn csv(products: &[types::Product]) -> String {
             types::Product::Jar(jar) => (jar.id, "jar", &jar.name),
             types::Product::Course(course) => (course.id, "course", &course.name),
         };
-        text.push_str(&format!("{id},{kind},\"{}\"\n", name.replace('"', "\"\"")));
+        let formula = name.starts_with(['=', '+', '-', '@', '\t', '\r']);
+        let quote = if formula { "'" } else { "" };
+        text.push_str(&format!("{id},{kind},\"{quote}{}\"\n", name.replace('"', "\"\"")));
     }
     text
 }

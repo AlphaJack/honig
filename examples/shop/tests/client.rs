@@ -89,6 +89,19 @@ async fn the_csv_export_has_the_id_of_each_product() {
     assert_eq!(client.export_products(params).await.unwrap(), expected);
 }
 
+/// A name that a spreadsheet would run as a formula is exported as text.
+#[tokio::test]
+async fn the_csv_export_keeps_a_formula_as_text() {
+    let base_url = serve(Shop::default()).await.unwrap();
+    let client = connect(&base_url).unwrap();
+    let formula = types::ProductRequest::Jar(types::JarRequest::new("=HYPERLINK(\"https://example.com\")"));
+    create_and_read(&client, formula).await.unwrap();
+    let params = ops::export_products::Params::new().media(ops::export_products::Media::Csv);
+    let csv = "id,kind,name\n0,jar,\"'=HYPERLINK(\"\"https://example.com\"\")\"\n";
+    let expected = ops::export_products::Response::Ok(ops::export_products::OkBody::Csv(csv.to_owned()));
+    assert_eq!(client.export_products(params).await.unwrap(), expected);
+}
+
 /// The client reads every page until the server sends no cursor. A cursor that the server never sent is refused.
 #[tokio::test]
 async fn the_client_follows_the_cursor_to_the_last_page() {
