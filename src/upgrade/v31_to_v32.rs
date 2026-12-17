@@ -17,8 +17,7 @@ use serde_json::{Value, json};
 
 use crate::diag::Diagnostics;
 use crate::json;
-use crate::json::join;
-use crate::json::{Member, Pointer};
+use crate::json::{Category, Fields, Keyword, Member, Pointer, join};
 use crate::spec::{OLDER_DRAFTS, TYPE_NAMES, dialect_id};
 use crate::walk::{self, Obj, Visit};
 
@@ -26,11 +25,11 @@ pub(super) fn upgrade(mut doc: Value, diags: &mut Diagnostics) -> Value {
     let drafts = Drafts::new(&doc);
     walk::walk(&mut doc, &mut Migrate { diags, drafts });
     if let Some(root) = doc.as_object_mut() {
-        super::extensions::promote(root, &[("x-oai-$self", "$self")], &Pointer::root(), diags);
+        super::extensions::promote(root, &[("x-oai-$self", Member::SelfUri)], &Pointer::root(), diags);
         let mut op_tags = BTreeSet::new();
         collect_op_tags(root, &mut op_tags);
         tag_groups(root, &op_tags);
-        root.insert("openapi".into(), json!("3.2.0"));
+        root.insert(Member::OpenApi.as_str().into(), json!("3.2.0"));
     }
     doc
 }
@@ -50,13 +49,13 @@ struct Drafts {
 
 impl Drafts {
     fn new(doc: &Value) -> Self {
-        let root = doc.get("jsonSchemaDialect").and_then(Value::as_str).is_some_and(older_draft);
+        let root = doc.keyword(Member::JsonSchemaDialect).and_then(Value::as_str).is_some_and(older_draft);
         Self { scopes: vec![], root }
     }
 
     /// Returns whether the nearest `$schema` of `s`, its own or an enclosing one, names an older draft.
     fn older(&mut self, s: &Obj, ptr: &Pointer) -> bool {
-        if let Some(uri) = s.get("$schema").and_then(Value::as_str) {
+        if let Some(uri) = s.keyword(Keyword::MetaSchema).and_then(Value::as_str) {
             self.scopes.push((ptr.clone(), older_draft(uri)));
         }
         self.scopes.iter().rev().find(|(at, _)| ptr.starts_with(at)).map_or(self.root, |(_, older)| *older)
@@ -75,13 +74,13 @@ pub(super) fn repair_all(mut doc: Value, diags: &mut Diagnostics) -> Value {
             let older = self.1.older(s, ptr);
             repair(s, ptr, older, self.0);
             // A MUST in 3.2. For upgraded documents it gets a warning and is not checked.
-            if let Some(Value::Object(d)) = s.get("discriminator")
-                && !d.contains_key("defaultMapping")
-                && let Some(prop) = d.get("propertyName").and_then(Value::as_str)
+            if let Some(Value::Object(d)) = s.keyword(Keyword::Discriminator)
+                && !d.has(Member::DefaultMapping)
+                && let Some(prop) = d.keyword(Member::PropertyName).and_then(Value::as_str)
                 && discriminator_maybe_optional(s, prop)
             {
                 self.0.error(
-                    join(ptr, "discriminator"),
+                    join(ptr, Keyword::Discriminator.as_str()),
                     format!("discriminator property `{prop}` is optional, so `defaultMapping` is required"),
                 );
             }
@@ -95,44 +94,54 @@ pub(super) fn repair_all(mut doc: Value, diags: &mut Diagnostics) -> Value {
 impl Visit for Migrate<'_> {
     fn path_item(&mut self, item: &mut Obj, ptr: &Pointer) {
         // Before the walker visits operations. So the promoted ones are migrated too.
-        super::extensions::promote(item, &[("x-oai-additionalOperations", "additionalOperations")], ptr, self.diags);
+        super::extensions::promote(
+            item,
+            &[("x-oai-additionalOperations", Member::AdditionalOperations)],
+            ptr,
+            self.diags,
+        );
     }
 
     fn media_type(&mut self, m: &mut Obj, ptr: &Pointer) {
         let pairs = [
-            ("x-oai-itemSchema", "itemSchema"),
-            ("x-oai-itemEncoding", "itemEncoding"),
-            ("x-oai-prefixEncoding", "prefixEncoding"),
+            ("x-oai-itemSchema", Member::ItemSchema),
+            ("x-oai-itemEncoding", Member::ItemEncoding),
+            ("x-oai-prefixEncoding", Member::PrefixEncoding),
         ];
         super::extensions::promote(m, &pairs, ptr, self.diags);
     }
 
     fn encoding(&mut self, e: &mut Obj, ptr: &Pointer) {
-        let pairs = [("x-oai-encoding", "encoding"), ("x-oai-itemEncoding", "itemEncoding")];
+        let pairs = [("x-oai-encoding", Member::Encoding), ("x-oai-itemEncoding", Member::ItemEncoding)];
         super::extensions::promote(e, &pairs, ptr, self.diags);
     }
 
     fn example(&mut self, e: &mut Obj, ptr: &Pointer) {
-        let pairs = [("x-oai-dataValue", "dataValue"), ("x-oai-serializedValue", "serializedValue")];
+        let pairs = [("x-oai-dataValue", Member::DataValue), ("x-oai-serializedValue", Member::SerializedValue)];
         super::extensions::promote(e, &pairs, ptr, self.diags);
     }
 
     fn server(&mut self, s: &mut Obj, ptr: &Pointer) {
-        super::extensions::promote(s, &[("x-oai-name", "name")], ptr, self.diags);
+        super::extensions::promote(s, &[("x-oai-name", Member::Name)], ptr, self.diags);
     }
 
     fn response(&mut self, r: &mut Obj, ptr: &Pointer) {
-        super::extensions::promote(r, &[("x-oai-summary", "summary")], ptr, self.diags);
+        super::extensions::promote(r, &[("x-oai-summary", Member::Summary)], ptr, self.diags);
     }
 
     fn security_scheme(&mut self, s: &mut Obj, ptr: &Pointer) {
-        super::extensions::promote(s, &[("x-oai-deprecated", "deprecated")], ptr, self.diags);
-        let Some(Value::Object(flows)) = s.get_mut("flows") else { return };
-        let at = join(ptr, "flows");
-        super::extensions::promote(flows, &[("x-oai-deviceAuthorization", "deviceAuthorization")], &at, self.diags);
+        super::extensions::promote(s, &[("x-oai-deprecated", Member::Deprecated)], ptr, self.diags);
+        let Some(Value::Object(flows)) = s.get_mut(Member::Flows.as_str()) else { return };
+        let at = join(ptr, Member::Flows.as_str());
+        super::extensions::promote(
+            flows,
+            &[("x-oai-deviceAuthorization", Member::DeviceAuthorization)],
+            &at,
+            self.diags,
+        );
         for (name, flow) in flows.iter_mut() {
             if let Value::Object(flow) = flow {
-                let pairs = [("x-oai-deviceAuthorizationUrl", "deviceAuthorizationUrl")];
+                let pairs = [("x-oai-deviceAuthorizationUrl", Member::DeviceAuthorizationUrl)];
                 super::extensions::promote(flow, &pairs, &join(&at, name), self.diags);
             }
         }
@@ -141,30 +150,30 @@ impl Visit for Migrate<'_> {
     fn schema(&mut self, s: &mut Obj, ptr: &Pointer) {
         let older = self.drafts.older(s, ptr);
         repair(s, ptr, older, self.diags);
-        if let Some(Value::Object(xml)) = s.get_mut("xml") {
-            let attribute = xml.remove("attribute") == Some(Value::Bool(true));
-            let wrapped = xml.remove("wrapped") == Some(Value::Bool(true));
+        if let Some(Value::Object(xml)) = s.get_mut(Keyword::Xml.as_str()) {
+            let attribute = xml.remove(Member::Attribute.as_str()) == Some(Value::Bool(true));
+            let wrapped = xml.remove(Member::Wrapped.as_str()) == Some(Value::Bool(true));
             if attribute && wrapped {
                 self.diags.warning(
-                    join(ptr, "xml"),
+                    join(ptr, Keyword::Xml.as_str()),
                     "`wrapped` and `attribute` cannot both be true: `attribute` is used. Remove `wrapped`",
                 );
             }
-            if !xml.contains_key("nodeType") {
+            if !xml.has(Member::NodeType) {
                 if attribute {
-                    xml.insert("nodeType".into(), json!("attribute"));
+                    xml.insert(Member::NodeType.as_str().into(), json!("attribute"));
                 } else if wrapped {
-                    xml.insert("nodeType".into(), json!("element"));
+                    xml.insert(Member::NodeType.as_str().into(), json!("element"));
                 }
             }
         }
-        if let Some(Value::Object(d)) = s.get("discriminator")
-            && !d.contains_key("defaultMapping")
-            && let Some(prop) = d.get("propertyName").and_then(Value::as_str)
+        if let Some(Value::Object(d)) = s.keyword(Keyword::Discriminator)
+            && !d.has(Member::DefaultMapping)
+            && let Some(prop) = d.keyword(Member::PropertyName).and_then(Value::as_str)
             && discriminator_maybe_optional(s, prop)
         {
             self.diags.warning(
-                join(ptr, "discriminator"),
+                join(ptr, Keyword::Discriminator.as_str()),
                 format!(
                     "discriminator property `{prop}` is optional and has no `defaultMapping`: values without it fall \
                      back to an untyped variant. Add it to `required` or set `defaultMapping`"
@@ -176,38 +185,37 @@ impl Visit for Migrate<'_> {
     fn parameter(&mut self, p: &mut Obj, ptr: &Pointer) {
         // Before 3.2 `allowReserved` only applied to query parameters and
         // `style: cookie` did not exist. Both are invalid in the source document.
-        if p.get("in").and_then(Value::as_str) != Some("query") && p.remove("allowReserved").is_some() {
+        if p.keyword(Member::In).and_then(Value::as_str) != Some("query")
+            && p.remove(Member::AllowReserved.as_str()).is_some()
+        {
             self.diags.error(
-                join(ptr, "allowReserved"),
+                join(ptr, Member::AllowReserved.as_str()),
                 "`allowReserved` is only allowed on query parameters before OpenAPI 3.2",
             );
         }
-        if p.get("style").and_then(Value::as_str) == Some("cookie") {
-            self.diags.error(join(ptr, "style"), "`style: cookie` is new in OpenAPI 3.2");
+        if p.keyword(Member::Style).and_then(Value::as_str) == Some("cookie") {
+            self.diags.error(join(ptr, Member::Style.as_str()), "`style: cookie` is new in OpenAPI 3.2");
         }
     }
 }
-
-/// Keywords that only describe a value. Beside a `$ref` they change nothing of its type.
-const ANNOTATIONS: [&str; 9] =
-    ["title", "description", "example", "examples", "deprecated", "readOnly", "writeOnly", "default", "$comment"];
 
 /// Rewrites `allOf: [{$ref: X}]` as `$ref: X` when every other keyword, of the schema or of another member, only
 /// annotates: an `allOf` of one schema is that schema. The annotations of the members move beside the `$ref`, the
 /// schema's own first. So the value has the type of `X` and keeps its description. A component stays as it is: there
 /// `allOf: [$ref]` also says that it extends `X` for a `discriminator`.
 fn lone_ref(s: &mut Obj, ptr: &Pointer) {
-    let annotates = |o: &Obj, beside: &str| {
-        o.keys().all(|k| k == beside || ANNOTATIONS.contains(&k.as_str()) || k.starts_with("x-"))
+    let annotates = |o: &Obj, beside: Keyword| {
+        o.keys()
+            .all(|k| Keyword::of(k).is_some_and(|k| k == beside || k.is(Category::Annotation)) || k.starts_with("x-"))
     };
     let component = ptr.component_key(Member::Schemas).is_some();
-    let Some(Value::Array(members)) = s.get("allOf") else { return };
-    let refs = members.iter().filter(|m| m.as_object().is_some_and(|m| m.contains_key("$ref"))).count();
-    let fits = |m: &Value| m.as_object().is_some_and(|m| annotates(m, "$ref"));
-    if component || refs != 1 || !members.iter().all(fits) || !annotates(s, "allOf") {
+    let Some(Value::Array(members)) = s.keyword(Keyword::AllOf) else { return };
+    let refs = members.iter().filter(|m| m.as_object().is_some_and(|m| m.has(Keyword::Ref))).count();
+    let fits = |m: &Value| m.as_object().is_some_and(|m| annotates(m, Keyword::Ref));
+    if component || refs != 1 || !members.iter().all(fits) || !annotates(s, Keyword::AllOf) {
         return;
     }
-    let Some(Value::Array(members)) = s.remove("allOf") else { return };
+    let Some(Value::Array(members)) = s.remove(Keyword::AllOf.as_str()) else { return };
     for (key, value) in
         members.into_iter().filter_map(|m| if let Value::Object(m) = m { Some(m) } else { None }).flatten()
     {
@@ -218,39 +226,50 @@ fn lone_ref(s: &mut Obj, ptr: &Pointer) {
 /// Repair invalid shapes that are common in real-world specs with a warning each.
 /// Every document passes through this step whatever its source version.
 /// `older` tells whether a JSON Schema draft before 2020-12 governs the schema.
-fn repair(s: &mut Obj, ptr: &Pointer, older: bool, diags: &mut Diagnostics) {
-    lone_ref(s, ptr);
-    // `nullable` is OpenAPI 3.0 only. In 3.1 and later it is an unknown keyword: `null` is not allowed. Generators
-    // that emit 3.1 keep writing it, so the generated type rejecting `null` comes as a surprise.
-    if s.get("nullable") == Some(&Value::Bool(true)) {
-        diags.warning(
-            join(ptr, "nullable"),
-            "`nullable` is not an OpenAPI 3.1 keyword and has no effect. Add \"null\" to `type` to allow null",
-        );
-    }
-    let types: Vec<&Value> = match s.get("type") {
+/// Reports a `type` that is `null`, Swagger 2.0 `file` or no JSON Schema type.
+fn check_types(s: &Obj, ptr: &Pointer, diags: &mut Diagnostics) {
+    let types: Vec<&Value> = match s.keyword(Keyword::Type) {
         Some(Value::Array(ts)) => ts.iter().collect(),
         Some(t) => vec![t],
         None => vec![],
     };
     if types.iter().any(|t| t.is_null()) {
         let fix = "write the string `\"null\"`, or remove `type` to allow any value";
-        diags.error(join(ptr, "type"), format!("`type` has the JSON value `null`: {fix}"));
+        diags.error(join(ptr, Keyword::Type.as_str()), format!("`type` has the JSON value `null`: {fix}"));
     } else if types.iter().any(|t| t.as_str() == Some("file")) {
         // Swagger 2.0 only. The upgrade of a 2.0 file has already rewritten it.
-        diags.error(join(ptr, "type"), "`type: file` is Swagger 2.0 only: write `type: string, format: binary`");
+        diags.error(
+            join(ptr, Keyword::Type.as_str()),
+            "`type: file` is Swagger 2.0 only: write `type: string, format: binary`",
+        );
     } else if types.iter().any(|t| !t.as_str().is_some_and(|t| TYPE_NAMES.contains(&t))) {
-        diags.error(join(ptr, "type"), format!("unknown type {}: use one of {}", s["type"], TYPE_NAMES.join(", ")));
+        diags.error(
+            join(ptr, Keyword::Type.as_str()),
+            format!("unknown type {}: use one of {}", s[Keyword::Type.as_str()], TYPE_NAMES.join(", ")),
+        );
     }
+}
+
+fn repair(s: &mut Obj, ptr: &Pointer, older: bool, diags: &mut Diagnostics) {
+    lone_ref(s, ptr);
+    // `nullable` is OpenAPI 3.0 only. In 3.1 and later it is an unknown keyword: `null` is not allowed. Generators
+    // that emit 3.1 keep writing it, so the generated type rejecting `null` comes as a surprise.
+    if s.keyword(Keyword::Nullable) == Some(&Value::Bool(true)) {
+        diags.warning(
+            join(ptr, Keyword::Nullable.as_str()),
+            "`nullable` is not an OpenAPI 3.1 keyword and has no effect. Add \"null\" to `type` to allow null",
+        );
+    }
+    check_types(s, ptr, diags);
     // Up to 2019-09 an array of schemas in `items` checks the items by position, as `prefixItems` does in 2020-12.
-    if matches!(s.get("items"), Some(Value::Array(_))) {
+    if matches!(s.keyword(Keyword::Items), Some(Value::Array(_))) {
         if older {
-            if let Some(items) = s.remove("items") {
-                s.entry("prefixItems").or_insert(items);
+            if let Some(items) = s.remove(Keyword::Items.as_str()) {
+                s.entry(Keyword::PrefixItems.as_str()).or_insert(items);
             }
         } else {
             diags.error(
-                join(ptr, "items"),
+                join(ptr, Keyword::Items.as_str()),
                 "`items` must be one schema: write `items: {anyOf: [...]}` for any of these schemas, or `prefixItems` \
                  for one schema per position",
             );
@@ -259,30 +278,31 @@ fn repair(s: &mut Obj, ptr: &Pointer, older: bool, diags: &mut Diagnostics) {
     // Up to 2019-09 `additionalItems` constrains the items after the
     // positional ones. That is `items` in 2020-12. Next to a schema-form `items` it was
     // ignored. So it is dropped.
-    if let Some(extra) = s.remove("additionalItems")
-        && s.contains_key("prefixItems")
-        && !s.contains_key("items")
+    if let Some(extra) = s.remove(Keyword::AdditionalItems.as_str())
+        && s.has(Keyword::PrefixItems)
+        && !s.has(Keyword::Items)
     {
-        s.insert("items".into(), extra);
+        s.insert(Keyword::Items.as_str().into(), extra);
     }
     // Draft 7 `dependencies`, which 2019-09 split: a list of names is `dependentRequired`, a schema `dependentSchemas`.
-    if let Some(Value::Object(deps)) = s.remove("dependencies") {
+    if let Some(Value::Object(deps)) = s.remove(Keyword::Dependencies.as_str()) {
         diags.warning(
-            join(ptr, "dependencies"),
+            join(ptr, Keyword::Dependencies.as_str()),
             "`dependencies` is JSON Schema draft 7 or older: it is read as `dependentRequired` and \
              `dependentSchemas`. Write those instead",
         );
         for (name, dep) in deps {
-            let key = if dep.is_array() { "dependentRequired" } else { "dependentSchemas" };
-            if let Value::Object(m) = s.entry(key).or_insert_with(|| json!({})) {
+            let key = if dep.is_array() { Keyword::DependentRequired } else { Keyword::DependentSchemas };
+            if let Value::Object(m) = s.entry(key.as_str()).or_insert_with(|| json!({})) {
                 m.entry(name).or_insert(dep);
             }
         }
     }
     // Draft-04 boolean `exclusiveMinimum` / `exclusiveMaximum` mean nothing in
     // 2020-12 but still show up in 3.1 and 3.2 documents.
-    for (key, bound) in [("exclusiveMinimum", "minimum"), ("exclusiveMaximum", "maximum")] {
-        if s.get(key).is_some_and(Value::is_boolean) {
+    for (key, bound) in [(Keyword::ExclusiveMinimum, Keyword::Minimum), (Keyword::ExclusiveMaximum, Keyword::Maximum)] {
+        if s.keyword(key).is_some_and(Value::is_boolean) {
+            let (key, bound) = (key.as_str(), bound.as_str());
             diags.warning(
                 join(ptr, key),
                 format!(
@@ -291,11 +311,11 @@ fn repair(s: &mut Obj, ptr: &Pointer, older: bool, diags: &mut Diagnostics) {
                 ),
             );
         }
+        super::v30_to_v31::exclusive(s, key, bound);
     }
-    super::v30_to_v31::exclusive(s, "exclusiveMinimum", "minimum");
-    super::v30_to_v31::exclusive(s, "exclusiveMaximum", "maximum");
     // Keywords that must be arrays but are written as maps: use the values.
-    for key in ["allOf", "anyOf", "oneOf", "examples"] {
+    for key in [Keyword::AllOf, Keyword::AnyOf, Keyword::OneOf, Keyword::Examples] {
+        let key = key.as_str();
         if let Some(Value::Object(m)) = s.get(key) {
             diags.warning(
                 join(ptr, key),
@@ -310,22 +330,27 @@ fn repair(s: &mut Obj, ptr: &Pointer, older: bool, diags: &mut Diagnostics) {
 /// Returns true when `prop` is provably not required. Unknown (a `$ref` in `allOf`) counts as required.
 fn discriminator_maybe_optional(s: &Obj, prop: &str) -> bool {
     let requires = |o: &Obj| {
-        o.get("required").and_then(Value::as_array).is_some_and(|r| r.iter().any(|v| v.as_str() == Some(prop)))
+        o.keyword(Keyword::Required)
+            .and_then(Value::as_array)
+            .is_some_and(|r| r.iter().any(|v| v.as_str() == Some(prop)))
     };
     if requires(s) {
         return false;
     }
-    if let Some(all) = s.get("allOf").and_then(Value::as_array) {
+    if let Some(all) = s.keyword(Keyword::AllOf).and_then(Value::as_array) {
         for m in all.iter().filter_map(Value::as_object) {
-            if m.contains_key("$ref") || requires(m) {
+            if m.has(Keyword::Ref) || requires(m) {
                 return false;
             }
         }
     }
     // What a oneOf/anyOf requires is up to its variants: a ref may require it, an inline one shows whether it does.
-    let variants: Vec<&Value> =
-        ["oneOf", "anyOf"].iter().filter_map(|k| s.get(*k).and_then(Value::as_array)).flatten().collect();
-    let has_ref_variants = variants.iter().any(|v| v.get("$ref").is_some());
+    let variants: Vec<&Value> = [Keyword::OneOf, Keyword::AnyOf]
+        .into_iter()
+        .filter_map(|k| s.keyword(k).and_then(Value::as_array))
+        .flatten()
+        .collect();
+    let has_ref_variants = variants.iter().any(|v| v.keyword(Keyword::Ref).is_some());
     let all_require = !variants.is_empty() && variants.iter().all(|v| v.as_object().is_some_and(requires));
     !has_ref_variants && !all_require
 }
@@ -334,20 +359,20 @@ fn collect_op_tags(root: &Obj, out: &mut BTreeSet<String>) {
     fn ops(v: &Value, out: &mut BTreeSet<String>) {
         let Some(item) = v.as_object() else { return };
         for (k, op) in item {
-            let candidates: Vec<&Value> = if k == "additionalOperations" {
+            let candidates: Vec<&Value> = if Member::of(k) == Some(Member::AdditionalOperations) {
                 op.as_object().map(|m| m.values().collect()).unwrap_or_default()
             } else {
                 vec![op]
             };
             for op in candidates {
-                if let Some(tags) = op.get("tags").and_then(Value::as_array) {
+                if let Some(tags) = op.keyword(Member::Tags).and_then(Value::as_array) {
                     out.extend(json::strs(tags).map(String::from));
                 }
             }
         }
     }
-    for key in ["paths", "webhooks"] {
-        if let Some(m) = root.get(key).and_then(Value::as_object) {
+    for key in [Member::Paths, Member::Webhooks] {
+        if let Some(m) = root.keyword(key).and_then(Value::as_object) {
             m.values().for_each(|item| ops(item, out));
         }
     }
@@ -360,23 +385,23 @@ fn tag_groups(root: &mut Obj, op_tags: &BTreeSet<String>) {
     if groups.is_empty() {
         return;
     }
-    let tags: Vec<Value> = match root.get("tags") {
+    let tags: Vec<Value> = match root.keyword(Member::Tags) {
         None => vec![],
         Some(Value::Array(t)) => t.clone(),
         Some(_) => return,
     };
-    if !tags.iter().all(|t| t.get("name").and_then(Value::as_str).is_some()) {
+    if !tags.iter().all(|t| t.keyword(Member::Name).and_then(Value::as_str).is_some()) {
         return;
     }
-    let name_of = |t: &Value| t["name"].as_str().unwrap_or_default().to_owned();
+    let name_of = |t: &Value| t[Member::Name.as_str()].as_str().unwrap_or_default().to_owned();
     let existing: Vec<String> = tags.iter().map(name_of).collect();
     let mut parents: Vec<(String, Vec<String>)> = vec![];
     let mut children = BTreeSet::new();
     for g in groups {
         let Some(g) = g.as_object() else { return };
-        let Some(name) = g.get("name").and_then(Value::as_str).filter(|n| !n.is_empty()) else { return };
-        let Some(members) = g.get("tags").and_then(Value::as_array) else { return };
-        if g.keys().any(|k| k != "name" && k != "tags")
+        let Some(name) = g.keyword(Member::Name).and_then(Value::as_str).filter(|n| !n.is_empty()) else { return };
+        let Some(members) = g.keyword(Member::Tags).and_then(Value::as_array) else { return };
+        if g.keys().any(|k| !matches!(Member::of(k), Some(Member::Name | Member::Tags)))
             || parents.iter().any(|(p, _)| p == name)
             || existing.iter().any(|e| e == name)
             || op_tags.contains(name)
@@ -386,7 +411,7 @@ fn tag_groups(root: &mut Obj, op_tags: &BTreeSet<String>) {
         let mut names = vec![];
         for m in members {
             let Some(m) = m.as_str() else { return };
-            let already_parented = tags.iter().any(|t| t["name"] == m && t.get("parent").is_some());
+            let already_parented = tags.iter().any(|t| t[Member::Name.as_str()] == m && t.has(Member::Parent));
             if !children.insert(m.to_owned()) || already_parented {
                 return;
             }
@@ -399,15 +424,19 @@ fn tag_groups(root: &mut Obj, op_tags: &BTreeSet<String>) {
     }
     let mut out: Vec<Value> = vec![];
     for (parent, members) in &parents {
-        out.push(json!({"name": parent}));
+        out.push(json!({Member::Name.as_str(): parent}));
         for m in members {
-            let mut tag = tags.iter().find(|t| t["name"] == m.as_str()).cloned().unwrap_or_else(|| json!({"name": m}));
-            tag["parent"] = json!(parent);
+            let mut tag = tags
+                .iter()
+                .find(|t| t[Member::Name.as_str()] == m.as_str())
+                .cloned()
+                .unwrap_or_else(|| json!({Member::Name.as_str(): m}));
+            tag[Member::Parent.as_str()] = json!(parent);
             out.push(tag);
         }
     }
     out.extend(tags.into_iter().filter(|t| !children.contains(&name_of(t))));
-    root.insert("tags".into(), Value::Array(out));
+    root.insert(Member::Tags.as_str().into(), Value::Array(out));
 }
 
 #[cfg(test)]

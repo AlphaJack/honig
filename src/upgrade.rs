@@ -16,8 +16,7 @@ use std::collections::BTreeSet;
 use serde_json::Value;
 
 use crate::diag::Diagnostics;
-use crate::json::Pointer;
-use crate::json::join;
+use crate::json::{Doc, Fields, Keyword, Member, Pointer, join, pointer};
 use crate::version::Version;
 
 /// Detects the version from the `swagger` / `openapi` field.
@@ -26,7 +25,7 @@ pub(crate) fn detect(value: &Value, diags: &mut Diagnostics) -> Option<Version> 
         diags.error(Pointer::root(), "document root must be an object");
         return None;
     };
-    if let Some(s) = obj.get("swagger") {
+    if let Some(s) = obj.keyword(Member::Swagger) {
         return match s.as_str() {
             Some("2.0") => Some(Version::V20),
             _ => {
@@ -35,7 +34,7 @@ pub(crate) fn detect(value: &Value, diags: &mut Diagnostics) -> Option<Version> 
             }
         };
     }
-    let Some(v) = obj.get("openapi") else {
+    let Some(v) = obj.keyword(Member::OpenApi) else {
         diags.error(Pointer::root(), "missing `openapi` (or `swagger`) version field");
         return None;
     };
@@ -57,19 +56,19 @@ pub(crate) fn detect(value: &Value, diags: &mut Diagnostics) -> Option<Version> 
 
 /// Fields the specifications define as booleans.
 const BOOLEAN_FIELDS: &[&str] = &[
-    "required",
-    "deprecated",
-    "allowEmptyValue",
-    "explode",
-    "allowReserved",
-    "uniqueItems",
-    "readOnly",
-    "writeOnly",
-    "nullable",
-    "exclusiveMinimum",
-    "exclusiveMaximum",
-    "attribute",
-    "wrapped",
+    Member::Required.as_str(),
+    Member::Deprecated.as_str(),
+    Member::AllowEmptyValue.as_str(),
+    Member::Explode.as_str(),
+    Member::AllowReserved.as_str(),
+    Keyword::UniqueItems.as_str(),
+    Keyword::ReadOnly.as_str(),
+    Keyword::WriteOnly.as_str(),
+    Keyword::Nullable.as_str(),
+    Keyword::ExclusiveMinimum.as_str(),
+    Keyword::ExclusiveMaximum.as_str(),
+    Member::Attribute.as_str(),
+    Member::Wrapped.as_str(),
 ];
 
 /// Converts YAML 1.1 booleans (`yes`, `no`, `on`, `off`, `y`, `n`) in fields that must be
@@ -98,10 +97,10 @@ fn normalize_booleans(v: &mut Value, diags: &mut Diagnostics) {
 /// replaces its whole object, so the copy means the same. `inlining` holds the pointers being copied: a `$ref` back to
 /// one of them stays.
 fn inline_path_refs(v: &mut Value, original: &Value, inlining: &mut Vec<String>) {
-    if let Some(target) = v.get("$ref").and_then(Value::as_str).and_then(|r| r.strip_prefix('#'))
+    if let Some(target) = v.keyword(Keyword::Ref).and_then(Value::as_str).and_then(|r| r.strip_prefix('#'))
         && target.starts_with("/paths/")
         && !inlining.iter().any(|t| t == target)
-        && let Some(copy) = crate::json::pointer(original, &Pointer::from_escaped(target))
+        && let Some(copy) = pointer(original, &Pointer::from_escaped(target))
     {
         let target = target.to_owned();
         *v = copy.clone();
@@ -156,7 +155,7 @@ fn recursive_refs(mut doc: Value, diags: &mut Diagnostics) -> Value {
     struct Anchors(Vec<Pointer>);
     impl Visit for Anchors {
         fn schema(&mut self, s: &mut Obj, ptr: &Pointer) {
-            if s.get("$recursiveAnchor") == Some(&Value::Bool(true)) || s.contains_key("$id") {
+            if s.keyword(Keyword::RecursiveAnchor) == Some(&Value::Bool(true)) || s.has(Keyword::Id) {
                 self.0.push(ptr.clone());
             }
         }
@@ -167,26 +166,26 @@ fn recursive_refs(mut doc: Value, diags: &mut Diagnostics) -> Value {
     }
     impl Visit for Rewrite<'_> {
         fn schema(&mut self, s: &mut Obj, ptr: &Pointer) {
-            s.remove("$recursiveAnchor");
-            let Some(Value::String(r)) = s.remove("$recursiveRef") else { return };
+            s.remove(Keyword::RecursiveAnchor.as_str());
+            let Some(Value::String(r)) = s.remove(Keyword::RecursiveRef.as_str()) else { return };
             if r != "#" {
                 // Any other value resolves statically like `$ref`.
-                s.entry("$ref").or_insert(Value::String(r));
+                s.entry(Keyword::Ref.as_str()).or_insert(Value::String(r));
                 return;
             }
             match nearest(&self.anchors, ptr) {
                 Some(a) => {
-                    s.entry("$ref").or_insert_with(|| Value::String(format!("#{}", fragment(a))));
+                    s.entry(Keyword::Ref.as_str()).or_insert_with(|| Value::String(format!("#{}", fragment(a))));
                 }
                 None => self.diags.error(
-                    join(ptr, "$recursiveRef"),
+                    join(ptr, Keyword::RecursiveRef.as_str()),
                     "`$recursiveRef: \"#\"` has no enclosing schema with `$recursiveAnchor: true` or `$id`",
                 ),
             }
         }
     }
 
-    if !crate::json::mentions(&doc, "$recursiveRef") {
+    if !crate::json::mentions(&doc, Keyword::RecursiveRef.as_str()) {
         return doc;
     }
     extend_recursive(&mut doc, diags);
@@ -204,6 +203,32 @@ fn nearest<'a>(anchors: &'a [Pointer], ptr: &Pointer) -> Option<&'a Pointer> {
 /// Rounds of unfolding in [`extend_recursive`]. A chain unfolds one level a round. Real chains are short.
 const MAX_PASSES: usize = 8;
 
+/// Does the schema at `ptr` (following `$ref`s) contain a `$recursiveRef`
+/// whose own resource is anchored? Then it resolves dynamically.
+fn reaches(index: &Doc, ptr: &Pointer, anchored: &[Pointer], seen: &mut BTreeSet<Pointer>) -> bool {
+    fn go(index: &Doc, v: &Value, at: &Pointer, anchored: &[Pointer], seen: &mut BTreeSet<Pointer>) -> bool {
+        match v {
+            Value::Object(o) => {
+                if o.has(Keyword::RecursiveRef) && nearest(anchored, at).is_some() {
+                    return true;
+                }
+                if let Some(t) = o.keyword(Keyword::Ref).and_then(Value::as_str).and_then(|r| index.local_pointer(r))
+                    && seen.insert(t.clone())
+                    && pointer(&index.root, &t).is_some_and(|tv| go(index, tv, &t, anchored, seen))
+                {
+                    return true;
+                }
+                o.iter().any(|(k, c)| !crate::json::is_data("", k) && go(index, c, &join(at, k), anchored, seen))
+            }
+            Value::Array(a) => {
+                a.iter().enumerate().any(|(i, c)| go(index, c, &join(at, &i.to_string()), anchored, seen))
+            }
+            Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => false,
+        }
+    }
+    pointer(&index.root, ptr).is_some_and(|v| go(index, v, ptr, anchored, seen))
+}
+
 /// Makes dynamic scope lexical. A `$ref` inside a schema E with
 /// `$recursiveAnchor: true` that reaches a `$recursiveRef` of another
 /// anchored schema R evaluates R in the dynamic scope of E. The recursion of R lands on
@@ -213,7 +238,6 @@ const MAX_PASSES: usize = 8;
 /// `$recursiveRef` in it. Chains (F extends E extends R) unfold one level a
 /// round.
 fn extend_recursive(doc: &mut Value, diags: &mut Diagnostics) {
-    use crate::json::{Doc, pointer};
     use crate::walk::{self, Obj, Visit};
 
     #[derive(Default)]
@@ -225,39 +249,13 @@ fn extend_recursive(doc: &mut Value, diags: &mut Diagnostics) {
     }
     impl Visit for Sites {
         fn schema(&mut self, s: &mut Obj, ptr: &Pointer) {
-            if s.get("$recursiveAnchor") == Some(&Value::Bool(true)) {
+            if s.keyword(Keyword::RecursiveAnchor) == Some(&Value::Bool(true)) {
                 self.anchored.push(ptr.clone());
             }
-            if let Some(r) = s.get("$ref").and_then(Value::as_str) {
+            if let Some(r) = s.keyword(Keyword::Ref).and_then(Value::as_str) {
                 self.refs.push((ptr.clone(), r.to_owned()));
             }
         }
-    }
-
-    /// Does the schema at `ptr` (following `$ref`s) contain a `$recursiveRef`
-    /// whose own resource is anchored? Then it resolves dynamically.
-    fn reaches(index: &Doc, ptr: &Pointer, anchored: &[Pointer], seen: &mut BTreeSet<Pointer>) -> bool {
-        fn go(index: &Doc, v: &Value, at: &Pointer, anchored: &[Pointer], seen: &mut BTreeSet<Pointer>) -> bool {
-            match v {
-                Value::Object(o) => {
-                    if o.contains_key("$recursiveRef") && nearest(anchored, at).is_some() {
-                        return true;
-                    }
-                    if let Some(t) = o.get("$ref").and_then(Value::as_str).and_then(|r| index.local_pointer(r))
-                        && seen.insert(t.clone())
-                        && pointer(&index.root, &t).is_some_and(|tv| go(index, tv, &t, anchored, seen))
-                    {
-                        return true;
-                    }
-                    o.iter().any(|(k, c)| !crate::json::is_data("", k) && go(index, c, &join(at, k), anchored, seen))
-                }
-                Value::Array(a) => {
-                    a.iter().enumerate().any(|(i, c)| go(index, c, &join(at, &i.to_string()), anchored, seen))
-                }
-                Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => false,
-            }
-        }
-        pointer(&index.root, ptr).is_some_and(|v| go(index, v, ptr, anchored, seen))
     }
 
     for _ in 0..MAX_PASSES {
@@ -278,15 +276,15 @@ fn extend_recursive(doc: &mut Value, diags: &mut Diagnostics) {
             }
             let Some(mut copy) = pointer(&index.root, &target).cloned() else { continue };
             if let Value::Object(c) = &mut copy {
-                c.remove("$recursiveAnchor");
-                c.remove("$id");
+                c.remove(Keyword::RecursiveAnchor.as_str());
+                c.remove(Keyword::Id.as_str());
             }
             if let Some(Value::Object(site)) = doc.pointer_mut(ptr.as_str()) {
-                site.remove("$ref");
-                match site.get_mut("allOf") {
+                site.remove(Keyword::Ref.as_str());
+                match site.get_mut(Keyword::AllOf.as_str()) {
                     Some(Value::Array(all)) => all.push(copy),
                     _ => {
-                        site.insert("allOf".into(), Value::Array(vec![copy]));
+                        site.insert(Keyword::AllOf.as_str().into(), Value::Array(vec![copy]));
                     }
                 }
                 changed = true;

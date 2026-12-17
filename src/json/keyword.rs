@@ -208,6 +208,15 @@ names! {
         Payload = "payload",
         SchemaFormat = "schemaFormat",
         CorrelationId = "correlationId",
+        Identifier = "identifier",
+        SelfUri = "$self",
+        DeviceAuthorization = "deviceAuthorization",
+        DeviceAuthorizationUrl = "deviceAuthorizationUrl",
+        JsonSchemaDialect = "jsonSchemaDialect",
+        NodeType = "nodeType",
+        Attribute = "attribute",
+        Wrapped = "wrapped",
+        Parent = "parent",
     }
 }
 
@@ -228,6 +237,8 @@ pub(crate) enum Category {
     Text,
     /// Its value is literal data, not a schema.
     Data,
+    /// Describes a value and never changes its type: beside a `$ref` it changes nothing.
+    Annotation,
     /// Its value is a map of names to schemas: a name such as `default` is no keyword there.
     SchemaMap,
     /// Its value is a list of schemas.
@@ -277,8 +288,6 @@ impl Keyword {
             | Self::DynamicAnchor
             | Self::ContentEncoding
             | Self::ContentMediaType
-            | Self::ReadOnly
-            | Self::WriteOnly
             | Self::Discriminator
             | Self::Xml => &[Category::TypeNeutral],
             Self::Ref
@@ -288,8 +297,11 @@ impl Keyword {
             | Self::RecursiveAnchor
             | Self::Nullable
             | Self::AdditionalItems => &[],
+            Self::ReadOnly | Self::WriteOnly => &[Category::TypeNeutral, Category::Annotation],
             Self::Type => &[Category::Inline],
-            Self::Comment | Self::Title | Self::Description => &[Category::Descriptive, Category::Prose],
+            Self::Comment | Self::Title | Self::Description => {
+                &[Category::Descriptive, Category::Prose, Category::Annotation]
+            }
             Self::Defs | Self::Definitions => &[Category::TypeNeutral, Category::SchemaMap],
             Self::AllOf | Self::AnyOf | Self::OneOf => &[Category::SchemaList],
             Self::Not
@@ -322,9 +334,9 @@ impl Keyword {
             }
             Self::Format => &[Category::TypeNeutral, Category::Asserts, Category::Inline],
             Self::ContentSchema => &[Category::SchemaValue],
-            Self::Default => &[Category::TypeNeutral, Category::Data, Category::Inline],
-            Self::Deprecated | Self::ExternalDocs | Self::Summary => &[Category::Descriptive],
-            Self::Examples | Self::Example => &[Category::Descriptive, Category::Data],
+            Self::Default => &[Category::TypeNeutral, Category::Data, Category::Inline, Category::Annotation],
+            Self::Deprecated | Self::ExternalDocs | Self::Summary => &[Category::Descriptive, Category::Annotation],
+            Self::Examples | Self::Example => &[Category::Descriptive, Category::Data, Category::Annotation],
         }
     }
 }
@@ -343,6 +355,7 @@ mod tests {
             Category::Untyped,
             Category::Text,
             Category::Data,
+            Category::Annotation,
             Category::SchemaMap,
             Category::SchemaList,
             Category::SchemaValue,
