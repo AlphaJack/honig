@@ -184,7 +184,7 @@ async fn labels_socket<A: Api>(
         Ok(accepted) => accepted,
         Err(answer) => return Ok(answer),
     };
-    let max_message = call.max_message();
+    let (max_message, keepalive) = (call.max_message(), call.keepalive());
     let req = Arrived::new(routed, call)
         .anonymous()
         .read_body()
@@ -192,7 +192,14 @@ async fn labels_socket<A: Api>(
         .decode()?
         .sending(super::operations::labels_socket::Sender(accepted.sender()));
     let connection = req.call(api, A::labels_socket).await?.into_inner();
-    Ok(accepted.open(max_message, move |socket| labels_session(connection, socket)))
+    Ok(
+        accepted
+            .open(
+                max_message,
+                keepalive,
+                move |socket| labels_session(connection, socket),
+            ),
+    )
 }
 type OpCall<A> = Call<
     Option<::honig::SatisfiedSecurity<<Routes<A> as Operations>::Value>>,
