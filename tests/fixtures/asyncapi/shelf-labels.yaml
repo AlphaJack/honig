@@ -1,0 +1,30 @@
+asyncapi: 3.0.0
+info:
+  title: Shelf Labels
+  version: 1.0.0
+  description: A store sends the text of a shelf label and the shop answers with the printed label as an image.
+servers:
+  shop:
+    host: shop.example.com
+    protocol: wss
+channels:
+  labels:
+    address: /labels
+    messages:
+      labelText:
+        contentType: text/plain
+        payload: {type: string}
+      labelImage:
+        contentType: application/octet-stream
+        payload: {type: string, format: binary}
+operations:
+  receiveLabelText:
+    action: receive
+    channel: {$ref: '#/channels/labels'}
+    messages:
+      - $ref: '#/channels/labels/messages/labelText'
+  sendLabelImage:
+    action: send
+    channel: {$ref: '#/channels/labels'}
+    messages:
+      - $ref: '#/channels/labels/messages/labelImage'
