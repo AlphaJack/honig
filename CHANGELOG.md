@@ -1,5 +1,101 @@
 # Changelog
 
+## [0.0.8](https://github.com/AlphaJack/honig/compare/v0.0.7...v0.0.8) - 2026-12-17
+
+### Added
+
+#### Runtime
+
+- Rename the websockets feature to websocket, after its module ([#1597](https://github.com/AlphaJack/honig/pull/1597))
+- Run requests and recv at once on one WebSocket of the generated client ([#1586](https://github.com/AlphaJack/honig/pull/1586))
+- Make the WebSocket client of a channel a Stream ([#1585](https://github.com/AlphaJack/honig/pull/1585))
+- Keep the senders of open WebSocket connections by a key ([#1579](https://github.com/AlphaJack/honig/pull/1579))
+- Close a WebSocket of the generated client with a close frame ([#1581](https://github.com/AlphaJack/honig/pull/1581))
+- Limit the reconnects of a WebSocket client with max_retries and no_reconnect ([#1580](https://github.com/AlphaJack/honig/pull/1580))
+- Send on a WebSocket Sender through a shared reference ([#1574](https://github.com/AlphaJack/honig/pull/1574))
+- Return each reconnect of a WebSocket client from recv ([#1573](https://github.com/AlphaJack/honig/pull/1573))
+- Ping a quiet WebSocket peer and end the socket once it answers no ping ([#1538](https://github.com/AlphaJack/honig/pull/1538))
+- Add WebSocket sockets over any HTTP version, with no runtime of their own ([#1461](https://github.com/AlphaJack/honig/pull/1461))
+- Close a WebSocket with 1011 on an ApiError from its method ([#1576](https://github.com/AlphaJack/honig/pull/1576))
+- Ping a quiet WebSocket peer by default so a vanished one leaves no connection open ([#1542](https://github.com/AlphaJack/honig/pull/1542))
+- Record the closes and protocol violations of a WebSocket in a span of its own ([#1489](https://github.com/AlphaJack/honig/pull/1489))
+- Refuse a WebSocket handshake from a web page of another site ([#1484](https://github.com/AlphaJack/honig/pull/1484))
+
+#### Generator
+
+- Leave the reply-only messages out of what a WebSocket client receives ([#1583](https://github.com/AlphaJack/honig/pull/1583))
+- Rename the client's WebSocket connection to the name the server gives it ([#1584](https://github.com/AlphaJack/honig/pull/1584))
+- Take every message of a WebSocket client by value ([#1578](https://github.com/AlphaJack/honig/pull/1578))
+- Receive the messages of a WebSocket channel in methods of Api ([#1577](https://github.com/AlphaJack/honig/pull/1577))
+- Let a WebSocket handler send its reply before it closes the connection ([#1565](https://github.com/AlphaJack/honig/pull/1565))
+- Send the headers of an AsyncAPI message on an HTTP channel as HTTP headers ([#1539](https://github.com/AlphaJack/honig/pull/1539))
+- Decode the payload of each AsyncAPI message example in the generated tests ([#1535](https://github.com/AlphaJack/honig/pull/1535))
+- Generate the HTTP channels of an AsyncAPI description as OpenAPI operations ([#1482](https://github.com/AlphaJack/honig/pull/1482))
+- Upgrade AsyncAPI 1.x and 2.x documents to 3.0 ([#1483](https://github.com/AlphaJack/honig/pull/1483))
+- Decode the query and headers of a WebSocket handshake into its Params ([#1481](https://github.com/AlphaJack/honig/pull/1481))
+- Serve and call the WebSocket channels of AsyncAPI 3 descriptions ([#1462](https://github.com/AlphaJack/honig/pull/1462))
+
+### Fixed
+
+#### Runtime
+
+- **Breaking:** Follow no redirect in the default reqwest and ureq transports ([#1598](https://github.com/AlphaJack/honig/pull/1598))
+- Fail a WebSocket request whose reply carries its correlation ID but is no message of the channel ([#1559](https://github.com/AlphaJack/honig/pull/1559))
+- Refuse a WebSocket handshake from a page of another scheme where the request names one ([#1587](https://github.com/AlphaJack/honig/pull/1587))
+- Fail a WebSocket request whose reply carries its correlation ID but does not decode ([#1558](https://github.com/AlphaJack/honig/pull/1558))
+- Refuse wasm32 for the websockets feature with a message that says why ([#1556](https://github.com/AlphaJack/honig/pull/1556))
+- Refuse a WebSocket handshake that hyper upgrades without HyperUpgrades ([#1548](https://github.com/AlphaJack/honig/pull/1548))
+- Count a reopened WebSocket that closes before a message as a failed attempt ([#1552](https://github.com/AlphaJack/honig/pull/1552))
+- End a WebSocket whose peer never answers its close ([#1492](https://github.com/AlphaJack/honig/pull/1492))
+- Answer 500 to the client error of a handler's own call ([#1496](https://github.com/AlphaJack/honig/pull/1496))
+- Limit the pattern matches of WebSocket messages by the pattern time in force at the opening ([#1487](https://github.com/AlphaJack/honig/pull/1487))
+- Leave the URL out of a reqwest transport error ([#1494](https://github.com/AlphaJack/honig/pull/1494))
+- Open a WebSocket only for an extended CONNECT whose protocol is websocket ([#1490](https://github.com/AlphaJack/honig/pull/1490))
+- Bound the HTTP body of a WebSocket handshake under hyper ([#1485](https://github.com/AlphaJack/honig/pull/1485))
+- Close a client WebSocket once the messages before a reply pass the message limit ([#1486](https://github.com/AlphaJack/honig/pull/1486))
+- Bound only messages by the message limit, not WebSocket control frames ([#1491](https://github.com/AlphaJack/honig/pull/1491))
+- Refuse discovered metadata whose issuer is not that of its URL ([#1495](https://github.com/AlphaJack/honig/pull/1495))
+- Refuse a server variable value that leaves its part of the URL ([#1493](https://github.com/AlphaJack/honig/pull/1493))
+- End a WebSocket's receiving once the peer broke the protocol ([#1488](https://github.com/AlphaJack/honig/pull/1488))
+
+#### Generator
+
+- Generate WebSocket docs only from the description ([#1593](https://github.com/AlphaJack/honig/pull/1593))
+- Follow a local $ref to a path item or callback when checking and merging security ([#1589](https://github.com/AlphaJack/honig/pull/1589))
+- Check the scopes of an AsyncAPI 2.x requirement in the WebSocket handshake ([#1588](https://github.com/AlphaJack/honig/pull/1588))
+- Write channels.rs only with the codec functions a generated side calls ([#1582](https://github.com/AlphaJack/honig/pull/1582))
+- Point a diagnostic inside what an overlay added into the overlay ([#1572](https://github.com/AlphaJack/honig/pull/1572))
+- Point a diagnostic inside a schema that the 3.1 or 3.2 upgrade reshaped where it is written ([#1575](https://github.com/AlphaJack/honig/pull/1575))
+- Point the warnings and items of a Swagger 2.0 description where it is written ([#1571](https://github.com/AlphaJack/honig/pull/1571))
+- Point the generated items of an upgraded AsyncAPI 1.x or 2.x document where it is written ([#1569](https://github.com/AlphaJack/honig/pull/1569))
+- Point the diagnostics of an upgraded AsyncAPI 1.x or 2.x document where it is written ([#1566](https://github.com/AlphaJack/honig/pull/1566))
+- Encode the characters of an AsyncAPI address that a URL path refuses ([#1563](https://github.com/AlphaJack/honig/pull/1563))
+- Point the types of an AsyncAPI description at their lines there ([#1564](https://github.com/AlphaJack/honig/pull/1564))
+- Report the error of the union branch whose constant the value carries ([#1562](https://github.com/AlphaJack/honig/pull/1562))
+- Warn when the replies of an AsyncAPI document show neither side because they point both ways ([#1557](https://github.com/AlphaJack/honig/pull/1557))
+- Read the HTTP channels of an AsyncAPI document that describes the client from the server's side ([#1550](https://github.com/AlphaJack/honig/pull/1550))
+- Import the types in a generated client only when a socket message refers to one ([#1549](https://github.com/AlphaJack/honig/pull/1549))
+- Serve the channels of an AsyncAPI description under the pathname of their server ([#1551](https://github.com/AlphaJack/honig/pull/1551))
+- Open a WebSocket whose AsyncAPI address has no leading slash at its path ([#1540](https://github.com/AlphaJack/honig/pull/1540))
+- Open a WebSocket of the generated client within its max_pattern_time ([#1536](https://github.com/AlphaJack/honig/pull/1536))
+- Compare header names in any case ([#1505](https://github.com/AlphaJack/honig/pull/1505))
+- Refuse an additionalOperations key that is no HTTP method ([#1475](https://github.com/AlphaJack/honig/pull/1475))
+- Generate the callbacks of an operation under additionalOperations ([#1471](https://github.com/AlphaJack/honig/pull/1471))
+
+### Optimized
+
+#### Runtime
+
+- Wake the timer thread only for a deadline before the time it planned to wake ([#1567](https://github.com/AlphaJack/honig/pull/1567))
+
+#### Generator
+
+- **Breaking:** Generate builders only for the values a crate builds ([#1477](https://github.com/AlphaJack/honig/pull/1477))
+- List the keywords of each category in a table built at compile time ([#1541](https://github.com/AlphaJack/honig/pull/1541))
+- Build release binaries with fat LTO and one codegen unit ([#1526](https://github.com/AlphaJack/honig/pull/1526))
+- Decode every union from its buffered text ([#1476](https://github.com/AlphaJack/honig/pull/1476))
+- Parse each generated item once ([#1466](https://github.com/AlphaJack/honig/pull/1466))
+
 ## [0.0.7](https://github.com/AlphaJack/honig/compare/v0.0.6...v0.0.7) - 2026-12-16
 
 ### Added
