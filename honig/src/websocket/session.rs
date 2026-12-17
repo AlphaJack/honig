@@ -162,6 +162,8 @@ pub struct Session {
     queued: VecDeque<Message>,
     /// The bytes of `queued`: past `max_message` the socket closes.
     queued_bytes: usize,
+    /// The time each pattern match of a decode may take: the one in force when the session opened.
+    pattern_time: Option<Duration>,
     reconnect: Reconnect,
 }
 
@@ -196,7 +198,8 @@ async fn open(transport: &BoxTransport, signer: &Signer, max_message: usize) -> 
 
 impl Session {
     /// Opens a socket through `transport` with the handshake of `signer`, which signs each reconnect again. A message
-    /// longer than `max_message` bytes closes it with `1009`.
+    /// longer than `max_message` bytes closes it with `1009`. Each pattern match of a decode takes at most the
+    /// `max_pattern_time` in force here.
     ///
     /// # Errors
     /// The transport failed or the server did not accept the WebSocket.
@@ -205,7 +208,18 @@ impl Session {
         let socket = open(&transport, &signer, max_message).await?;
         let reconnect = Reconnect::default();
         let queued = VecDeque::new();
-        Ok(Self { transport, signer, max_message, socket, ended: false, queued, queued_bytes: 0, reconnect })
+        let pattern_time = crate::pattern_time::limit();
+        Ok(Self {
+            transport,
+            signer,
+            max_message,
+            socket,
+            ended: false,
+            queued,
+            queued_bytes: 0,
+            pattern_time,
+            reconnect,
+        })
     }
 
     /// Sets when the socket opens again.
@@ -265,7 +279,7 @@ impl Session {
             Ok(message) => message,
             Err(e) => return Some(Err(e)),
         };
-        Some(decode(message).map_err(|close| ClientError::Decode {
+        Some(crate::pattern_time::within(self.pattern_time, || decode(message)).map_err(|close| ClientError::Decode {
             status: None,
             message: close.reason().to_owned(),
             body: bytes::Bytes::new(),
@@ -320,7 +334,7 @@ impl Session {
             if let Message::Text(text) = &message
                 && let Ok(value) = serde_json::from_slice::<Value>(text.as_bytes())
                 && id.as_ref().is_none_or(|id| answers_at.and_then(|at| value.pointer(at)) == Some(id))
-                && let Ok(reply) = R::deserialize(&value)
+                && let Ok(reply) = crate::pattern_time::within(self.pattern_time, || R::deserialize(&value))
             {
                 return Ok(reply);
             }
@@ -349,10 +363,12 @@ fn len(message: &Message) -> usize {
 #[cfg(all(test, feature = "server"))]
 mod tests {
     use std::convert::Infallible;
+    use std::sync::{Arc, Mutex};
     use std::time::Duration;
 
     use super::{Session, Signer};
     use crate::client::transport::BoxTransport;
+    use crate::pattern_time::{limit, limited};
     use crate::websocket::{CloseCode, CloseFrame, Message, Reconnect};
 
     /// The updates that the server pushes.
@@ -402,6 +418,45 @@ mod tests {
             }
             assert_eq!(kept, UPDATES);
             assert_eq!(session.socket.close_frame().map(CloseFrame::code), Some(CloseCode::TOO_BIG));
+        });
+    }
+
+    /// The pattern time of the server.
+    const SERVER: Option<Duration> = Some(Duration::from_millis(10));
+    /// The pattern time of the client.
+    const CLIENT: Option<Duration> = Some(Duration::from_millis(20));
+    /// The limit of one message on both ends.
+    const BOTH_LIMIT: usize = 1 << 16;
+
+    /// Each end decodes the messages of a socket within the pattern time in force when the socket opened, though they
+    /// arrive after that.
+    #[test]
+    fn a_socket_decodes_within_the_pattern_time_of_its_opening() {
+        crate::block_on(async {
+            let seen = Arc::new(Mutex::new(None));
+            let server = {
+                let seen = Arc::clone(&seen);
+                tower::service_fn(move |mut req: crate::Request| {
+                    let seen = Arc::clone(&seen);
+                    limited(SERVER, async move {
+                        let accepted = match crate::websocket::handshake::accept_socket(&mut req) {
+                            Ok(accepted) => accepted,
+                            Err(refused) => return Ok::<_, Infallible>(refused),
+                        };
+                        Ok(accepted.open(BOTH_LIMIT, move |mut socket| async move {
+                            *seen.lock().unwrap() = Some(limit());
+                            let _sent = socket.send(Message::Text("restocked".to_owned())).await;
+                            while socket.recv().await.is_some() {}
+                        }))
+                    })
+                })
+            };
+            let signer = Signer::unsigned("http://shop.example.com/stock".parse().unwrap());
+            let mut session =
+                limited(CLIENT, Session::open(BoxTransport::new(server), signer, BOTH_LIMIT)).await.unwrap();
+            let decoded = session.recv_as(|_| Ok(limit())).await.unwrap().unwrap();
+            assert_eq!(decoded, CLIENT);
+            assert_eq!(*seen.lock().unwrap(), Some(SERVER));
         });
     }
 }
