@@ -83,7 +83,7 @@ impl Reconnect {
 
     fn allows(&self, close: Option<&CloseFrame>) -> bool {
         self.attempts > 0
-            && close.is_none_or(|c| c.code != CloseCode::NORMAL)
+            && close.is_none_or(|c| c.code() != CloseCode::NORMAL)
             && self.stop.as_ref().is_none_or(|stop| !stop(close))
     }
 }
@@ -153,8 +153,9 @@ impl Signer {
 /// A WebSocket that a generated client opened.
 ///
 /// [`Session::recv`] reopens the socket by its [`Reconnect`] when the peer closes it with any code but `1000` or the
-/// connection breaks off. [`Session::request`] sends a message and waits for its reply. What arrives meanwhile waits for
-/// [`Session::recv`]: once they pass the limit of one message in all, the socket closes.
+/// connection breaks off, and then returns [`ClientError::Reconnected`] once. [`Session::request`] sends a message and
+/// waits for its reply. What arrives meanwhile waits for [`Session::recv`]: once they pass the limit of one message in
+/// all, the socket closes.
 pub struct Session {
     transport: BoxTransport,
     signer: Signer,
@@ -164,6 +165,8 @@ pub struct Session {
     ended: bool,
     /// The attempts to open the socket again since the last message.
     attempted: u32,
+    /// [`ClientError::Reconnected`] when the socket opened again since the last `recv`.
+    reconnected: Option<ClientError>,
     /// Messages that arrived while a request waited for its reply.
     queued: VecDeque<Message>,
     /// The bytes of `queued`: past `max_message` the socket closes.
@@ -223,6 +226,7 @@ impl Session {
             socket,
             ended: false,
             attempted: 0,
+            reconnected: None,
             queued,
             queued_bytes: 0,
             pattern_time,
@@ -254,6 +258,7 @@ impl Session {
                 socket.set_keepalive(self.keepalive);
                 self.socket = socket;
                 self.attempted = attempt + 1;
+                self.reconnected = Some(ClientError::Reconnected(close.cloned()));
                 return true;
             }
         }
@@ -264,13 +269,17 @@ impl Session {
     /// Returns the next message, or `None` once the socket is closed for good.
     ///
     /// # Errors
-    /// The peer broke the protocol or the connection failed, and the socket did not open again.
+    /// The peer broke the protocol or the connection failed, and the socket did not open again. Or the socket opened
+    /// again: [`ClientError::Reconnected`], once, before the messages of the new connection.
     pub async fn recv(&mut self) -> Option<Result<Message, ClientError>> {
         if let Some(message) = self.queued.pop_front() {
             self.queued_bytes -= len(&message);
             return Some(Ok(message));
         }
         loop {
+            if let Some(reconnected) = self.reconnected.take() {
+                return Some(Err(reconnected));
+            }
             if self.ended {
                 return None;
             }
@@ -569,10 +578,14 @@ mod tests {
     /// The attempts of a [`Reconnect`] in the tests of reopening.
     const ATTEMPTS: u32 = 3;
 
-    /// Returns the messages that a session receives from a server that accepts each handshake and closes the socket
-    /// with `1011`, after a message on the handshakes that `sends` picks, and the handshakes that the server saw. With
-    /// `requests` the session receives through [`Session::request`], and the server waits for each request.
-    fn reconnect_until_end(sends: fn(u32) -> bool, requests: bool) -> Result<(usize, u32), String> {
+    /// What a session saw of a server that closes each socket: the messages it received, the close code of each
+    /// [`super::ClientError::Reconnected`] in order, and the handshakes that the server saw.
+    type Seen = (usize, Vec<Option<CloseCode>>, u32);
+
+    /// Returns what a session sees of a server that accepts each handshake and closes the socket with `1011`, after a
+    /// message on the handshakes that `sends` picks. With `requests` the session receives through
+    /// [`Session::request`], and the server waits for each request.
+    fn reconnect_until_end(sends: fn(u32) -> bool, requests: bool) -> Result<Seen, String> {
         crate::block_on(async {
             let handshakes = Arc::new(AtomicU32::new(0));
             let server = {
@@ -613,14 +626,21 @@ mod tests {
                         );
                     }
                 }
-                while let Some(Ok(_)) = session.recv().await {
-                    received += 1;
+                let mut reconnected = vec![];
+                while let Some(item) = session.recv().await {
+                    match item {
+                        Ok(_) => received += 1,
+                        Err(super::ClientError::Reconnected(close)) => reconnected.push(close.map(|c| c.code())),
+                        Err(_) => break,
+                    }
                 }
-                received
+                (received, reconnected)
             };
             let deadline = crate::transport::sleep(PATIENCE);
             match futures_util::future::select(std::pin::pin!(received), deadline).await {
-                futures_util::future::Either::Left((received, _)) => Ok((received, handshakes.load(Ordering::SeqCst))),
+                futures_util::future::Either::Left(((received, reconnected), _)) => {
+                    Ok((received, reconnected, handshakes.load(Ordering::SeqCst)))
+                }
                 futures_util::future::Either::Right(_) => Err("the session reconnects for ever".to_owned()),
             }
         })
@@ -629,16 +649,24 @@ mod tests {
     /// A server that closes each socket before any message ends the session after the attempts of one close.
     #[test]
     fn sockets_that_close_before_a_message_share_the_attempts() {
-        let (received, handshakes) = reconnect_until_end(|_| false, false).unwrap();
+        let (received, _, handshakes) = reconnect_until_end(|_| false, false).unwrap();
         assert_eq!(received, 0);
         assert_eq!(handshakes, 1 + ATTEMPTS);
+    }
+
+    /// Each time the socket opens again, `recv` returns it once with the close code of the old socket: a client
+    /// subscribes again there.
+    #[test]
+    fn each_reconnect_is_returned_once_with_its_close_code() {
+        let (_, reconnected, handshakes) = reconnect_until_end(|handshake| handshake == 1, false).unwrap();
+        assert_eq!(reconnected, vec![Some(CloseCode::INTERNAL); handshakes as usize - 1]);
     }
 
     /// A message gives back every attempt: after the message on the second handshake, the session tries again
     /// `ATTEMPTS` times.
     #[test]
     fn a_message_gives_back_the_attempts() {
-        let (received, handshakes) = reconnect_until_end(|handshake| handshake == 1, false).unwrap();
+        let (received, _, handshakes) = reconnect_until_end(|handshake| handshake == 1, false).unwrap();
         assert_eq!(received, 1);
         assert_eq!(handshakes, 2 + ATTEMPTS);
     }
@@ -646,7 +674,7 @@ mod tests {
     /// A reply to a request gives back every attempt too.
     #[test]
     fn a_reply_gives_back_the_attempts() {
-        let (received, handshakes) = reconnect_until_end(|handshake| handshake == 1, true).unwrap();
+        let (received, _, handshakes) = reconnect_until_end(|handshake| handshake == 1, true).unwrap();
         assert_eq!(received, 1);
         assert_eq!(handshakes, 2 + ATTEMPTS);
     }

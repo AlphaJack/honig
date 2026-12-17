@@ -11,3 +11,4 @@
 | `TooLarge` | A body went past this limit in bytes: a response or an item of a stream past the `max_body_bytes` of a client, or a request past the `max_body_bytes` of a server while it arrived |
 | `MissingCredentials` | The client has no credentials for any alternative of the `security` of an operation or a WebSocket handshake, so the request is not sent; the text lists the alternatives: schemes joined with `+` when one needs several, or with `or` when one can choose which one to send |
 | `Rejected` | A request that a server receives failed while its body arrived or decoded: `?` in a handler answers with the status of the `Rejection` |
+| `Reconnected` | A client's WebSocket opened again after this close frame, or after the connection broke off; the server has none of the state of the old connection: send again what set it up, such as a subscription |

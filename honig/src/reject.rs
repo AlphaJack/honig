@@ -312,6 +312,8 @@ impl From<ClientError> for Rejection {
             | ClientError::UnexpectedStatus { .. }
             | ClientError::ErrorResponse { .. }
             | ClientError::MissingCredentials(_)) => Self::Decode(other.to_string()),
+            #[cfg(feature = "websockets")]
+            other @ ClientError::Reconnected(_) => Self::Decode(other.to_string()),
         }
     }
 }

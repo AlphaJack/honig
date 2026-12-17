@@ -60,6 +60,10 @@ pub enum ClientError {
     /// A request that a server receives failed while its body arrived or decoded: `?` in a handler answers with the
     /// status of the [`Rejection`].
     Rejected(Rejection),
+    /// A client's WebSocket opened again after this close frame, or after the connection broke off. The server has
+    /// none of the state of the old connection: send again what set it up, such as a subscription.
+    #[cfg(feature = "websockets")]
+    Reconnected(Option<crate::close::CloseFrame>),
 }
 
 impl ClientError {
@@ -104,6 +108,10 @@ impl fmt::Display for ClientError {
             Self::TooLarge(limit) => write!(f, "body exceeds {limit} bytes"),
             Self::MissingCredentials(wanted) => write!(f, "the request needs credentials for {wanted}"),
             Self::Rejected(rejection) => write!(f, "{rejection}"),
+            #[cfg(feature = "websockets")]
+            Self::Reconnected(Some(close)) => write!(f, "the WebSocket opened again after close code {}", close.code()),
+            #[cfg(feature = "websockets")]
+            Self::Reconnected(None) => write!(f, "the WebSocket opened again after the connection broke off"),
         }
     }
 }

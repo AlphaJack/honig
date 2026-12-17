@@ -120,7 +120,8 @@ pub(crate) fn handles(api: &Api, space: &Space<'_>) -> TokenStream {
                 /// again.
                 ///
                 /// # Errors
-                /// The message is none that the channel declares, or the connection failed.
+                /// The message is none that the channel declares, or the connection failed. Once each time the
+                /// connection opens again `ClientError::Reconnected`: send again what the server lost with the old one.
                 pub async fn recv(&mut self) -> Option<Result<#ty, ::honig::ClientError>> {
                     self.0.recv_as(#decode).await
                 }
