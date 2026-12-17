@@ -15,28 +15,33 @@ use std::collections::BTreeSet;
 
 use serde_json::{Value, json};
 
+use super::{Move, Moves};
 use crate::diag::Diagnostics;
 use crate::json;
 use crate::json::{Category, Fields, Keyword, Member, Pointer, join};
 use crate::spec::{OLDER_DRAFTS, TYPE_NAMES, dialect_id};
 use crate::walk::{self, Obj, Visit};
 
-pub(super) fn upgrade(mut doc: Value, diags: &mut Diagnostics) -> Value {
+/// Returns `doc` as a 3.2 document, with the values that moved.
+pub(super) fn upgrade(mut doc: Value, diags: &mut Diagnostics) -> (Value, Vec<Move>) {
     let drafts = Drafts::new(&doc);
-    walk::walk(&mut doc, &mut Migrate { diags, drafts });
+    let mut migrate = Migrate { diags, drafts, moves: Moves::default() };
+    walk::walk(&mut doc, &mut migrate);
+    let Migrate { diags, mut moves, .. } = migrate;
     if let Some(root) = doc.as_object_mut() {
-        super::extensions::promote(root, &[("x-oai-$self", Member::SelfUri)], &Pointer::root(), diags);
+        super::extensions::promote(root, &[("x-oai-$self", Member::SelfUri)], &Pointer::root(), diags, &mut moves);
         let mut op_tags = BTreeSet::new();
         collect_op_tags(root, &mut op_tags);
         tag_groups(root, &op_tags);
         root.insert(Member::OpenApi.as_str().into(), json!("3.2.0"));
     }
-    doc
+    (doc, moves.0)
 }
 
 struct Migrate<'a> {
     diags: &'a mut Diagnostics,
     drafts: Drafts,
+    moves: Moves,
 }
 
 /// Tells which schemas a JSON Schema draft before 2020-12 governs. The walk visits a schema before its subschemas.
@@ -66,13 +71,13 @@ fn older_draft(uri: &str) -> bool {
     OLDER_DRAFTS.contains(&dialect_id(uri))
 }
 
-/// Runs only the repairs. Used for documents that are already 3.2.
-pub(super) fn repair_all(mut doc: Value, diags: &mut Diagnostics) -> Value {
-    struct Repair<'a>(&'a mut Diagnostics, Drafts);
+/// Runs only the repairs, and returns the values that moved. Used for documents that are already 3.2.
+pub(super) fn repair_all(mut doc: Value, diags: &mut Diagnostics) -> (Value, Vec<Move>) {
+    struct Repair<'a>(&'a mut Diagnostics, Drafts, Moves);
     impl Visit for Repair<'_> {
         fn schema(&mut self, s: &mut Obj, ptr: &Pointer) {
             let older = self.1.older(s, ptr);
-            repair(s, ptr, older, self.0);
+            repair(s, ptr, older, self.0, &mut self.2);
             // A MUST in 3.2. For upgraded documents it gets a warning and is not checked.
             if let Some(Value::Object(d)) = s.keyword(Keyword::Discriminator)
                 && !d.has(Member::DefaultMapping)
@@ -86,9 +91,9 @@ pub(super) fn repair_all(mut doc: Value, diags: &mut Diagnostics) -> Value {
             }
         }
     }
-    let drafts = Drafts::new(&doc);
-    walk::walk(&mut doc, &mut Repair(diags, drafts));
-    doc
+    let mut repair = Repair(diags, Drafts::new(&doc), Moves::default());
+    walk::walk(&mut doc, &mut repair);
+    (doc, repair.2.0)
 }
 
 impl Visit for Migrate<'_> {
@@ -99,6 +104,7 @@ impl Visit for Migrate<'_> {
             &[("x-oai-additionalOperations", Member::AdditionalOperations)],
             ptr,
             self.diags,
+            &mut self.moves,
         );
     }
 
@@ -108,29 +114,29 @@ impl Visit for Migrate<'_> {
             ("x-oai-itemEncoding", Member::ItemEncoding),
             ("x-oai-prefixEncoding", Member::PrefixEncoding),
         ];
-        super::extensions::promote(m, &pairs, ptr, self.diags);
+        super::extensions::promote(m, &pairs, ptr, self.diags, &mut self.moves);
     }
 
     fn encoding(&mut self, e: &mut Obj, ptr: &Pointer) {
         let pairs = [("x-oai-encoding", Member::Encoding), ("x-oai-itemEncoding", Member::ItemEncoding)];
-        super::extensions::promote(e, &pairs, ptr, self.diags);
+        super::extensions::promote(e, &pairs, ptr, self.diags, &mut self.moves);
     }
 
     fn example(&mut self, e: &mut Obj, ptr: &Pointer) {
         let pairs = [("x-oai-dataValue", Member::DataValue), ("x-oai-serializedValue", Member::SerializedValue)];
-        super::extensions::promote(e, &pairs, ptr, self.diags);
+        super::extensions::promote(e, &pairs, ptr, self.diags, &mut self.moves);
     }
 
     fn server(&mut self, s: &mut Obj, ptr: &Pointer) {
-        super::extensions::promote(s, &[("x-oai-name", Member::Name)], ptr, self.diags);
+        super::extensions::promote(s, &[("x-oai-name", Member::Name)], ptr, self.diags, &mut self.moves);
     }
 
     fn response(&mut self, r: &mut Obj, ptr: &Pointer) {
-        super::extensions::promote(r, &[("x-oai-summary", Member::Summary)], ptr, self.diags);
+        super::extensions::promote(r, &[("x-oai-summary", Member::Summary)], ptr, self.diags, &mut self.moves);
     }
 
     fn security_scheme(&mut self, s: &mut Obj, ptr: &Pointer) {
-        super::extensions::promote(s, &[("x-oai-deprecated", Member::Deprecated)], ptr, self.diags);
+        super::extensions::promote(s, &[("x-oai-deprecated", Member::Deprecated)], ptr, self.diags, &mut self.moves);
         let Some(Value::Object(flows)) = s.get_mut(Member::Flows.as_str()) else { return };
         let at = join(ptr, Member::Flows.as_str());
         super::extensions::promote(
@@ -138,18 +144,19 @@ impl Visit for Migrate<'_> {
             &[("x-oai-deviceAuthorization", Member::DeviceAuthorization)],
             &at,
             self.diags,
+            &mut self.moves,
         );
         for (name, flow) in flows.iter_mut() {
             if let Value::Object(flow) = flow {
                 let pairs = [("x-oai-deviceAuthorizationUrl", Member::DeviceAuthorizationUrl)];
-                super::extensions::promote(flow, &pairs, &join(&at, name), self.diags);
+                super::extensions::promote(flow, &pairs, &join(&at, name), self.diags, &mut self.moves);
             }
         }
     }
 
     fn schema(&mut self, s: &mut Obj, ptr: &Pointer) {
         let older = self.drafts.older(s, ptr);
-        repair(s, ptr, older, self.diags);
+        repair(s, ptr, older, self.diags, &mut self.moves);
         if let Some(Value::Object(xml)) = s.get_mut(Keyword::Xml.as_str()) {
             let attribute = xml.remove(Member::Attribute.as_str()) == Some(Value::Bool(true));
             let wrapped = xml.remove(Member::Wrapped.as_str()) == Some(Value::Bool(true));
@@ -203,7 +210,7 @@ impl Visit for Migrate<'_> {
 /// annotates: an `allOf` of one schema is that schema. The annotations of the members move beside the `$ref`, the
 /// schema's own first. So the value has the type of `X` and keeps its description. A component stays as it is: there
 /// `allOf: [$ref]` also says that it extends `X` for a `discriminator`.
-fn lone_ref(s: &mut Obj, ptr: &Pointer) {
+fn lone_ref(s: &mut Obj, ptr: &Pointer, moves: &mut Moves) {
     let annotates = |o: &Obj, beside: Keyword| {
         o.keys()
             .all(|k| Keyword::of(k).is_some_and(|k| k == beside || k.is(Category::Annotation)) || k.starts_with("x-"))
@@ -216,10 +223,16 @@ fn lone_ref(s: &mut Obj, ptr: &Pointer) {
         return;
     }
     let Some(Value::Array(members)) = s.remove(Keyword::AllOf.as_str()) else { return };
-    for (key, value) in
-        members.into_iter().filter_map(|m| if let Value::Object(m) = m { Some(m) } else { None }).flatten()
-    {
-        s.entry(key).or_insert(value);
+    let all_of = join(ptr, Keyword::AllOf.as_str());
+    for (i, member) in members.into_iter().enumerate() {
+        let Value::Object(member) = member else { continue };
+        let at = join(&all_of, &i.to_string());
+        for (key, value) in member {
+            if !s.contains_key(&key) {
+                moves.push(&join(&at, &key), join(ptr, &key));
+                s.insert(key, value);
+            }
+        }
     }
 }
 
@@ -250,8 +263,8 @@ fn check_types(s: &Obj, ptr: &Pointer, diags: &mut Diagnostics) {
     }
 }
 
-fn repair(s: &mut Obj, ptr: &Pointer, older: bool, diags: &mut Diagnostics) {
-    lone_ref(s, ptr);
+fn repair(s: &mut Obj, ptr: &Pointer, older: bool, diags: &mut Diagnostics, moves: &mut Moves) {
+    lone_ref(s, ptr, moves);
     // `nullable` is OpenAPI 3.0 only. In 3.1 and later it is an unknown keyword: `null` is not allowed. Generators
     // that emit 3.1 keep writing it, so the generated type rejecting `null` comes as a surprise.
     if s.keyword(Keyword::Nullable) == Some(&Value::Bool(true)) {
@@ -264,8 +277,11 @@ fn repair(s: &mut Obj, ptr: &Pointer, older: bool, diags: &mut Diagnostics) {
     // Up to 2019-09 an array of schemas in `items` checks the items by position, as `prefixItems` does in 2020-12.
     if matches!(s.keyword(Keyword::Items), Some(Value::Array(_))) {
         if older {
-            if let Some(items) = s.remove(Keyword::Items.as_str()) {
-                s.entry(Keyword::PrefixItems.as_str()).or_insert(items);
+            if let Some(items) = s.remove(Keyword::Items.as_str())
+                && !s.has(Keyword::PrefixItems)
+            {
+                s.insert(Keyword::PrefixItems.as_str().into(), items);
+                moves.push(&join(ptr, Keyword::Items.as_str()), join(ptr, Keyword::PrefixItems.as_str()));
             }
         } else {
             diags.error(
@@ -283,6 +299,7 @@ fn repair(s: &mut Obj, ptr: &Pointer, older: bool, diags: &mut Diagnostics) {
         && !s.has(Keyword::Items)
     {
         s.insert(Keyword::Items.as_str().into(), extra);
+        moves.push(&join(ptr, Keyword::AdditionalItems.as_str()), join(ptr, Keyword::Items.as_str()));
     }
     // Draft 7 `dependencies`, which 2019-09 split: a list of names is `dependentRequired`, a schema `dependentSchemas`.
     if let Some(Value::Object(deps)) = s.remove(Keyword::Dependencies.as_str()) {
@@ -291,10 +308,14 @@ fn repair(s: &mut Obj, ptr: &Pointer, older: bool, diags: &mut Diagnostics) {
             "`dependencies` is JSON Schema draft 7 or older: it is read as `dependentRequired` and \
              `dependentSchemas`. Write those instead",
         );
+        let dependencies = join(ptr, Keyword::Dependencies.as_str());
         for (name, dep) in deps {
             let key = if dep.is_array() { Keyword::DependentRequired } else { Keyword::DependentSchemas };
-            if let Value::Object(m) = s.entry(key.as_str()).or_insert_with(|| json!({})) {
-                m.entry(name).or_insert(dep);
+            if let Value::Object(m) = s.entry(key.as_str()).or_insert_with(|| json!({}))
+                && !m.contains_key(&name)
+            {
+                moves.push(&join(&dependencies, &name), join(&join(ptr, key.as_str()), &name));
+                m.insert(name, dep);
             }
         }
     }
@@ -445,12 +466,12 @@ mod tests {
 
     fn up(doc: Value) -> (Value, Diagnostics) {
         let mut d = Diagnostics::default();
-        (upgrade(doc, &mut d), d)
+        (upgrade(doc, &mut d).0, d)
     }
 
     fn repaired(schemas: &Value) -> (Value, Diagnostics) {
         let mut d = Diagnostics::default();
-        let doc = repair_all(json!({"openapi": "3.2.0", "components": {"schemas": schemas}}), &mut d);
+        let (doc, _) = repair_all(json!({"openapi": "3.2.0", "components": {"schemas": schemas}}), &mut d);
         (doc["components"]["schemas"].clone(), d)
     }
 
