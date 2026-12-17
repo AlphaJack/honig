@@ -1120,11 +1120,18 @@ impl<'de> serde::Deserialize<'de> for ServerSentEventStreamsBodyItemVariants {
                     found.get_or_insert(Self::Event(x));
                 }
                 Err(e) => {
-                    first
-                        .get_or_insert_with(|| (
+                    if v.tag("event").as_deref() == Some("addString") {
+                        first = Some((
                             e.to_string(),
                             point_into::<ServerSentEventStreamsBodyItemEvent>,
                         ));
+                    } else {
+                        first
+                            .get_or_insert_with(|| (
+                                e.to_string(),
+                                point_into::<ServerSentEventStreamsBodyItemEvent>,
+                            ));
+                    }
                 }
             }
         }
@@ -1135,11 +1142,18 @@ impl<'de> serde::Deserialize<'de> for ServerSentEventStreamsBodyItemVariants {
                     found.get_or_insert(Self::Object1(x));
                 }
                 Err(e) => {
-                    first
-                        .get_or_insert_with(|| (
+                    if v.tag("event").as_deref() == Some("addJSON") {
+                        first = Some((
                             e.to_string(),
                             point_into::<ServerSentEventStreamsBodyItemObject1>,
                         ));
+                    } else {
+                        first
+                            .get_or_insert_with(|| (
+                                e.to_string(),
+                                point_into::<ServerSentEventStreamsBodyItemObject1>,
+                            ));
+                    }
                 }
             }
         }
@@ -1150,11 +1164,18 @@ impl<'de> serde::Deserialize<'de> for ServerSentEventStreamsBodyItemVariants {
                     found.get_or_insert(Self::Object2(x));
                 }
                 Err(e) => {
-                    first
-                        .get_or_insert_with(|| (
+                    if v.tag("event").as_deref() == Some("addInt64") {
+                        first = Some((
                             e.to_string(),
                             point_into::<ServerSentEventStreamsBodyItemObject2>,
                         ));
+                    } else {
+                        first
+                            .get_or_insert_with(|| (
+                                e.to_string(),
+                                point_into::<ServerSentEventStreamsBodyItemObject2>,
+                            ));
+                    }
                 }
             }
         }

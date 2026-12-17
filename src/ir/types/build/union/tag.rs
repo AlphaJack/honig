@@ -39,8 +39,7 @@ pub(crate) fn inferred_tag(
             continue;
         }
         let all: Vec<&String> = tags.iter().flatten().collect();
-        let set: BTreeSet<&String> = all.iter().copied().collect();
-        if set.len() == all.len() && !all.is_empty() {
+        if distinct(&all) && !all.is_empty() {
             for (v, tag) in out.iter_mut().zip(tags) {
                 v.tags = tag;
             }
@@ -48,6 +47,28 @@ pub(crate) fn inferred_tag(
         }
     }
     None
+}
+
+/// Returns the property that two or more branches pin to distinct constants, and the constant of each branch. Unlike a
+/// tag, a branch may leave it out or not require it: the constant picks only whose error a value that no branch accepts
+/// reports.
+pub(crate) fn pins(resolved: &[Option<serde_json::Map<String, Value>>]) -> Option<(String, Vec<Option<String>>)> {
+    let names: BTreeSet<&String> = resolved
+        .iter()
+        .flatten()
+        .filter_map(|m| m.keyword(Keyword::Properties).and_then(Value::as_object))
+        .flat_map(serde_json::Map::keys)
+        .collect();
+    names.into_iter().find_map(|prop| {
+        let pinned: Vec<Option<String>> = resolved.iter().map(|r| r.as_ref().and_then(|m| const_of(m, prop))).collect();
+        let all: Vec<&String> = pinned.iter().flatten().collect();
+        (all.len() > 1 && distinct(&all)).then(|| (prop.clone(), pinned))
+    })
+}
+
+/// Returns whether no two of `values` are equal.
+pub(crate) fn distinct(values: &[&String]) -> bool {
+    values.iter().collect::<BTreeSet<_>>().len() == values.len()
 }
 
 /// Does a branch require `prop`, in its own `required` or in that of one of its `allOf` members?

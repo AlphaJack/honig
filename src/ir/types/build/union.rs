@@ -538,7 +538,8 @@ impl Builder<'_> {
         let hints: Vec<Option<String>> = variants.iter().map(|(b, _)| branch_hint(b)).collect();
         self.name_by_tag(&mut out, name, fallback, &hints);
         self.name_by_kind(&mut out, name, first);
-        Some(Kind::Union(Union { variants: out, mode, open, rest: false, exclusive }))
+        let pins = (mode == UnionMode::Untagged).then(|| tag::pins(&self.resolved(&variants))).flatten();
+        Some(Kind::Union(Union { variants: out, mode, open, rest: false, exclusive, pins }))
     }
 
     /// Returns what an array branch contains as the name of its variant: `NumberArray` for numbers, `NumberArrayArray`
@@ -655,16 +656,21 @@ impl Builder<'_> {
         v.name = new;
     }
 
+    /// Returns each branch as the object it refers to, its `allOf` merged in. `None` for a branch that is no object.
+    fn resolved(&self, branches: &[(Value, Pointer)]) -> Vec<Option<serde_json::Map<String, Value>>> {
+        branches
+            .iter()
+            .map(|(b, _)| self.deref(b).and_then(|(v, _)| v.as_object().cloned()).map(|m| self.flatten_all_of(m)))
+            .collect()
+    }
+
     pub(super) fn union_mode(
         &self,
         o: &serde_json::Map<String, Value>,
         branches: &[(Value, Pointer)],
         out: &mut [Variant],
     ) -> UnionMode {
-        let resolved: Vec<Option<serde_json::Map<String, Value>>> = branches
-            .iter()
-            .map(|(b, _)| self.deref(b).and_then(|(v, _)| v.as_object().cloned()).map(|m| self.flatten_all_of(m)))
-            .collect();
+        let resolved = self.resolved(branches);
         let all_objects = resolved.iter().all(Option::is_some)
             && out.iter().all(|v| matches!(self.space_kind(&v.ty), JsonKind::Object | JsonKind::Any));
         // 1. Explicit discriminator.
@@ -709,7 +715,7 @@ impl Builder<'_> {
             // picked: the union is then decoded as if it had no discriminator.
             let all: Vec<&String> = out.iter().flat_map(|v| &v.tags).collect();
             let reachable = out.iter().enumerate().all(|(i, v)| !v.tags.is_empty() || default == Some(i));
-            if reachable && all.iter().collect::<BTreeSet<_>>().len() == all.len() {
+            if reachable && tag::distinct(&all) {
                 return UnionMode::Tagged { property: prop.to_owned(), default };
             }
             for v in out.iter_mut() {
@@ -768,7 +774,7 @@ impl Builder<'_> {
         // integer + number overlap: integer must be tried first (ByKind handles it).
         let kinds: BTreeSet<JsonKind> = variants.iter().map(|v| self.space_kind(&v.ty)).collect();
         let mode = if kinds.len() == variants.len() { UnionMode::ByKind } else { UnionMode::Untagged };
-        Kind::Union(Union { variants, mode, open: false, rest: false, exclusive: false })
+        Kind::Union(Union { variants, mode, open: false, rest: false, exclusive: false, pins: None })
     }
 }
 

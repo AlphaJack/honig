@@ -416,6 +416,21 @@ fn guards(space: &Space<'_>, u: &Union, value: &TokenStream) -> Vec<Option<Token
         .collect()
 }
 
+/// Returns the code that keeps the error `e` of variant `i` of `u`, pointed at by `point`: the error of the variant whose
+/// constant the value carries is the one to report, else the first.
+fn failed(u: &Union, i: usize, point: &TokenStream) -> TokenStream {
+    match u.pins.as_ref().and_then(|(p, c)| Some((p, c[i].as_ref()?))) {
+        Some((property, constant)) => quote! {
+            if v.tag(#property).as_deref() == Some(#constant) {
+                first = Some((e.to_string(), #point));
+            } else {
+                first.get_or_insert_with(|| (e.to_string(), #point));
+            }
+        },
+        None => quote!(first.get_or_insert_with(|| (e.to_string(), #point));),
+    }
+}
+
 /// Tries each branch in the order of the variant names. `anyOf` has no order, so a reorder of the branches in the
 /// description changes no decoded value.
 /// `memo`: a decision made before names the one branch to try, `won` ([`remembered`]).
@@ -455,21 +470,22 @@ pub(super) fn untagged(space: &Space<'_>, u: &Union, memo: bool) -> TokenStream 
         let attempt = if union {
             let it = ty(space, inner, false);
             let x = if boxed { quote!(x.as_ref()) } else { quote!(x) };
+            let failed = failed(u, i, &quote!(::honig::__private::point_into::<#t>));
             quote! {
                 match v.decode_ref::<#t>() {
                     Ok(x) if !matches!(#x, #it::Other(_)) => #matched,
                     Ok(_) => {}
-                    Err(e) => { first.get_or_insert_with(|| (e.to_string(), ::honig::__private::point_into::<#t>)); }
+                    Err(e) => { #failed }
                 }
             }
         } else {
             let point = decoded(space, &v.ty);
-            let point = quote!(::honig::__private::point_into::<#point>);
+            let failed = failed(u, i, &quote!(::honig::__private::point_into::<#point>));
             let decoded = decode_ref(space, &v.ty);
             quote! {
                 match #decoded {
                     Ok(x) => #matched,
-                    Err(e) => { first.get_or_insert_with(|| (e.to_string(), #point)); }
+                    Err(e) => { #failed }
                 }
             }
         };
