@@ -88,6 +88,22 @@ pub(crate) const PROTOCOLS: [&str; 2] = ["ws", "wss"];
 /// The protocols of HTTP servers.
 pub(crate) const HTTP_PROTOCOLS: [&str; 2] = ["http", "https"];
 
+impl Channel {
+    /// Returns the channel as the other side sees it: it receives what this side sends, and answers the replies this
+    /// side asks for.
+    pub(crate) fn mirrored(&self) -> Self {
+        let mut other = self.clone();
+        std::mem::swap(&mut other.sends, &mut other.receives);
+        for reply in &mut other.replies {
+            reply.asks = !reply.asks;
+        }
+        for op in &mut other.operations {
+            op.receives = !op.receives;
+        }
+        other
+    }
+}
+
 impl Server {
     /// Does it carry WebSockets?
     pub(crate) fn is_websocket(&self) -> bool {

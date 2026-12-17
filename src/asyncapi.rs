@@ -99,7 +99,14 @@ pub(crate) fn read(doc: &Value, diags: &mut Diagnostics) -> Option<(Value, Messa
     if !carried.is_empty() {
         openapi["servers"] = http::servers(carried);
     }
-    let sockets = ws::read(&channels, &mut openapi, diags);
-    let operations = http::read(&channels, &mut openapi, diags);
+    let role = ws::role(&channels, diags);
+    let sockets = ws::read(&channels, role, &mut openapi, diags);
+    // An HTTP path is the server's: a document of the client is read as the server sees it.
+    let operations = match role {
+        ws::Role::Server => http::read(&channels, &mut openapi, diags),
+        ws::Role::Client => {
+            http::read(&channels.iter().map(read::Channel::mirrored).collect::<Vec<_>>(), &mut openapi, diags)
+        }
+    };
     Some((openapi, Messaging { channels, sockets, operations }))
 }

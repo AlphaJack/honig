@@ -419,4 +419,36 @@ operations:
             ])
         );
     }
+
+    /// A document of the client, as a request that asks for a reply shows, is read as the server sees it: the order
+    /// that the client sends is the body of a `POST`, and the reply it asks for the response.
+    #[test]
+    fn a_document_of_the_client_is_read_as_the_server_sees_it() {
+        let (openapi, diags) = read(
+            r"
+asyncapi: 3.1.0
+info: {title: Shop client, version: 1.0.0}
+servers:
+  shop: {host: shop.example.com, protocol: https}
+channels:
+  orders:
+    address: /orders
+    messages:
+      order: {payload: {type: object, properties: {productId: {type: string}}}}
+      accepted: {payload: {type: object, properties: {orderId: {type: string}}}}
+operations:
+  sendOrder:
+    action: send
+    channel: {$ref: '#/channels/orders'}
+    messages: [{$ref: '#/channels/orders/messages/order'}]
+    reply: {messages: [{$ref: '#/channels/orders/messages/accepted'}]}
+",
+        );
+        assert!(diags.is_empty(), "{diags:?}");
+        let send = &openapi["paths"]["/orders"]["post"];
+        assert_eq!(send["requestBody"]["content"]["application/json"]["schema"]["$ref"], "#/components/schemas/order");
+        let reply = &send["responses"]["200"]["content"]["application/json"]["schema"];
+        assert_eq!(reply["$ref"], "#/components/schemas/accepted");
+        assert!(openapi["paths"]["/orders"].get("get").is_none());
+    }
 }

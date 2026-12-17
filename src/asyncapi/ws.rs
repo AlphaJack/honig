@@ -50,13 +50,12 @@ pub(crate) struct Socket {
 /// Marks a path item of `components/pathItems` as the handshake of a WebSocket. Its value is the address.
 pub(crate) const HANDSHAKE: &str = "x-honig-handshake";
 
-/// Returns the sockets of the channels of `openapi`, their message unions added to its schemas and the `GET` of their
-/// handshakes to its path items.
-pub(crate) fn read(channels: &[Channel], openapi: &mut Value, diags: &mut Diagnostics) -> Vec<Socket> {
+/// Returns the sockets of the channels of `openapi`, of the application on the side `role`, their message unions added
+/// to its schemas and the `GET` of their handshakes to its path items.
+pub(crate) fn read(channels: &[Channel], role: Role, openapi: &mut Value, diags: &mut Diagnostics) -> Vec<Socket> {
     let Some(schemas) = openapi.pointer_mut("/components/schemas").and_then(Value::as_object_mut) else {
         return vec![];
     };
-    let role = role(channels, diags);
     let mut sockets: Vec<Socket> = vec![];
     // The channels of each socket and the parameters of its handshake.
     let mut members: Vec<Vec<&Channel>> = vec![];
@@ -148,17 +147,19 @@ fn server_key(members: &[&Channel], channels: &[Channel]) -> Option<String> {
     (alone && whole).then_some(key)
 }
 
-/// Returns the side the application is, as its operations with `reply` show: one that answers is the server, one that
-/// only asks is the client. With no `reply` nothing shows it: the server's, with a warning.
-fn role(channels: &[Channel], diags: &mut Diagnostics) -> Role {
-    let websocket: Vec<&Channel> = channels.iter().filter(|c| on_websocket(c)).collect();
-    let replies = || websocket.iter().flat_map(|c| &c.replies);
+/// Returns the side the application is, as its operations with `reply` on HTTP and WebSocket channels show: one that
+/// answers is the server, one that only asks is the client. With no `reply` nothing shows it: the server's, with a
+/// warning when it has WebSocket channels.
+pub(crate) fn role(channels: &[Channel], diags: &mut Diagnostics) -> Role {
+    let carried = || channels.iter().filter(|c| on_websocket(c) || c.servers.iter().any(Server::is_http));
+    let replies = || carried().flat_map(|c| &c.replies);
     if replies().any(|r| !r.asks) {
         return Role::Server;
     }
     if replies().any(|r| r.asks) {
         return Role::Client;
     }
+    let websocket: Vec<&Channel> = channels.iter().filter(|c| on_websocket(c)).collect();
     if websocket.iter().any(|c| !c.sends.is_empty() || !c.receives.is_empty()) {
         diags.warning(
             Pointer::from_escaped("/operations"),
