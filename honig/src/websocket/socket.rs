@@ -162,11 +162,14 @@ impl fmt::Debug for Socket {
 }
 
 impl Socket {
-    /// Returns the next message, or `None` once the socket is closed.
+    /// Returns the next message, or `None` once the socket is closed: also after it returned an error.
     ///
     /// # Errors
     /// The peer broke the protocol, which closes the socket, or the connection failed.
     pub async fn recv(&mut self) -> Option<Result<Message, SocketError>> {
+        if self.done {
+            return None;
+        }
         loop {
             match self.decoder.next_event() {
                 Ok(Some(Event::Text(text))) => return Some(Ok(Message::Text(text))),
@@ -188,7 +191,6 @@ impl Socket {
                     self.finish();
                     return None;
                 }
-                Ok(None) if self.done => return None,
                 Ok(None) => {}
                 Err(Violation { code, reason }) => {
                     self.close(CloseFrame::new(code, reason)).await;
@@ -460,6 +462,36 @@ mod tests {
         assert!(Pin::new(&mut frames).poll_piece(&mut cx).is_pending());
         drop(out);
         assert!(matches!(Pin::new(&mut frames).poll_piece(&mut cx), Poll::Ready(None)));
+    }
+
+    /// A socket that the peer broke returns its error once, then `None`: a loop that receives until `None` ends.
+    #[cfg(feature = "server")]
+    #[test]
+    fn a_broken_socket_ends_after_its_error() {
+        const LIMIT: usize = 16;
+        const PATIENCE: std::time::Duration = std::time::Duration::from_secs(5);
+        let (ended, end) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            crate::block_on(async {
+                let server = tower::service_fn(|mut req: crate::Request| async move {
+                    let accepted = match crate::websocket::handshake::accept_socket(&mut req) {
+                        Ok(accepted) => accepted,
+                        Err(refused) => return Ok::<_, std::convert::Infallible>(refused),
+                    };
+                    Ok(accepted.open(LIMIT, |mut socket| async move { while socket.recv().await.is_some() {} }))
+                });
+                let uri = "http://shop.example.com/stock".parse().unwrap();
+                let (mut req, mut opening) = crate::websocket::open(uri, http::Version::HTTP_11).unwrap();
+                *req.body_mut() = opening.frames().unwrap();
+                let (head, body) = tower::ServiceExt::oneshot(server, req).await.unwrap().into_parts();
+                let mut socket = opening.finish(&head, body.into_stream(), LIMIT).unwrap().0;
+                let text = "restocked".repeat(LIMIT);
+                socket.send(crate::websocket::Message::Text(text)).await.unwrap();
+                while socket.recv().await.is_some() {}
+            });
+            let _sent = ended.send(());
+        });
+        assert!(end.recv_timeout(PATIENCE).is_ok(), "the session of the server receives for ever");
     }
 
     /// Frames queued while the body waited leave in one piece: one write for a burst of answers.
