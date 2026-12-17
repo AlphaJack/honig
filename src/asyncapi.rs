@@ -1,6 +1,7 @@
 //! The channels of AsyncAPI descriptions and the WebSocket connections they open.
 
 pub(crate) mod read;
+mod upgrade;
 pub(crate) mod ws;
 
 use serde_json::Value;

@@ -1,0 +1,43 @@
+asyncapi: 2.6.0
+info:
+  title: Restocks
+  version: 1.0.0
+  description: A warehouse client asks the shop to restock a product, and the shop tells it when the stock arrives.
+servers:
+  shop:
+    url: wss://shop.example.com/v2
+    protocol: wss
+channels:
+  /restocks/{warehouse}:
+    parameters:
+      warehouse:
+        description: The warehouse whose stock the connection follows.
+        schema: {type: string, enum: [north, south]}
+    publish:
+      operationId: receiveRestock
+      summary: Asks for a restock of a product.
+      message: {$ref: '#/components/messages/Restock'}
+    subscribe:
+      operationId: sendRestocked
+      summary: Tells the client that the stock of a product arrived.
+      message: {$ref: '#/components/messages/Restocked'}
+components:
+  messages:
+    Restock:
+      messageId: restock
+      payload:
+        type: object
+        required: [type, productId, quantity]
+        properties:
+          type: {const: restock}
+          productId: {type: string}
+          quantity: {type: integer, minimum: 1}
+    Restocked:
+      messageId: restocked
+      payload:
+        type: object
+        required: [type, productId, stock]
+        properties:
+          type: {const: restocked}
+          productId: {type: string}
+          stock: {type: integer}
