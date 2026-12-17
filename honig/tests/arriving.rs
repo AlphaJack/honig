@@ -76,7 +76,7 @@ fn an_item_that_does_not_decode_is_an_error_and_the_next_one_still_reads() {
     let results = read_all(arriving(&[b"{\"a\":1}\n{\"a\":\"x\"}\n{\"a\":2}\n"]));
     assert_eq!(results.len(), 3);
     assert_eq!(results[0], Ok(Event { a: 1 }));
-    assert!(results[1].as_ref().is_err_and(|e| e.starts_with("cannot decode request")), "{:?}", results[1]);
+    assert!(results[1].as_ref().is_err_and(|e| e.starts_with("/body/a: ")), "{:?}", results[1]);
     assert_eq!(results[2], Ok(Event { a: 2 }));
 }
 

@@ -45,8 +45,8 @@ pub trait DecodeSide: Copy {
 impl DecodeSide for Option<u16> {
     type Error = ClientError;
     fn fail(self, e: DecodeError) -> ClientError {
-        let status = self.and_then(|s| s.try_into().ok());
-        ClientError::Decode { status, message: e.message, body: e.body, pointer: e.pointer }
+        let Some(status) = self else { return ClientError::Rejected(Incoming.fail(e)) };
+        ClientError::Decode { status: status.try_into().ok(), message: e.message, body: e.body, pointer: e.pointer }
     }
 }
 
@@ -60,9 +60,11 @@ pub struct Incoming;
 impl DecodeSide for Incoming {
     type Error = crate::Rejection;
     fn fail(self, e: DecodeError) -> crate::Rejection {
-        let malformed = e.malformed;
-        let error = None.fail(e);
-        if malformed { crate::Rejection::Decode(error.to_string()) } else { error.into() }
+        if e.malformed {
+            crate::Rejection::Decode(format!("cannot decode request: {}", e.message))
+        } else {
+            crate::Rejection::Invalid(crate::reject::decode_violation(&e.pointer, &e.message))
+        }
     }
 }
 

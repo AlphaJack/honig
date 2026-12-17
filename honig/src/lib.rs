@@ -94,7 +94,7 @@ pub use client::transport::{Transport, send};
 #[cfg(feature = "base64")]
 pub use codec::PartTypes;
 pub use decimal::{Decimal, Decimal128};
-pub use error::{ApiError, ClientError, ErrorBody};
+pub use error::{ApiError, ClientError, ErrorBody, Rejection};
 pub use formatted::Formatted;
 pub use formatted::UuidStr;
 pub use formatted::{DateStr, DateTimeLocalStr, DateTimeStr, Decimal128Str, DecimalStr, DurationStr, HttpDateStr};
@@ -111,7 +111,7 @@ pub use jiff;
 pub use links::Exchange;
 pub use message::{Request, Response};
 pub use nullable::Nullable;
-pub use reject::{Problem, ProblemError, RejectedRequest, Rejection};
+pub use reject::{Problem, ProblemError, RejectedRequest};
 #[cfg(feature = "server")]
 pub use server::auth::{Basic, Granted, SatisfiedSecurity};
 #[cfg(feature = "server")]

@@ -6,7 +6,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::task::{Context, Poll, ready};
 
-use crate::{ClientError, source::BodyError, source::BodySource, source::CollectFuture};
+use crate::{ClientError, Rejection, source::BodyError, source::BodySource, source::CollectFuture};
 use std::fmt;
 
 /// Returns the `Content-Length` that a request declares. It sizes the buffer of its body.
@@ -146,12 +146,12 @@ where
         let this = self.get_mut();
         if this.seen > this.limit {
             ready!(this.drain.poll(&mut this.body, cx));
-            return Poll::Ready(Some(Err(ClientError::TooLarge(this.limit))));
+            return Poll::Ready(Some(Err(ClientError::Rejected(Rejection::PayloadTooLarge(this.limit)))));
         }
         loop {
             let Some(frame) = ready!(Pin::new(&mut this.body).poll_frame(cx)) else { return Poll::Ready(None) };
             let data = match frame {
-                Err(e) => return Poll::Ready(Some(Err(ClientError::Transport(e.to_string())))),
+                Err(e) => return Poll::Ready(Some(Err(ClientError::Rejected(Rejection::Unreadable(e.to_string()))))),
                 Ok(frame) => match frame.into_data() {
                     Ok(data) if !data.is_empty() => data,
                     Ok(_) | Err(_) => continue,
@@ -160,7 +160,7 @@ where
             this.seen += data.len();
             if this.seen > this.limit {
                 ready!(this.drain.poll(&mut this.body, cx));
-                return Poll::Ready(Some(Err(ClientError::TooLarge(this.limit))));
+                return Poll::Ready(Some(Err(ClientError::Rejected(Rejection::PayloadTooLarge(this.limit)))));
             }
             return Poll::Ready(Some(Ok(data)));
         }
@@ -278,7 +278,11 @@ mod tests {
         assert!(
             matches!(
                 past.as_slice(),
-                [Some(Ok(_)), Some(Err(ClientError::TooLarge(5))), Some(Err(ClientError::TooLarge(5)))]
+                [
+                    Some(Ok(_)),
+                    Some(Err(ClientError::Rejected(Rejection::PayloadTooLarge(5)))),
+                    Some(Err(ClientError::Rejected(Rejection::PayloadTooLarge(5))))
+                ]
             ),
             "{past:?}"
         );

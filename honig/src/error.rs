@@ -2,6 +2,8 @@
 
 use std::fmt;
 
+use crate::checks::Violation;
+
 /// Client-side error of a generated operation call.
 #[derive(Debug)]
 #[non_exhaustive]
@@ -12,7 +14,7 @@ pub enum ClientError {
     Encode(String),
     /// A documented response does not fit its schema. `pointer` says where.
     Decode {
-        /// HTTP status code of the response, `None` for a request that a server decodes.
+        /// HTTP status code of the response, `None` for a WebSocket message.
         status: Option<http::StatusCode>,
         /// What failed to decode.
         message: String,
@@ -55,6 +57,9 @@ pub enum ClientError {
     /// the request is not sent. The text lists the alternatives: schemes joined with `+` when one needs several, or with
     /// `or` when one can choose which one to send.
     MissingCredentials(String),
+    /// A request that a server receives failed while its body arrived or decoded: `?` in a handler answers with the
+    /// status of the [`Rejection`].
+    Rejected(Rejection),
 }
 
 impl ClientError {
@@ -83,7 +88,7 @@ impl fmt::Display for ClientError {
         match self {
             Self::Transport(m) => write!(f, "transport error: {m}"),
             Self::Encode(m) => write!(f, "cannot encode request: {m}"),
-            Self::Decode { status: None, message, .. } => write!(f, "cannot decode request: {message}"),
+            Self::Decode { status: None, message, .. } => write!(f, "cannot decode message: {message}"),
             Self::Decode { status: Some(status), message, .. } => {
                 write!(f, "cannot decode {} response: {message}", status.as_u16())
             }
@@ -98,6 +103,7 @@ impl fmt::Display for ClientError {
             Self::ErrorResponse { response, .. } => write!(f, "{response}"),
             Self::TooLarge(limit) => write!(f, "body exceeds {limit} bytes"),
             Self::MissingCredentials(wanted) => write!(f, "the request needs credentials for {wanted}"),
+            Self::Rejected(rejection) => write!(f, "{rejection}"),
         }
     }
 }
@@ -242,6 +248,60 @@ impl ApiError {
             Err(other) => Self::detailed(http::StatusCode::SERVICE_UNAVAILABLE, other.to_string()),
         }
     }
+}
+
+/// Why the server answered with an error. Each rejection has its own status. The [`RejectedRequest`](crate::RejectedRequest) that the server's
+/// `error_response` renders contains it (default: RFC 9457 `problem+json`).
+///
+/// A handler that consumes a request body as it arrives gets it as the error of a chunk or an item. `?` turns it into
+/// an [`ApiError`] with the same status.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum Rejection {
+    /// No route matches the path (404).
+    NotFound,
+    /// The path exists but the method does not (405). It lists the allowed methods.
+    MethodNotAllowed(Vec<&'static str>),
+    /// No operation of the API declares the method (501, RFC 9110 section 15.6.2).
+    NotImplemented,
+    /// The request target is not a path (400): `*` with a method other than `OPTIONS`, or the authority of a
+    /// `CONNECT` (RFC 9112 section 3.2), or a target with a byte outside ASCII (RFC 3986 section 2).
+    InvalidTarget,
+    /// An HTTP/1.1 request has no `Host`, more than one, or one that is not a host and an optional port (400, RFC 9112
+    /// section 3.2).
+    InvalidHost,
+    /// `Accept` matches none of the response media types the operation offers (406): those types.
+    NotAcceptable(Vec<&'static str>),
+    /// The request body exceeds the limit in bytes (413).
+    PayloadTooLarge(usize),
+    /// The `Content-Type` of the body is none that the operation declares: (sent, declared) (415).
+    UnsupportedMediaType(String, String),
+    /// The body has a `Content-Encoding` other than `identity`, which the server does not inflate: the coding sent
+    /// (415, RFC 9110 section 15.5.16). A layer outside the server inflates it.
+    UnsupportedEncoding(String),
+    /// The body does not decode for a cause that points to no place in the request, such as a JSON body that is no JSON
+    /// text (400).
+    Decode(String),
+    /// The body did not arrive. The connection broke or a timeout of yours passed. It carries why (400).
+    Unreadable(String),
+    /// What the request carries is wrong (400): a parameter or a value of the body that is missing, does not decode or
+    /// breaks a constraint. The violation says where (`/query/limit`, `/body/sku`) and why. A request is refused at its
+    /// first violation, so there is one.
+    Invalid(Violation),
+    /// No security requirement was satisfied (401).
+    Unauthorized,
+    /// A plain request to the address of a WebSocket: only a handshake opens it (426, RFC 9110 section 15.5.22). The
+    /// response asks for `Upgrade: websocket`.
+    UpgradeRequired,
+    /// A WebSocket handshake from a web page of another site (403, RFC 6455 section 10.2): its `Origin` is not the
+    /// server's own.
+    ForeignOrigin,
+    /// One of your layers refused the request.
+    Layer(ApiError),
+    /// The handler returned `Err`.
+    Handler(ApiError),
+    /// The handler's response could not be encoded (500).
+    Encode(String),
 }
 
 #[cfg(test)]
