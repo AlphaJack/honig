@@ -132,6 +132,10 @@ components:
         connectionID: {type: integer}
         status: {$ref: '#/components/schemas/status'}
         version: {type: string}
+        batch:
+          description: The batch of stock it counts, twice around a dash. A backreference keeps a match from memo points, so it can take seconds.
+          type: string
+          pattern: '^([A-Z]+)+-\1$'
     status:
       type: string
       enum: [online, maintenance, closed]

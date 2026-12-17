@@ -546,7 +546,7 @@ impl Client {
             ),
             self.max_body_bytes,
         );
-        session.await.map(SupportClient)
+        limited(self.max_pattern_time, session).await.map(SupportClient)
     }
 }
 /// A connection to `/support`, from [`Client`].
