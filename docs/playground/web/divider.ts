@@ -29,12 +29,16 @@ export function divider(split: HTMLElement, main: HTMLElement) {
     split.classList.add("drag");
     document.body.classList.add("dragging");
     const move = (ev: PointerEvent) => place(ev.clientX - box().left);
+    // A touch that the browser takes back, such as a scroll, ends with a cancel instead.
     const up = () => {
       split.removeEventListener("pointermove", move);
+      split.removeEventListener("pointerup", up);
+      split.removeEventListener("pointercancel", up);
       split.classList.remove("drag");
       document.body.classList.remove("dragging");
     };
     split.addEventListener("pointermove", move);
-    split.addEventListener("pointerup", up, { once: true });
+    split.addEventListener("pointerup", up);
+    split.addEventListener("pointercancel", up);
   });
 }

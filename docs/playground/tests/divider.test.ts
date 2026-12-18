@@ -44,3 +44,26 @@ test("the width of the left pane comes back on the next visit", async () => {
   panes();
   expect(left()).toBe("384px");
 });
+
+test("a width stored in a wider window leaves the right pane 320 px", async () => {
+  await page.viewport(1200, 600);
+  localStorage.clear();
+  document.body.style.removeProperty("--left");
+  const { main, split } = panes();
+  for (let n = 0; n < 40; n++) press(split, "ArrowRight");
+  main.style.width = "700px";
+  expect(main.lastElementChild!.getBoundingClientRect().width).toBe(320);
+  main.remove();
+});
+
+test("a touch drag moves the divider and a cancelled one ends", async () => {
+  await page.viewport(1200, 600);
+  const { main, split } = panes();
+  expect(getComputedStyle(split).touchAction).toBe("none");
+  split.setPointerCapture = () => {};
+  split.dispatchEvent(new PointerEvent("pointerdown", { pointerId: 1, pointerType: "touch" }));
+  expect(document.body.classList.contains("dragging")).toBe(true);
+  split.dispatchEvent(new PointerEvent("pointercancel", { pointerId: 1, pointerType: "touch" }));
+  expect(document.body.classList.contains("dragging")).toBe(false);
+  main.remove();
+});
