@@ -20,7 +20,7 @@ export default defineConfig({
         extends: true,
         test: {
           name: "browser",
-          include: ["tests/**/*.test.ts"],
+          include: ["tests/*.test.ts"],
           testTimeout: 120_000,
           // The layout tests load the page's stylesheet.
           css: true,
@@ -29,6 +29,22 @@ export default defineConfig({
             headless: true,
             provider: playwright(),
             instances: [{ browser: "chromium" }, { browser: "firefox" }],
+          },
+        },
+      },
+      // A phone: a touch screen, so `(pointer: coarse)` holds. Firefox emulates no phone.
+      {
+        extends: true,
+        test: {
+          name: "touch",
+          include: ["tests/touch/*.test.ts"],
+          testTimeout: 120_000,
+          css: true,
+          browser: {
+            enabled: true,
+            headless: true,
+            provider: playwright({ contextOptions: { hasTouch: true, isMobile: true } }),
+            instances: [{ browser: "chromium" }],
           },
         },
       },
