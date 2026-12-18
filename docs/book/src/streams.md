@@ -40,7 +40,7 @@ When you receive one, it is a stream that parses each item as it arrives: the pr
 
 A stream of events reconnects by itself and resumes after the last event: the client sends the last `id` back as `Last-Event-ID`. `no_reconnect` turns that off, as the program does. `max_retries(5)` gives up after five failed reconnections in a row. [Request handling](request-handling.md#how-a-stream-of-events-reconnects) describes when the stream waits, retries and ends.
 
-The server decides how a client comes back. `Sse::with_id` gives an event the `id` to resume from, and `Items::retry` says how long to wait. Answer `204` to a client that must stop reconnecting, or a status that you declare, such as the feed's `409`, when you can no longer resume after its `id`: the stream ends with `ClientError::ErrorResponse`. Between events the server sends a heartbeat, so a proxy keeps a quiet connection open.
+The server decides how a client comes back. `Sse::with_id` gives an event the `id` to resume from, and `Items::retry` says how long to wait. Answer `204` to a client that must stop reconnecting, or a status that you declare, such as the feed's `409`, when you can no longer resume after its `id`: the stream ends with `ClientError::ErrorResponse`. Between events the server sends a keep-alive comment, so a proxy keeps a quiet connection open.
 
 ## The server side
 

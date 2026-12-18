@@ -15,7 +15,7 @@ impl<T: ?Sized> MaybeSync for T {}
 pub type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + 'a>>;
 
 /// Returns `items` as they are. A browser serves no event stream: nothing needs a beat to keep it open.
-pub(crate) fn heartbeat<S>(items: S, _: Duration, _: fn() -> S::Item) -> S
+pub(crate) fn keep_alive<S>(items: S, _: Duration, _: fn() -> S::Item) -> S
 where
     S: futures_core::Stream + Unpin,
 {

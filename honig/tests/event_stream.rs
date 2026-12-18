@@ -1,4 +1,4 @@
-//! An event stream that reconnects as the WHATWG `EventSource` does. Also the records and heartbeat of a server.
+//! An event stream that reconnects as the WHATWG `EventSource` does. Also the records and keep-alive comments of a server.
 
 #![expect(clippy::unwrap_used, reason = "test code fails loudly")]
 
@@ -268,10 +268,10 @@ fn an_item_that_fails_to_encode_sends_nothing_of_itself() {
 }
 
 #[test]
-fn a_quiet_stream_sends_a_heartbeat() {
+fn a_quiet_stream_sends_a_keep_alive_comment() {
     let quiet = Items::events(futures_util::stream::pending::<Sse<String>>());
     let mut resp = new_response(StatusCode::OK);
-    set_items(&mut resp, SSE, quiet.heartbeat(Duration::from_millis(10)), Framing::Sse).unwrap();
+    set_items(&mut resp, SSE, quiet.keep_alive(Duration::from_millis(10)), Framing::Sse).unwrap();
     let first = block_on(resp.into_body().into_stream().next()).unwrap().unwrap();
     assert_eq!(&first[..], b": \n\n");
 }

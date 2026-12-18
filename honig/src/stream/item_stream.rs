@@ -87,14 +87,14 @@ type Decode<T> = fn(&mut Decoder<T>, &mut Context<'_>) -> Poll<Option<Result<T, 
 pub(crate) enum Inner<T> {
     /// Items decoded from a body as it arrives.
     Decoding(Box<Decoder<T>>),
-    /// Items that your code produces. `heartbeat`: the quiet time after which an event stream sends a comment.
-    Produced { feed: Feed<T>, heartbeat: Option<Duration> },
+    /// Items that your code produces. `keep_alive`: the quiet time after which an event stream sends a comment.
+    Produced { feed: Feed<T>, keep_alive: Option<Duration> },
 }
 
 /// How long an event stream stays quiet before it sends an empty comment, unless
-/// [`Items::heartbeat`](super::Items::heartbeat) sets another time. It is the interval that the HTML standard suggests
+/// [`Items::keep_alive`](super::Items::keep_alive) sets another time. It is the interval that the HTML standard suggests
 /// for server-sent events. Common proxies close a connection that is idle for 60 seconds.
-pub(super) const HEARTBEAT: Duration = Duration::from_secs(15);
+pub(super) const KEEP_ALIVE: Duration = Duration::from_secs(15);
 
 /// No item is pinned: each is decoded or pulled out of a boxed stream.
 impl<T> Unpin for ItemStream<T> {}
@@ -127,14 +127,14 @@ impl<T> ItemStream<T> {
 
     /// Returns the items of `feed`.
     pub(crate) fn produced(feed: Feed<T>) -> Self {
-        Self::with(Inner::Produced { feed, heartbeat: None })
+        Self::with(Inner::Produced { feed, keep_alive: None })
     }
 
-    /// Runs `f` on the heartbeat of items that your code produces. `None` for a body that arrives.
-    pub(super) fn heartbeat<R>(&self, f: impl FnOnce(&mut Option<Duration>) -> R) -> Option<R> {
+    /// Runs `f` on the keep-alive time of items that your code produces. `None` for a body that arrives.
+    pub(super) fn keep_alive<R>(&self, f: impl FnOnce(&mut Option<Duration>) -> R) -> Option<R> {
         let mut held = self.0.lock().ok()?;
         match held.as_mut()? {
-            Inner::Produced { heartbeat, .. } => Some(f(heartbeat)),
+            Inner::Produced { keep_alive, .. } => Some(f(keep_alive)),
             Inner::Decoding(_) => None,
         }
     }
