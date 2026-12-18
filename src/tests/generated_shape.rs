@@ -2329,7 +2329,7 @@ fn a_property_of_one_reference_has_the_referenced_type() {
         &common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files,
         "types.rs",
     ));
-    assert!(types.contains("///Thekey.#[serde(default,skip_serializing_if=\"Option::is_none\",deserialize_with=\"::honig::__private::not_null\")]pubkey:Option<TagKey>"), "{types}");
+    assert!(types.contains("///Thekey.#[serde(default,skip_serializing_if=\"Option::is_none\",deserialize_with=\"not_null\")]pubkey:Option<TagKey>"), "{types}");
     assert!(
         types.contains("pubbuyer:::honig::Nullable<Account>")
             && types.contains("pubrecipient:::honig::Nullable<Account>"),
@@ -2544,7 +2544,7 @@ fn an_object_is_one_runtime_macro_with_a_field_per_line() {
     let squashed = common::squash(&types);
     let fields = concat!(
         "pubname:String,",
-        "#[serde(default,skip_serializing_if=\"Option::is_none\",deserialize_with=\"::honig::__private::not_null\")]",
+        "#[serde(default,skip_serializing_if=\"Option::is_none\",deserialize_with=\"not_null\")]",
         "pubcount:Option<i64>,",
         "#[serde(default,skip_serializing_if=\"::honig::Nullable::is_absent\")]",
         "pubowner:::honig::Nullable<String>",

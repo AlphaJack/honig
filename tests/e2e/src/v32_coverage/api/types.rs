@@ -5,8 +5,8 @@ use ::honig::__private::{
     check_decimal_range, check_format, check_len, check_multiple, check_multiple_text,
     check_pattern, check_range, check_required, check_unique, collect_violations,
     content_equal, fail, fits_fields, json_decode, kept_members, merge_branch, no_branch,
-    other_entries, pattern_entries, pattern_matches, point_into, record_unless,
-    serialize_tagged, to_value, violation, violation_of,
+    not_null, other_entries, pattern_entries, pattern_matches, point_into, record_unless,
+    required_nullable, serialize_tagged, to_value, violation, violation_of,
 };
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Channel {
@@ -556,7 +556,7 @@ impl TryFrom<VoucherProperties> for Voucher {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub gift: Option<String>,
         #[serde(flatten)]
@@ -580,7 +580,7 @@ impl LabelSet {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub shelf: Option<String>,
         #[serde(flatten)]
@@ -607,7 +607,7 @@ pub type Units = i64;
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub amount: Option<SettlementAmountChecked>,
     }
@@ -628,7 +628,7 @@ pub type LedgerAmount = ::honig::Decimal;
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub replacement: Option<()>,
     }
@@ -650,7 +650,7 @@ impl ProductRetirement {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub reservation: Option<String>,
     }
@@ -668,7 +668,7 @@ impl WarehouseInventoryReservationCancellationConfirmationSummary {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub retry: Option<String>,
     }
@@ -789,13 +789,13 @@ impl<'de> serde::Deserialize<'de> for CardOptions {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub capture_method: Option<String>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub installments: Option<i64>,
     }
@@ -816,13 +816,13 @@ impl CardSettings {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub capture_method: Option<String>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub setup_future_usage: Option<String>,
     }
@@ -1044,13 +1044,13 @@ impl Shape {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub code: Option<i64>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub message: Option<String>,
     }
@@ -1088,7 +1088,7 @@ impl TryFrom<serde_json::Value> for Nothing {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub label: Option<String>,
     }
@@ -1156,55 +1156,55 @@ impl TextNote {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub region: Option<String>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub period: Option<String>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub currency: Option<String>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub top_product: Option<String>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub top_buyer: Option<String>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub notes: Option<String>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub author: Option<String>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub approved_by: Option<String>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub channel: Option<String>,
     }
@@ -1292,7 +1292,7 @@ impl SchemaVersion {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub builder: Option<String>,
     }
@@ -1385,7 +1385,7 @@ impl Seal {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub jars: Option<i64>,
     }
@@ -1791,7 +1791,7 @@ impl TryFrom<i64> for PackSize {
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct Restock {
         pub sku: String,
-        #[serde(deserialize_with = "::honig::__private::required_nullable")]
+        #[serde(deserialize_with = "required_nullable")]
         pub due: Option<String>,
     }
 }
@@ -1945,7 +1945,7 @@ impl Restock {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub name: Option<String>,
         #[serde(flatten, deserialize_with = "LabelTags::read_pattern_1")]
@@ -2226,7 +2226,7 @@ pub type OptionalSku = Option<String>;
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub sku: Option<ShelfLabelSkuChecked>,
     }
@@ -4553,13 +4553,13 @@ pub enum StoreCode {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub judges: Option<std::collections::BTreeMap<String, TastingJudgesValue>>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub lot: Option<TastingLot>,
     }
@@ -4578,13 +4578,13 @@ impl Tasting {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub preço_por_frasco: Option<f64>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub estoque: Option<ListingEstoque>,
     }
@@ -4648,7 +4648,7 @@ impl From<String> for Tender {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub crop: Option<Crop>,
         #[serde(default = "ImageNote::default_public")]
@@ -5125,7 +5125,7 @@ impl Bottle {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub sealed: Option<bool>,
     }
@@ -5191,7 +5191,7 @@ impl TryFrom<RefundProperties> for Refund {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub colors: Option<SwatchColors>,
     }
@@ -5230,7 +5230,7 @@ impl Gift {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub id: Option<String>,
     }
@@ -5284,7 +5284,7 @@ impl Bundle {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub slots: Option<ShelfSlots>,
     }
@@ -5362,7 +5362,7 @@ impl Dimension {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub code: Option<CouponCode>,
     }
@@ -5380,7 +5380,7 @@ impl Coupon {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub pair: Option<PairingPair>,
     }
@@ -5398,7 +5398,7 @@ impl Pairing {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub tags: Option<TaggingTags>,
     }
@@ -5442,7 +5442,7 @@ impl Build {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub grams: Option<i64>,
     }
@@ -5468,113 +5468,113 @@ impl Weight {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub kinds: Option<UntypedKinds>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub unique: Option<UntypedUnique>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub email: Option<UntypedEmail>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub contains: Option<UntypedContains>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub patterns: Option<UntypedPatternsChecked>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub names: Option<UntypedNames>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub depends: Option<UntypedDepends>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub conditional: Option<UntypedConditional>,
         #[serde(rename = "shapeContains")]
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub shape_contains: Option<UntypedShapeContainsChecked>,
         #[serde(rename = "shapeDepends")]
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub shape_depends: Option<UntypedShapeDependsChecked>,
         #[serde(rename = "shapeRequired")]
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub shape_required: Option<UntypedShapeRequired>,
         #[serde(rename = "shapeMinItems")]
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub shape_min_items: Option<UntypedShapeMinItemsChecked>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub list: Option<UntypedListChecked>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub pair: Option<UntypedPairChecked>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub map: Option<UntypedMap>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub named: Option<UntypedNamed>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub nothing: Option<UntypedNothing>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub code: Option<UntypedCodeChecked>,
     }
@@ -5611,7 +5611,7 @@ impl Untyped {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub tags: Option<BadgedTags>,
     }
@@ -5651,7 +5651,7 @@ impl Contact {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub x: Option<i64>,
     }
@@ -5673,7 +5673,7 @@ impl OfferA {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub y: Option<i64>,
     }
@@ -5713,7 +5713,7 @@ impl Offer {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub list: Option<BasketList>,
     }
@@ -5752,13 +5752,13 @@ impl Lockbox {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub list: Option<MixedListChecked>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub bag: Option<MixedBagChecked>,
     }
@@ -5776,7 +5776,7 @@ impl Mixed {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub count: Option<i64>,
     }
@@ -5794,7 +5794,7 @@ impl Stocked {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub limit: Option<PagedLimit>,
     }
@@ -5927,7 +5927,7 @@ impl Scores {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub tags: Option<LabelsTags>,
     }
@@ -5945,19 +5945,19 @@ impl Labels {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub objects: Option<AllowedObjects>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub mixed: Option<AllowedMixedChecked>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub nulls: Option<AllowedNulls>,
         #[serde(default, skip_serializing_if = "::honig::Nullable::is_absent")]
@@ -5965,7 +5965,7 @@ impl Labels {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub numbers: Option<AllowedNumbers>,
     }
@@ -6498,7 +6498,7 @@ impl From<DeliveryObject> for Delivery {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub shipping: Option<ConsignmentShipping>,
     }
@@ -6570,7 +6570,7 @@ impl From<LifetimeInteger1> for Lifetime {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub ttl: Option<Lifetime>,
     }
@@ -6644,7 +6644,7 @@ impl OrderLineBatch2 {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub width: Option<i64>,
     }
@@ -6663,7 +6663,7 @@ impl ReturnLabelsItem {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub width: Option<i64>,
     }
@@ -6981,7 +6981,7 @@ pub use TextNoteKind as NoteTextNoteKind;
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub crop: Option<Crop>,
         #[serde(default = "NoteImageNote::default_public")]
@@ -6993,13 +6993,13 @@ pub use TextNoteKind as NoteTextNoteKind;
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub text: Option<String>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub size: Option<i64>,
     }
@@ -7257,7 +7257,7 @@ impl PaymentLoan {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub id: Option<String>,
     }
@@ -7278,7 +7278,7 @@ pub type ShelfLabelSku = OptionalSku;
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub signed_at: Option<String>,
     }
@@ -7297,7 +7297,7 @@ impl TastingJudgesValue {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub bottled_at: Option<String>,
     }
@@ -7327,175 +7327,175 @@ pub enum ListingEstoque {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub number: Option<String>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub expiry: Option<String>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub brand: Option<String>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub country: Option<String>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub funding: Option<String>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub issuer: Option<String>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub last4: Option<String>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub network: Option<String>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub wallet: Option<String>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub street: Option<String>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub city: Option<String>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub postcode: Option<String>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub region: Option<String>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub phone: Option<String>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub email: Option<String>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub reference: Option<String>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub descriptor: Option<String>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub currency: Option<String>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub fingerprint: Option<String>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub mandate: Option<String>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub token: Option<String>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub checks: Option<String>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub three_d: Option<String>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub installments: Option<String>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub label: Option<String>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub created: Option<String>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub updated: Option<String>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub note: Option<String>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub source: Option<String>,
     }
@@ -7550,13 +7550,13 @@ impl ImageNoteKind {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub color: Option<String>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub width: Option<Pixels>,
     }
@@ -7624,13 +7624,13 @@ impl From<CropOffsetPoint> for CropOffset {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub x: Option<i64>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub y: Option<i64>,
     }
@@ -7649,7 +7649,7 @@ impl CropOffsetPoint {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub name: Option<String>,
     }
@@ -7668,13 +7668,13 @@ impl OverlapNamed {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub name: Option<String>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub price: Option<i64>,
     }
@@ -7693,7 +7693,7 @@ impl OverlapPriced {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub name: Option<String>,
     }
@@ -7712,13 +7712,13 @@ impl PricedOverlapNamedAmount {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub name: Option<String>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub amount: Option<::honig::Decimal>,
     }
@@ -7737,7 +7737,7 @@ impl PricedOverlapAmount {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub name: Option<String>,
     }
@@ -7756,13 +7756,13 @@ impl OneOfOverlapNamedOnly {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub name: Option<String>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub price: Option<i64>,
     }
@@ -7780,13 +7780,13 @@ impl OneOfOverlapPricedOnly {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub name: Option<String>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub color: Option<String>,
     }
@@ -7804,13 +7804,13 @@ impl TieObject1 {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub name: Option<String>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub price: Option<String>,
     }
@@ -7830,7 +7830,7 @@ pub type LineQuantity = Quantity;
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub source: Option<String>,
         #[serde(rename = "buildType")]
@@ -7855,7 +7855,7 @@ impl BuildObject1 {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub build_type: Option<String>,
     }
@@ -7876,7 +7876,7 @@ impl BuildObject2 {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub grams: Option<i64>,
         pub unit: String,
@@ -8026,7 +8026,7 @@ impl UntypedShapeContains {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub a: Option<i64>,
     }
@@ -8414,7 +8414,7 @@ impl From<MixedBag2Object> for MixedBag2 {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub foo: Option<serde_json::Value>,
     }
@@ -8604,7 +8604,7 @@ pub enum CalculationMaxOrMinOperator {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub store: Option<String>,
     }
@@ -8622,7 +8622,7 @@ impl PickupObject {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub address: Option<String>,
     }
@@ -8786,21 +8786,21 @@ impl LifetimeInteger1 {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub filter: Option<SubmitFormBodyFilter>,
         #[deprecated]
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub note: Option<String>,
         pub priority: SubmitFormBodyPriority,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub blob: Option<::honig::Binary>,
     }
@@ -8825,7 +8825,7 @@ impl SubmitFormBody {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub b: Option<String>,
     }
@@ -8879,7 +8879,7 @@ impl TryFrom<i64> for SubmitFormBodyPriority {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub scope: Option<String>,
     }
@@ -8900,7 +8900,7 @@ impl PutBlobOkXQuota {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub bytes: Option<i64>,
     }
@@ -8946,13 +8946,13 @@ impl ListProductsLimit {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub meta: Option<Product>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub photo: Option<::honig::Binary>,
     }
@@ -8971,7 +8971,7 @@ impl CreateProductBody {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub replaced_by: Option<i64>,
         #[serde(rename = "bundleOf")]
@@ -8995,19 +8995,19 @@ impl PutProductOk {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub term: Option<String>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub page: Option<i64>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub filters: Option<std::collections::BTreeMap<String, serde_json::Value>>,
     }
@@ -9029,20 +9029,20 @@ impl SearchQ {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub event: Option<String>,
         pub data: SearchOkItemData,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub id: Option<String>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub retry: Option<i64>,
     }
@@ -9074,61 +9074,61 @@ impl ListBetaOrdersChannel {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub self_link: Option<String>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub store_link: Option<String>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub region_link: Option<String>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub account_link: Option<String>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub product_link: Option<String>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub next: Option<String>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub prev: Option<String>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub first: Option<String>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub last: Option<String>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub help: Option<String>,
     }
@@ -9175,13 +9175,13 @@ pub type UnarchiveConflict = ArchiveConflict;
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub a: Option<String>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub b: Option<String>,
     }
@@ -9199,7 +9199,7 @@ impl AddNoteCreatedXTags {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub label: Option<String>,
     }
@@ -9319,7 +9319,7 @@ impl From<JarIfObject> for JarIf {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub kind: Option<JarIfObjectKind>,
         #[serde(flatten)]
@@ -9381,7 +9381,7 @@ impl From<TextNoteThenObject> for TextNoteThen {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub size: Option<TextNoteThenObjectSize>,
         #[serde(flatten)]
@@ -9437,7 +9437,7 @@ impl From<TextNoteElseObject> for TextNoteElse {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub text: Option<TextNoteElseObjectText>,
         #[serde(flatten)]
@@ -9480,7 +9480,7 @@ impl ShelvesItemItems {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub batch: Option<String>,
         #[serde(flatten)]
@@ -9667,7 +9667,7 @@ pub enum SwatchColorsPropertyNames {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub size: Option<BundleIfSize>,
         #[serde(flatten)]
@@ -9718,7 +9718,7 @@ impl BundleIfSize {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub label: Option<String>,
         #[serde(flatten)]
@@ -9832,7 +9832,7 @@ impl From<DimensionIfObject> for DimensionIf {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub unit: Option<DimensionIfObjectUnit>,
         #[serde(flatten)]
@@ -9914,7 +9914,7 @@ impl From<DimensionThenObject> for DimensionThen {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub value: Option<DimensionThenObjectValue>,
         #[serde(flatten)]
@@ -9991,7 +9991,7 @@ impl From<DimensionElseObject> for DimensionElse {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub value: Option<DimensionElseObjectValue>,
         #[serde(flatten)]
@@ -10141,7 +10141,7 @@ impl From<UntypedConditionalThenObject> for UntypedConditionalThen {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub x: Option<f64>,
         #[serde(flatten)]
@@ -10197,7 +10197,7 @@ impl From<UntypedConditionalElseObject> for UntypedConditionalElse {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub x: Option<String>,
         #[serde(flatten)]
@@ -10281,7 +10281,7 @@ impl From<ContactIfObject> for ContactIf {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub kind: Option<ContactIfObjectKind>,
         #[serde(flatten)]
@@ -10405,7 +10405,7 @@ impl From<ScoresAllOf1Object> for ScoresAllOf1 {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub sku: Option<String>,
         #[serde(flatten)]
@@ -10497,7 +10497,7 @@ pub type WrappedAllOf0Common = WrappedAllOf0Common2;
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub id: Option<String>,
         #[serde(flatten)]
@@ -10586,13 +10586,13 @@ impl ReceiptDraftRequest {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub judges: Option<std::collections::BTreeMap<String, TastingJudgesValueRequest>>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub lot: Option<TastingLotRequest>,
     }
@@ -10632,13 +10632,13 @@ impl TastingLotRequest {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub meta: Option<ProductRequest>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub photo: Option<::honig::Binary>,
     }
@@ -10657,7 +10657,7 @@ impl CreateProductBodyRequest {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub note: Option<String>,
     }
@@ -10678,7 +10678,7 @@ impl ProductTagProperties {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub weight: Option<i64>,
     }
@@ -10715,38 +10715,38 @@ impl PackingLimitsProperties {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub lot: Option<ProductLot>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub tags: Option<ProductTags>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub point: Option<ProductPoint>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub attrs: Option<ProductAttrs>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub weight: Option<ProductWeight>,
         /// Overrides description
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub owner: Option<Owner>,
     }
@@ -10764,44 +10764,44 @@ impl PackingLimitsProperties {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub lot: Option<CandleLot>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub tags: Option<CandleTags>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub point: Option<CandlePoint>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub attrs: Option<CandleAttrs>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub weight: Option<CandleWeight>,
         /// Overrides description
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub owner: Option<Owner>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub scented: Option<bool>,
     }
@@ -10813,7 +10813,7 @@ impl PackingLimitsProperties {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub children: Option<Vec<Owner>>,
     }
@@ -10899,20 +10899,20 @@ impl From<Jar> for ShapeVariants {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub kind: Option<TextNoteKind>,
         pub text: String,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub point: Option<[f64; 2]>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub rgb: Option<TextNoteRgb>,
     }
@@ -10936,7 +10936,7 @@ impl TextNoteProperties {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub batch: Option<SealBatch>,
     }
@@ -10955,13 +10955,13 @@ impl SealProperties {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub next: Option<String>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub size: Option<i64>,
         #[serde(flatten)]
@@ -10985,7 +10985,7 @@ impl PageProperties {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub level: Option<i64>,
     }
@@ -11250,7 +11250,7 @@ impl From<Tin> for PackVariants {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub card: Option<String>,
         #[serde(flatten)]
@@ -11273,13 +11273,13 @@ impl CheckoutProperties {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub card: Option<String>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub cvc: Option<String>,
     }
@@ -11298,7 +11298,7 @@ impl RefundProperties {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub message: Option<String>,
         #[serde(flatten)]
@@ -11322,13 +11322,13 @@ impl GiftProperties {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub id: Option<String>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub size: Option<i64>,
         #[serde(flatten)]
@@ -11353,7 +11353,7 @@ impl BundleProperties {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub text: Option<String>,
         #[serde(flatten)]
@@ -11376,13 +11376,13 @@ impl EngravingProperties {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub unit: Option<String>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub value: Option<f64>,
     }
@@ -11480,13 +11480,13 @@ impl From<BuildObject2> for BuildVariants {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub kind: Option<String>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub name: Option<ContactName>,
     }
@@ -11538,7 +11538,7 @@ impl From<OfferB> for OfferVariants {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub a: Option<String>,
     }
@@ -11556,13 +11556,13 @@ impl LockboxProperties {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub card: Option<String>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub cvc: Option<String>,
     }
@@ -11593,7 +11593,7 @@ pub type OrderedProperties = SealedProperties;
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub sku: Option<String>,
         #[serde(flatten)]
@@ -11861,26 +11861,26 @@ impl AttrsProperties {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub kind: Option<NoteTextNoteKind>,
         pub text: String,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub point: Option<[f64; 2]>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub rgb: Option<NoteTextNoteRgb>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub size: Option<i64>,
     }
@@ -11936,7 +11936,7 @@ impl From<Vec<ShelvesItemArrayItem>> for ShelvesItemVariants {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub grams: Option<i64>,
     }
@@ -12382,7 +12382,7 @@ impl From<ContactThenObject> for ContactThenVariants {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub name: Option<ContactThenObjectName>,
         #[serde(flatten)]
@@ -12415,45 +12415,45 @@ impl ContactThenObjectProperties {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub lot: Option<ProductLot>,
         #[deprecated]
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub secret: Option<String>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub tags: Option<ProductRequestTags>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub point: Option<ProductRequestPoint>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub attrs: Option<ProductAttrs>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub weight: Option<ProductWeight>,
         /// Overrides description
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub owner: Option<Owner>,
     }
