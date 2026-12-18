@@ -6,7 +6,8 @@ use std::time::Duration;
 
 use e2e::asyncapi_stock_alerts::api::{self, Client, Server, operations as ops, server, types};
 use honig::http::StatusCode;
-use honig::websocket::{HyperUpgrades, Message, Opening, open};
+use honig::websocket::hyper::Handoff;
+use honig::websocket::{Message, Opening, open};
 use honig::{ClientError, Granted, Request, ReqwestTransport, Response};
 use hyper_util::rt::{TokioExecutor, TokioIo};
 use hyper_util::service::TowerToHyperService;
@@ -105,7 +106,7 @@ async fn serve(shop: Shop, paths: Arc<Mutex<Vec<String>>>) -> String {
     tokio::spawn(async move {
         loop {
             let (stream, _) = listener.accept().await.unwrap();
-            let upgrades = TowerToHyperService::new(HyperUpgrades::new(service.clone(), TokioExecutor::new()));
+            let upgrades = TowerToHyperService::new(Handoff::new(service.clone(), TokioExecutor::new()));
             let paths = Arc::clone(&paths);
             let recording = hyper::service::service_fn(move |req: http::Request<hyper::body::Incoming>| {
                 paths.lock().unwrap().push(req.uri().path().to_owned());
@@ -124,7 +125,7 @@ async fn serve(shop: Shop, paths: Arc<Mutex<Vec<String>>>) -> String {
 /// The piece of hyper's upgrade that a server leaves out.
 #[derive(Clone, Copy)]
 enum Missing {
-    /// No `HyperUpgrades` wraps the service.
+    /// No `Handoff` wraps the service.
     Wrapper,
     /// hyper serves the connection without `with_upgrades()`.
     Upgrades,
@@ -142,7 +143,7 @@ async fn serve_without(missing: Missing) -> String {
         let _closed: Result<(), hyper::Error> = match missing {
             Missing::Wrapper => builder.serve_connection(io, TowerToHyperService::new(service)).with_upgrades().await,
             Missing::Upgrades => {
-                let upgrades = HyperUpgrades::new(service, TokioExecutor::new());
+                let upgrades = Handoff::new(service, TokioExecutor::new());
                 builder.serve_connection(io, TowerToHyperService::new(upgrades)).await
             }
         };
@@ -158,15 +159,15 @@ fn client(base: &str) -> Client {
 /// How long a server that leaves out a piece of the upgrade may take to fail.
 const PATIENCE: Duration = Duration::from_secs(1);
 
-/// A server whose service no `HyperUpgrades` wraps refuses the handshake with `500`, which says what is missing.
+/// A server whose service no `Handoff` wraps refuses the handshake with `500`, which says what is missing.
 #[tokio::test]
-async fn a_server_without_hyper_upgrades_refuses_the_handshake() {
+async fn a_server_without_handoff_refuses_the_handshake() {
     let client = client(&serve_without(Missing::Wrapper).await);
     let opened = tokio::time::timeout(PATIENCE, client.open_alerts(ops::alerts_socket::Params::new("north")));
     let refused = opened.await.expect("the handshake ends within a second").expect_err("the handshake is refused");
     let ClientError::UnexpectedStatus { status, body, .. } = refused else { panic!("{refused:?}") };
     assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
-    assert!(String::from_utf8_lossy(&body).contains("HyperUpgrades"), "{body:?}");
+    assert!(String::from_utf8_lossy(&body).contains("Handoff"), "{body:?}");
 }
 
 /// A server that hyper serves without `with_upgrades()` ends the connection after `101` and logs that it is missing.

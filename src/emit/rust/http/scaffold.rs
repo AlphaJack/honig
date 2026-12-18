@@ -187,7 +187,7 @@ fn server_code(groups: &[Vec<TokenStream>; 5], base: &str) -> String {
     // Over HTTP/1.1 a WebSocket leaves HTTP after `101`: hyper hands the connection to the socket.
     let [.., sockets] = groups;
     let upgrades = (!sockets.is_empty()).then(
-        || quote!(let service = ::honig::websocket::HyperUpgrades::new(service, hyper_util::rt::TokioExecutor::new());),
+        || quote!(let service = ::honig::websocket::hyper::Handoff::new(service, hyper_util::rt::TokioExecutor::new());),
     );
     let items = groups.iter().zip(docs).flat_map(|(group, doc)| {
         group.iter().enumerate().map(move |(i, item)| if i == 0 { quote!(#[doc = #doc] #item) } else { item.clone() })

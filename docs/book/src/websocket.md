@@ -91,7 +91,7 @@ An `Err` from a method closes the connection with its code. A method with a repl
 
 ## Serve it
 
-Over HTTP/1.1 the connection leaves HTTP after `101 Switching Protocols`. The program wraps the server in `HyperUpgrades`, which hands that connection to the socket under hyper or axum. It needs the `hyper` feature.
+Over HTTP/1.1 the connection leaves HTTP after `101 Switching Protocols`. The program wraps the server in `Handoff`, which hands that connection to the socket under hyper or axum. It needs the `hyper` feature.
 
 Over HTTP/2 and HTTP/3 a WebSocket is a stream of an extended `CONNECT` (RFC 8441 and RFC 9220), and needs no upgrade. Turn it on in hyper's HTTP/2 builder with `enable_connect_protocol`.
 

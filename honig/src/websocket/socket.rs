@@ -21,7 +21,7 @@ use crate::source::drive;
 use crate::waker::register;
 use crate::{ByteStream, ClientError, Pending};
 
-/// The bytes after an upgrade, which [`hyper_upgrades`](super::hyper_upgrades) puts beside the body of the request:
+/// The bytes after an upgrade, which [`handoff`](super::hyper::handoff) puts beside the body of the request:
 /// the body stays the HTTP body, so a route that opens no socket reads and answers it as usual.
 #[cfg(feature = "hyper")]
 #[derive(Debug, Clone)]

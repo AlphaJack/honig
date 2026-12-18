@@ -1,7 +1,8 @@
 //! Hand-written checks for the `shelf-labels` fixture: a WebSocket channel whose messages are plain text and bytes.
 
 use e2e::asyncapi_shelf_labels::api::{self, Client, Server, channels, operations as ops, server};
-use honig::websocket::{CloseCode, CloseFrame, HyperUpgrades, Message, open};
+use honig::websocket::hyper::Handoff;
+use honig::websocket::{CloseCode, CloseFrame, Message, open};
 use honig::{Bytes, ReqwestTransport};
 use hyper_util::rt::{TokioExecutor, TokioIo};
 use hyper_util::service::TowerToHyperService;
@@ -50,7 +51,7 @@ async fn serve() -> String {
     tokio::spawn(async move {
         loop {
             let (stream, _) = listener.accept().await.unwrap();
-            let upgrades = HyperUpgrades::new(service.clone(), TokioExecutor::new());
+            let upgrades = Handoff::new(service.clone(), TokioExecutor::new());
             tokio::spawn(async move {
                 let connection = hyper::server::conn::http1::Builder::new()
                     .serve_connection(TokioIo::new(stream), TowerToHyperService::new(upgrades));

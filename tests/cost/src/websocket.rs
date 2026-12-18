@@ -11,7 +11,8 @@ use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
 use axum::http::{Request, Response};
 use axum::routing::any;
 use e2e::asyncapi_live_orders::api::{ApiError, Server, operations, server, types};
-use honig::websocket::{Close, CloseFrame, HyperUpgrades};
+use honig::websocket::hyper::Handoff;
+use honig::websocket::{Close, CloseFrame};
 use hyper::body::{Body, Incoming};
 use hyper_util::rt::{TokioExecutor, TokioIo};
 use hyper_util::service::TowerToHyperService;
@@ -119,7 +120,7 @@ pub fn generated()
 + Clone
 + Send
 + 'static {
-    HyperUpgrades::new(Server::new(Shop).into_service(), TokioExecutor::new())
+    Handoff::new(Server::new(Shop).into_service(), TokioExecutor::new())
 }
 
 /// The hand-written axum baseline.

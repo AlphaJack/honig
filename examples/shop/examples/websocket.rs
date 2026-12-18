@@ -4,7 +4,7 @@
 use std::sync::Arc;
 
 use honig::ReqwestTransport;
-use honig::websocket::HyperUpgrades;
+use honig::websocket::hyper::Handoff;
 use hyper_util::rt::TokioExecutor;
 use shop::api::internal::{self, operations::answer_question};
 use shop::api::public::{self as api, types};
@@ -13,8 +13,8 @@ use shop::{AccountId, Shop, demo};
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let shop = Arc::new(Shop::default().with_session("s-ann", "c-ann", AccountId(0)));
-    // After `101 Switching Protocols` hyper hands over the connection: `HyperUpgrades` gives its bytes to the socket.
-    let public = HyperUpgrades::new(api::Server::new(Arc::clone(&shop)).into_service(), TokioExecutor::new());
+    // After `101 Switching Protocols` hyper hands over the connection: `Handoff` gives its bytes to the socket.
+    let public = Handoff::new(api::Server::new(Arc::clone(&shop)).into_service(), TokioExecutor::new());
     let router = axum::Router::new()
         .nest_service("/api/v1", public)
         .nest_service("/api/internal/v1", internal::Server::new(shop).into_service());

@@ -39,7 +39,7 @@ pub fn generate(files: &str) -> String {
             let yours = Value::Object(yours);
             let mut features = vec!["axum", "reqwest"];
             features.extend(g.runtime_features.iter().filter(|f| !["axum", "reqwest"].contains(f)));
-            // The scaffold serves the WebSocket channels under axum: hyper hands over the upgraded connection.
+            // The scaffold serves the WebSocket channels under axum: hyper hands off the upgraded connection.
             if features.contains(&"websocket") {
                 features.push("hyper");
             }

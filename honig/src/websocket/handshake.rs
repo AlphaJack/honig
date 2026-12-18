@@ -27,7 +27,7 @@ pub enum HandshakeError {
     Version,
     /// `Sec-WebSocket-Key` is missing or not 16 bytes in base64.
     Key,
-    /// No `HyperUpgrades` takes the bytes that hyper hands over after the upgrade.
+    /// No `Handoff` takes the bytes that hyper hands off after the upgrade.
     Upgrades,
 }
 
@@ -54,7 +54,7 @@ impl fmt::Display for HandshakeError {
             Self::NotWebSocket => "the request does not open a WebSocket",
             Self::Version => "Sec-WebSocket-Version is not 13",
             Self::Key => "Sec-WebSocket-Key is not 16 bytes in base64",
-            Self::Upgrades => "the server takes no bytes after the upgrade: wrap its service in HyperUpgrades",
+            Self::Upgrades => "the server takes no bytes after the upgrade: wrap its service in Handoff",
         })
     }
 }
@@ -109,14 +109,14 @@ pub(crate) fn head_is_upgrade(head: &http::request::Parts) -> bool {
 }
 
 /// Returns whether the body of `head` brings the client's frames: it is a handshake, and no host such as
-/// [`hyper_upgrades`](super::hyper_upgrades) put the bytes after the upgrade beside the body. Under such a host the body
+/// [`handoff`](super::hyper::handoff) put the bytes after the upgrade beside the body. Under such a host the body
 /// is the HTTP body of the handshake, which the limits of the server bound.
 #[cfg(feature = "server")]
 pub(crate) fn body_is_frames(head: &http::request::Parts) -> bool {
     head_is_upgrade(head) && !upgraded_beside(&head.extensions)
 }
 
-/// Returns whether [`hyper_upgrades`](super::hyper_upgrades) put the bytes after the upgrade beside the body.
+/// Returns whether [`handoff`](super::hyper::handoff) put the bytes after the upgrade beside the body.
 #[cfg(feature = "hyper")]
 fn upgraded_beside(extensions: &http::Extensions) -> bool {
     extensions.get::<super::socket::AfterUpgrade>().is_some()
@@ -194,7 +194,7 @@ fn check_version(headers: &HeaderMap) -> Result<(), HandshakeError> {
 
 /// Accepts `req` and returns the answer whose body runs `session` on the socket.
 ///
-/// The client's frames are the bytes after `101` that a host such as [`hyper_upgrades`](super::hyper_upgrades) adds to
+/// The client's frames are the bytes after `101` that a host such as [`handoff`](super::hyper::handoff) adds to
 /// `req`, else its body. A message longer than `max_message` bytes closes the socket with `1009`.
 ///
 /// # Errors
@@ -249,10 +249,10 @@ pub fn accept_socket(req: &mut crate::Request) -> Result<Accepted, crate::Respon
     Ok(Accepted { head, inbound, out, frames })
 }
 
-/// Takes the bytes after the upgrade that [`hyper_upgrades`](super::hyper_upgrades) put beside the body.
+/// Takes the bytes after the upgrade that [`handoff`](super::hyper::handoff) put beside the body.
 ///
 /// # Errors
-/// hyper hands over those bytes, and no [`hyper_upgrades`](super::hyper_upgrades) took them.
+/// hyper hands off those bytes, and no [`handoff`](super::hyper::handoff) took them.
 #[cfg(feature = "hyper")]
 fn after_upgrade(extensions: &mut http::Extensions) -> Result<Option<crate::ByteStream>, HandshakeError> {
     if let Some(super::socket::AfterUpgrade(bytes)) = extensions.remove() {

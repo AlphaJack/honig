@@ -17,41 +17,41 @@ const READ: usize = 16 * 1024;
 
 /// Returns a layer that lets a service accept WebSockets under hyper or axum, over HTTP/1.1 and HTTP/2.
 ///
-/// hyper hands over the bytes after `101 Switching Protocols`, and the stream of an extended `CONNECT` over HTTP/2
+/// hyper hands off the bytes after `101 Switching Protocols`, and the stream of an extended `CONNECT` over HTTP/2
 /// (with `http2::Builder::enable_connect_protocol`), as an upgrade and not as bodies. Such a request reaches the
 /// service with those bytes beside its body, which a socket takes and any other route leaves. When the service
 /// accepts, the body of its answer is written to the connection by a task on `executor`.
 ///
-/// hyper hands over an HTTP/1.1 connection only when it serves it with `with_upgrades()`, as in
+/// hyper hands off an HTTP/1.1 connection only when it serves it with `with_upgrades()`, as in
 /// `http1::Builder::new().serve_connection(io, service).with_upgrades()`. Without it the connection ends after `101`,
 /// and the task logs an error.
-pub const fn hyper_upgrades<E>(executor: E) -> HyperUpgradesLayer<E> {
-    HyperUpgradesLayer { executor }
+pub const fn handoff<E>(executor: E) -> HandoffLayer<E> {
+    HandoffLayer { executor }
 }
 
-/// The layer of [`hyper_upgrades`].
+/// The layer of [`handoff`].
 #[derive(Debug, Clone)]
-pub struct HyperUpgradesLayer<E> {
+pub struct HandoffLayer<E> {
     executor: E,
 }
 
-impl<S, E: Clone> tower_layer::Layer<S> for HyperUpgradesLayer<E> {
-    type Service = HyperUpgrades<S, E>;
+impl<S, E: Clone> tower_layer::Layer<S> for HandoffLayer<E> {
+    type Service = Handoff<S, E>;
 
     fn layer(&self, inner: S) -> Self::Service {
-        HyperUpgrades::new(inner, self.executor.clone())
+        Handoff::new(inner, self.executor.clone())
     }
 }
 
-/// A service whose upgrades carry WebSockets, from [`HyperUpgrades::new`]: those after `101` over HTTP/1.1 and those of
-/// an extended `CONNECT` over HTTP/2, as [`hyper_upgrades`] describes.
+/// A service whose upgrades carry WebSockets, from [`Handoff::new`]: those after `101` over HTTP/1.1 and those of
+/// an extended `CONNECT` over HTTP/2, as [`handoff`] describes.
 #[derive(Debug, Clone)]
-pub struct HyperUpgrades<S, E> {
+pub struct Handoff<S, E> {
     inner: S,
     executor: E,
 }
 
-impl<S, E> HyperUpgrades<S, E> {
+impl<S, E> Handoff<S, E> {
     /// Wraps `inner`: the connection of each upgrade that it accepts runs on `executor`, such as
     /// `hyper_util::rt::TokioExecutor`.
     pub const fn new(inner: S, executor: E) -> Self {
@@ -89,7 +89,7 @@ where
     }
 }
 
-impl<S, E, B> Service<http::Request<B>> for HyperUpgrades<S, E>
+impl<S, E, B> Service<http::Request<B>> for Handoff<S, E>
 where
     S: Service<http::Request<Inbound<B>>, Response = crate::Response> + Clone + Send + 'static,
     S::Future: Send + 'static,
@@ -116,7 +116,7 @@ where
         let executor = self.executor.clone();
         Box::pin(async move {
             let resp = pending.await?;
-            // `101` over HTTP/1.1; `2xx` to an extended `CONNECT`, which hyper's HTTP/2 hands over as an upgrade too.
+            // `101` over HTTP/1.1; `2xx` to an extended `CONNECT`, which hyper's HTTP/2 hands off as an upgrade too.
             let accepted = resp.status() == http::StatusCode::SWITCHING_PROTOCOLS
                 || (version >= http::Version::HTTP_2 && resp.status().is_success());
             if !accepted {
@@ -308,7 +308,7 @@ mod tests {
     /// The upgrades are ready only when the route is.
     #[test]
     fn the_upgrades_are_ready_when_the_route_is() {
-        let mut upgrades = HyperUpgrades::new(Closed, NoConnections);
+        let mut upgrades = Handoff::new(Closed, NoConnections);
         let ready = crate::block_on(ServiceExt::<http::Request<()>>::ready(&mut upgrades)).map(|_| ());
         assert_eq!(ready, Err("closed for stocktaking"));
     }
@@ -327,7 +327,7 @@ mod tests {
             http::Request::get("/stock").header(header::CONNECTION, "Upgrade").header(header::UPGRADE, "websocket")
         };
         let req = req.version(version).body(()).unwrap();
-        let resp = crate::block_on(HyperUpgrades::new(route, NoConnections).oneshot(req)).unwrap();
+        let resp = crate::block_on(Handoff::new(route, NoConnections).oneshot(req)).unwrap();
         (resp.status(), Bytes::copy_from_slice(resp.body().bytes()))
     }
 

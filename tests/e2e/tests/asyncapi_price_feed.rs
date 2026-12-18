@@ -9,7 +9,8 @@ use std::time::{Duration, Instant};
 
 use e2e::asyncapi_price_feed::api::{self, Client, Server, operations as ops, server, types};
 use futures_util::{StreamExt as _, TryStreamExt as _};
-use honig::websocket::{Close, CloseCode, CloseFrame, HyperUpgrades, Inbound, Keepalive, Message, accept_socket, open};
+use honig::websocket::hyper::{Handoff, Inbound};
+use honig::websocket::{Close, CloseCode, CloseFrame, Keepalive, Message, accept_socket, open};
 use honig::{Body, ClientError, Credential, Granted, Request, ReqwestTransport, websocket};
 use hyper::body::Incoming;
 use hyper_util::rt::{TokioExecutor, TokioIo};
@@ -119,7 +120,7 @@ where
     tokio::spawn(async move {
         loop {
             let (stream, _) = listener.accept().await.unwrap();
-            let upgrades = HyperUpgrades::new(service.clone(), TokioExecutor::new());
+            let upgrades = Handoff::new(service.clone(), TokioExecutor::new());
             tokio::spawn(async move {
                 let connection = hyper::server::conn::http1::Builder::new()
                     .serve_connection(TokioIo::new(stream), TowerToHyperService::new(upgrades));
@@ -389,7 +390,7 @@ async fn upgraded(server: Server<Feed>) -> (tokio::net::TcpStream, Vec<u8>, Arc<
     let executor = Ending(Arc::clone(&ended));
     tokio::spawn(async move {
         let (stream, _) = listener.accept().await.unwrap();
-        let upgrades = HyperUpgrades::new(service, executor);
+        let upgrades = Handoff::new(service, executor);
         let connection = hyper::server::conn::http1::Builder::new()
             .serve_connection(TokioIo::new(stream), TowerToHyperService::new(upgrades));
         let _closed = connection.with_upgrades().await;

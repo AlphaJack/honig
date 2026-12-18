@@ -8,7 +8,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use futures_util::future::Either;
-use honig::websocket::HyperUpgrades;
+use honig::websocket::hyper::Handoff;
 use hyper::body::Incoming;
 use hyper_util::rt::{TokioExecutor, TokioIo};
 use hyper_util::server::conn::auto;
@@ -25,8 +25,8 @@ const WRITE_TIMEOUT: Duration = Duration::from_secs(5);
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let shop = Arc::new(Shop::default().with_session("s-ann", "c-ann", AccountId(0)));
-    // After `101 Switching Protocols` hyper hands over the connection: `HyperUpgrades` gives its bytes to the socket.
-    let public = HyperUpgrades::new(public::Server::new(Arc::clone(&shop)).into_service(), TokioExecutor::new());
+    // After `101 Switching Protocols` hyper hands over the connection: `Handoff` gives its bytes to the socket.
+    let public = Handoff::new(public::Server::new(Arc::clone(&shop)).into_service(), TokioExecutor::new());
     let internal = internal::Server::new(shop).into_service();
     // One service picks the API by the prefix of the path. Each server accepts the path with its base path.
     let service = tower::service_fn(move |request: honig::http::Request<Incoming>| {
