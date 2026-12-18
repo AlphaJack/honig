@@ -21,8 +21,24 @@ channels:
       operationId: sendRestocked
       summary: Tells the client that the stock of a product arrived.
       message: {$ref: '#/components/messages/Restocked'}
+  /notes:
+    publish:
+      operationId: receiveNote
+      summary: Takes a note or a photo of a delivery from the warehouse. Nothing answers it.
+      message:
+        oneOf:
+          - {$ref: '#/components/messages/Note'}
+          - {$ref: '#/components/messages/Photo'}
 components:
   messages:
+    Note:
+      messageId: note
+      contentType: text/plain
+      payload: {type: string}
+    Photo:
+      messageId: photo
+      contentType: application/octet-stream
+      payload: {type: string, format: binary}
     Restock:
       messageId: restock
       payload:

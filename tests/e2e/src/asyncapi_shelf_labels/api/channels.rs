@@ -79,3 +79,43 @@ pub fn labels_encode_server_message(
         },
     )
 }
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PrintsServerMessage {
+    Printed(::honig::Bytes),
+}
+/// Returns the message a frame carries.
+///
+/// # Errors
+/// `1003`: no message of this side is carried by its kind of frame.
+pub fn prints_decode_server_message(
+    message: ::honig::websocket::Message,
+) -> Result<PrintsServerMessage, ::honig::websocket::CloseFrame> {
+    match message {
+        ::honig::websocket::Message::Text(_) => {
+            Err(
+                ::honig::websocket::CloseFrame::new(
+                    ::honig::websocket::CloseCode::UNSUPPORTED_DATA,
+                    "no message is text",
+                ),
+            )
+        }
+        ::honig::websocket::Message::Binary(value) => {
+            Ok(PrintsServerMessage::Printed(value))
+        }
+    }
+}
+/// Returns the frame that carries a message.
+///
+/// # Errors
+/// Never: the result has the shape of the JSON functions.
+pub fn prints_encode_server_message(
+    message: PrintsServerMessage,
+) -> Result<::honig::websocket::Message, ::honig::websocket::CloseFrame> {
+    Ok(
+        match message {
+            PrintsServerMessage::Printed(value) => {
+                ::honig::websocket::Message::Binary(value)
+            }
+        },
+    )
+}

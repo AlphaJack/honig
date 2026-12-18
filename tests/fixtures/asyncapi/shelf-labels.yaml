@@ -2,7 +2,9 @@ asyncapi: 3.0.0
 info:
   title: Shelf Labels
   version: 1.0.0
-  description: A store sends the text of a shelf label and the shop answers with the printed label as an image.
+  description: >-
+    A store sends the text of a shelf label and the shop answers with the printed label as an image. A store may also
+    ask for the label of a product by its SKU.
 servers:
   shop:
     host: shop.example.com
@@ -17,6 +19,18 @@ channels:
       labelImage:
         contentType: application/octet-stream
         payload: {type: string, format: binary}
+  prints:
+    address: /prints
+    messages:
+      print:
+        payload:
+          type: object
+          required: [sku]
+          properties:
+            sku: {type: string}
+      printed:
+        contentType: application/octet-stream
+        payload: {type: string, format: binary}
 operations:
   receiveLabelText:
     action: receive
@@ -28,3 +42,12 @@ operations:
     channel: {$ref: '#/channels/labels'}
     messages:
       - $ref: '#/channels/labels/messages/labelImage'
+  receivePrint:
+    action: receive
+    channel: {$ref: '#/channels/prints'}
+    messages:
+      - $ref: '#/channels/prints/messages/print'
+    reply:
+      channel: {$ref: '#/channels/prints'}
+      messages:
+        - $ref: '#/channels/prints/messages/printed'

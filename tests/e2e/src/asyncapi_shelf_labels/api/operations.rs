@@ -5,6 +5,7 @@ pub const SERVERS: &[::honig::ServerUrl] = &[
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Operation {
     LabelsSocket,
+    PrintsSocket,
 }
 pub mod labels_socket {
     #[derive(Debug, Clone)]
@@ -39,4 +40,7 @@ pub mod labels_socket {
         }
     }
     pub type Request = ::honig::HandlerRequest<(), (), super::Operation, Sender>;
+}
+pub mod prints_socket {
+    pub type Request = ::honig::HandlerRequest<(), (), super::Operation>;
 }

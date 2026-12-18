@@ -561,4 +561,30 @@ mod tests {
         let largest = contents.iter().map(|c| space.approx_size(&c.ty)).max().unwrap();
         assert_eq!(super::body_size(&space, contents, &[false, false]), largest + WORD);
     }
+
+    /// The headers of a response count toward its size: a response with a small body and many headers keeps a larger
+    /// body of another response out of a box.
+    #[test]
+    fn the_headers_of_a_response_count_toward_its_size() {
+        let fields = ["sku", "name", "brand", "color", "size", "origin", "barcode", "supplier"];
+        let text = serde_json::json!({"type": "string"});
+        let properties: serde_json::Map<String, serde_json::Value> =
+            fields.iter().map(|f| ((*f).to_owned(), text.clone())).collect();
+        let headers: serde_json::Map<String, serde_json::Value> =
+            fields.iter().map(|f| (format!("X-{f}"), serde_json::json!({"required": true, "schema": text}))).collect();
+        let doc = crate::json::Doc::new(serde_json::json!({
+            "openapi": "3.2.0",
+            "paths": {"/products": {"post": {"operationId": "createProduct", "responses": {
+                "200": {"description": "Ok.", "content": {"application/json": {"schema": {
+                    "type": "object", "required": fields, "properties": properties}}}},
+                "201": {"description": "Created.", "headers": headers,
+                    "content": {"text/plain": {"schema": {"type": "string"}}}}
+            }}}},
+        }));
+        let mut d = crate::diag::Diagnostics::default();
+        let api = crate::ir::build_with(&doc, &mut d, &crate::ir::BuildOptions::default());
+        let libs = FormatLibs::default();
+        let space = Space::new(&api.types, &libs);
+        assert_eq!(super::boxing(&space, &api.http.operations[0]).resp, [false, false]);
+    }
 }

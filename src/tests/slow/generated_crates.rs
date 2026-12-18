@@ -107,7 +107,7 @@ fn a_binary_socket_server_builds_without_warnings() {
     assert!(built.status.success(), "{}", String::from_utf8_lossy(&built.stderr));
 }
 
-/// `main.rs` of the socket server: it answers each label text with no image.
+/// `main.rs` of the socket server: it answers each label text with no image and each print with its SKU.
 const BINARY_SOCKET_SERVER: &str = r"//! A server of the shelf labels.
 mod api;
 
@@ -132,6 +132,28 @@ impl api::Api for Printer {
         _: String,
     ) -> impl Future<Output = Result<(), honig::websocket::CloseFrame>> + Send {
         ready(Ok(()))
+    }
+
+    type PrintsSocket = ();
+
+    fn prints_socket(
+        &self,
+        _: api::operations::prints_socket::Request,
+    ) -> impl Future<Output = Result<(), api::ApiError>> + Send {
+        ready(Ok(()))
+    }
+
+    fn receive_print(
+        &self,
+        (): &mut (),
+        print: api::types::Print,
+    ) -> impl Future<
+        Output = Result<
+            api::channels::PrintsServerMessage,
+            honig::websocket::Close<api::channels::PrintsServerMessage>,
+        >,
+    > + Send {
+        ready(Ok(api::channels::PrintsServerMessage::Printed(honig::Bytes::from(print.sku))))
     }
 }
 

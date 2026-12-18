@@ -353,6 +353,30 @@ mod tests {
         assert!(!pointers.iter().any(|p| p.starts_with("/components/schemas/")), "{pointers:?}");
     }
 
+    /// Only a channel that no WebSocket or HTTP server carries warns that Honig generates nothing for it.
+    #[test]
+    fn only_a_channel_on_another_protocol_warns() {
+        let doc = serde_json::json!({"asyncapi": "3.1.0", "info": {"title": "Stock", "version": "1"},
+            "servers": {"live": {"host": "shop.example.com", "protocol": "wss"},
+                "hooks": {"host": "shop.example.com", "protocol": "https"},
+                "queue": {"host": "queue.example.com", "protocol": "kafka"}},
+            "channels": {
+                "stock": {"address": "/stock", "servers": [{"$ref": "#/servers/live"}]},
+                "restock": {"address": "/restock", "servers": [{"$ref": "#/servers/hooks"}]},
+                "audit": {"address": "audit", "servers": [{"$ref": "#/servers/queue"}]}}});
+        let text = doc.to_string();
+        let path = std::path::PathBuf::from("stock.json");
+        let opts = crate::emit::Options::default();
+        let made = super::generate_from(&[path], &opts, &|_| Ok(text.clone())).unwrap_or_else(|d| panic!("{:?}", d.0));
+        let warned: Vec<&str> = made
+            .diagnostics
+            .iter()
+            .filter(|d| d.message.contains("Honig generates"))
+            .map(|d| d.pointer.as_str())
+            .collect();
+        assert_eq!(warned, ["/channels/audit"], "{:?}", made.diagnostics);
+    }
+
     /// A message that the server receives gets a method on `Api` beside the handshake method of its channel: an operation
     /// named like the handshake method gets a number, and a warning at its message.
     #[test]
