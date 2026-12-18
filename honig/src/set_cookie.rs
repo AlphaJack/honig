@@ -33,12 +33,6 @@ impl SetCookie {
         self.0.as_deref()
     }
 
-    /// Returns whether the browser hid the header. It stored the cookies all the same.
-    #[must_use]
-    pub const fn is_hidden(&self) -> bool {
-        self.0.is_none()
-    }
-
     /// The header of a response that a browser read.
     pub(crate) const fn hidden() -> Self {
         Self(None)
@@ -99,12 +93,12 @@ mod tests {
             serde_json::json!(["a=1; Expires=Wed, 21 Oct 2026 07:28:00 GMT", "b=2"])
         );
         assert_eq!(serde_json::from_value::<SetCookie>(serde_json::json!("a=1")).unwrap(), SetCookie::new("a=1"));
-        assert!(SetCookie::hidden().is_hidden() && SetCookie::hidden().cookies().is_none());
+        assert!(SetCookie::hidden().cookies().is_none());
     }
 
     #[test]
     fn cookies_that_arrived_are_not_hidden() {
-        assert!(!SetCookie::new("a=1").is_hidden());
-        assert!(SetCookie(None).is_hidden());
+        assert!(SetCookie::new("a=1").cookies().is_some());
+        assert!(SetCookie(None).cookies().is_none());
     }
 }
