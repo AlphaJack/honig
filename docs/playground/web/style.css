@@ -285,6 +285,7 @@ button:hover {
 }
 .diag {
   padding: 8px 12px;
+  outline-offset: -2px;
   border-bottom: 1px solid var(--line);
   font-size: 13px;
   cursor: pointer;
@@ -511,6 +512,14 @@ body.busy #diags {
 .source.on {
   color: var(--fg);
   border-bottom-color: var(--accent);
+}
+.source button {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  padding: 0;
+  color: inherit;
+  font: inherit;
 }
 .source .x {
   padding: 0 2px;

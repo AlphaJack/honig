@@ -21,6 +21,8 @@ import "monaco-editor/features/wordHighlighter/register";
 import "monaco-editor/features/wordOperations/register";
 import "monaco-editor/features/caretOperations/register";
 import "monaco-editor/features/dnd/register";
+// Ctrl+M, or Ctrl+Shift+M on a Mac, lets Tab move the focus out of an editor instead of indenting.
+import "monaco-editor/features/toggleTabFocusMode/register";
 import "monaco-editor/languages/definitions/yaml/register";
 import "monaco-editor/languages/definitions/javascript/register";
 import "monaco-editor/languages/definitions/ini/register";
@@ -99,7 +101,12 @@ const dark = matchMedia("(prefers-color-scheme: dark)");
 const applyTheme = () => monaco.editor.setTheme(dark.matches ? "honig-dark" : "honig-light");
 dark.addEventListener("change", applyTheme);
 
-/** Creates an editor in `parent` with the look of the page: no wrapping, no minimap, scrollbars that always show and jump on a click. */
+const TOGGLE_TAB = /Mac/.test(navigator.platform) ? "Control+Shift+M" : "Control+M";
+
+/**
+ * Creates an editor in `parent` with the look of the page: no wrapping, no minimap, scrollbars that always show and jump
+ * on a click. Tab indents in an editor that you type in, until the shortcut that its label names.
+ */
 export function createEditor(
   parent: HTMLElement,
   options: monaco.editor.IStandaloneEditorConstructionOptions = {},
@@ -116,6 +123,9 @@ export function createEditor(
     insertSpaces: true,
     wordWrap: "off",
     scrollbar: { vertical: "visible", horizontal: "visible" },
+    ...(options.readOnly
+      ? {}
+      : { ariaLabel: `Editor. ${TOGGLE_TAB} lets Tab move the focus out of it.` }),
     ...options,
   });
   applyTheme();

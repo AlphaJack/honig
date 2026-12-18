@@ -8,11 +8,11 @@ import { seconds } from "./format.ts";
 import { decode, encode } from "./link.ts";
 import { addOption, listbox } from "./listbox.ts";
 import { opening, ordered, tally } from "./outline.ts";
-import { listed } from "./problems.ts";
+import { listed, pressable } from "./problems.ts";
 import { definitions, every, narrow, skipper, type Hit } from "./search.ts";
 import { around, innermost, type Source } from "./source.ts";
 import init, { with_file, without_file } from "../pkg/honig_playground.js";
-import { freeName, listOf } from "./files.ts";
+import { fileTab, freeName, listOf } from "./files.ts";
 import wasm from "../pkg/honig_playground_bg.wasm?url";
 import GeneratorWorker from "./worker.ts?worker";
 import internalYaml from "../../../examples/shop/internal.yaml?raw";
@@ -268,36 +268,26 @@ function renderSources() {
   const nav = $("sources");
   nav.innerHTML = "";
   for (const name of docs.keys()) {
-    const b = document.createElement("button");
-    b.className =
-      "source" + (name === active ? " on" : "") + (name === SETTINGS ? " settings" : "");
-    b.append(name);
     const level = out?.diagnostics.find((d) => d.place?.file === name)?.level;
-    if (level) {
-      const dot = document.createElement("span");
-      dot.className = "dot " + level;
-      b.append(dot);
-    }
-    if (name !== SETTINGS) {
-      const x = document.createElement("span");
-      x.className = "x";
-      x.textContent = "×";
-      x.title = `Remove ${name}`;
-      x.onclick = async (e) => {
-        e.stopPropagation();
-        dropDoc(name);
-        const settings = docs.get(SETTINGS)!;
-        await (toml ??= init({ module_or_path: wasm }));
-        settings.setValue(without_file(settings.getValue(), name));
-        unpick();
-        if (active === name) open(SETTINGS);
-        else renderSources();
-        run();
-      };
-      b.append(x);
-    }
-    b.onclick = () => open(name);
-    nav.append(b);
+    const remove = async () => {
+      dropDoc(name);
+      const settings = docs.get(SETTINGS)!;
+      await (toml ??= init({ module_or_path: wasm }));
+      settings.setValue(without_file(settings.getValue(), name));
+      unpick();
+      if (active === name) open(SETTINGS);
+      else renderSources();
+      run();
+    };
+    nav.append(
+      fileTab(
+        name,
+        name === active,
+        level,
+        () => open(name),
+        name === SETTINGS ? undefined : remove,
+      ),
+    );
   }
   const add = document.createElement("button");
   add.id = "add";
@@ -800,13 +790,13 @@ function renderDiags() {
       div.append(pre);
     }
     if (p) {
-      div.onclick = () => {
+      pressable(div, () => {
         if (active !== p.file) open(p.file);
         const position = { lineNumber: p.line + 1, column: (p.ch ?? 0) + 1 };
         spec.focus();
         spec.setPosition(position);
         spec.revealPositionInCenter(position);
-      };
+      });
     }
     box.append(div);
   }
