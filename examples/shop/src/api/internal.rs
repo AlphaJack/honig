@@ -31,7 +31,7 @@ pub use ::honig::{
     ApiError, Binary, Blob, Body, BoxFuture, BuildError, Bytes, Checked, ClientError,
     Credential, DeviceCode, ErrorBody, Framing, Granted, HandlerRequest, ItemStream,
     Items, Keyword, Nullable, OAuthClient, Operation, PartTypes, Presents, Rejection,
-    Request, Response, SatisfiedSecurity, ServerUrl, Set, Streamed, Token, Transport,
+    Request, Response, SecurityRequirement, ServerUrl, Set, Streamed, Token, Transport,
     Undeclared, Unset, UriStr, http, send,
 };
 pub mod types;

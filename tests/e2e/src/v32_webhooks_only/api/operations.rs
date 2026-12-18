@@ -145,7 +145,7 @@ pub mod order_shipped {
     ::honig::built_arg!(types::Shipment);
     #[must_use]
     pub fn security<A: super::WebhookSchemes>(
-        passed: Option<::honig::SatisfiedSecurity<super::WebhookSchemeValue<A>>>,
+        passed: Option<::honig::SecurityRequirement<super::WebhookSchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let passed = passed?;
         let mut values = passed.values.into_iter();

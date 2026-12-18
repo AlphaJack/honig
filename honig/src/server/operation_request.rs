@@ -3,7 +3,7 @@
 use std::ops::{Deref, DerefMut};
 
 use crate::server::serve::MatchedOperation;
-use crate::{Request, SatisfiedSecurity};
+use crate::{Request, SecurityRequirement};
 
 /// A request inside [`Server::operation_layer`](super::service::Server::operation_layer): routed to its operation,
 /// with its credentials verified. It dereferences to the [`Request`]. The generated `api::OperationRequest<A>` names
@@ -14,7 +14,7 @@ use crate::{Request, SatisfiedSecurity};
 pub struct OperationRequest<Id, V> {
     pub(crate) request: Request,
     pub(crate) operation: Id,
-    pub(crate) passed: Option<SatisfiedSecurity<V>>,
+    pub(crate) passed: Option<SecurityRequirement<V>>,
     pub(crate) matched: MatchedOperation,
 }
 
@@ -42,7 +42,7 @@ impl<Id: Copy, V> OperationRequest<Id, V> {
     }
 
     /// Returns the alternative of the operation's `security` that passed. `None` for an anonymous request.
-    pub fn security(&self) -> Option<&SatisfiedSecurity<V>> {
+    pub fn security(&self) -> Option<&SecurityRequirement<V>> {
         self.passed.as_ref()
     }
 }
@@ -74,7 +74,7 @@ mod tests {
             spans: crate::server::route::Spans::default(),
             event: crate::server::event::Event::new(None, &http::Method::GET),
         };
-        let passed = Some(crate::server::auth::SatisfiedSecurity { alternative: 0, values: vec![7] });
+        let passed = Some(crate::server::auth::SecurityRequirement { alternative: 0, values: vec![7] });
         let req = super::OperationRequest { request, operation: (), passed, matched };
         assert_eq!(req.verified(), [7]);
         assert_eq!(req.security().map(|passed| passed.alternative), Some(0));

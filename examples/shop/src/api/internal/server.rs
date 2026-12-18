@@ -300,7 +300,7 @@ pub mod webhooks {
     }
     static METHODS: &[(Webhook, &str)] = &[(Webhook::ExportReady, "POST")];
     type OpCall<A> = Call<
-        Option<::honig::SatisfiedSecurity<<Routes<A> as Operations>::Value>>,
+        Option<::honig::SecurityRequirement<<Routes<A> as Operations>::Value>>,
         Operation,
     >;
     static EXPORT_READY_OP: OperationSpec = OperationSpec {
@@ -509,7 +509,7 @@ fn dispatch<A: Api>(
     }
 }
 type OpCall<A> = Call<
-    Option<::honig::SatisfiedSecurity<<Routes<A> as Operations>::Value>>,
+    Option<::honig::SecurityRequirement<<Routes<A> as Operations>::Value>>,
     Operation,
 >;
 static LIST_PRODUCTS_OP: OperationSpec = OperationSpec {

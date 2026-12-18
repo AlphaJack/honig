@@ -121,7 +121,7 @@ fn dispatch<A: Api>(
     }
 }
 type OpCall<A> = Call<
-    Option<::honig::SatisfiedSecurity<<Routes<A> as Operations>::Value>>,
+    Option<::honig::SecurityRequirement<<Routes<A> as Operations>::Value>>,
     Operation,
 >;
 static GET_EVENT_OP: OperationSpec = OperationSpec {

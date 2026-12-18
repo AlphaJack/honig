@@ -33,7 +33,7 @@ pub use ::honig::{
     DecimalStr, DurationStr, EmailStr, FullTime, HandlerRequest, HostnameStr,
     HttpDateStr, IdnEmailStr, IdnHostnameStr, IriReferenceStr, IriStr, JsonPointerStr,
     Keyword, Operation, RegexStr, Rejection, RelativeJsonPointerStr, Request, Response,
-    SatisfiedSecurity, ServerUrl, Set, TimeLocalStr, Transport, Unset, UriReferenceStr,
+    SecurityRequirement, ServerUrl, Set, TimeLocalStr, Transport, Unset, UriReferenceStr,
     UriTemplateStr, UuidStr, http, ipnet, send, url,
 };
 pub mod types;

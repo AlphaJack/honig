@@ -144,7 +144,7 @@ pub mod private {
     }
     #[must_use]
     pub fn security<A: super::Schemes>(
-        passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
+        passed: Option<::honig::SecurityRequirement<super::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let passed = passed?;
         let mut values = passed.values.into_iter();
@@ -224,7 +224,7 @@ pub mod token {
     }
     #[must_use]
     pub fn security<A: super::Schemes>(
-        passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
+        passed: Option<::honig::SecurityRequirement<super::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let passed = passed?;
         let mut values = passed.values.into_iter();
@@ -320,7 +320,7 @@ pub mod keyed {
     }
     #[must_use]
     pub fn security<A: super::Schemes>(
-        passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
+        passed: Option<::honig::SecurityRequirement<super::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let passed = passed?;
         let mut values = passed.values.into_iter();

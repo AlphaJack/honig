@@ -179,7 +179,7 @@ fn dispatch<A: Api>(
     }
 }
 type OpCall<A> = Call<
-    Option<::honig::SatisfiedSecurity<<Routes<A> as Operations>::Value>>,
+    Option<::honig::SecurityRequirement<<Routes<A> as Operations>::Value>>,
     Operation,
 >;
 static HIVE_STREAM_OP: OperationSpec = OperationSpec {

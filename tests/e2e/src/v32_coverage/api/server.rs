@@ -562,7 +562,7 @@ pub mod webhooks {
         (Webhook::Shared, "POST"),
     ];
     type OpCall<A> = Call<
-        Option<::honig::SatisfiedSecurity<<Routes<A> as Operations>::Value>>,
+        Option<::honig::SecurityRequirement<<Routes<A> as Operations>::Value>>,
         Operation,
     >;
     static NEW_PRODUCT_OP: OperationSpec = OperationSpec {
@@ -979,7 +979,7 @@ fn dispatch_1<A: Api>(
     }
 }
 type OpCall<A> = Call<
-    Option<::honig::SatisfiedSecurity<<Routes<A> as Operations>::Value>>,
+    Option<::honig::SecurityRequirement<<Routes<A> as Operations>::Value>>,
     Operation,
 >;
 static SUBMIT_FORM_OP: OperationSpec = OperationSpec {

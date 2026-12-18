@@ -290,7 +290,7 @@ fn socket_specs(api: &Api, sec: &Securities) -> Vec<TokenStream> {
 fn op_call() -> TokenStream {
     quote! {
         type OpCall<A> = ::honig::__private::Call<
-            Option<::honig::SatisfiedSecurity<<Routes<A> as ::honig::__private::Operations>::Value>>,
+            Option<::honig::SecurityRequirement<<Routes<A> as ::honig::__private::Operations>::Value>>,
             Operation,
         >;
     }

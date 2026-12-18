@@ -331,7 +331,7 @@ pub mod place_order {
     }
     #[must_use]
     pub fn security<A: super::Schemes>(
-        passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
+        passed: Option<::honig::SecurityRequirement<super::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let passed = passed?;
         let mut values = passed.values.into_iter();
@@ -549,7 +549,7 @@ pub mod follow_order {
     }
     #[must_use]
     pub fn security<A: super::Schemes>(
-        passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
+        passed: Option<::honig::SecurityRequirement<super::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let passed = passed?;
         let mut values = passed.values.into_iter();
@@ -653,7 +653,7 @@ pub mod list_offers {
     }
     #[must_use]
     pub fn security<A: super::Schemes>(
-        passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
+        passed: Option<::honig::SecurityRequirement<super::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let passed = passed?;
         let mut values = passed.values.into_iter();
@@ -745,7 +745,7 @@ pub mod watch_stock {
     }
     #[must_use]
     pub fn security<A: super::Schemes>(
-        passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
+        passed: Option<::honig::SecurityRequirement<super::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let passed = passed?;
         let mut values = passed.values.into_iter();

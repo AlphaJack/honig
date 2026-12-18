@@ -379,7 +379,7 @@ pub(crate) fn security_fn(
     quote! {
         #[must_use]
         pub fn security<A: super::#tr>(
-            passed: Option<::honig::SatisfiedSecurity<super::#value<A>>>,
+            passed: Option<::honig::SecurityRequirement<super::#value<A>>>,
         ) -> Option<Security<A>> {
             #take
             let mut values = passed.values.into_iter();

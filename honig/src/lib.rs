@@ -119,7 +119,7 @@ pub use message::{Request, Response};
 pub use nullable::Nullable;
 pub use reject::{Problem, ProblemError, RejectedRequest};
 #[cfg(feature = "server")]
-pub use server::auth::{Basic, Granted, SatisfiedSecurity};
+pub use server::auth::{Basic, Granted, SecurityRequirement};
 #[cfg(feature = "server")]
 pub use server::conditional::CacheValidators;
 #[cfg(feature = "server")]

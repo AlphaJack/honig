@@ -334,7 +334,7 @@ async fn feed_socket<A: Api>(
     )
 }
 type OpCall<A> = Call<
-    Option<::honig::SatisfiedSecurity<<Routes<A> as Operations>::Value>>,
+    Option<::honig::SecurityRequirement<<Routes<A> as Operations>::Value>>,
     Operation,
 >;
 static FEED_SOCKET_OP: OperationSpec = OperationSpec {
