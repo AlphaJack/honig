@@ -40,7 +40,7 @@ In this example we serve the shop with axum beside a route of our own, call it w
 - Stop on a signal and let the open requests finish.
 - Accept again after an error of `accept`, such as too many open files, instead of stopping.
 - Give each request the address of its connection: `honig::client_addr` finds a `SocketAddr` in its extensions.
-- Keep the connection of an upgrade: `serve_connection_with_upgrades` hands it over, and `honig::websocket::HyperUpgrades` around the service runs the WebSocket on it.
+- Keep the connection of an upgrade: `serve_connection_with_upgrades` hands it over, and `honig::websocket::hyper::Handoff` around the service runs the WebSocket on it.
 
 The accept loop of [Serve the API without a router](performance.md#serve-the-api-without-a-router) does all four:
 

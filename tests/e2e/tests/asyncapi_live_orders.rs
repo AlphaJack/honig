@@ -6,7 +6,8 @@ use std::sync::{Arc, Mutex};
 
 use e2e::asyncapi_live_orders::api::{self, Client, Server, operations as ops, server, types};
 use honig::ReqwestTransport;
-use honig::websocket::{Close, CloseFrame, HyperUpgrades, Keepalive, Message, Opening, Socket, accept_socket, open};
+use honig::websocket::hyper::Handoff;
+use honig::websocket::{Close, CloseFrame, Keepalive, Message, Opening, Socket, accept_socket, open};
 use hyper_util::rt::{TokioExecutor, TokioIo};
 use hyper_util::service::TowerToHyperService;
 
@@ -171,7 +172,7 @@ async fn serve(shop: Shop) -> String {
     tokio::spawn(async move {
         loop {
             let (stream, _) = listener.accept().await.unwrap();
-            let upgrades = HyperUpgrades::new(service.clone(), TokioExecutor::new());
+            let upgrades = Handoff::new(service.clone(), TokioExecutor::new());
             tokio::spawn(async move {
                 let connection = hyper::server::conn::http1::Builder::new()
                     .serve_connection(TokioIo::new(stream), TowerToHyperService::new(upgrades));

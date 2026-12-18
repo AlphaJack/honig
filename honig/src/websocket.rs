@@ -5,7 +5,7 @@
 //!
 //! | Item | Feature | When |
 //! |---|---|---|
-//! | [`HyperUpgrades`] | `hyper` | A server under hyper or axum: it hands the connection after `101` to the socket |
+//! | [`hyper::Handoff`] | `hyper` | A server under hyper or axum: it hands the connection after `101` to the socket |
 //! | [`CloseFrame`] and [`CloseCode`] | | A method of a channel returns one to close the connection |
 //! | [`Senders`] | | To push to a connection by a key of yours, such as the account that opened it |
 //! | [`Keepalive`] | | When a socket pings a quiet peer |
@@ -13,7 +13,7 @@
 //! A socket is two byte streams: the body of the request brings the peer's frames and the body of the response takes
 //! this end's frames. That is what an extended `CONNECT` over HTTP/2 and HTTP/3 carries (RFC 8441, RFC 9220). A host
 //! that hands the bytes over as an upgrade instead, as hyper does after `101 Switching Protocols` over HTTP/1.1 and
-//! after `CONNECT` over HTTP/2, turns them into these two bodies: [`hyper_upgrades`] for hyper and axum.
+//! after `CONNECT` over HTTP/2, turns them into these two bodies: [`hyper::handoff`] for hyper and axum.
 //!
 //! No runtime runs here: the response body drives the session as the server polls it.
 //!
@@ -35,7 +35,7 @@ mod decoder;
 mod frame;
 pub(crate) mod handshake;
 #[cfg(feature = "hyper")]
-mod hyper;
+pub mod hyper;
 mod senders;
 #[cfg(feature = "client")]
 mod session;
@@ -51,8 +51,6 @@ pub use correlation::{decode_correlated, decode_json, decode_none, encode_correl
 pub use handshake::{Accepted, accept_socket, serve};
 #[doc(hidden)]
 pub use handshake::{HandshakeError, Opening, RefusedError, accept_key, is_upgrade, open};
-#[cfg(feature = "hyper")]
-pub use hyper::{HyperUpgrades, HyperUpgradesLayer, Inbound, hyper_upgrades};
 #[doc(hidden)]
 pub use senders::ChannelSender;
 pub use senders::Senders;

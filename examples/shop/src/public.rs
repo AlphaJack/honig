@@ -743,7 +743,7 @@ mod tests {
     async fn a_closed_chat_takes_no_answer() {
         let shop = std::sync::Arc::new(Shop::default().with_session("s-ann", "c-ann", AccountId(0)));
         let public = api::Server::new(std::sync::Arc::clone(&shop)).into_service();
-        let public = honig::websocket::HyperUpgrades::new(public, hyper_util::rt::TokioExecutor::new());
+        let public = honig::websocket::hyper::Handoff::new(public, hyper_util::rt::TokioExecutor::new());
         let addr = crate::demo::serve(axum::Router::new().nest_service("/api/v1", public)).await.unwrap();
         let client =
             api::Client::new(format!("http://{addr}/api/v1").as_str(), honig::ReqwestTransport::new()).unwrap();

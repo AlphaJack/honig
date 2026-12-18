@@ -5,7 +5,8 @@
 use std::convert::Infallible;
 
 use bench_support::counting::{self, Counting};
-use honig::websocket::{HyperUpgrades, serve};
+use honig::websocket::hyper::Handoff;
+use honig::websocket::serve;
 use hyper_util::rt::{TokioExecutor, TokioIo};
 use hyper_util::service::TowerToHyperService;
 use tokio::io::{AsyncReadExt, AsyncWriteExt, DuplexStream};
@@ -65,7 +66,7 @@ async fn connection() -> (u64, isize) {
     let (mut client, server) = tokio::io::duplex(1 << 16);
     let mut buf = [0u8; 1024];
     let mark = counting::start();
-    let service = TowerToHyperService::new(HyperUpgrades::new(Echo, TokioExecutor::new()));
+    let service = TowerToHyperService::new(Handoff::new(Echo, TokioExecutor::new()));
     let conn = tokio::spawn(async move {
         let conn = hyper::server::conn::http1::Builder::new().serve_connection(TokioIo::new(server), service);
         let _ignored = conn.with_upgrades().await;

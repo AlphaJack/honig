@@ -1,9 +1,10 @@
-//! `HyperUpgrades` under a real hyper connection.
+//! `Handoff` under a real hyper connection.
 
 use std::convert::Infallible;
 
 use honig::Body;
-use honig::websocket::{HyperUpgrades, Inbound, Message, serve};
+use honig::websocket::hyper::{Handoff, Inbound};
+use honig::websocket::{Message, serve};
 use http_body_util::BodyExt as _;
 use hyper::body::Incoming;
 use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
@@ -22,7 +23,7 @@ async fn a_route_that_opens_no_socket_answers_an_upgrade_request() {
         Ok::<_, Infallible>(http::Response::builder().status(status).body(Body::default()).unwrap())
     });
     let service =
-        hyper_util::service::TowerToHyperService::new(HyperUpgrades::new(route, hyper_util::rt::TokioExecutor::new()));
+        hyper_util::service::TowerToHyperService::new(Handoff::new(route, hyper_util::rt::TokioExecutor::new()));
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();
     tokio::spawn(async move {
@@ -48,7 +49,7 @@ async fn status_of_body_hints(request: &[u8], ended: bool, length: Option<u64>) 
         Ok::<_, Infallible>(http::Response::builder().status(status).body(Body::default()).unwrap())
     });
     let service =
-        hyper_util::service::TowerToHyperService::new(HyperUpgrades::new(route, hyper_util::rt::TokioExecutor::new()));
+        hyper_util::service::TowerToHyperService::new(Handoff::new(route, hyper_util::rt::TokioExecutor::new()));
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();
     tokio::spawn(async move {
@@ -102,7 +103,7 @@ async fn an_http_2_socket_ends_after_the_client_ends_its_side() {
         Ok::<_, Infallible>(opened.unwrap_or_else(|refused| refused.response()))
     });
     let (ended, mut connection_ended) = tokio::sync::mpsc::unbounded_channel();
-    let service = hyper_util::service::TowerToHyperService::new(HyperUpgrades::new(route, Reporting(ended)));
+    let service = hyper_util::service::TowerToHyperService::new(Handoff::new(route, Reporting(ended)));
     let (client_io, server_io) = tokio::io::duplex(64 * 1024);
     tokio::spawn(async move {
         let mut http2 = hyper::server::conn::http2::Builder::new(hyper_util::rt::TokioExecutor::new());
