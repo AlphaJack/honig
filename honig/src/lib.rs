@@ -136,7 +136,7 @@ pub use servers::ServerUrl;
 pub use set_cookie::SetCookie;
 pub use source::{Blob, Body, ByteStream, Sse};
 pub use status::Undeclared;
-pub use stream::{Framing, ItemSink, ItemStream, Items, Streamed};
+pub use stream::{Framing, ItemStream, Items, Sender, Streamed};
 #[cfg(any(feature = "client", feature = "server"))]
 pub use tower_service::Service;
 pub use trace_context::trace_id;

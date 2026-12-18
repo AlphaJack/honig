@@ -77,7 +77,7 @@ impl<T> Items<T> {
     pub fn produce<F, Fut>(producer: F) -> Self
     where
         T: Send + 'static,
-        F: FnOnce(ItemSink<T>) -> Fut,
+        F: FnOnce(Sender<T>) -> Fut,
         Fut: Future<Output = ()> + Send + 'static,
     {
         Self::stream(Produced::new(producer))
@@ -88,7 +88,7 @@ impl<T> Items<T> {
     pub fn produce_events<F, Fut>(producer: F) -> Self
     where
         T: Send + 'static,
-        F: FnOnce(ItemSink<Sse<T>>) -> Fut,
+        F: FnOnce(Sender<Sse<T>>) -> Fut,
         Fut: Future<Output = ()> + Send + 'static,
     {
         Self::events(Produced::new(producer))
@@ -321,9 +321,9 @@ const REQUEST: Option<u16> = None;
 
 /// What the producer of [`Items::produce`] sends its items to.
 #[derive(Debug)]
-pub struct ItemSink<T>(Arc<Mutex<Option<T>>>);
+pub struct Sender<T>(Arc<Mutex<Option<T>>>);
 
-impl<T> ItemSink<T> {
+impl<T> Sender<T> {
     /// Sends `item`. It returns once the body has taken it.
     pub async fn send(&self, item: T) {
         *self.0.lock().unwrap_or_else(PoisonError::into_inner) = Some(item);
@@ -343,11 +343,11 @@ struct Produced<T> {
 impl<T> Produced<T> {
     fn new<F, Fut>(producer: F) -> Self
     where
-        F: FnOnce(ItemSink<T>) -> Fut,
+        F: FnOnce(Sender<T>) -> Fut,
         Fut: Future<Output = ()> + Send + 'static,
     {
         let slot = Arc::new(Mutex::new(None));
-        Self { producer: Some(Box::pin(producer(ItemSink(Arc::clone(&slot))))), slot }
+        Self { producer: Some(Box::pin(producer(Sender(Arc::clone(&slot))))), slot }
     }
 
     fn take(&self) -> Option<T> {
