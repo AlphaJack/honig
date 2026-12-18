@@ -50,7 +50,7 @@ A scheme called `account` gives these names. Each is the scheme's name in the ca
 | The method of your `Api` that verifies the credential | `verify_account` |
 | The type of what that method returns | The associated type `Account` |
 | The variant of `Security` in a handler | `Security::Account(value)`; with `account` as its only scheme, `Security` is the `Account` value itself |
-| Two schemes of one alternative | Both names in name order with `And`, such as `Security::CsrfAndSession(csrf, shopper)` |
+| Two schemes of one alternative | A field per scheme: `Security { csrf, session }`; beside other alternatives a variant with both names in name order joined by `And`, such as `Security::CsrfAndSession { csrf, session }` |
 | An empty alternative | `Security::Anonymous` |
 | The setter of the client | `with_account` |
 | The scopes of the scheme | `AccountScope`, with `orders:read` as `OrdersRead` |

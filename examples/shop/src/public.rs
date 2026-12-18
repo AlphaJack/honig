@@ -444,7 +444,7 @@ impl api::Api for Shop {
 
     // ANCHOR: sign-out
     async fn sign_out(&self, req: ops::sign_out::Request<Self>) -> Result<ops::sign_out::Response, api::ApiError> {
-        let ops::sign_out::Security::CsrfAndSession(csrf, shopper) = &req.security;
+        let ops::sign_out::Security { csrf, session: shopper } = &req.security;
         same_page(shopper, csrf)?;
         lock(&self.sessions)?.remove(&shopper.session);
         Ok(ops::sign_out::Response::NoContent { set_cookie: session_cookie("", 0) })
@@ -469,7 +469,7 @@ impl api::Api for Shop {
 
     // ANCHOR: checkout
     async fn checkout(&self, req: ops::checkout::Request<Self>) -> Result<ops::checkout::Response, api::ApiError> {
-        let ops::checkout::Security::CsrfAndSession(csrf, shopper) = &req.security;
+        let ops::checkout::Security { csrf, session: shopper } = &req.security;
         let account = same_page(shopper, csrf)?;
         let refused = |detail| {
             Ok(ops::checkout::Response::UnprocessableEntity(problem(StatusCode::UNPROCESSABLE_ENTITY, detail)))
@@ -573,7 +573,7 @@ impl api::Api for Shop {
         req: ops::cancel_order::Request<Self>,
     ) -> Result<ops::cancel_order::Response, api::ApiError> {
         let account = match &req.security {
-            ops::cancel_order::Security::CsrfAndSession(csrf, shopper) => same_page(shopper, csrf)?,
+            ops::cancel_order::Security::CsrfAndSession { csrf, session: shopper } => same_page(shopper, csrf)?,
             ops::cancel_order::Security::Account(account) => *account,
         };
         let mut orders = lock(&self.orders)?;
@@ -589,7 +589,7 @@ impl api::Api for Shop {
         req: ops::set_gift_note::Request<Self>,
     ) -> Result<ops::set_gift_note::Response, api::ApiError> {
         let account = match &req.security {
-            ops::set_gift_note::Security::CsrfAndSession(csrf, shopper) => same_page(shopper, csrf)?,
+            ops::set_gift_note::Security::CsrfAndSession { csrf, session: shopper } => same_page(shopper, csrf)?,
             ops::set_gift_note::Security::Account(account) => *account,
         };
         if lock(&self.orders)?.by_id.get(&req.params.order_id).is_none_or(|(owner, _)| *owner != account) {

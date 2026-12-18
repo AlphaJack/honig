@@ -311,15 +311,18 @@ pub mod submit_form {
     pub enum Security<A: super::Schemes> {
         Anonymous,
         Bearer(A::Bearer),
-        ApiKeyAndOauth2(A::ApiKey, A::Oauth2),
+        ApiKeyAndOauth2 { api_key: A::ApiKey, oauth2: A::Oauth2 },
     }
     impl<A: super::Schemes> Clone for Security<A> {
         fn clone(&self) -> Self {
             match self {
                 Self::Anonymous => Self::Anonymous,
                 Self::Bearer(v0) => Self::Bearer(v0.clone()),
-                Self::ApiKeyAndOauth2(v0, v1) => {
-                    Self::ApiKeyAndOauth2(v0.clone(), v1.clone())
+                Self::ApiKeyAndOauth2 { api_key, oauth2 } => {
+                    Self::ApiKeyAndOauth2 {
+                        api_key: api_key.clone(),
+                        oauth2: oauth2.clone(),
+                    }
                 }
             }
         }
@@ -330,7 +333,7 @@ pub mod submit_form {
                 match self {
                     Self::Anonymous => "Anonymous",
                     Self::Bearer(..) => "Bearer",
-                    Self::ApiKeyAndOauth2(..) => "ApiKeyAndOauth2",
+                    Self::ApiKeyAndOauth2 { .. } => "ApiKeyAndOauth2",
                 },
             )
         }
@@ -409,12 +412,10 @@ pub mod submit_form {
         match passed.alternative {
             1 => Some(Security::Bearer(values.next()?.bearer()?)),
             2 => {
-                Some(
-                    Security::ApiKeyAndOauth2(
-                        values.next()?.api_key()?,
-                        values.next()?.oauth2()?,
-                    ),
-                )
+                Some(Security::ApiKeyAndOauth2 {
+                    api_key: values.next()?.api_key()?,
+                    oauth2: values.next()?.oauth2()?,
+                })
             }
             _ => None,
         }
@@ -649,15 +650,18 @@ pub mod get_blob {
     pub enum Security<A: super::Schemes> {
         Anonymous,
         Bearer(A::Bearer),
-        ApiKeyAndOauth2(A::ApiKey, A::Oauth2),
+        ApiKeyAndOauth2 { api_key: A::ApiKey, oauth2: A::Oauth2 },
     }
     impl<A: super::Schemes> Clone for Security<A> {
         fn clone(&self) -> Self {
             match self {
                 Self::Anonymous => Self::Anonymous,
                 Self::Bearer(v0) => Self::Bearer(v0.clone()),
-                Self::ApiKeyAndOauth2(v0, v1) => {
-                    Self::ApiKeyAndOauth2(v0.clone(), v1.clone())
+                Self::ApiKeyAndOauth2 { api_key, oauth2 } => {
+                    Self::ApiKeyAndOauth2 {
+                        api_key: api_key.clone(),
+                        oauth2: oauth2.clone(),
+                    }
                 }
             }
         }
@@ -668,7 +672,7 @@ pub mod get_blob {
                 match self {
                     Self::Anonymous => "Anonymous",
                     Self::Bearer(..) => "Bearer",
-                    Self::ApiKeyAndOauth2(..) => "ApiKeyAndOauth2",
+                    Self::ApiKeyAndOauth2 { .. } => "ApiKeyAndOauth2",
                 },
             )
         }
@@ -756,12 +760,10 @@ pub mod get_blob {
         match passed.alternative {
             1 => Some(Security::Bearer(values.next()?.bearer()?)),
             2 => {
-                Some(
-                    Security::ApiKeyAndOauth2(
-                        values.next()?.api_key()?,
-                        values.next()?.oauth2()?,
-                    ),
-                )
+                Some(Security::ApiKeyAndOauth2 {
+                    api_key: values.next()?.api_key()?,
+                    oauth2: values.next()?.oauth2()?,
+                })
             }
             _ => None,
         }
@@ -1003,15 +1005,18 @@ pub mod put_blob {
     pub enum Security<A: super::Schemes> {
         Anonymous,
         Bearer(A::Bearer),
-        ApiKeyAndOauth2(A::ApiKey, A::Oauth2),
+        ApiKeyAndOauth2 { api_key: A::ApiKey, oauth2: A::Oauth2 },
     }
     impl<A: super::Schemes> Clone for Security<A> {
         fn clone(&self) -> Self {
             match self {
                 Self::Anonymous => Self::Anonymous,
                 Self::Bearer(v0) => Self::Bearer(v0.clone()),
-                Self::ApiKeyAndOauth2(v0, v1) => {
-                    Self::ApiKeyAndOauth2(v0.clone(), v1.clone())
+                Self::ApiKeyAndOauth2 { api_key, oauth2 } => {
+                    Self::ApiKeyAndOauth2 {
+                        api_key: api_key.clone(),
+                        oauth2: oauth2.clone(),
+                    }
                 }
             }
         }
@@ -1022,7 +1027,7 @@ pub mod put_blob {
                 match self {
                     Self::Anonymous => "Anonymous",
                     Self::Bearer(..) => "Bearer",
-                    Self::ApiKeyAndOauth2(..) => "ApiKeyAndOauth2",
+                    Self::ApiKeyAndOauth2 { .. } => "ApiKeyAndOauth2",
                 },
             )
         }
@@ -1038,12 +1043,10 @@ pub mod put_blob {
         match passed.alternative {
             1 => Some(Security::Bearer(values.next()?.bearer()?)),
             2 => {
-                Some(
-                    Security::ApiKeyAndOauth2(
-                        values.next()?.api_key()?,
-                        values.next()?.oauth2()?,
-                    ),
-                )
+                Some(Security::ApiKeyAndOauth2 {
+                    api_key: values.next()?.api_key()?,
+                    oauth2: values.next()?.oauth2()?,
+                })
             }
             _ => None,
         }
@@ -1243,15 +1246,18 @@ pub mod append_blob {
     pub enum Security<A: super::Schemes> {
         Anonymous,
         Bearer(A::Bearer),
-        ApiKeyAndOauth2(A::ApiKey, A::Oauth2),
+        ApiKeyAndOauth2 { api_key: A::ApiKey, oauth2: A::Oauth2 },
     }
     impl<A: super::Schemes> Clone for Security<A> {
         fn clone(&self) -> Self {
             match self {
                 Self::Anonymous => Self::Anonymous,
                 Self::Bearer(v0) => Self::Bearer(v0.clone()),
-                Self::ApiKeyAndOauth2(v0, v1) => {
-                    Self::ApiKeyAndOauth2(v0.clone(), v1.clone())
+                Self::ApiKeyAndOauth2 { api_key, oauth2 } => {
+                    Self::ApiKeyAndOauth2 {
+                        api_key: api_key.clone(),
+                        oauth2: oauth2.clone(),
+                    }
                 }
             }
         }
@@ -1262,7 +1268,7 @@ pub mod append_blob {
                 match self {
                     Self::Anonymous => "Anonymous",
                     Self::Bearer(..) => "Bearer",
-                    Self::ApiKeyAndOauth2(..) => "ApiKeyAndOauth2",
+                    Self::ApiKeyAndOauth2 { .. } => "ApiKeyAndOauth2",
                 },
             )
         }
@@ -1279,12 +1285,10 @@ pub mod append_blob {
         match passed.alternative {
             1 => Some(Security::Bearer(values.next()?.bearer()?)),
             2 => {
-                Some(
-                    Security::ApiKeyAndOauth2(
-                        values.next()?.api_key()?,
-                        values.next()?.oauth2()?,
-                    ),
-                )
+                Some(Security::ApiKeyAndOauth2 {
+                    api_key: values.next()?.api_key()?,
+                    oauth2: values.next()?.oauth2()?,
+                })
             }
             _ => None,
         }
@@ -1375,15 +1379,18 @@ pub mod stream_product_links {
     pub enum Security<A: super::Schemes> {
         Anonymous,
         Bearer(A::Bearer),
-        ApiKeyAndOauth2(A::ApiKey, A::Oauth2),
+        ApiKeyAndOauth2 { api_key: A::ApiKey, oauth2: A::Oauth2 },
     }
     impl<A: super::Schemes> Clone for Security<A> {
         fn clone(&self) -> Self {
             match self {
                 Self::Anonymous => Self::Anonymous,
                 Self::Bearer(v0) => Self::Bearer(v0.clone()),
-                Self::ApiKeyAndOauth2(v0, v1) => {
-                    Self::ApiKeyAndOauth2(v0.clone(), v1.clone())
+                Self::ApiKeyAndOauth2 { api_key, oauth2 } => {
+                    Self::ApiKeyAndOauth2 {
+                        api_key: api_key.clone(),
+                        oauth2: oauth2.clone(),
+                    }
                 }
             }
         }
@@ -1394,7 +1401,7 @@ pub mod stream_product_links {
                 match self {
                     Self::Anonymous => "Anonymous",
                     Self::Bearer(..) => "Bearer",
-                    Self::ApiKeyAndOauth2(..) => "ApiKeyAndOauth2",
+                    Self::ApiKeyAndOauth2 { .. } => "ApiKeyAndOauth2",
                 },
             )
         }
@@ -1430,12 +1437,10 @@ pub mod stream_product_links {
         match passed.alternative {
             1 => Some(Security::Bearer(values.next()?.bearer()?)),
             2 => {
-                Some(
-                    Security::ApiKeyAndOauth2(
-                        values.next()?.api_key()?,
-                        values.next()?.oauth2()?,
-                    ),
-                )
+                Some(Security::ApiKeyAndOauth2 {
+                    api_key: values.next()?.api_key()?,
+                    oauth2: values.next()?.oauth2()?,
+                })
             }
             _ => None,
         }
@@ -1887,15 +1892,18 @@ pub mod list_products {
     pub enum Security<A: super::Schemes> {
         Anonymous,
         Bearer(A::Bearer),
-        ApiKeyAndOauth2(A::ApiKey, A::Oauth2),
+        ApiKeyAndOauth2 { api_key: A::ApiKey, oauth2: A::Oauth2 },
     }
     impl<A: super::Schemes> Clone for Security<A> {
         fn clone(&self) -> Self {
             match self {
                 Self::Anonymous => Self::Anonymous,
                 Self::Bearer(v0) => Self::Bearer(v0.clone()),
-                Self::ApiKeyAndOauth2(v0, v1) => {
-                    Self::ApiKeyAndOauth2(v0.clone(), v1.clone())
+                Self::ApiKeyAndOauth2 { api_key, oauth2 } => {
+                    Self::ApiKeyAndOauth2 {
+                        api_key: api_key.clone(),
+                        oauth2: oauth2.clone(),
+                    }
                 }
             }
         }
@@ -1906,7 +1914,7 @@ pub mod list_products {
                 match self {
                     Self::Anonymous => "Anonymous",
                     Self::Bearer(..) => "Bearer",
-                    Self::ApiKeyAndOauth2(..) => "ApiKeyAndOauth2",
+                    Self::ApiKeyAndOauth2 { .. } => "ApiKeyAndOauth2",
                 },
             )
         }
@@ -2126,12 +2134,10 @@ pub mod list_products {
         match passed.alternative {
             1 => Some(Security::Bearer(values.next()?.bearer()?)),
             2 => {
-                Some(
-                    Security::ApiKeyAndOauth2(
-                        values.next()?.api_key()?,
-                        values.next()?.oauth2()?,
-                    ),
-                )
+                Some(Security::ApiKeyAndOauth2 {
+                    api_key: values.next()?.api_key()?,
+                    oauth2: values.next()?.oauth2()?,
+                })
             }
             _ => None,
         }
@@ -2759,15 +2765,18 @@ pub mod search_products {
     pub enum Security<A: super::Schemes> {
         Anonymous,
         Bearer(A::Bearer),
-        ApiKeyAndOauth2(A::ApiKey, A::Oauth2),
+        ApiKeyAndOauth2 { api_key: A::ApiKey, oauth2: A::Oauth2 },
     }
     impl<A: super::Schemes> Clone for Security<A> {
         fn clone(&self) -> Self {
             match self {
                 Self::Anonymous => Self::Anonymous,
                 Self::Bearer(v0) => Self::Bearer(v0.clone()),
-                Self::ApiKeyAndOauth2(v0, v1) => {
-                    Self::ApiKeyAndOauth2(v0.clone(), v1.clone())
+                Self::ApiKeyAndOauth2 { api_key, oauth2 } => {
+                    Self::ApiKeyAndOauth2 {
+                        api_key: api_key.clone(),
+                        oauth2: oauth2.clone(),
+                    }
                 }
             }
         }
@@ -2778,7 +2787,7 @@ pub mod search_products {
                 match self {
                     Self::Anonymous => "Anonymous",
                     Self::Bearer(..) => "Bearer",
-                    Self::ApiKeyAndOauth2(..) => "ApiKeyAndOauth2",
+                    Self::ApiKeyAndOauth2 { .. } => "ApiKeyAndOauth2",
                 },
             )
         }
@@ -2839,12 +2848,10 @@ pub mod search_products {
         match passed.alternative {
             1 => Some(Security::Bearer(values.next()?.bearer()?)),
             2 => {
-                Some(
-                    Security::ApiKeyAndOauth2(
-                        values.next()?.api_key()?,
-                        values.next()?.oauth2()?,
-                    ),
-                )
+                Some(Security::ApiKeyAndOauth2 {
+                    api_key: values.next()?.api_key()?,
+                    oauth2: values.next()?.oauth2()?,
+                })
             }
             _ => None,
         }
@@ -2999,15 +3006,18 @@ pub mod copy_products {
     pub enum Security<A: super::Schemes> {
         Anonymous,
         Bearer(A::Bearer),
-        ApiKeyAndOauth2(A::ApiKey, A::Oauth2),
+        ApiKeyAndOauth2 { api_key: A::ApiKey, oauth2: A::Oauth2 },
     }
     impl<A: super::Schemes> Clone for Security<A> {
         fn clone(&self) -> Self {
             match self {
                 Self::Anonymous => Self::Anonymous,
                 Self::Bearer(v0) => Self::Bearer(v0.clone()),
-                Self::ApiKeyAndOauth2(v0, v1) => {
-                    Self::ApiKeyAndOauth2(v0.clone(), v1.clone())
+                Self::ApiKeyAndOauth2 { api_key, oauth2 } => {
+                    Self::ApiKeyAndOauth2 {
+                        api_key: api_key.clone(),
+                        oauth2: oauth2.clone(),
+                    }
                 }
             }
         }
@@ -3018,7 +3028,7 @@ pub mod copy_products {
                 match self {
                     Self::Anonymous => "Anonymous",
                     Self::Bearer(..) => "Bearer",
-                    Self::ApiKeyAndOauth2(..) => "ApiKeyAndOauth2",
+                    Self::ApiKeyAndOauth2 { .. } => "ApiKeyAndOauth2",
                 },
             )
         }
@@ -3065,12 +3075,10 @@ pub mod copy_products {
         match passed.alternative {
             1 => Some(Security::Bearer(values.next()?.bearer()?)),
             2 => {
-                Some(
-                    Security::ApiKeyAndOauth2(
-                        values.next()?.api_key()?,
-                        values.next()?.oauth2()?,
-                    ),
-                )
+                Some(Security::ApiKeyAndOauth2 {
+                    api_key: values.next()?.api_key()?,
+                    oauth2: values.next()?.oauth2()?,
+                })
             }
             _ => None,
         }
@@ -3203,15 +3211,18 @@ pub mod get_product {
     pub enum Security<A: super::Schemes> {
         Anonymous,
         Bearer(A::Bearer),
-        ApiKeyAndOauth2(A::ApiKey, A::Oauth2),
+        ApiKeyAndOauth2 { api_key: A::ApiKey, oauth2: A::Oauth2 },
     }
     impl<A: super::Schemes> Clone for Security<A> {
         fn clone(&self) -> Self {
             match self {
                 Self::Anonymous => Self::Anonymous,
                 Self::Bearer(v0) => Self::Bearer(v0.clone()),
-                Self::ApiKeyAndOauth2(v0, v1) => {
-                    Self::ApiKeyAndOauth2(v0.clone(), v1.clone())
+                Self::ApiKeyAndOauth2 { api_key, oauth2 } => {
+                    Self::ApiKeyAndOauth2 {
+                        api_key: api_key.clone(),
+                        oauth2: oauth2.clone(),
+                    }
                 }
             }
         }
@@ -3222,7 +3233,7 @@ pub mod get_product {
                 match self {
                     Self::Anonymous => "Anonymous",
                     Self::Bearer(..) => "Bearer",
-                    Self::ApiKeyAndOauth2(..) => "ApiKeyAndOauth2",
+                    Self::ApiKeyAndOauth2 { .. } => "ApiKeyAndOauth2",
                 },
             )
         }
@@ -3275,12 +3286,10 @@ pub mod get_product {
         match passed.alternative {
             1 => Some(Security::Bearer(values.next()?.bearer()?)),
             2 => {
-                Some(
-                    Security::ApiKeyAndOauth2(
-                        values.next()?.api_key()?,
-                        values.next()?.oauth2()?,
-                    ),
-                )
+                Some(Security::ApiKeyAndOauth2 {
+                    api_key: values.next()?.api_key()?,
+                    oauth2: values.next()?.oauth2()?,
+                })
             }
             _ => None,
         }
@@ -3416,15 +3425,18 @@ pub mod put_product {
     pub enum Security<A: super::Schemes> {
         Anonymous,
         Bearer(A::Bearer),
-        ApiKeyAndOauth2(A::ApiKey, A::Oauth2),
+        ApiKeyAndOauth2 { api_key: A::ApiKey, oauth2: A::Oauth2 },
     }
     impl<A: super::Schemes> Clone for Security<A> {
         fn clone(&self) -> Self {
             match self {
                 Self::Anonymous => Self::Anonymous,
                 Self::Bearer(v0) => Self::Bearer(v0.clone()),
-                Self::ApiKeyAndOauth2(v0, v1) => {
-                    Self::ApiKeyAndOauth2(v0.clone(), v1.clone())
+                Self::ApiKeyAndOauth2 { api_key, oauth2 } => {
+                    Self::ApiKeyAndOauth2 {
+                        api_key: api_key.clone(),
+                        oauth2: oauth2.clone(),
+                    }
                 }
             }
         }
@@ -3435,7 +3447,7 @@ pub mod put_product {
                 match self {
                     Self::Anonymous => "Anonymous",
                     Self::Bearer(..) => "Bearer",
-                    Self::ApiKeyAndOauth2(..) => "ApiKeyAndOauth2",
+                    Self::ApiKeyAndOauth2 { .. } => "ApiKeyAndOauth2",
                 },
             )
         }
@@ -3507,12 +3519,10 @@ pub mod put_product {
         match passed.alternative {
             1 => Some(Security::Bearer(values.next()?.bearer()?)),
             2 => {
-                Some(
-                    Security::ApiKeyAndOauth2(
-                        values.next()?.api_key()?,
-                        values.next()?.oauth2()?,
-                    ),
-                )
+                Some(Security::ApiKeyAndOauth2 {
+                    api_key: values.next()?.api_key()?,
+                    oauth2: values.next()?.oauth2()?,
+                })
             }
             _ => None,
         }
@@ -3642,15 +3652,18 @@ pub mod delete_product {
     pub enum Security<A: super::Schemes> {
         Anonymous,
         Bearer(A::Bearer),
-        ApiKeyAndOauth2(A::ApiKey, A::Oauth2),
+        ApiKeyAndOauth2 { api_key: A::ApiKey, oauth2: A::Oauth2 },
     }
     impl<A: super::Schemes> Clone for Security<A> {
         fn clone(&self) -> Self {
             match self {
                 Self::Anonymous => Self::Anonymous,
                 Self::Bearer(v0) => Self::Bearer(v0.clone()),
-                Self::ApiKeyAndOauth2(v0, v1) => {
-                    Self::ApiKeyAndOauth2(v0.clone(), v1.clone())
+                Self::ApiKeyAndOauth2 { api_key, oauth2 } => {
+                    Self::ApiKeyAndOauth2 {
+                        api_key: api_key.clone(),
+                        oauth2: oauth2.clone(),
+                    }
                 }
             }
         }
@@ -3661,7 +3674,7 @@ pub mod delete_product {
                 match self {
                     Self::Anonymous => "Anonymous",
                     Self::Bearer(..) => "Bearer",
-                    Self::ApiKeyAndOauth2(..) => "ApiKeyAndOauth2",
+                    Self::ApiKeyAndOauth2 { .. } => "ApiKeyAndOauth2",
                 },
             )
         }
@@ -3707,12 +3720,10 @@ pub mod delete_product {
         match passed.alternative {
             1 => Some(Security::Bearer(values.next()?.bearer()?)),
             2 => {
-                Some(
-                    Security::ApiKeyAndOauth2(
-                        values.next()?.api_key()?,
-                        values.next()?.oauth2()?,
-                    ),
-                )
+                Some(Security::ApiKeyAndOauth2 {
+                    api_key: values.next()?.api_key()?,
+                    oauth2: values.next()?.oauth2()?,
+                })
             }
             _ => None,
         }
@@ -3836,15 +3847,18 @@ pub mod options_product {
     pub enum Security<A: super::Schemes> {
         Anonymous,
         Bearer(A::Bearer),
-        ApiKeyAndOauth2(A::ApiKey, A::Oauth2),
+        ApiKeyAndOauth2 { api_key: A::ApiKey, oauth2: A::Oauth2 },
     }
     impl<A: super::Schemes> Clone for Security<A> {
         fn clone(&self) -> Self {
             match self {
                 Self::Anonymous => Self::Anonymous,
                 Self::Bearer(v0) => Self::Bearer(v0.clone()),
-                Self::ApiKeyAndOauth2(v0, v1) => {
-                    Self::ApiKeyAndOauth2(v0.clone(), v1.clone())
+                Self::ApiKeyAndOauth2 { api_key, oauth2 } => {
+                    Self::ApiKeyAndOauth2 {
+                        api_key: api_key.clone(),
+                        oauth2: oauth2.clone(),
+                    }
                 }
             }
         }
@@ -3855,7 +3869,7 @@ pub mod options_product {
                 match self {
                     Self::Anonymous => "Anonymous",
                     Self::Bearer(..) => "Bearer",
-                    Self::ApiKeyAndOauth2(..) => "ApiKeyAndOauth2",
+                    Self::ApiKeyAndOauth2 { .. } => "ApiKeyAndOauth2",
                 },
             )
         }
@@ -3901,12 +3915,10 @@ pub mod options_product {
         match passed.alternative {
             1 => Some(Security::Bearer(values.next()?.bearer()?)),
             2 => {
-                Some(
-                    Security::ApiKeyAndOauth2(
-                        values.next()?.api_key()?,
-                        values.next()?.oauth2()?,
-                    ),
-                )
+                Some(Security::ApiKeyAndOauth2 {
+                    api_key: values.next()?.api_key()?,
+                    oauth2: values.next()?.oauth2()?,
+                })
             }
             _ => None,
         }
@@ -4030,15 +4042,18 @@ pub mod head_product {
     pub enum Security<A: super::Schemes> {
         Anonymous,
         Bearer(A::Bearer),
-        ApiKeyAndOauth2(A::ApiKey, A::Oauth2),
+        ApiKeyAndOauth2 { api_key: A::ApiKey, oauth2: A::Oauth2 },
     }
     impl<A: super::Schemes> Clone for Security<A> {
         fn clone(&self) -> Self {
             match self {
                 Self::Anonymous => Self::Anonymous,
                 Self::Bearer(v0) => Self::Bearer(v0.clone()),
-                Self::ApiKeyAndOauth2(v0, v1) => {
-                    Self::ApiKeyAndOauth2(v0.clone(), v1.clone())
+                Self::ApiKeyAndOauth2 { api_key, oauth2 } => {
+                    Self::ApiKeyAndOauth2 {
+                        api_key: api_key.clone(),
+                        oauth2: oauth2.clone(),
+                    }
                 }
             }
         }
@@ -4049,7 +4064,7 @@ pub mod head_product {
                 match self {
                     Self::Anonymous => "Anonymous",
                     Self::Bearer(..) => "Bearer",
-                    Self::ApiKeyAndOauth2(..) => "ApiKeyAndOauth2",
+                    Self::ApiKeyAndOauth2 { .. } => "ApiKeyAndOauth2",
                 },
             )
         }
@@ -4095,12 +4110,10 @@ pub mod head_product {
         match passed.alternative {
             1 => Some(Security::Bearer(values.next()?.bearer()?)),
             2 => {
-                Some(
-                    Security::ApiKeyAndOauth2(
-                        values.next()?.api_key()?,
-                        values.next()?.oauth2()?,
-                    ),
-                )
+                Some(Security::ApiKeyAndOauth2 {
+                    api_key: values.next()?.api_key()?,
+                    oauth2: values.next()?.oauth2()?,
+                })
             }
             _ => None,
         }
@@ -4224,15 +4237,18 @@ pub mod patch_product {
     pub enum Security<A: super::Schemes> {
         Anonymous,
         Bearer(A::Bearer),
-        ApiKeyAndOauth2(A::ApiKey, A::Oauth2),
+        ApiKeyAndOauth2 { api_key: A::ApiKey, oauth2: A::Oauth2 },
     }
     impl<A: super::Schemes> Clone for Security<A> {
         fn clone(&self) -> Self {
             match self {
                 Self::Anonymous => Self::Anonymous,
                 Self::Bearer(v0) => Self::Bearer(v0.clone()),
-                Self::ApiKeyAndOauth2(v0, v1) => {
-                    Self::ApiKeyAndOauth2(v0.clone(), v1.clone())
+                Self::ApiKeyAndOauth2 { api_key, oauth2 } => {
+                    Self::ApiKeyAndOauth2 {
+                        api_key: api_key.clone(),
+                        oauth2: oauth2.clone(),
+                    }
                 }
             }
         }
@@ -4243,7 +4259,7 @@ pub mod patch_product {
                 match self {
                     Self::Anonymous => "Anonymous",
                     Self::Bearer(..) => "Bearer",
-                    Self::ApiKeyAndOauth2(..) => "ApiKeyAndOauth2",
+                    Self::ApiKeyAndOauth2 { .. } => "ApiKeyAndOauth2",
                 },
             )
         }
@@ -4289,12 +4305,10 @@ pub mod patch_product {
         match passed.alternative {
             1 => Some(Security::Bearer(values.next()?.bearer()?)),
             2 => {
-                Some(
-                    Security::ApiKeyAndOauth2(
-                        values.next()?.api_key()?,
-                        values.next()?.oauth2()?,
-                    ),
-                )
+                Some(Security::ApiKeyAndOauth2 {
+                    api_key: values.next()?.api_key()?,
+                    oauth2: values.next()?.oauth2()?,
+                })
             }
             _ => None,
         }
@@ -4418,15 +4432,18 @@ pub mod trace_product {
     pub enum Security<A: super::Schemes> {
         Anonymous,
         Bearer(A::Bearer),
-        ApiKeyAndOauth2(A::ApiKey, A::Oauth2),
+        ApiKeyAndOauth2 { api_key: A::ApiKey, oauth2: A::Oauth2 },
     }
     impl<A: super::Schemes> Clone for Security<A> {
         fn clone(&self) -> Self {
             match self {
                 Self::Anonymous => Self::Anonymous,
                 Self::Bearer(v0) => Self::Bearer(v0.clone()),
-                Self::ApiKeyAndOauth2(v0, v1) => {
-                    Self::ApiKeyAndOauth2(v0.clone(), v1.clone())
+                Self::ApiKeyAndOauth2 { api_key, oauth2 } => {
+                    Self::ApiKeyAndOauth2 {
+                        api_key: api_key.clone(),
+                        oauth2: oauth2.clone(),
+                    }
                 }
             }
         }
@@ -4437,7 +4454,7 @@ pub mod trace_product {
                 match self {
                     Self::Anonymous => "Anonymous",
                     Self::Bearer(..) => "Bearer",
-                    Self::ApiKeyAndOauth2(..) => "ApiKeyAndOauth2",
+                    Self::ApiKeyAndOauth2 { .. } => "ApiKeyAndOauth2",
                 },
             )
         }
@@ -4483,12 +4500,10 @@ pub mod trace_product {
         match passed.alternative {
             1 => Some(Security::Bearer(values.next()?.bearer()?)),
             2 => {
-                Some(
-                    Security::ApiKeyAndOauth2(
-                        values.next()?.api_key()?,
-                        values.next()?.oauth2()?,
-                    ),
-                )
+                Some(Security::ApiKeyAndOauth2 {
+                    api_key: values.next()?.api_key()?,
+                    oauth2: values.next()?.oauth2()?,
+                })
             }
             _ => None,
         }
@@ -4600,15 +4615,18 @@ pub mod lookup_orders {
     pub enum Security<A: super::Schemes> {
         Anonymous,
         Bearer(A::Bearer),
-        ApiKeyAndOauth2(A::ApiKey, A::Oauth2),
+        ApiKeyAndOauth2 { api_key: A::ApiKey, oauth2: A::Oauth2 },
     }
     impl<A: super::Schemes> Clone for Security<A> {
         fn clone(&self) -> Self {
             match self {
                 Self::Anonymous => Self::Anonymous,
                 Self::Bearer(v0) => Self::Bearer(v0.clone()),
-                Self::ApiKeyAndOauth2(v0, v1) => {
-                    Self::ApiKeyAndOauth2(v0.clone(), v1.clone())
+                Self::ApiKeyAndOauth2 { api_key, oauth2 } => {
+                    Self::ApiKeyAndOauth2 {
+                        api_key: api_key.clone(),
+                        oauth2: oauth2.clone(),
+                    }
                 }
             }
         }
@@ -4619,7 +4637,7 @@ pub mod lookup_orders {
                 match self {
                     Self::Anonymous => "Anonymous",
                     Self::Bearer(..) => "Bearer",
-                    Self::ApiKeyAndOauth2(..) => "ApiKeyAndOauth2",
+                    Self::ApiKeyAndOauth2 { .. } => "ApiKeyAndOauth2",
                 },
             )
         }
@@ -4664,12 +4682,10 @@ pub mod lookup_orders {
         match passed.alternative {
             1 => Some(Security::Bearer(values.next()?.bearer()?)),
             2 => {
-                Some(
-                    Security::ApiKeyAndOauth2(
-                        values.next()?.api_key()?,
-                        values.next()?.oauth2()?,
-                    ),
-                )
+                Some(Security::ApiKeyAndOauth2 {
+                    api_key: values.next()?.api_key()?,
+                    oauth2: values.next()?.oauth2()?,
+                })
             }
             _ => None,
         }
@@ -4784,15 +4800,18 @@ pub mod select_orders {
     pub enum Security<A: super::Schemes> {
         Anonymous,
         Bearer(A::Bearer),
-        ApiKeyAndOauth2(A::ApiKey, A::Oauth2),
+        ApiKeyAndOauth2 { api_key: A::ApiKey, oauth2: A::Oauth2 },
     }
     impl<A: super::Schemes> Clone for Security<A> {
         fn clone(&self) -> Self {
             match self {
                 Self::Anonymous => Self::Anonymous,
                 Self::Bearer(v0) => Self::Bearer(v0.clone()),
-                Self::ApiKeyAndOauth2(v0, v1) => {
-                    Self::ApiKeyAndOauth2(v0.clone(), v1.clone())
+                Self::ApiKeyAndOauth2 { api_key, oauth2 } => {
+                    Self::ApiKeyAndOauth2 {
+                        api_key: api_key.clone(),
+                        oauth2: oauth2.clone(),
+                    }
                 }
             }
         }
@@ -4803,7 +4822,7 @@ pub mod select_orders {
                 match self {
                     Self::Anonymous => "Anonymous",
                     Self::Bearer(..) => "Bearer",
-                    Self::ApiKeyAndOauth2(..) => "ApiKeyAndOauth2",
+                    Self::ApiKeyAndOauth2 { .. } => "ApiKeyAndOauth2",
                 },
             )
         }
@@ -4848,12 +4867,10 @@ pub mod select_orders {
         match passed.alternative {
             1 => Some(Security::Bearer(values.next()?.bearer()?)),
             2 => {
-                Some(
-                    Security::ApiKeyAndOauth2(
-                        values.next()?.api_key()?,
-                        values.next()?.oauth2()?,
-                    ),
-                )
+                Some(Security::ApiKeyAndOauth2 {
+                    api_key: values.next()?.api_key()?,
+                    oauth2: values.next()?.oauth2()?,
+                })
             }
             _ => None,
         }
@@ -4976,15 +4993,18 @@ pub mod search {
     pub enum Security<A: super::Schemes> {
         Anonymous,
         Bearer(A::Bearer),
-        ApiKeyAndOauth2(A::ApiKey, A::Oauth2),
+        ApiKeyAndOauth2 { api_key: A::ApiKey, oauth2: A::Oauth2 },
     }
     impl<A: super::Schemes> Clone for Security<A> {
         fn clone(&self) -> Self {
             match self {
                 Self::Anonymous => Self::Anonymous,
                 Self::Bearer(v0) => Self::Bearer(v0.clone()),
-                Self::ApiKeyAndOauth2(v0, v1) => {
-                    Self::ApiKeyAndOauth2(v0.clone(), v1.clone())
+                Self::ApiKeyAndOauth2 { api_key, oauth2 } => {
+                    Self::ApiKeyAndOauth2 {
+                        api_key: api_key.clone(),
+                        oauth2: oauth2.clone(),
+                    }
                 }
             }
         }
@@ -4995,7 +5015,7 @@ pub mod search {
                 match self {
                     Self::Anonymous => "Anonymous",
                     Self::Bearer(..) => "Bearer",
-                    Self::ApiKeyAndOauth2(..) => "ApiKeyAndOauth2",
+                    Self::ApiKeyAndOauth2 { .. } => "ApiKeyAndOauth2",
                 },
             )
         }
@@ -5035,12 +5055,10 @@ pub mod search {
         match passed.alternative {
             1 => Some(Security::Bearer(values.next()?.bearer()?)),
             2 => {
-                Some(
-                    Security::ApiKeyAndOauth2(
-                        values.next()?.api_key()?,
-                        values.next()?.oauth2()?,
-                    ),
-                )
+                Some(Security::ApiKeyAndOauth2 {
+                    api_key: values.next()?.api_key()?,
+                    oauth2: values.next()?.oauth2()?,
+                })
             }
             _ => None,
         }
@@ -5240,15 +5258,18 @@ pub mod search_jars {
     pub enum Security<A: super::Schemes> {
         Anonymous,
         Bearer(A::Bearer),
-        ApiKeyAndOauth2(A::ApiKey, A::Oauth2),
+        ApiKeyAndOauth2 { api_key: A::ApiKey, oauth2: A::Oauth2 },
     }
     impl<A: super::Schemes> Clone for Security<A> {
         fn clone(&self) -> Self {
             match self {
                 Self::Anonymous => Self::Anonymous,
                 Self::Bearer(v0) => Self::Bearer(v0.clone()),
-                Self::ApiKeyAndOauth2(v0, v1) => {
-                    Self::ApiKeyAndOauth2(v0.clone(), v1.clone())
+                Self::ApiKeyAndOauth2 { api_key, oauth2 } => {
+                    Self::ApiKeyAndOauth2 {
+                        api_key: api_key.clone(),
+                        oauth2: oauth2.clone(),
+                    }
                 }
             }
         }
@@ -5259,7 +5280,7 @@ pub mod search_jars {
                 match self {
                     Self::Anonymous => "Anonymous",
                     Self::Bearer(..) => "Bearer",
-                    Self::ApiKeyAndOauth2(..) => "ApiKeyAndOauth2",
+                    Self::ApiKeyAndOauth2 { .. } => "ApiKeyAndOauth2",
                 },
             )
         }
@@ -5314,12 +5335,10 @@ pub mod search_jars {
         match passed.alternative {
             1 => Some(Security::Bearer(values.next()?.bearer()?)),
             2 => {
-                Some(
-                    Security::ApiKeyAndOauth2(
-                        values.next()?.api_key()?,
-                        values.next()?.oauth2()?,
-                    ),
-                )
+                Some(Security::ApiKeyAndOauth2 {
+                    api_key: values.next()?.api_key()?,
+                    oauth2: values.next()?.oauth2()?,
+                })
             }
             _ => None,
         }
@@ -5408,15 +5427,18 @@ pub mod export_orders {
     pub enum Security<A: super::Schemes> {
         Anonymous,
         Bearer(A::Bearer),
-        ApiKeyAndOauth2(A::ApiKey, A::Oauth2),
+        ApiKeyAndOauth2 { api_key: A::ApiKey, oauth2: A::Oauth2 },
     }
     impl<A: super::Schemes> Clone for Security<A> {
         fn clone(&self) -> Self {
             match self {
                 Self::Anonymous => Self::Anonymous,
                 Self::Bearer(v0) => Self::Bearer(v0.clone()),
-                Self::ApiKeyAndOauth2(v0, v1) => {
-                    Self::ApiKeyAndOauth2(v0.clone(), v1.clone())
+                Self::ApiKeyAndOauth2 { api_key, oauth2 } => {
+                    Self::ApiKeyAndOauth2 {
+                        api_key: api_key.clone(),
+                        oauth2: oauth2.clone(),
+                    }
                 }
             }
         }
@@ -5427,7 +5449,7 @@ pub mod export_orders {
                 match self {
                     Self::Anonymous => "Anonymous",
                     Self::Bearer(..) => "Bearer",
-                    Self::ApiKeyAndOauth2(..) => "ApiKeyAndOauth2",
+                    Self::ApiKeyAndOauth2 { .. } => "ApiKeyAndOauth2",
                 },
             )
         }
@@ -5463,12 +5485,10 @@ pub mod export_orders {
         match passed.alternative {
             1 => Some(Security::Bearer(values.next()?.bearer()?)),
             2 => {
-                Some(
-                    Security::ApiKeyAndOauth2(
-                        values.next()?.api_key()?,
-                        values.next()?.oauth2()?,
-                    ),
-                )
+                Some(Security::ApiKeyAndOauth2 {
+                    api_key: values.next()?.api_key()?,
+                    oauth2: values.next()?.oauth2()?,
+                })
             }
             _ => None,
         }
@@ -5575,15 +5595,18 @@ pub mod list_beta_orders {
     pub enum Security<A: super::Schemes> {
         Anonymous,
         Bearer(A::Bearer),
-        ApiKeyAndOauth2(A::ApiKey, A::Oauth2),
+        ApiKeyAndOauth2 { api_key: A::ApiKey, oauth2: A::Oauth2 },
     }
     impl<A: super::Schemes> Clone for Security<A> {
         fn clone(&self) -> Self {
             match self {
                 Self::Anonymous => Self::Anonymous,
                 Self::Bearer(v0) => Self::Bearer(v0.clone()),
-                Self::ApiKeyAndOauth2(v0, v1) => {
-                    Self::ApiKeyAndOauth2(v0.clone(), v1.clone())
+                Self::ApiKeyAndOauth2 { api_key, oauth2 } => {
+                    Self::ApiKeyAndOauth2 {
+                        api_key: api_key.clone(),
+                        oauth2: oauth2.clone(),
+                    }
                 }
             }
         }
@@ -5594,7 +5617,7 @@ pub mod list_beta_orders {
                 match self {
                     Self::Anonymous => "Anonymous",
                     Self::Bearer(..) => "Bearer",
-                    Self::ApiKeyAndOauth2(..) => "ApiKeyAndOauth2",
+                    Self::ApiKeyAndOauth2 { .. } => "ApiKeyAndOauth2",
                 },
             )
         }
@@ -5639,12 +5662,10 @@ pub mod list_beta_orders {
         match passed.alternative {
             1 => Some(Security::Bearer(values.next()?.bearer()?)),
             2 => {
-                Some(
-                    Security::ApiKeyAndOauth2(
-                        values.next()?.api_key()?,
-                        values.next()?.oauth2()?,
-                    ),
-                )
+                Some(Security::ApiKeyAndOauth2 {
+                    api_key: values.next()?.api_key()?,
+                    oauth2: values.next()?.oauth2()?,
+                })
             }
             _ => None,
         }
@@ -5767,15 +5788,18 @@ pub mod create_receipt {
     pub enum Security<A: super::Schemes> {
         Anonymous,
         Bearer(A::Bearer),
-        ApiKeyAndOauth2(A::ApiKey, A::Oauth2),
+        ApiKeyAndOauth2 { api_key: A::ApiKey, oauth2: A::Oauth2 },
     }
     impl<A: super::Schemes> Clone for Security<A> {
         fn clone(&self) -> Self {
             match self {
                 Self::Anonymous => Self::Anonymous,
                 Self::Bearer(v0) => Self::Bearer(v0.clone()),
-                Self::ApiKeyAndOauth2(v0, v1) => {
-                    Self::ApiKeyAndOauth2(v0.clone(), v1.clone())
+                Self::ApiKeyAndOauth2 { api_key, oauth2 } => {
+                    Self::ApiKeyAndOauth2 {
+                        api_key: api_key.clone(),
+                        oauth2: oauth2.clone(),
+                    }
                 }
             }
         }
@@ -5786,7 +5810,7 @@ pub mod create_receipt {
                 match self {
                     Self::Anonymous => "Anonymous",
                     Self::Bearer(..) => "Bearer",
-                    Self::ApiKeyAndOauth2(..) => "ApiKeyAndOauth2",
+                    Self::ApiKeyAndOauth2 { .. } => "ApiKeyAndOauth2",
                 },
             )
         }
@@ -5844,12 +5868,10 @@ pub mod create_receipt {
         match passed.alternative {
             1 => Some(Security::Bearer(values.next()?.bearer()?)),
             2 => {
-                Some(
-                    Security::ApiKeyAndOauth2(
-                        values.next()?.api_key()?,
-                        values.next()?.oauth2()?,
-                    ),
-                )
+                Some(Security::ApiKeyAndOauth2 {
+                    api_key: values.next()?.api_key()?,
+                    oauth2: values.next()?.oauth2()?,
+                })
             }
             _ => None,
         }
@@ -5983,15 +6005,18 @@ pub mod create_receipt_draft {
     pub enum Security<A: super::Schemes> {
         Anonymous,
         Bearer(A::Bearer),
-        ApiKeyAndOauth2(A::ApiKey, A::Oauth2),
+        ApiKeyAndOauth2 { api_key: A::ApiKey, oauth2: A::Oauth2 },
     }
     impl<A: super::Schemes> Clone for Security<A> {
         fn clone(&self) -> Self {
             match self {
                 Self::Anonymous => Self::Anonymous,
                 Self::Bearer(v0) => Self::Bearer(v0.clone()),
-                Self::ApiKeyAndOauth2(v0, v1) => {
-                    Self::ApiKeyAndOauth2(v0.clone(), v1.clone())
+                Self::ApiKeyAndOauth2 { api_key, oauth2 } => {
+                    Self::ApiKeyAndOauth2 {
+                        api_key: api_key.clone(),
+                        oauth2: oauth2.clone(),
+                    }
                 }
             }
         }
@@ -6002,7 +6027,7 @@ pub mod create_receipt_draft {
                 match self {
                     Self::Anonymous => "Anonymous",
                     Self::Bearer(..) => "Bearer",
-                    Self::ApiKeyAndOauth2(..) => "ApiKeyAndOauth2",
+                    Self::ApiKeyAndOauth2 { .. } => "ApiKeyAndOauth2",
                 },
             )
         }
@@ -6060,12 +6085,10 @@ pub mod create_receipt_draft {
         match passed.alternative {
             1 => Some(Security::Bearer(values.next()?.bearer()?)),
             2 => {
-                Some(
-                    Security::ApiKeyAndOauth2(
-                        values.next()?.api_key()?,
-                        values.next()?.oauth2()?,
-                    ),
-                )
+                Some(Security::ApiKeyAndOauth2 {
+                    api_key: values.next()?.api_key()?,
+                    oauth2: values.next()?.oauth2()?,
+                })
             }
             _ => None,
         }
@@ -6268,15 +6291,18 @@ pub mod get_reservation_cancellation {
     pub enum Security<A: super::Schemes> {
         Anonymous,
         Bearer(A::Bearer),
-        ApiKeyAndOauth2(A::ApiKey, A::Oauth2),
+        ApiKeyAndOauth2 { api_key: A::ApiKey, oauth2: A::Oauth2 },
     }
     impl<A: super::Schemes> Clone for Security<A> {
         fn clone(&self) -> Self {
             match self {
                 Self::Anonymous => Self::Anonymous,
                 Self::Bearer(v0) => Self::Bearer(v0.clone()),
-                Self::ApiKeyAndOauth2(v0, v1) => {
-                    Self::ApiKeyAndOauth2(v0.clone(), v1.clone())
+                Self::ApiKeyAndOauth2 { api_key, oauth2 } => {
+                    Self::ApiKeyAndOauth2 {
+                        api_key: api_key.clone(),
+                        oauth2: oauth2.clone(),
+                    }
                 }
             }
         }
@@ -6287,7 +6313,7 @@ pub mod get_reservation_cancellation {
                 match self {
                     Self::Anonymous => "Anonymous",
                     Self::Bearer(..) => "Bearer",
-                    Self::ApiKeyAndOauth2(..) => "ApiKeyAndOauth2",
+                    Self::ApiKeyAndOauth2 { .. } => "ApiKeyAndOauth2",
                 },
             )
         }
@@ -6347,12 +6373,10 @@ pub mod get_reservation_cancellation {
         match passed.alternative {
             1 => Some(Security::Bearer(values.next()?.bearer()?)),
             2 => {
-                Some(
-                    Security::ApiKeyAndOauth2(
-                        values.next()?.api_key()?,
-                        values.next()?.oauth2()?,
-                    ),
-                )
+                Some(Security::ApiKeyAndOauth2 {
+                    api_key: values.next()?.api_key()?,
+                    oauth2: values.next()?.oauth2()?,
+                })
             }
             _ => None,
         }
@@ -6490,15 +6514,18 @@ pub mod create_tasting {
     pub enum Security<A: super::Schemes> {
         Anonymous,
         Bearer(A::Bearer),
-        ApiKeyAndOauth2(A::ApiKey, A::Oauth2),
+        ApiKeyAndOauth2 { api_key: A::ApiKey, oauth2: A::Oauth2 },
     }
     impl<A: super::Schemes> Clone for Security<A> {
         fn clone(&self) -> Self {
             match self {
                 Self::Anonymous => Self::Anonymous,
                 Self::Bearer(v0) => Self::Bearer(v0.clone()),
-                Self::ApiKeyAndOauth2(v0, v1) => {
-                    Self::ApiKeyAndOauth2(v0.clone(), v1.clone())
+                Self::ApiKeyAndOauth2 { api_key, oauth2 } => {
+                    Self::ApiKeyAndOauth2 {
+                        api_key: api_key.clone(),
+                        oauth2: oauth2.clone(),
+                    }
                 }
             }
         }
@@ -6509,7 +6536,7 @@ pub mod create_tasting {
                 match self {
                     Self::Anonymous => "Anonymous",
                     Self::Bearer(..) => "Bearer",
-                    Self::ApiKeyAndOauth2(..) => "ApiKeyAndOauth2",
+                    Self::ApiKeyAndOauth2 { .. } => "ApiKeyAndOauth2",
                 },
             )
         }
@@ -6567,12 +6594,10 @@ pub mod create_tasting {
         match passed.alternative {
             1 => Some(Security::Bearer(values.next()?.bearer()?)),
             2 => {
-                Some(
-                    Security::ApiKeyAndOauth2(
-                        values.next()?.api_key()?,
-                        values.next()?.oauth2()?,
-                    ),
-                )
+                Some(Security::ApiKeyAndOauth2 {
+                    api_key: values.next()?.api_key()?,
+                    oauth2: values.next()?.oauth2()?,
+                })
             }
             _ => None,
         }
@@ -6711,15 +6736,18 @@ pub mod move_ {
     pub enum Security<A: super::Schemes> {
         Anonymous,
         Bearer(A::Bearer),
-        ApiKeyAndOauth2(A::ApiKey, A::Oauth2),
+        ApiKeyAndOauth2 { api_key: A::ApiKey, oauth2: A::Oauth2 },
     }
     impl<A: super::Schemes> Clone for Security<A> {
         fn clone(&self) -> Self {
             match self {
                 Self::Anonymous => Self::Anonymous,
                 Self::Bearer(v0) => Self::Bearer(v0.clone()),
-                Self::ApiKeyAndOauth2(v0, v1) => {
-                    Self::ApiKeyAndOauth2(v0.clone(), v1.clone())
+                Self::ApiKeyAndOauth2 { api_key, oauth2 } => {
+                    Self::ApiKeyAndOauth2 {
+                        api_key: api_key.clone(),
+                        oauth2: oauth2.clone(),
+                    }
                 }
             }
         }
@@ -6730,7 +6758,7 @@ pub mod move_ {
                 match self {
                     Self::Anonymous => "Anonymous",
                     Self::Bearer(..) => "Bearer",
-                    Self::ApiKeyAndOauth2(..) => "ApiKeyAndOauth2",
+                    Self::ApiKeyAndOauth2 { .. } => "ApiKeyAndOauth2",
                 },
             )
         }
@@ -6783,12 +6811,10 @@ pub mod move_ {
         match passed.alternative {
             1 => Some(Security::Bearer(values.next()?.bearer()?)),
             2 => {
-                Some(
-                    Security::ApiKeyAndOauth2(
-                        values.next()?.api_key()?,
-                        values.next()?.oauth2()?,
-                    ),
-                )
+                Some(Security::ApiKeyAndOauth2 {
+                    api_key: values.next()?.api_key()?,
+                    oauth2: values.next()?.oauth2()?,
+                })
             }
             _ => None,
         }
@@ -6920,15 +6946,18 @@ pub mod match_ {
     pub enum Security<A: super::Schemes> {
         Anonymous,
         Bearer(A::Bearer),
-        ApiKeyAndOauth2(A::ApiKey, A::Oauth2),
+        ApiKeyAndOauth2 { api_key: A::ApiKey, oauth2: A::Oauth2 },
     }
     impl<A: super::Schemes> Clone for Security<A> {
         fn clone(&self) -> Self {
             match self {
                 Self::Anonymous => Self::Anonymous,
                 Self::Bearer(v0) => Self::Bearer(v0.clone()),
-                Self::ApiKeyAndOauth2(v0, v1) => {
-                    Self::ApiKeyAndOauth2(v0.clone(), v1.clone())
+                Self::ApiKeyAndOauth2 { api_key, oauth2 } => {
+                    Self::ApiKeyAndOauth2 {
+                        api_key: api_key.clone(),
+                        oauth2: oauth2.clone(),
+                    }
                 }
             }
         }
@@ -6939,7 +6968,7 @@ pub mod match_ {
                 match self {
                     Self::Anonymous => "Anonymous",
                     Self::Bearer(..) => "Bearer",
-                    Self::ApiKeyAndOauth2(..) => "ApiKeyAndOauth2",
+                    Self::ApiKeyAndOauth2 { .. } => "ApiKeyAndOauth2",
                 },
             )
         }
@@ -6993,12 +7022,10 @@ pub mod match_ {
         match passed.alternative {
             1 => Some(Security::Bearer(values.next()?.bearer()?)),
             2 => {
-                Some(
-                    Security::ApiKeyAndOauth2(
-                        values.next()?.api_key()?,
-                        values.next()?.oauth2()?,
-                    ),
-                )
+                Some(Security::ApiKeyAndOauth2 {
+                    api_key: values.next()?.api_key()?,
+                    oauth2: values.next()?.oauth2()?,
+                })
             }
             _ => None,
         }
@@ -7107,15 +7134,18 @@ pub mod get_stock {
     pub enum Security<A: super::Schemes> {
         Anonymous,
         Bearer(A::Bearer),
-        ApiKeyAndOauth2(A::ApiKey, A::Oauth2),
+        ApiKeyAndOauth2 { api_key: A::ApiKey, oauth2: A::Oauth2 },
     }
     impl<A: super::Schemes> Clone for Security<A> {
         fn clone(&self) -> Self {
             match self {
                 Self::Anonymous => Self::Anonymous,
                 Self::Bearer(v0) => Self::Bearer(v0.clone()),
-                Self::ApiKeyAndOauth2(v0, v1) => {
-                    Self::ApiKeyAndOauth2(v0.clone(), v1.clone())
+                Self::ApiKeyAndOauth2 { api_key, oauth2 } => {
+                    Self::ApiKeyAndOauth2 {
+                        api_key: api_key.clone(),
+                        oauth2: oauth2.clone(),
+                    }
                 }
             }
         }
@@ -7126,7 +7156,7 @@ pub mod get_stock {
                 match self {
                     Self::Anonymous => "Anonymous",
                     Self::Bearer(..) => "Bearer",
-                    Self::ApiKeyAndOauth2(..) => "ApiKeyAndOauth2",
+                    Self::ApiKeyAndOauth2 { .. } => "ApiKeyAndOauth2",
                 },
             )
         }
@@ -7187,12 +7217,10 @@ pub mod get_stock {
         match passed.alternative {
             1 => Some(Security::Bearer(values.next()?.bearer()?)),
             2 => {
-                Some(
-                    Security::ApiKeyAndOauth2(
-                        values.next()?.api_key()?,
-                        values.next()?.oauth2()?,
-                    ),
-                )
+                Some(Security::ApiKeyAndOauth2 {
+                    api_key: values.next()?.api_key()?,
+                    oauth2: values.next()?.oauth2()?,
+                })
             }
             _ => None,
         }
@@ -7404,15 +7432,18 @@ pub mod get_report {
     pub enum Security<A: super::Schemes> {
         Anonymous,
         Bearer(A::Bearer),
-        ApiKeyAndOauth2(A::ApiKey, A::Oauth2),
+        ApiKeyAndOauth2 { api_key: A::ApiKey, oauth2: A::Oauth2 },
     }
     impl<A: super::Schemes> Clone for Security<A> {
         fn clone(&self) -> Self {
             match self {
                 Self::Anonymous => Self::Anonymous,
                 Self::Bearer(v0) => Self::Bearer(v0.clone()),
-                Self::ApiKeyAndOauth2(v0, v1) => {
-                    Self::ApiKeyAndOauth2(v0.clone(), v1.clone())
+                Self::ApiKeyAndOauth2 { api_key, oauth2 } => {
+                    Self::ApiKeyAndOauth2 {
+                        api_key: api_key.clone(),
+                        oauth2: oauth2.clone(),
+                    }
                 }
             }
         }
@@ -7423,7 +7454,7 @@ pub mod get_report {
                 match self {
                     Self::Anonymous => "Anonymous",
                     Self::Bearer(..) => "Bearer",
-                    Self::ApiKeyAndOauth2(..) => "ApiKeyAndOauth2",
+                    Self::ApiKeyAndOauth2 { .. } => "ApiKeyAndOauth2",
                 },
             )
         }
@@ -7504,12 +7535,10 @@ pub mod get_report {
         match passed.alternative {
             1 => Some(Security::Bearer(values.next()?.bearer()?)),
             2 => {
-                Some(
-                    Security::ApiKeyAndOauth2(
-                        values.next()?.api_key()?,
-                        values.next()?.oauth2()?,
-                    ),
-                )
+                Some(Security::ApiKeyAndOauth2 {
+                    api_key: values.next()?.api_key()?,
+                    oauth2: values.next()?.oauth2()?,
+                })
             }
             _ => None,
         }
@@ -7661,15 +7690,18 @@ pub mod get_catalog {
     pub enum Security<A: super::Schemes> {
         Anonymous,
         Bearer(A::Bearer),
-        ApiKeyAndOauth2(A::ApiKey, A::Oauth2),
+        ApiKeyAndOauth2 { api_key: A::ApiKey, oauth2: A::Oauth2 },
     }
     impl<A: super::Schemes> Clone for Security<A> {
         fn clone(&self) -> Self {
             match self {
                 Self::Anonymous => Self::Anonymous,
                 Self::Bearer(v0) => Self::Bearer(v0.clone()),
-                Self::ApiKeyAndOauth2(v0, v1) => {
-                    Self::ApiKeyAndOauth2(v0.clone(), v1.clone())
+                Self::ApiKeyAndOauth2 { api_key, oauth2 } => {
+                    Self::ApiKeyAndOauth2 {
+                        api_key: api_key.clone(),
+                        oauth2: oauth2.clone(),
+                    }
                 }
             }
         }
@@ -7680,7 +7712,7 @@ pub mod get_catalog {
                 match self {
                     Self::Anonymous => "Anonymous",
                     Self::Bearer(..) => "Bearer",
-                    Self::ApiKeyAndOauth2(..) => "ApiKeyAndOauth2",
+                    Self::ApiKeyAndOauth2 { .. } => "ApiKeyAndOauth2",
                 },
             )
         }
@@ -7729,12 +7761,10 @@ pub mod get_catalog {
         match passed.alternative {
             1 => Some(Security::Bearer(values.next()?.bearer()?)),
             2 => {
-                Some(
-                    Security::ApiKeyAndOauth2(
-                        values.next()?.api_key()?,
-                        values.next()?.oauth2()?,
-                    ),
-                )
+                Some(Security::ApiKeyAndOauth2 {
+                    api_key: values.next()?.api_key()?,
+                    oauth2: values.next()?.oauth2()?,
+                })
             }
             _ => None,
         }
@@ -7859,15 +7889,18 @@ pub mod get_catalog_params {
     pub enum Security<A: super::Schemes> {
         Anonymous,
         Bearer(A::Bearer),
-        ApiKeyAndOauth2(A::ApiKey, A::Oauth2),
+        ApiKeyAndOauth2 { api_key: A::ApiKey, oauth2: A::Oauth2 },
     }
     impl<A: super::Schemes> Clone for Security<A> {
         fn clone(&self) -> Self {
             match self {
                 Self::Anonymous => Self::Anonymous,
                 Self::Bearer(v0) => Self::Bearer(v0.clone()),
-                Self::ApiKeyAndOauth2(v0, v1) => {
-                    Self::ApiKeyAndOauth2(v0.clone(), v1.clone())
+                Self::ApiKeyAndOauth2 { api_key, oauth2 } => {
+                    Self::ApiKeyAndOauth2 {
+                        api_key: api_key.clone(),
+                        oauth2: oauth2.clone(),
+                    }
                 }
             }
         }
@@ -7878,7 +7911,7 @@ pub mod get_catalog_params {
                 match self {
                     Self::Anonymous => "Anonymous",
                     Self::Bearer(..) => "Bearer",
-                    Self::ApiKeyAndOauth2(..) => "ApiKeyAndOauth2",
+                    Self::ApiKeyAndOauth2 { .. } => "ApiKeyAndOauth2",
                 },
             )
         }
@@ -7923,12 +7956,10 @@ pub mod get_catalog_params {
         match passed.alternative {
             1 => Some(Security::Bearer(values.next()?.bearer()?)),
             2 => {
-                Some(
-                    Security::ApiKeyAndOauth2(
-                        values.next()?.api_key()?,
-                        values.next()?.oauth2()?,
-                    ),
-                )
+                Some(Security::ApiKeyAndOauth2 {
+                    api_key: values.next()?.api_key()?,
+                    oauth2: values.next()?.oauth2()?,
+                })
             }
             _ => None,
         }
@@ -7992,15 +8023,18 @@ pub mod ping {
     pub enum Security<A: super::Schemes> {
         Anonymous,
         Bearer(A::Bearer),
-        ApiKeyAndOauth2(A::ApiKey, A::Oauth2),
+        ApiKeyAndOauth2 { api_key: A::ApiKey, oauth2: A::Oauth2 },
     }
     impl<A: super::Schemes> Clone for Security<A> {
         fn clone(&self) -> Self {
             match self {
                 Self::Anonymous => Self::Anonymous,
                 Self::Bearer(v0) => Self::Bearer(v0.clone()),
-                Self::ApiKeyAndOauth2(v0, v1) => {
-                    Self::ApiKeyAndOauth2(v0.clone(), v1.clone())
+                Self::ApiKeyAndOauth2 { api_key, oauth2 } => {
+                    Self::ApiKeyAndOauth2 {
+                        api_key: api_key.clone(),
+                        oauth2: oauth2.clone(),
+                    }
                 }
             }
         }
@@ -8011,7 +8045,7 @@ pub mod ping {
                 match self {
                     Self::Anonymous => "Anonymous",
                     Self::Bearer(..) => "Bearer",
-                    Self::ApiKeyAndOauth2(..) => "ApiKeyAndOauth2",
+                    Self::ApiKeyAndOauth2 { .. } => "ApiKeyAndOauth2",
                 },
             )
         }
@@ -8054,12 +8088,10 @@ pub mod ping {
         match passed.alternative {
             1 => Some(Security::Bearer(values.next()?.bearer()?)),
             2 => {
-                Some(
-                    Security::ApiKeyAndOauth2(
-                        values.next()?.api_key()?,
-                        values.next()?.oauth2()?,
-                    ),
-                )
+                Some(Security::ApiKeyAndOauth2 {
+                    api_key: values.next()?.api_key()?,
+                    oauth2: values.next()?.oauth2()?,
+                })
             }
             _ => None,
         }
@@ -8149,15 +8181,18 @@ pub mod archive {
     pub enum Security<A: super::Schemes> {
         Anonymous,
         Bearer(A::Bearer),
-        ApiKeyAndOauth2(A::ApiKey, A::Oauth2),
+        ApiKeyAndOauth2 { api_key: A::ApiKey, oauth2: A::Oauth2 },
     }
     impl<A: super::Schemes> Clone for Security<A> {
         fn clone(&self) -> Self {
             match self {
                 Self::Anonymous => Self::Anonymous,
                 Self::Bearer(v0) => Self::Bearer(v0.clone()),
-                Self::ApiKeyAndOauth2(v0, v1) => {
-                    Self::ApiKeyAndOauth2(v0.clone(), v1.clone())
+                Self::ApiKeyAndOauth2 { api_key, oauth2 } => {
+                    Self::ApiKeyAndOauth2 {
+                        api_key: api_key.clone(),
+                        oauth2: oauth2.clone(),
+                    }
                 }
             }
         }
@@ -8168,7 +8203,7 @@ pub mod archive {
                 match self {
                     Self::Anonymous => "Anonymous",
                     Self::Bearer(..) => "Bearer",
-                    Self::ApiKeyAndOauth2(..) => "ApiKeyAndOauth2",
+                    Self::ApiKeyAndOauth2 { .. } => "ApiKeyAndOauth2",
                 },
             )
         }
@@ -8218,12 +8253,10 @@ pub mod archive {
         match passed.alternative {
             1 => Some(Security::Bearer(values.next()?.bearer()?)),
             2 => {
-                Some(
-                    Security::ApiKeyAndOauth2(
-                        values.next()?.api_key()?,
-                        values.next()?.oauth2()?,
-                    ),
-                )
+                Some(Security::ApiKeyAndOauth2 {
+                    api_key: values.next()?.api_key()?,
+                    oauth2: values.next()?.oauth2()?,
+                })
             }
             _ => None,
         }
@@ -8323,15 +8356,18 @@ pub mod unarchive {
     pub enum Security<A: super::Schemes> {
         Anonymous,
         Bearer(A::Bearer),
-        ApiKeyAndOauth2(A::ApiKey, A::Oauth2),
+        ApiKeyAndOauth2 { api_key: A::ApiKey, oauth2: A::Oauth2 },
     }
     impl<A: super::Schemes> Clone for Security<A> {
         fn clone(&self) -> Self {
             match self {
                 Self::Anonymous => Self::Anonymous,
                 Self::Bearer(v0) => Self::Bearer(v0.clone()),
-                Self::ApiKeyAndOauth2(v0, v1) => {
-                    Self::ApiKeyAndOauth2(v0.clone(), v1.clone())
+                Self::ApiKeyAndOauth2 { api_key, oauth2 } => {
+                    Self::ApiKeyAndOauth2 {
+                        api_key: api_key.clone(),
+                        oauth2: oauth2.clone(),
+                    }
                 }
             }
         }
@@ -8342,7 +8378,7 @@ pub mod unarchive {
                 match self {
                     Self::Anonymous => "Anonymous",
                     Self::Bearer(..) => "Bearer",
-                    Self::ApiKeyAndOauth2(..) => "ApiKeyAndOauth2",
+                    Self::ApiKeyAndOauth2 { .. } => "ApiKeyAndOauth2",
                 },
             )
         }
@@ -8392,12 +8428,10 @@ pub mod unarchive {
         match passed.alternative {
             1 => Some(Security::Bearer(values.next()?.bearer()?)),
             2 => {
-                Some(
-                    Security::ApiKeyAndOauth2(
-                        values.next()?.api_key()?,
-                        values.next()?.oauth2()?,
-                    ),
-                )
+                Some(Security::ApiKeyAndOauth2 {
+                    api_key: values.next()?.api_key()?,
+                    oauth2: values.next()?.oauth2()?,
+                })
             }
             _ => None,
         }
@@ -8558,15 +8592,18 @@ pub mod add_note {
     pub enum Security<A: super::Schemes> {
         Anonymous,
         Bearer(A::Bearer),
-        ApiKeyAndOauth2(A::ApiKey, A::Oauth2),
+        ApiKeyAndOauth2 { api_key: A::ApiKey, oauth2: A::Oauth2 },
     }
     impl<A: super::Schemes> Clone for Security<A> {
         fn clone(&self) -> Self {
             match self {
                 Self::Anonymous => Self::Anonymous,
                 Self::Bearer(v0) => Self::Bearer(v0.clone()),
-                Self::ApiKeyAndOauth2(v0, v1) => {
-                    Self::ApiKeyAndOauth2(v0.clone(), v1.clone())
+                Self::ApiKeyAndOauth2 { api_key, oauth2 } => {
+                    Self::ApiKeyAndOauth2 {
+                        api_key: api_key.clone(),
+                        oauth2: oauth2.clone(),
+                    }
                 }
             }
         }
@@ -8577,7 +8614,7 @@ pub mod add_note {
                 match self {
                     Self::Anonymous => "Anonymous",
                     Self::Bearer(..) => "Bearer",
-                    Self::ApiKeyAndOauth2(..) => "ApiKeyAndOauth2",
+                    Self::ApiKeyAndOauth2 { .. } => "ApiKeyAndOauth2",
                 },
             )
         }
@@ -8656,12 +8693,10 @@ pub mod add_note {
         match passed.alternative {
             1 => Some(Security::Bearer(values.next()?.bearer()?)),
             2 => {
-                Some(
-                    Security::ApiKeyAndOauth2(
-                        values.next()?.api_key()?,
-                        values.next()?.oauth2()?,
-                    ),
-                )
+                Some(Security::ApiKeyAndOauth2 {
+                    api_key: values.next()?.api_key()?,
+                    oauth2: values.next()?.oauth2()?,
+                })
             }
             _ => None,
         }
@@ -9084,15 +9119,18 @@ pub mod find_box {
     pub enum Security<A: super::Schemes> {
         Anonymous,
         Bearer(A::Bearer),
-        ApiKeyAndOauth2(A::ApiKey, A::Oauth2),
+        ApiKeyAndOauth2 { api_key: A::ApiKey, oauth2: A::Oauth2 },
     }
     impl<A: super::Schemes> Clone for Security<A> {
         fn clone(&self) -> Self {
             match self {
                 Self::Anonymous => Self::Anonymous,
                 Self::Bearer(v0) => Self::Bearer(v0.clone()),
-                Self::ApiKeyAndOauth2(v0, v1) => {
-                    Self::ApiKeyAndOauth2(v0.clone(), v1.clone())
+                Self::ApiKeyAndOauth2 { api_key, oauth2 } => {
+                    Self::ApiKeyAndOauth2 {
+                        api_key: api_key.clone(),
+                        oauth2: oauth2.clone(),
+                    }
                 }
             }
         }
@@ -9103,7 +9141,7 @@ pub mod find_box {
                 match self {
                     Self::Anonymous => "Anonymous",
                     Self::Bearer(..) => "Bearer",
-                    Self::ApiKeyAndOauth2(..) => "ApiKeyAndOauth2",
+                    Self::ApiKeyAndOauth2 { .. } => "ApiKeyAndOauth2",
                 },
             )
         }
@@ -9162,12 +9200,10 @@ pub mod find_box {
         match passed.alternative {
             1 => Some(Security::Bearer(values.next()?.bearer()?)),
             2 => {
-                Some(
-                    Security::ApiKeyAndOauth2(
-                        values.next()?.api_key()?,
-                        values.next()?.oauth2()?,
-                    ),
-                )
+                Some(Security::ApiKeyAndOauth2 {
+                    api_key: values.next()?.api_key()?,
+                    oauth2: values.next()?.oauth2()?,
+                })
             }
             _ => None,
         }
@@ -9310,15 +9346,18 @@ pub mod get_order_notes {
     pub enum Security<A: super::Schemes> {
         Anonymous,
         Bearer(A::Bearer),
-        ApiKeyAndOauth2(A::ApiKey, A::Oauth2),
+        ApiKeyAndOauth2 { api_key: A::ApiKey, oauth2: A::Oauth2 },
     }
     impl<A: super::Schemes> Clone for Security<A> {
         fn clone(&self) -> Self {
             match self {
                 Self::Anonymous => Self::Anonymous,
                 Self::Bearer(v0) => Self::Bearer(v0.clone()),
-                Self::ApiKeyAndOauth2(v0, v1) => {
-                    Self::ApiKeyAndOauth2(v0.clone(), v1.clone())
+                Self::ApiKeyAndOauth2 { api_key, oauth2 } => {
+                    Self::ApiKeyAndOauth2 {
+                        api_key: api_key.clone(),
+                        oauth2: oauth2.clone(),
+                    }
                 }
             }
         }
@@ -9329,7 +9368,7 @@ pub mod get_order_notes {
                 match self {
                     Self::Anonymous => "Anonymous",
                     Self::Bearer(..) => "Bearer",
-                    Self::ApiKeyAndOauth2(..) => "ApiKeyAndOauth2",
+                    Self::ApiKeyAndOauth2 { .. } => "ApiKeyAndOauth2",
                 },
             )
         }
@@ -9391,12 +9430,10 @@ pub mod get_order_notes {
         match passed.alternative {
             1 => Some(Security::Bearer(values.next()?.bearer()?)),
             2 => {
-                Some(
-                    Security::ApiKeyAndOauth2(
-                        values.next()?.api_key()?,
-                        values.next()?.oauth2()?,
-                    ),
-                )
+                Some(Security::ApiKeyAndOauth2 {
+                    api_key: values.next()?.api_key()?,
+                    oauth2: values.next()?.oauth2()?,
+                })
             }
             _ => None,
         }
@@ -9553,15 +9590,18 @@ pub mod add_order_note {
     pub enum Security<A: super::Schemes> {
         Anonymous,
         Bearer(A::Bearer),
-        ApiKeyAndOauth2(A::ApiKey, A::Oauth2),
+        ApiKeyAndOauth2 { api_key: A::ApiKey, oauth2: A::Oauth2 },
     }
     impl<A: super::Schemes> Clone for Security<A> {
         fn clone(&self) -> Self {
             match self {
                 Self::Anonymous => Self::Anonymous,
                 Self::Bearer(v0) => Self::Bearer(v0.clone()),
-                Self::ApiKeyAndOauth2(v0, v1) => {
-                    Self::ApiKeyAndOauth2(v0.clone(), v1.clone())
+                Self::ApiKeyAndOauth2 { api_key, oauth2 } => {
+                    Self::ApiKeyAndOauth2 {
+                        api_key: api_key.clone(),
+                        oauth2: oauth2.clone(),
+                    }
                 }
             }
         }
@@ -9572,7 +9612,7 @@ pub mod add_order_note {
                 match self {
                     Self::Anonymous => "Anonymous",
                     Self::Bearer(..) => "Bearer",
-                    Self::ApiKeyAndOauth2(..) => "ApiKeyAndOauth2",
+                    Self::ApiKeyAndOauth2 { .. } => "ApiKeyAndOauth2",
                 },
             )
         }
@@ -9620,12 +9660,10 @@ pub mod add_order_note {
         match passed.alternative {
             1 => Some(Security::Bearer(values.next()?.bearer()?)),
             2 => {
-                Some(
-                    Security::ApiKeyAndOauth2(
-                        values.next()?.api_key()?,
-                        values.next()?.oauth2()?,
-                    ),
-                )
+                Some(Security::ApiKeyAndOauth2 {
+                    api_key: values.next()?.api_key()?,
+                    oauth2: values.next()?.oauth2()?,
+                })
             }
             _ => None,
         }
@@ -9806,15 +9844,18 @@ pub mod replace_order_lines {
     pub enum Security<A: super::Schemes> {
         Anonymous,
         Bearer(A::Bearer),
-        ApiKeyAndOauth2(A::ApiKey, A::Oauth2),
+        ApiKeyAndOauth2 { api_key: A::ApiKey, oauth2: A::Oauth2 },
     }
     impl<A: super::Schemes> Clone for Security<A> {
         fn clone(&self) -> Self {
             match self {
                 Self::Anonymous => Self::Anonymous,
                 Self::Bearer(v0) => Self::Bearer(v0.clone()),
-                Self::ApiKeyAndOauth2(v0, v1) => {
-                    Self::ApiKeyAndOauth2(v0.clone(), v1.clone())
+                Self::ApiKeyAndOauth2 { api_key, oauth2 } => {
+                    Self::ApiKeyAndOauth2 {
+                        api_key: api_key.clone(),
+                        oauth2: oauth2.clone(),
+                    }
                 }
             }
         }
@@ -9825,7 +9866,7 @@ pub mod replace_order_lines {
                 match self {
                     Self::Anonymous => "Anonymous",
                     Self::Bearer(..) => "Bearer",
-                    Self::ApiKeyAndOauth2(..) => "ApiKeyAndOauth2",
+                    Self::ApiKeyAndOauth2 { .. } => "ApiKeyAndOauth2",
                 },
             )
         }
@@ -9871,12 +9912,10 @@ pub mod replace_order_lines {
         match passed.alternative {
             1 => Some(Security::Bearer(values.next()?.bearer()?)),
             2 => {
-                Some(
-                    Security::ApiKeyAndOauth2(
-                        values.next()?.api_key()?,
-                        values.next()?.oauth2()?,
-                    ),
-                )
+                Some(Security::ApiKeyAndOauth2 {
+                    api_key: values.next()?.api_key()?,
+                    oauth2: values.next()?.oauth2()?,
+                })
             }
             _ => None,
         }
@@ -10055,15 +10094,18 @@ pub mod amend_order_lines {
     pub enum Security<A: super::Schemes> {
         Anonymous,
         Bearer(A::Bearer),
-        ApiKeyAndOauth2(A::ApiKey, A::Oauth2),
+        ApiKeyAndOauth2 { api_key: A::ApiKey, oauth2: A::Oauth2 },
     }
     impl<A: super::Schemes> Clone for Security<A> {
         fn clone(&self) -> Self {
             match self {
                 Self::Anonymous => Self::Anonymous,
                 Self::Bearer(v0) => Self::Bearer(v0.clone()),
-                Self::ApiKeyAndOauth2(v0, v1) => {
-                    Self::ApiKeyAndOauth2(v0.clone(), v1.clone())
+                Self::ApiKeyAndOauth2 { api_key, oauth2 } => {
+                    Self::ApiKeyAndOauth2 {
+                        api_key: api_key.clone(),
+                        oauth2: oauth2.clone(),
+                    }
                 }
             }
         }
@@ -10074,7 +10116,7 @@ pub mod amend_order_lines {
                 match self {
                     Self::Anonymous => "Anonymous",
                     Self::Bearer(..) => "Bearer",
-                    Self::ApiKeyAndOauth2(..) => "ApiKeyAndOauth2",
+                    Self::ApiKeyAndOauth2 { .. } => "ApiKeyAndOauth2",
                 },
             )
         }
@@ -10123,12 +10165,10 @@ pub mod amend_order_lines {
         match passed.alternative {
             1 => Some(Security::Bearer(values.next()?.bearer()?)),
             2 => {
-                Some(
-                    Security::ApiKeyAndOauth2(
-                        values.next()?.api_key()?,
-                        values.next()?.oauth2()?,
-                    ),
-                )
+                Some(Security::ApiKeyAndOauth2 {
+                    api_key: values.next()?.api_key()?,
+                    oauth2: values.next()?.oauth2()?,
+                })
             }
             _ => None,
         }
@@ -10264,15 +10304,18 @@ pub mod get_order_status {
     pub enum Security<A: super::Schemes> {
         Anonymous,
         Bearer(A::Bearer),
-        ApiKeyAndOauth2(A::ApiKey, A::Oauth2),
+        ApiKeyAndOauth2 { api_key: A::ApiKey, oauth2: A::Oauth2 },
     }
     impl<A: super::Schemes> Clone for Security<A> {
         fn clone(&self) -> Self {
             match self {
                 Self::Anonymous => Self::Anonymous,
                 Self::Bearer(v0) => Self::Bearer(v0.clone()),
-                Self::ApiKeyAndOauth2(v0, v1) => {
-                    Self::ApiKeyAndOauth2(v0.clone(), v1.clone())
+                Self::ApiKeyAndOauth2 { api_key, oauth2 } => {
+                    Self::ApiKeyAndOauth2 {
+                        api_key: api_key.clone(),
+                        oauth2: oauth2.clone(),
+                    }
                 }
             }
         }
@@ -10283,7 +10326,7 @@ pub mod get_order_status {
                 match self {
                     Self::Anonymous => "Anonymous",
                     Self::Bearer(..) => "Bearer",
-                    Self::ApiKeyAndOauth2(..) => "ApiKeyAndOauth2",
+                    Self::ApiKeyAndOauth2 { .. } => "ApiKeyAndOauth2",
                 },
             )
         }
@@ -10358,12 +10401,10 @@ pub mod get_order_status {
         match passed.alternative {
             1 => Some(Security::Bearer(values.next()?.bearer()?)),
             2 => {
-                Some(
-                    Security::ApiKeyAndOauth2(
-                        values.next()?.api_key()?,
-                        values.next()?.oauth2()?,
-                    ),
-                )
+                Some(Security::ApiKeyAndOauth2 {
+                    api_key: values.next()?.api_key()?,
+                    oauth2: values.next()?.oauth2()?,
+                })
             }
             _ => None,
         }
@@ -10502,15 +10543,18 @@ pub mod get_order_history {
     pub enum Security<A: super::Schemes> {
         Anonymous,
         Bearer(A::Bearer),
-        ApiKeyAndOauth2(A::ApiKey, A::Oauth2),
+        ApiKeyAndOauth2 { api_key: A::ApiKey, oauth2: A::Oauth2 },
     }
     impl<A: super::Schemes> Clone for Security<A> {
         fn clone(&self) -> Self {
             match self {
                 Self::Anonymous => Self::Anonymous,
                 Self::Bearer(v0) => Self::Bearer(v0.clone()),
-                Self::ApiKeyAndOauth2(v0, v1) => {
-                    Self::ApiKeyAndOauth2(v0.clone(), v1.clone())
+                Self::ApiKeyAndOauth2 { api_key, oauth2 } => {
+                    Self::ApiKeyAndOauth2 {
+                        api_key: api_key.clone(),
+                        oauth2: oauth2.clone(),
+                    }
                 }
             }
         }
@@ -10521,7 +10565,7 @@ pub mod get_order_history {
                 match self {
                     Self::Anonymous => "Anonymous",
                     Self::Bearer(..) => "Bearer",
-                    Self::ApiKeyAndOauth2(..) => "ApiKeyAndOauth2",
+                    Self::ApiKeyAndOauth2 { .. } => "ApiKeyAndOauth2",
                 },
             )
         }
@@ -10581,12 +10625,10 @@ pub mod get_order_history {
         match passed.alternative {
             1 => Some(Security::Bearer(values.next()?.bearer()?)),
             2 => {
-                Some(
-                    Security::ApiKeyAndOauth2(
-                        values.next()?.api_key()?,
-                        values.next()?.oauth2()?,
-                    ),
-                )
+                Some(Security::ApiKeyAndOauth2 {
+                    api_key: values.next()?.api_key()?,
+                    oauth2: values.next()?.oauth2()?,
+                })
             }
             _ => None,
         }
@@ -10653,15 +10695,18 @@ pub mod get_order_summary {
     pub enum Security<A: super::Schemes> {
         Anonymous,
         Bearer(A::Bearer),
-        ApiKeyAndOauth2(A::ApiKey, A::Oauth2),
+        ApiKeyAndOauth2 { api_key: A::ApiKey, oauth2: A::Oauth2 },
     }
     impl<A: super::Schemes> Clone for Security<A> {
         fn clone(&self) -> Self {
             match self {
                 Self::Anonymous => Self::Anonymous,
                 Self::Bearer(v0) => Self::Bearer(v0.clone()),
-                Self::ApiKeyAndOauth2(v0, v1) => {
-                    Self::ApiKeyAndOauth2(v0.clone(), v1.clone())
+                Self::ApiKeyAndOauth2 { api_key, oauth2 } => {
+                    Self::ApiKeyAndOauth2 {
+                        api_key: api_key.clone(),
+                        oauth2: oauth2.clone(),
+                    }
                 }
             }
         }
@@ -10672,7 +10717,7 @@ pub mod get_order_summary {
                 match self {
                     Self::Anonymous => "Anonymous",
                     Self::Bearer(..) => "Bearer",
-                    Self::ApiKeyAndOauth2(..) => "ApiKeyAndOauth2",
+                    Self::ApiKeyAndOauth2 { .. } => "ApiKeyAndOauth2",
                 },
             )
         }
@@ -10746,12 +10791,10 @@ pub mod get_order_summary {
         match passed.alternative {
             1 => Some(Security::Bearer(values.next()?.bearer()?)),
             2 => {
-                Some(
-                    Security::ApiKeyAndOauth2(
-                        values.next()?.api_key()?,
-                        values.next()?.oauth2()?,
-                    ),
-                )
+                Some(Security::ApiKeyAndOauth2 {
+                    api_key: values.next()?.api_key()?,
+                    oauth2: values.next()?.oauth2()?,
+                })
             }
             _ => None,
         }
@@ -10912,15 +10955,18 @@ pub mod get_order_invoice {
     pub enum Security<A: super::Schemes> {
         Anonymous,
         Bearer(A::Bearer),
-        ApiKeyAndOauth2(A::ApiKey, A::Oauth2),
+        ApiKeyAndOauth2 { api_key: A::ApiKey, oauth2: A::Oauth2 },
     }
     impl<A: super::Schemes> Clone for Security<A> {
         fn clone(&self) -> Self {
             match self {
                 Self::Anonymous => Self::Anonymous,
                 Self::Bearer(v0) => Self::Bearer(v0.clone()),
-                Self::ApiKeyAndOauth2(v0, v1) => {
-                    Self::ApiKeyAndOauth2(v0.clone(), v1.clone())
+                Self::ApiKeyAndOauth2 { api_key, oauth2 } => {
+                    Self::ApiKeyAndOauth2 {
+                        api_key: api_key.clone(),
+                        oauth2: oauth2.clone(),
+                    }
                 }
             }
         }
@@ -10931,7 +10977,7 @@ pub mod get_order_invoice {
                 match self {
                     Self::Anonymous => "Anonymous",
                     Self::Bearer(..) => "Bearer",
-                    Self::ApiKeyAndOauth2(..) => "ApiKeyAndOauth2",
+                    Self::ApiKeyAndOauth2 { .. } => "ApiKeyAndOauth2",
                 },
             )
         }
@@ -11010,12 +11056,10 @@ pub mod get_order_invoice {
         match passed.alternative {
             1 => Some(Security::Bearer(values.next()?.bearer()?)),
             2 => {
-                Some(
-                    Security::ApiKeyAndOauth2(
-                        values.next()?.api_key()?,
-                        values.next()?.oauth2()?,
-                    ),
-                )
+                Some(Security::ApiKeyAndOauth2 {
+                    api_key: values.next()?.api_key()?,
+                    oauth2: values.next()?.oauth2()?,
+                })
             }
             _ => None,
         }
@@ -11090,15 +11134,18 @@ pub mod copy_order {
     pub enum Security<A: super::Schemes> {
         Anonymous,
         Bearer(A::Bearer),
-        ApiKeyAndOauth2(A::ApiKey, A::Oauth2),
+        ApiKeyAndOauth2 { api_key: A::ApiKey, oauth2: A::Oauth2 },
     }
     impl<A: super::Schemes> Clone for Security<A> {
         fn clone(&self) -> Self {
             match self {
                 Self::Anonymous => Self::Anonymous,
                 Self::Bearer(v0) => Self::Bearer(v0.clone()),
-                Self::ApiKeyAndOauth2(v0, v1) => {
-                    Self::ApiKeyAndOauth2(v0.clone(), v1.clone())
+                Self::ApiKeyAndOauth2 { api_key, oauth2 } => {
+                    Self::ApiKeyAndOauth2 {
+                        api_key: api_key.clone(),
+                        oauth2: oauth2.clone(),
+                    }
                 }
             }
         }
@@ -11109,7 +11156,7 @@ pub mod copy_order {
                 match self {
                     Self::Anonymous => "Anonymous",
                     Self::Bearer(..) => "Bearer",
-                    Self::ApiKeyAndOauth2(..) => "ApiKeyAndOauth2",
+                    Self::ApiKeyAndOauth2 { .. } => "ApiKeyAndOauth2",
                 },
             )
         }
@@ -11170,12 +11217,10 @@ pub mod copy_order {
         match passed.alternative {
             1 => Some(Security::Bearer(values.next()?.bearer()?)),
             2 => {
-                Some(
-                    Security::ApiKeyAndOauth2(
-                        values.next()?.api_key()?,
-                        values.next()?.oauth2()?,
-                    ),
-                )
+                Some(Security::ApiKeyAndOauth2 {
+                    api_key: values.next()?.api_key()?,
+                    oauth2: values.next()?.oauth2()?,
+                })
             }
             _ => None,
         }
@@ -11295,15 +11340,18 @@ pub mod new_product {
     pub enum Security<A: super::WebhookSchemes> {
         Anonymous,
         Bearer(A::Bearer),
-        ApiKeyAndOauth2(A::ApiKey, A::Oauth2),
+        ApiKeyAndOauth2 { api_key: A::ApiKey, oauth2: A::Oauth2 },
     }
     impl<A: super::WebhookSchemes> Clone for Security<A> {
         fn clone(&self) -> Self {
             match self {
                 Self::Anonymous => Self::Anonymous,
                 Self::Bearer(v0) => Self::Bearer(v0.clone()),
-                Self::ApiKeyAndOauth2(v0, v1) => {
-                    Self::ApiKeyAndOauth2(v0.clone(), v1.clone())
+                Self::ApiKeyAndOauth2 { api_key, oauth2 } => {
+                    Self::ApiKeyAndOauth2 {
+                        api_key: api_key.clone(),
+                        oauth2: oauth2.clone(),
+                    }
                 }
             }
         }
@@ -11314,7 +11362,7 @@ pub mod new_product {
                 match self {
                     Self::Anonymous => "Anonymous",
                     Self::Bearer(..) => "Bearer",
-                    Self::ApiKeyAndOauth2(..) => "ApiKeyAndOauth2",
+                    Self::ApiKeyAndOauth2 { .. } => "ApiKeyAndOauth2",
                 },
             )
         }
@@ -11333,12 +11381,10 @@ pub mod new_product {
         match passed.alternative {
             1 => Some(Security::Bearer(values.next()?.bearer()?)),
             2 => {
-                Some(
-                    Security::ApiKeyAndOauth2(
-                        values.next()?.api_key()?,
-                        values.next()?.oauth2()?,
-                    ),
-                )
+                Some(Security::ApiKeyAndOauth2 {
+                    api_key: values.next()?.api_key()?,
+                    oauth2: values.next()?.oauth2()?,
+                })
             }
             _ => None,
         }
@@ -11475,15 +11521,18 @@ pub mod on_sold {
     pub enum Security<A: super::WebhookSchemes> {
         Anonymous,
         Bearer(A::Bearer),
-        ApiKeyAndOauth2(A::ApiKey, A::Oauth2),
+        ApiKeyAndOauth2 { api_key: A::ApiKey, oauth2: A::Oauth2 },
     }
     impl<A: super::WebhookSchemes> Clone for Security<A> {
         fn clone(&self) -> Self {
             match self {
                 Self::Anonymous => Self::Anonymous,
                 Self::Bearer(v0) => Self::Bearer(v0.clone()),
-                Self::ApiKeyAndOauth2(v0, v1) => {
-                    Self::ApiKeyAndOauth2(v0.clone(), v1.clone())
+                Self::ApiKeyAndOauth2 { api_key, oauth2 } => {
+                    Self::ApiKeyAndOauth2 {
+                        api_key: api_key.clone(),
+                        oauth2: oauth2.clone(),
+                    }
                 }
             }
         }
@@ -11494,7 +11543,7 @@ pub mod on_sold {
                 match self {
                     Self::Anonymous => "Anonymous",
                     Self::Bearer(..) => "Bearer",
-                    Self::ApiKeyAndOauth2(..) => "ApiKeyAndOauth2",
+                    Self::ApiKeyAndOauth2 { .. } => "ApiKeyAndOauth2",
                 },
             )
         }
@@ -11513,12 +11562,10 @@ pub mod on_sold {
         match passed.alternative {
             1 => Some(Security::Bearer(values.next()?.bearer()?)),
             2 => {
-                Some(
-                    Security::ApiKeyAndOauth2(
-                        values.next()?.api_key()?,
-                        values.next()?.oauth2()?,
-                    ),
-                )
+                Some(Security::ApiKeyAndOauth2 {
+                    api_key: values.next()?.api_key()?,
+                    oauth2: values.next()?.oauth2()?,
+                })
             }
             _ => None,
         }
@@ -11581,15 +11628,18 @@ pub mod shared {
     pub enum Security<A: super::WebhookSchemes> {
         Anonymous,
         Bearer(A::Bearer),
-        ApiKeyAndOauth2(A::ApiKey, A::Oauth2),
+        ApiKeyAndOauth2 { api_key: A::ApiKey, oauth2: A::Oauth2 },
     }
     impl<A: super::WebhookSchemes> Clone for Security<A> {
         fn clone(&self) -> Self {
             match self {
                 Self::Anonymous => Self::Anonymous,
                 Self::Bearer(v0) => Self::Bearer(v0.clone()),
-                Self::ApiKeyAndOauth2(v0, v1) => {
-                    Self::ApiKeyAndOauth2(v0.clone(), v1.clone())
+                Self::ApiKeyAndOauth2 { api_key, oauth2 } => {
+                    Self::ApiKeyAndOauth2 {
+                        api_key: api_key.clone(),
+                        oauth2: oauth2.clone(),
+                    }
                 }
             }
         }
@@ -11600,7 +11650,7 @@ pub mod shared {
                 match self {
                     Self::Anonymous => "Anonymous",
                     Self::Bearer(..) => "Bearer",
-                    Self::ApiKeyAndOauth2(..) => "ApiKeyAndOauth2",
+                    Self::ApiKeyAndOauth2 { .. } => "ApiKeyAndOauth2",
                 },
             )
         }
@@ -11619,12 +11669,10 @@ pub mod shared {
         match passed.alternative {
             1 => Some(Security::Bearer(values.next()?.bearer()?)),
             2 => {
-                Some(
-                    Security::ApiKeyAndOauth2(
-                        values.next()?.api_key()?,
-                        values.next()?.oauth2()?,
-                    ),
-                )
+                Some(Security::ApiKeyAndOauth2 {
+                    api_key: values.next()?.api_key()?,
+                    oauth2: values.next()?.oauth2()?,
+                })
             }
             _ => None,
         }

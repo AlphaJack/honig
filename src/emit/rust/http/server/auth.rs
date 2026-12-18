@@ -202,6 +202,22 @@ fn single_scheme(api: &Api, security: &[Vec<Requirement>]) -> Option<String> {
     }
 }
 
+/// Returns the variant and schemes of `security` when it has one alternative of several schemes: its `Security` is a
+/// struct with a field per scheme, as no other alternative can pass.
+fn single_alternative(api: &Api, security: &[Vec<Requirement>]) -> Option<(String, Vec<String>)> {
+    let mut variants = security_variants(api, security);
+    variants.dedup_by(|a, b| a.0 == b.0);
+    match variants.as_mut_slice() {
+        [(variant, schemes)] if schemes.len() > 1 => Some((std::mem::take(variant), std::mem::take(schemes))),
+        _ => None,
+    }
+}
+
+/// Returns the fields of a `Security` that store the values of `schemes`, by their `Credential` variants.
+fn scheme_fields(schemes: &[String]) -> Vec<proc_macro2::Ident> {
+    schemes.iter().map(|s| crate::emit::rust::syntax::snake_ident(&Name::new(s))).collect()
+}
+
 /// Returns the trait in `operations` with the scheme types of the trait that `op` is a method of: `Schemes` for a
 /// path operation, `WebhookSchemes` for a webhook or callback. The server implements it for each `Api`, so that
 /// `operations` never refers to the server.
@@ -215,7 +231,8 @@ pub(crate) fn value_of(op: &Operation) -> TokenStream {
 }
 
 /// Returns the `Security` of `op`: one variant per alternative of its `security` with what the `verify_` method of
-/// each of its schemes found. `None` for an operation without `security`.
+/// each of its schemes found, a field per scheme when an alternative has several. `None` for an operation without
+/// `security`.
 pub(crate) fn security_enum(api: &Api, op: &Operation) -> Option<TokenStream> {
     security_type(api, &op.security, &trait_of(op))
 }
@@ -230,6 +247,29 @@ pub(crate) fn security_type(api: &Api, security: &[Vec<Requirement>], tr: &Token
         let scheme = ident(&scheme);
         return Some(quote!(pub type Security<A> = <A as super::#tr>::#scheme;));
     }
+    if let Some((variant, schemes)) = single_alternative(api, security) {
+        let fields = scheme_fields(&schemes);
+        let types = schemes.iter().map(|s| ident(s));
+        // A derive would demand `A: Clone`, the whole `Api`: each value is `Clone` already.
+        return Some(quote! {
+            pub struct Security<A: super::#tr> {
+                #(pub #fields: A::#types,)*
+            }
+
+            impl<A: super::#tr> Clone for Security<A> {
+                fn clone(&self) -> Self {
+                    Self { #(#fields: self.#fields.clone(),)* }
+                }
+            }
+
+            // The schemes only: a value is a credential.
+            impl<A: super::#tr> std::fmt::Debug for Security<A> {
+                fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                    f.write_str(#variant)
+                }
+            }
+        });
+    }
     let mut seen: Vec<String> = Vec::new();
     let (mut clones, mut names) = (vec![], vec![]);
     let variants: Vec<TokenStream> = (security_variants(api, security).into_iter())
@@ -239,16 +279,26 @@ pub(crate) fn security_type(api: &Api, security: &[Vec<Requirement>], tr: &Token
             }
             seen.push(variant.clone());
             let v = ident(&variant);
-            if schemes.is_empty() {
-                clones.push(quote!(Self::#v => Self::#v,));
-                names.push(quote!(Self::#v => #variant,));
-                return Some(quote!(#v,));
+            match schemes.as_slice() {
+                [] => {
+                    clones.push(quote!(Self::#v => Self::#v,));
+                    names.push(quote!(Self::#v => #variant,));
+                    Some(quote!(#v,))
+                }
+                [scheme] => {
+                    clones.push(quote!(Self::#v(v0) => Self::#v(v0.clone()),));
+                    names.push(quote!(Self::#v(..) => #variant,));
+                    let t = ident(scheme);
+                    Some(quote!(#v(A::#t),))
+                }
+                _ => {
+                    let fields = scheme_fields(&schemes);
+                    let types = schemes.iter().map(|s| ident(s));
+                    clones.push(quote!(Self::#v { #(#fields),* } => Self::#v { #(#fields: #fields.clone()),* },));
+                    names.push(quote!(Self::#v { .. } => #variant,));
+                    Some(quote!(#v { #(#fields: A::#types),* },))
+                }
             }
-            names.push(quote!(Self::#v(..) => #variant,));
-            let values: Vec<_> = (0..schemes.len()).map(|i| quote::format_ident!("v{i}")).collect();
-            clones.push(quote!(Self::#v(#(#values),*) => Self::#v(#(#values.clone()),*),));
-            let fields = schemes.iter().map(|s| ident(s));
-            Some(quote!(#v(#(A::#fields),*),))
         })
         .collect();
     // A derive would demand `A: Clone`, the whole `Api`: each value is `Clone` already.
@@ -289,6 +339,7 @@ pub(crate) fn security_fn(
     let m = quote!(self);
     let variants = security_variants(api, security);
     let single = single_scheme(api, security).is_some();
+    let one_alternative = single_alternative(api, security).is_some();
     let anonymous = variants.iter().any(|(_, s)| s.is_empty());
     // Alternatives of the same schemes (with other scopes) make the same variant: one arm.
     let mut arms: Vec<(Vec<usize>, &String, &Vec<String>)> = Vec::new();
@@ -301,10 +352,8 @@ pub(crate) fn security_fn(
     let arms = arms.into_iter().map(|(indices, variant, schemes)| {
         let v = ident(variant);
         let consecutive = indices.windows(2).all(|w| w[1] == w[0] + 1);
-        let getters = schemes.iter().map(|s| {
-            let g = crate::emit::rust::syntax::snake_ident(&Name::new(s));
-            quote!(values.next()?.#g()?)
-        });
+        let fields = scheme_fields(schemes);
+        let getters: Vec<_> = fields.iter().map(|g| quote!(values.next()?.#g()?)).collect();
         // Consecutive alternatives are one range: clippy reports `0 | 1 | 2`.
         let indices: Vec<_> = indices.into_iter().map(proc_macro2::Literal::usize_unsuffixed).collect();
         let at = match indices.as_slice() {
@@ -314,7 +363,13 @@ pub(crate) fn security_fn(
         if single {
             return quote!(#at => Some(#(#getters),*),);
         }
-        quote!(#at => Some(#m::Security::#v(#(#getters),*)),)
+        if one_alternative {
+            return quote!(#at => Some(#m::Security { #(#fields: #getters),* }),);
+        }
+        if let [getter] = getters.as_slice() {
+            return quote!(#at => Some(#m::Security::#v(#getter)),);
+        }
+        quote!(#at => Some(#m::Security::#v { #(#fields: #getters),* }),)
     });
     let take = if anonymous {
         quote!(let Some(passed) = passed else { return Some(#m::Security::Anonymous) };)

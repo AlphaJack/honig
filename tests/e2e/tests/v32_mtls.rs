@@ -102,7 +102,7 @@ impl api::Api for Strict {
     }
 
     async fn keyed(&self, req: ops::keyed::Request<Self>) -> Result<ops::keyed::Response, api::ApiError> {
-        let ops::keyed::Security::BasicAuthAndQueryKey(login, key) = &req.security;
+        let ops::keyed::Security { basic_auth: login, query_key: key } = &req.security;
         assert_eq!((*key, *login), ("key holder", "ann"), "the value of each scheme of the alternative");
         Ok(ops::keyed::Response::NoContent)
     }

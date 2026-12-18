@@ -353,14 +353,17 @@ pub mod list_orders {
     pub type ClientErrorStatus = ::honig::Undeclared<ClientErrorStatusSet>;
     pub enum Security<A: super::Schemes> {
         Bearer(A::Bearer),
-        ApiKeyAndTenant(A::ApiKey, A::Tenant),
+        ApiKeyAndTenant { api_key: A::ApiKey, tenant: A::Tenant },
     }
     impl<A: super::Schemes> Clone for Security<A> {
         fn clone(&self) -> Self {
             match self {
                 Self::Bearer(v0) => Self::Bearer(v0.clone()),
-                Self::ApiKeyAndTenant(v0, v1) => {
-                    Self::ApiKeyAndTenant(v0.clone(), v1.clone())
+                Self::ApiKeyAndTenant { api_key, tenant } => {
+                    Self::ApiKeyAndTenant {
+                        api_key: api_key.clone(),
+                        tenant: tenant.clone(),
+                    }
                 }
             }
         }
@@ -370,7 +373,7 @@ pub mod list_orders {
             f.write_str(
                 match self {
                     Self::Bearer(..) => "Bearer",
-                    Self::ApiKeyAndTenant(..) => "ApiKeyAndTenant",
+                    Self::ApiKeyAndTenant { .. } => "ApiKeyAndTenant",
                 },
             )
         }
@@ -467,12 +470,10 @@ pub mod list_orders {
         match passed.alternative {
             0 => Some(Security::Bearer(values.next()?.bearer()?)),
             1 => {
-                Some(
-                    Security::ApiKeyAndTenant(
-                        values.next()?.api_key()?,
-                        values.next()?.tenant()?,
-                    ),
-                )
+                Some(Security::ApiKeyAndTenant {
+                    api_key: values.next()?.api_key()?,
+                    tenant: values.next()?.tenant()?,
+                })
             }
             _ => None,
         }
@@ -731,14 +732,17 @@ pub mod create_order {
     pub type DefaultStatus = ::honig::Undeclared<DefaultStatusSet>;
     pub enum Security<A: super::Schemes> {
         Bearer(A::Bearer),
-        ApiKeyAndTenant(A::ApiKey, A::Tenant),
+        ApiKeyAndTenant { api_key: A::ApiKey, tenant: A::Tenant },
     }
     impl<A: super::Schemes> Clone for Security<A> {
         fn clone(&self) -> Self {
             match self {
                 Self::Bearer(v0) => Self::Bearer(v0.clone()),
-                Self::ApiKeyAndTenant(v0, v1) => {
-                    Self::ApiKeyAndTenant(v0.clone(), v1.clone())
+                Self::ApiKeyAndTenant { api_key, tenant } => {
+                    Self::ApiKeyAndTenant {
+                        api_key: api_key.clone(),
+                        tenant: tenant.clone(),
+                    }
                 }
             }
         }
@@ -748,7 +752,7 @@ pub mod create_order {
             f.write_str(
                 match self {
                     Self::Bearer(..) => "Bearer",
-                    Self::ApiKeyAndTenant(..) => "ApiKeyAndTenant",
+                    Self::ApiKeyAndTenant { .. } => "ApiKeyAndTenant",
                 },
             )
         }
@@ -817,12 +821,10 @@ pub mod create_order {
         match passed.alternative {
             0 => Some(Security::Bearer(values.next()?.bearer()?)),
             1 => {
-                Some(
-                    Security::ApiKeyAndTenant(
-                        values.next()?.api_key()?,
-                        values.next()?.tenant()?,
-                    ),
-                )
+                Some(Security::ApiKeyAndTenant {
+                    api_key: values.next()?.api_key()?,
+                    tenant: values.next()?.tenant()?,
+                })
             }
             _ => None,
         }
@@ -1068,14 +1070,17 @@ pub mod get_order {
     pub type DefaultStatus = ::honig::Undeclared<DefaultStatusSet>;
     pub enum Security<A: super::Schemes> {
         Bearer(A::Bearer),
-        ApiKeyAndTenant(A::ApiKey, A::Tenant),
+        ApiKeyAndTenant { api_key: A::ApiKey, tenant: A::Tenant },
     }
     impl<A: super::Schemes> Clone for Security<A> {
         fn clone(&self) -> Self {
             match self {
                 Self::Bearer(v0) => Self::Bearer(v0.clone()),
-                Self::ApiKeyAndTenant(v0, v1) => {
-                    Self::ApiKeyAndTenant(v0.clone(), v1.clone())
+                Self::ApiKeyAndTenant { api_key, tenant } => {
+                    Self::ApiKeyAndTenant {
+                        api_key: api_key.clone(),
+                        tenant: tenant.clone(),
+                    }
                 }
             }
         }
@@ -1085,7 +1090,7 @@ pub mod get_order {
             f.write_str(
                 match self {
                     Self::Bearer(..) => "Bearer",
-                    Self::ApiKeyAndTenant(..) => "ApiKeyAndTenant",
+                    Self::ApiKeyAndTenant { .. } => "ApiKeyAndTenant",
                 },
             )
         }
@@ -1181,12 +1186,10 @@ pub mod get_order {
         match passed.alternative {
             0 => Some(Security::Bearer(values.next()?.bearer()?)),
             1 => {
-                Some(
-                    Security::ApiKeyAndTenant(
-                        values.next()?.api_key()?,
-                        values.next()?.tenant()?,
-                    ),
-                )
+                Some(Security::ApiKeyAndTenant {
+                    api_key: values.next()?.api_key()?,
+                    tenant: values.next()?.tenant()?,
+                })
             }
             _ => None,
         }
@@ -1399,14 +1402,17 @@ pub mod upload_document {
     }
     pub enum Security<A: super::Schemes> {
         Bearer(A::Bearer),
-        ApiKeyAndTenant(A::ApiKey, A::Tenant),
+        ApiKeyAndTenant { api_key: A::ApiKey, tenant: A::Tenant },
     }
     impl<A: super::Schemes> Clone for Security<A> {
         fn clone(&self) -> Self {
             match self {
                 Self::Bearer(v0) => Self::Bearer(v0.clone()),
-                Self::ApiKeyAndTenant(v0, v1) => {
-                    Self::ApiKeyAndTenant(v0.clone(), v1.clone())
+                Self::ApiKeyAndTenant { api_key, tenant } => {
+                    Self::ApiKeyAndTenant {
+                        api_key: api_key.clone(),
+                        tenant: tenant.clone(),
+                    }
                 }
             }
         }
@@ -1416,7 +1422,7 @@ pub mod upload_document {
             f.write_str(
                 match self {
                     Self::Bearer(..) => "Bearer",
-                    Self::ApiKeyAndTenant(..) => "ApiKeyAndTenant",
+                    Self::ApiKeyAndTenant { .. } => "ApiKeyAndTenant",
                 },
             )
         }
@@ -1463,12 +1469,10 @@ pub mod upload_document {
         match passed.alternative {
             0 => Some(Security::Bearer(values.next()?.bearer()?)),
             1 => {
-                Some(
-                    Security::ApiKeyAndTenant(
-                        values.next()?.api_key()?,
-                        values.next()?.tenant()?,
-                    ),
-                )
+                Some(Security::ApiKeyAndTenant {
+                    api_key: values.next()?.api_key()?,
+                    tenant: values.next()?.tenant()?,
+                })
             }
             _ => None,
         }
