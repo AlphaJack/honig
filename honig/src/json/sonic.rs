@@ -10,9 +10,10 @@ pub(crate) fn from_slice<T: DeserializeOwned>(body: &[u8]) -> Option<T> {
     d.end().ok().map(|()| v)
 }
 
-/// Returns `v` appended to `out`. Wrap it in [`crate::finite::Finite`] to refuse a float JSON cannot write.
-pub(crate) fn to_writer<T: Serialize>(out: &mut Vec<u8>, v: &T) -> Result<(), String> {
-    sonic_rs::to_writer(out, v).map_err(|e| e.to_string())
+/// Returns `v` appended to `out`. With `finite`, a float JSON cannot write is an error.
+pub(crate) fn to_writer<T: Serialize>(out: &mut Vec<u8>, v: &T, finite: bool) -> Result<(), String> {
+    let rules = crate::finite::Rules { finite, raw: crate::raw_value::SONIC_RAW_VALUE };
+    sonic_rs::to_writer(out, &crate::finite::With(v, rules)).map_err(|e| e.to_string())
 }
 
 #[cfg(test)]

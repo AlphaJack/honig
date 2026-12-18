@@ -850,6 +850,8 @@ fn a_whole_float_in_free_form_json_of_a_union_is_an_integer() {
     let attributes =
         json_decode::<types::ProductAttributes, _>(Some(200), br#"[3.0, -0, 1.5, {"weight": 2.0}]"#).unwrap();
     assert_eq!(serde_json::to_string(&attributes).unwrap(), r#"[3,0,1.5,{"weight":2}]"#);
+    let escaped = json_decode::<types::ProductAttributes, _>(Some(200), br#"{"note": "\"fragile\"", "weight": 2.0}"#);
+    assert_eq!(serde_json::to_string(&escaped.unwrap()).unwrap(), r#"{"note":"\"fragile\"","weight":2}"#);
 }
 
 #[test]

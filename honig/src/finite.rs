@@ -1,6 +1,7 @@
 //! Writing numbers as JSON has them. A JSON number (RFC 8259 section 6) is finite. So an `OpenAPI` `number` has no
 //! `NaN` and no infinity. `serde_json` writes those as `null`, which a non-nullable field never is. Through
-//! [`Finite`] they are an error instead.
+//! [`Finite`] they are an error instead. [`With`] also writes a raw value (a `Decimal`) under the struct name that a
+//! JSON engine other than `serde_json` writes as it is.
 
 use std::fmt::Display;
 
@@ -9,12 +10,38 @@ use serde::ser::{
     SerializeTupleStruct, SerializeTupleVariant, Serializer,
 };
 
+use crate::raw_value::RAW_VALUE;
+
 /// `T` encoded with every `f32` and `f64` in it checked to be finite.
 pub(crate) struct Finite<'a, T: ?Sized>(pub &'a T);
 
 impl<T: Serialize + ?Sized> Serialize for Finite<'_, T> {
     fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
-        self.0.serialize(Checked(s))
+        self.0.serialize(Checked(s, Rules { finite: true, raw: RAW_VALUE }))
+    }
+}
+
+/// What [`Checked`] does at every depth.
+#[derive(Clone, Copy)]
+pub(crate) struct Rules {
+    /// Refuse a float that is not finite.
+    pub finite: bool,
+    /// The struct name and field key that a raw value is written under.
+    pub raw: &'static str,
+}
+
+impl Rules {
+    fn raw(self, name: &'static str) -> &'static str {
+        if name == RAW_VALUE { self.raw } else { name }
+    }
+}
+
+/// `T` encoded with the rules `.1` at every depth.
+pub(crate) struct With<'a, T: ?Sized>(pub &'a T, pub Rules);
+
+impl<T: Serialize + ?Sized> Serialize for With<'_, T> {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        self.0.serialize(Checked(s, self.1))
     }
 }
 
@@ -23,8 +50,8 @@ fn not_finite<E: ser::Error>(v: impl Display) -> E {
     E::custom(format!("{v} is not a JSON number: OpenAPI numbers are finite"))
 }
 
-/// A serializer that refuses non-finite floats. It passes everything else to `S` with its compound parts too.
-struct Checked<S>(S);
+/// A serializer that applies [`Rules`]. It passes everything else to `S` with its compound parts too.
+struct Checked<S>(S, Rules);
 
 impl<S: Serializer> Serializer for Checked<S> {
     type Ok = S::Ok;
@@ -41,19 +68,19 @@ impl<S: Serializer> Serializer for Checked<S> {
     empty_serializers!(forward_serializer!());
 
     fn serialize_f32(self, v: f32) -> Result<S::Ok, S::Error> {
-        if v.is_finite() { self.0.serialize_f32(v) } else { Err(not_finite(v)) }
+        if v.is_finite() || !self.1.finite { self.0.serialize_f32(v) } else { Err(not_finite(v)) }
     }
 
     fn serialize_f64(self, v: f64) -> Result<S::Ok, S::Error> {
-        if v.is_finite() { self.0.serialize_f64(v) } else { Err(not_finite(v)) }
+        if v.is_finite() || !self.1.finite { self.0.serialize_f64(v) } else { Err(not_finite(v)) }
     }
 
     fn serialize_some<T: Serialize + ?Sized>(self, v: &T) -> Result<S::Ok, S::Error> {
-        self.0.serialize_some(&Finite(v))
+        self.0.serialize_some(&With(v, self.1))
     }
 
     fn serialize_newtype_struct<T: Serialize + ?Sized>(self, name: &'static str, v: &T) -> Result<S::Ok, S::Error> {
-        self.0.serialize_newtype_struct(name, &Finite(v))
+        self.0.serialize_newtype_struct(name, &With(v, self.1))
     }
 
     fn serialize_newtype_variant<T: Serialize + ?Sized>(
@@ -63,19 +90,19 @@ impl<S: Serializer> Serializer for Checked<S> {
         variant: &'static str,
         v: &T,
     ) -> Result<S::Ok, S::Error> {
-        self.0.serialize_newtype_variant(name, index, variant, &Finite(v))
+        self.0.serialize_newtype_variant(name, index, variant, &With(v, self.1))
     }
 
     fn serialize_seq(self, len: Option<usize>) -> Result<Self::SerializeSeq, S::Error> {
-        self.0.serialize_seq(len).map(Checked)
+        self.0.serialize_seq(len).map(|c| Checked(c, self.1))
     }
 
     fn serialize_tuple(self, len: usize) -> Result<Self::SerializeTuple, S::Error> {
-        self.0.serialize_tuple(len).map(Checked)
+        self.0.serialize_tuple(len).map(|c| Checked(c, self.1))
     }
 
     fn serialize_tuple_struct(self, name: &'static str, len: usize) -> Result<Self::SerializeTupleStruct, S::Error> {
-        self.0.serialize_tuple_struct(name, len).map(Checked)
+        self.0.serialize_tuple_struct(name, len).map(|c| Checked(c, self.1))
     }
 
     fn serialize_tuple_variant(
@@ -85,15 +112,15 @@ impl<S: Serializer> Serializer for Checked<S> {
         variant: &'static str,
         len: usize,
     ) -> Result<Self::SerializeTupleVariant, S::Error> {
-        self.0.serialize_tuple_variant(name, index, variant, len).map(Checked)
+        self.0.serialize_tuple_variant(name, index, variant, len).map(|c| Checked(c, self.1))
     }
 
     fn serialize_map(self, len: Option<usize>) -> Result<Self::SerializeMap, S::Error> {
-        self.0.serialize_map(len).map(Checked)
+        self.0.serialize_map(len).map(|c| Checked(c, self.1))
     }
 
     fn serialize_struct(self, name: &'static str, len: usize) -> Result<Self::SerializeStruct, S::Error> {
-        self.0.serialize_struct(name, len).map(Checked)
+        self.0.serialize_struct(self.1.raw(name), len).map(|c| Checked(c, self.1))
     }
 
     fn serialize_struct_variant(
@@ -103,7 +130,7 @@ impl<S: Serializer> Serializer for Checked<S> {
         variant: &'static str,
         len: usize,
     ) -> Result<Self::SerializeStructVariant, S::Error> {
-        self.0.serialize_struct_variant(name, index, variant, len).map(Checked)
+        self.0.serialize_struct_variant(name, index, variant, len).map(|c| Checked(c, self.1))
     }
 
     fn is_human_readable(&self) -> bool {
@@ -119,8 +146,8 @@ macro_rules! compound {
             type Error = S::Error;
             $(
                 fn $method<T: Serialize + ?Sized>(&mut self, $($arg: $ty,)* v: &T) -> Result<(), S::Error> {
-                    let Self(inner) = self;
-                    inner.$method($($arg,)* &Finite(v))
+                    let Self(inner, rules) = self;
+                    inner.$method($($arg,)* &With(v, *rules))
                 }
             )*
             fn end(self) -> Result<S::Ok, S::Error> {
@@ -134,19 +161,32 @@ compound!(SerializeSeq { serialize_element(); });
 compound!(SerializeTuple { serialize_element(); });
 compound!(SerializeTupleStruct { serialize_field(); });
 compound!(SerializeTupleVariant { serialize_field(); });
-compound!(SerializeStruct { serialize_field(key: &'static str); });
 compound!(SerializeStructVariant { serialize_field(key: &'static str); });
+
+impl<S: SerializeStruct> SerializeStruct for Checked<S> {
+    type Ok = S::Ok;
+    type Error = S::Error;
+
+    fn serialize_field<T: Serialize + ?Sized>(&mut self, key: &'static str, v: &T) -> Result<(), S::Error> {
+        let Self(inner, rules) = self;
+        inner.serialize_field(rules.raw(key), &With(v, *rules))
+    }
+
+    fn end(self) -> Result<S::Ok, S::Error> {
+        self.0.end()
+    }
+}
 
 impl<S: SerializeMap> SerializeMap for Checked<S> {
     type Ok = S::Ok;
     type Error = S::Error;
 
     fn serialize_key<T: Serialize + ?Sized>(&mut self, k: &T) -> Result<(), S::Error> {
-        self.0.serialize_key(&Finite(k))
+        self.0.serialize_key(&With(k, self.1))
     }
 
     fn serialize_value<T: Serialize + ?Sized>(&mut self, v: &T) -> Result<(), S::Error> {
-        self.0.serialize_value(&Finite(v))
+        self.0.serialize_value(&With(v, self.1))
     }
 
     fn end(self) -> Result<S::Ok, S::Error> {
