@@ -5,6 +5,7 @@ pub const SERVERS: &[::honig::ServerUrl] = &[
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Operation {
     RestocksWarehouseSocket,
+    NotesSocket,
 }
 pub mod restocks_warehouse_socket {
     use ::honig::__private::{DecodeRequest, DecoderInput, Style, path_param};
@@ -116,4 +117,7 @@ pub mod restocks_warehouse_socket {
         }
     }
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation, Sender>;
+}
+pub mod notes_socket {
+    pub type Request = ::honig::HandlerRequest<(), (), super::Operation>;
 }

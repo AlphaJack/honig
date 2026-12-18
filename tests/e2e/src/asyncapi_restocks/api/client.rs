@@ -70,6 +70,19 @@ impl Client {
         );
         limited(self.max_pattern_time, session).await.map(RestocksWarehouseSocket)
     }
+    pub async fn open_notes(&self) -> Result<NotesSocket, ::honig::ClientError> {
+        let base_url = self.base_url.as_str();
+        let mut path = String::from(base_url);
+        path.push_str("/notes");
+        let query = Vec::new();
+        let req = new_request("GET", path, query)?;
+        let session = ::honig::websocket::Session::open(
+            self.transport.clone(),
+            ::honig::websocket::Signer::unsigned(req),
+            self.max_body_bytes,
+        );
+        limited(self.max_pattern_time, session).await.map(NotesSocket)
+    }
 }
 #[derive(Debug)]
 pub struct RestocksWarehouseSocket(::honig::websocket::Session);
@@ -113,5 +126,48 @@ impl Stream for RestocksWarehouseSocket {
         cx: &mut ::core::task::Context<'_>,
     ) -> ::core::task::Poll<Option<Self::Item>> {
         self.get_mut().0.poll_recv_as(cx, ::honig::websocket::decode_json)
+    }
+}
+#[derive(Debug)]
+pub struct NotesSocket(::honig::websocket::Session);
+impl NotesSocket {
+    #[must_use]
+    pub fn max_retries(self, n: u32) -> Self {
+        Self(self.0.max_retries(n))
+    }
+    #[must_use]
+    pub fn no_reconnect(self) -> Self {
+        Self(self.0.no_reconnect())
+    }
+    pub fn set_keepalive(&mut self, keepalive: ::honig::websocket::Keepalive) {
+        self.0.set_keepalive(keepalive);
+    }
+    pub async fn close(
+        self,
+        frame: ::honig::websocket::CloseFrame,
+    ) -> Result<(), ::honig::ClientError> {
+        self.0.close(frame).await
+    }
+    /// Takes a note or a photo of a delivery from the warehouse. Nothing answers it.
+    pub async fn receive_note_note(
+        &self,
+        message: String,
+    ) -> Result<(), ::honig::ClientError> {
+        let frame = super::channels::notes_encode_client_message(
+                super::channels::NotesClientMessage::Note(message),
+            )
+            .map_err(|close| ::honig::ClientError::Encode(close.reason().to_owned()))?;
+        self.0.send(frame).await
+    }
+    /// Takes a note or a photo of a delivery from the warehouse. Nothing answers it.
+    pub async fn receive_note_photo(
+        &self,
+        message: ::honig::Bytes,
+    ) -> Result<(), ::honig::ClientError> {
+        let frame = super::channels::notes_encode_client_message(
+                super::channels::NotesClientMessage::Photo(message),
+            )
+            .map_err(|close| ::honig::ClientError::Encode(close.reason().to_owned()))?;
+        self.0.send(frame).await
     }
 }

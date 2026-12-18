@@ -1,8 +1,8 @@
 //! Hand-written checks for the `shelf-labels` fixture: a WebSocket channel whose messages are plain text and bytes.
 
-use e2e::asyncapi_shelf_labels::api::{self, Client, Server, channels, operations as ops, server};
+use e2e::asyncapi_shelf_labels::api::{self, Client, Server, channels, operations as ops, server, types};
 use honig::websocket::hyper::Handoff;
-use honig::websocket::{CloseCode, CloseFrame, Message, open};
+use honig::websocket::{Close, CloseCode, CloseFrame, Message, open};
 use honig::{Bytes, ReqwestTransport};
 use hyper_util::rt::{TokioExecutor, TokioIo};
 use hyper_util::service::TowerToHyperService;
@@ -28,6 +28,7 @@ struct Labels {
 
 impl server::Api for Printer {
     type LabelsSocket = Labels;
+    type PrintsSocket = ();
 
     async fn labels_socket(&self, req: ops::labels_socket::Request) -> Result<Labels, api::ApiError> {
         Ok(Labels { sender: req.sender })
@@ -40,6 +41,19 @@ impl server::Api for Printer {
             .send_label_image(image)
             .await
             .map_err(|closed| CloseFrame::new(CloseCode::GOING_AWAY, closed.to_string()))
+    }
+
+    async fn prints_socket(&self, _: ops::prints_socket::Request) -> Result<(), api::ApiError> {
+        Ok(())
+    }
+
+    async fn receive_print(
+        &self,
+        (): &mut (),
+        message: types::Print,
+    ) -> Result<channels::PrintsServerMessage, Close<channels::PrintsServerMessage>> {
+        let image = print(message.sku).map_err(|e| Close::from(CloseFrame::from(e)))?;
+        Ok(channels::PrintsServerMessage::Printed(image))
     }
 }
 
@@ -89,4 +103,14 @@ async fn an_api_error_of_a_method_closes_with_1011() {
     while socket.recv().await.is_some() {}
     let frame = socket.close_frame().unwrap();
     assert_eq!((frame.code(), frame.reason()), (CloseCode::INTERNAL_ERROR, "Internal Server Error"));
+}
+
+/// A JSON request that bytes answer has no request method: the client sends it and receives the bytes from `recv`.
+#[tokio::test]
+async fn a_json_request_comes_back_as_bytes() {
+    let client = Client::new(&serve().await, ReqwestTransport::new()).unwrap();
+    let prints = client.open_prints().await.unwrap();
+    prints.receive_print(types::Print::new("A-17")).await.unwrap();
+    let Some(Ok(channels::PrintsServerMessage::Printed(image))) = prints.recv().await else { panic!("no print") };
+    assert_eq!(image, Bytes::from_static(b"A-17"));
 }

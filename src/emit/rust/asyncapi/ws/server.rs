@@ -193,13 +193,11 @@ fn outcome(channel: &Socket, message: &Message, module: &TokenStream, space: &Sp
     quote!(Result<#reply, ::honig::websocket::Close<#reply>>)
 }
 
-/// Returns what the method of `message` answers with, in a file that refers to the generated module as `module`: `()`
-/// when nothing answers it.
+/// Returns what the method of `message` answers with, in a file that refers to the generated module as `module`.
 fn reply_type(channel: &Socket, message: &Message, module: &TokenStream, space: &Space<'_>) -> TokenStream {
     let (_, from_server) = sides(channel, channel.role);
     let types = quote!(#module::types);
     match answers(channel, message) {
-        [] => quote!(()),
         _ if !json(from_server) => {
             let channels = quote!(#module::channels);
             message_type(channel, from_server, "ServerMessage", &types, &channels, space).unwrap_or_else(|| quote!(()))

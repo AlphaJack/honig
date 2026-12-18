@@ -20,6 +20,23 @@ pub trait Api: Send + Sync + Sized + 'static {
         socket: &mut Self::RestocksWarehouseSocket,
         message: super::types::Restock,
     ) -> impl Future<Output = Result<(), ::honig::websocket::CloseFrame>> + Send;
+    type NotesSocket: Send + 'static;
+    fn notes_socket(
+        &self,
+        req: super::operations::notes_socket::Request,
+    ) -> impl Future<Output = Result<Self::NotesSocket, ApiError>> + Send;
+    /// Takes a note or a photo of a delivery from the warehouse. Nothing answers it.
+    fn receive_note_note(
+        &self,
+        socket: &mut Self::NotesSocket,
+        message: String,
+    ) -> impl Future<Output = Result<(), ::honig::websocket::CloseFrame>> + Send;
+    /// Takes a note or a photo of a delivery from the warehouse. Nothing answers it.
+    fn receive_note_photo(
+        &self,
+        socket: &mut Self::NotesSocket,
+        message: ::honig::Bytes,
+    ) -> impl Future<Output = Result<(), ::honig::websocket::CloseFrame>> + Send;
 }
 async fn restocks_warehouse_session<A: Api>(
     api: std::sync::Arc<A>,
@@ -59,12 +76,60 @@ async fn restocks_warehouse_session<A: Api>(
         }
     }
 }
+async fn notes_session<A: Api>(
+    api: std::sync::Arc<A>,
+    mut connection: A::NotesSocket,
+    mut socket: ::honig::websocket::Socket,
+) {
+    while let Some(Ok(message)) = socket.recv().await {
+        let message = match super::channels::notes_decode_client_message(message) {
+            Ok(decoded) => decoded,
+            Err(close) => {
+                socket.close(close).await;
+                return;
+            }
+        };
+        let answered: Result<
+            Option<::honig::websocket::Message>,
+            ::honig::websocket::Close<::honig::websocket::Message>,
+        > = match message {
+            super::channels::NotesClientMessage::Note(message) => {
+                api.receive_note_note(&mut connection, message)
+                    .await
+                    .map(|()| None)
+                    .map_err(::honig::websocket::Close::from)
+            }
+            super::channels::NotesClientMessage::Photo(message) => {
+                api.receive_note_photo(&mut connection, message)
+                    .await
+                    .map(|()| None)
+                    .map_err(::honig::websocket::Close::from)
+            }
+        };
+        match answered {
+            Ok(Some(frame)) => {
+                if socket.send(frame).await.is_err() {
+                    return;
+                }
+            }
+            Ok(None) => {}
+            Err(close) => {
+                if let Some(reply) = close.reply {
+                    let _sent = socket.send(reply).await;
+                }
+                socket.close(close.frame).await;
+                return;
+            }
+        }
+    }
+}
 use super::operations::Operation;
 impl Sealed for Operation {}
 impl ::honig::Operation for Operation {
     fn op(self) -> &'static OperationSpec {
         match self {
             Self::RestocksWarehouseSocket => &RESTOCKS_WAREHOUSE_SOCKET_OP,
+            Self::NotesSocket => &NOTES_SOCKET_OP,
         }
     }
 }
@@ -84,15 +149,17 @@ impl From<Problem> for ::honig::ApiError {
     }
 }
 static METHODS: &[&[(&str, Operation)]] = &[
+    &[("GET", Operation::NotesSocket), ("CONNECT", Operation::NotesSocket)],
     &[
         ("GET", Operation::RestocksWarehouseSocket),
         ("CONNECT", Operation::RestocksWarehouseSocket),
     ],
 ];
 static ROUTES: &[Node] = &[
-    node(&[("restocks", 1)], &[], Node::NONE, Node::NONE),
-    node(&[], &[], 2, Node::NONE),
+    node(&[("notes", 1), ("restocks", 2)], &[], Node::NONE, Node::NONE),
     node(&[], &[], Node::NONE, 0),
+    node(&[], &[], 3, Node::NONE),
+    node(&[], &[], Node::NONE, 1),
 ];
 static BASE_PATHS: &[&str] = &["/v2"];
 pub struct Routes<A>(std::sync::Arc<A>);
@@ -183,6 +250,9 @@ fn dispatch<A: Api>(
         Operation::RestocksWarehouseSocket => {
             Box::pin(call.serve(routes, Routes::shared, req, restocks_warehouse_socket))
         }
+        Operation::NotesSocket => {
+            Box::pin(call.serve(routes, Routes::shared, req, notes_socket))
+        }
     }
 }
 async fn restocks_warehouse_socket<A: Api>(
@@ -217,6 +287,31 @@ async fn restocks_warehouse_socket<A: Api>(
             ),
     )
 }
+async fn notes_socket<A: Api>(
+    api: &std::sync::Arc<A>,
+    routed: Routed<'_>,
+    call: OpCall<A>,
+) -> Result<::honig::Response, Box<RejectedRequest>> {
+    if !::honig::websocket::is_upgrade(routed.request) {
+        return Ok(call.refuse(routed.request, ::honig::Rejection::UpgradeRequired));
+    }
+    let accepted = match ::honig::websocket::accept_socket(routed.request) {
+        Ok(accepted) => accepted,
+        Err(answer) => return Ok(answer),
+    };
+    let (max_message, keepalive) = (call.max_message(), call.keepalive());
+    let req = Arrived::new(routed, call).anonymous().read_body().await?.decode()?;
+    let connection = req.call(&**api, A::notes_socket).await?.into_inner();
+    let api = std::sync::Arc::clone(api);
+    Ok(
+        accepted
+            .open(
+                max_message,
+                keepalive,
+                move |socket| notes_session(api, connection, socket),
+            ),
+    )
+}
 type OpCall<A> = Call<
     Option<::honig::SecurityRequirement<<Routes<A> as Operations>::Value>>,
     Operation,
@@ -229,4 +324,8 @@ static RESTOCKS_WAREHOUSE_SOCKET_OP: OperationSpec = OperationSpec {
         "/restocks/{warehouse}",
         "GET /restocks/{warehouse}",
     )
+};
+static NOTES_SOCKET_OP: OperationSpec = OperationSpec {
+    socket: true,
+    ..OperationSpec::new("notes_socket", "GET", "/notes", "GET /notes")
 };

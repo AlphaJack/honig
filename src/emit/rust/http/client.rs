@@ -392,7 +392,7 @@ fn build_request(space: &Space<'_>, op: &Operation, in_ops: bool, signed: bool) 
     let keyed =
         op.params.iter().any(|p| p.location == Location::Header && p.location.same_name(&p.wire, "Idempotency-Key"));
     let keyed = keyed.then(|| quote!(req.extensions_mut().insert(::honig::__private::DeclaresIdempotencyKey);));
-    let changed = signed || keyed.is_some() || accept.is_some() || !headers_and_body.is_empty();
+    let changed = signed || accept.is_some() || !headers_and_body.is_empty();
     let req = if changed { quote!(mut req) } else { quote!(req) };
     let build = quote! {
         #take

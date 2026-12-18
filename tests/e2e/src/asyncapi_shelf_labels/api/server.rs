@@ -19,6 +19,21 @@ pub trait Api: Send + Sync + Sized + 'static {
         socket: &mut Self::LabelsSocket,
         message: String,
     ) -> impl Future<Output = Result<(), ::honig::websocket::CloseFrame>> + Send;
+    type PrintsSocket: Send + 'static;
+    fn prints_socket(
+        &self,
+        req: super::operations::prints_socket::Request,
+    ) -> impl Future<Output = Result<Self::PrintsSocket, ApiError>> + Send;
+    fn receive_print(
+        &self,
+        socket: &mut Self::PrintsSocket,
+        message: super::types::Print,
+    ) -> impl Future<
+        Output = Result<
+            super::channels::PrintsServerMessage,
+            ::honig::websocket::Close<super::channels::PrintsServerMessage>,
+        >,
+    > + Send;
 }
 async fn labels_session<A: Api>(
     api: std::sync::Arc<A>,
@@ -61,12 +76,55 @@ async fn labels_session<A: Api>(
         }
     }
 }
+async fn prints_session<A: Api>(
+    api: std::sync::Arc<A>,
+    mut connection: A::PrintsSocket,
+    mut socket: ::honig::websocket::Socket,
+) {
+    while let Some(Ok(message)) = socket.recv().await {
+        let message = match ::honig::websocket::decode_json(message) {
+            Ok(decoded) => decoded,
+            Err(close) => {
+                socket.close(close).await;
+                return;
+            }
+        };
+        let answered: Result<
+            Option<::honig::websocket::Message>,
+            ::honig::websocket::Close<::honig::websocket::Message>,
+        > = {
+            let encode = super::channels::prints_encode_server_message;
+            match api.receive_print(&mut connection, message).await {
+                Ok(reply) => {
+                    encode(reply).map(Some).map_err(::honig::websocket::Close::from)
+                }
+                Err(close) => Err(close.encode(encode)),
+            }
+        };
+        match answered {
+            Ok(Some(frame)) => {
+                if socket.send(frame).await.is_err() {
+                    return;
+                }
+            }
+            Ok(None) => {}
+            Err(close) => {
+                if let Some(reply) = close.reply {
+                    let _sent = socket.send(reply).await;
+                }
+                socket.close(close.frame).await;
+                return;
+            }
+        }
+    }
+}
 use super::operations::Operation;
 impl Sealed for Operation {}
 impl ::honig::Operation for Operation {
     fn op(self) -> &'static OperationSpec {
         match self {
             Self::LabelsSocket => &LABELS_SOCKET_OP,
+            Self::PrintsSocket => &PRINTS_SOCKET_OP,
         }
     }
 }
@@ -87,10 +145,12 @@ impl From<Problem> for ::honig::ApiError {
 }
 static METHODS: &[&[(&str, Operation)]] = &[
     &[("GET", Operation::LabelsSocket), ("CONNECT", Operation::LabelsSocket)],
+    &[("GET", Operation::PrintsSocket), ("CONNECT", Operation::PrintsSocket)],
 ];
 static ROUTES: &[Node] = &[
-    node(&[("labels", 1)], &[], Node::NONE, Node::NONE),
+    node(&[("labels", 1), ("prints", 2)], &[], Node::NONE, Node::NONE),
     node(&[], &[], Node::NONE, 0),
+    node(&[], &[], Node::NONE, 1),
 ];
 pub struct Routes<A>(std::sync::Arc<A>);
 impl<A> std::fmt::Debug for Routes<A> {
@@ -171,6 +231,9 @@ fn dispatch<A: Api>(
         Operation::LabelsSocket => {
             Box::pin(call.serve(routes, Routes::shared, req, labels_socket))
         }
+        Operation::PrintsSocket => {
+            Box::pin(call.serve(routes, Routes::shared, req, prints_socket))
+        }
     }
 }
 async fn labels_socket<A: Api>(
@@ -203,6 +266,31 @@ async fn labels_socket<A: Api>(
             ),
     )
 }
+async fn prints_socket<A: Api>(
+    api: &std::sync::Arc<A>,
+    routed: Routed<'_>,
+    call: OpCall<A>,
+) -> Result<::honig::Response, Box<RejectedRequest>> {
+    if !::honig::websocket::is_upgrade(routed.request) {
+        return Ok(call.refuse(routed.request, ::honig::Rejection::UpgradeRequired));
+    }
+    let accepted = match ::honig::websocket::accept_socket(routed.request) {
+        Ok(accepted) => accepted,
+        Err(answer) => return Ok(answer),
+    };
+    let (max_message, keepalive) = (call.max_message(), call.keepalive());
+    let req = Arrived::new(routed, call).anonymous().read_body().await?.decode()?;
+    let connection = req.call(&**api, A::prints_socket).await?.into_inner();
+    let api = std::sync::Arc::clone(api);
+    Ok(
+        accepted
+            .open(
+                max_message,
+                keepalive,
+                move |socket| prints_session(api, connection, socket),
+            ),
+    )
+}
 type OpCall<A> = Call<
     Option<::honig::SecurityRequirement<<Routes<A> as Operations>::Value>>,
     Operation,
@@ -210,4 +298,8 @@ type OpCall<A> = Call<
 static LABELS_SOCKET_OP: OperationSpec = OperationSpec {
     socket: true,
     ..OperationSpec::new("labels_socket", "GET", "/labels", "GET /labels")
+};
+static PRINTS_SOCKET_OP: OperationSpec = OperationSpec {
+    socket: true,
+    ..OperationSpec::new("prints_socket", "GET", "/prints", "GET /prints")
 };

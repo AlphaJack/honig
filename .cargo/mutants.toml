@@ -64,6 +64,12 @@ exclude_re = [
   'src/parse\.rs:\d+:\d+: replace <impl serde::de::Visitor<.*> for UniqueVisitor>::visit_unit -> ',
   # `objects[i..]` also compares each branch with itself, which keeps itself: no tie either way.
   'src/validate/overlap\.rs:\d+:\d+: replace \+ with \* in ties$',
+  # A text or binary answer has no type in `types`: the client has no request method for it either way.
+  'src/emit/rust/asyncapi/ws/client\.rs:\d+:\d+: replace \|\| with && in request_method$',
+  # Collected bytes become a blob through a `Vec`: the same bytes, one copy more.
+  'src/emit/rust/http/codec\.rs:\d+:\d+: delete match arm \(_, Held::Moved\) in decode_body$',
+  # With one object branch no object matches two branches: ranking the branches by kept members changes no result.
+  'src/emit/rust/types/enums\.rs:\d+:\d+: replace > with >= in kept_scores$',
   # The 16 MiB default of `max_body_bytes`.
   'honig/src/reject\.rs:\d+:\d+: replace \* with \+$',
   # The same pass walks and hoists what adoption brought in. Another pass after adoption alone finds nothing.
