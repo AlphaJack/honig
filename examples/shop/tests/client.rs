@@ -115,7 +115,7 @@ async fn the_client_follows_the_cursor_to_the_last_page() {
     let ops::list_products::Response::Ok { body, x_next } = first.await.unwrap() else { panic!("no page") };
     assert_eq!((body.len(), x_next.as_deref()), (2, Some("2")), "the first page and the ID it stops before");
     let every = every_product(&client, 2.try_into().unwrap()).await.unwrap().unwrap();
-    let read: Vec<_> = every.iter().map(|product| product.name().as_str()).collect();
+    let read: Vec<_> = every.iter().map(types::Product::name).collect();
     assert_eq!(read, names);
     let unknown = ops::list_products::Params::new().cursor("next");
     assert!(

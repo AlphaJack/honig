@@ -45,10 +45,10 @@ impl Product {
         }
     }
     #[must_use]
-    pub const fn name(&self) -> &String {
+    pub const fn name(&self) -> &str {
         match self {
-            Self::Jar(branch) => &branch.name,
-            Self::Course(branch) => &branch.name,
+            Self::Jar(branch) => branch.name.as_str(),
+            Self::Course(branch) => branch.name.as_str(),
         }
     }
 }

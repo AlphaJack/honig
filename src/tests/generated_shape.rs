@@ -3028,7 +3028,7 @@ fn a_union_returns_a_shared_copy_property_by_value() {
     let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": schemas}));
     let code = common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files;
     let code = common::file(&code, "types.rs");
-    assert!(code.contains("pub const fn name(&self) -> &String"), "{code}");
+    assert!(code.contains("pub const fn name(&self) -> &str"), "{code}");
     assert!(code.contains("pub const fn seats(&self) -> i64"), "{code}");
     assert!(code.contains("pub const fn size(&self) -> Size"), "{code}");
     assert!(code.contains("pub const fn cents(&self) -> Cents"), "{code}");
@@ -3172,7 +3172,7 @@ fn a_union_reads_only_what_every_branch_has() {
     both["properties"]["seats"] = json!({"type": "string"});
     let union = json!({"oneOf": [{"$ref": "#/components/schemas/A"}, {"$ref": "#/components/schemas/B"}]});
     let code = types(json!({"A": object(&["name", "seats"]), "B": both, "U": union}));
-    assert!(code.contains("pub const fn name(&self) -> &String"), "{code}");
+    assert!(code.contains("pub const fn name(&self) -> &str"), "{code}");
     assert!(!code.contains("fn note("), "an optional property has no getter: {code}");
     assert!(!code.contains("fn seats("), "two types of one property have no getter: {code}");
     assert!(code.contains("impl From<A> for U"), "{code}");

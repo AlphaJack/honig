@@ -590,14 +590,18 @@ fn a_pattern_does_not_run_past_max_length() {
 
 /// A recursive union whose branches differ in a field after the recursive one. A branch that cannot fit is skipped
 /// before decoding, so depth 40 decodes in steps linear in its depth, and the stack of a test thread fits it in a
-/// debug build.
+/// debug build. The items that every branch has read as a slice.
 #[test]
-fn a_recursive_union_decodes_in_time_linear_in_its_depth() {
+fn a_recursive_union_decodes_in_time_linear_in_its_depth() -> Result<(), serde_json::Error> {
     let mut json = String::from(r#"{"items":[],"x":1}"#);
     for _ in 0..40 {
         json = format!(r#"{{"items":[{json}],"x":1}}"#);
     }
-    assert!(serde_json::from_str::<types::Tree>(&json).is_ok());
+    let tree: types::Tree = serde_json::from_str(&json)?;
+    let levels =
+        std::iter::successors(Some(std::slice::from_ref(&tree)), |level| level.first().map(types::Tree::items));
+    assert_eq!(levels.take_while(|level| !level.is_empty()).count(), 41);
+    Ok(())
 }
 
 /// A recursive union whose branches no guard tells apart decodes the value nested in it once per branch. It decides

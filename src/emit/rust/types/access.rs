@@ -65,12 +65,29 @@ pub(super) fn union_access(space: &Space<'_>, def: &TypeDef, u: &Union, open: bo
         .map(|(f, t)| {
             let name = snake_ident(&f.name);
             // A `Copy` value is never dearer than a reference to it.
-            let (t, by) = if is_copy(space, &f.ty) { (t, quote!()) } else { (quote!(&#t), quote!(&)) };
+            let (t, by, view) = if is_copy(space, &f.ty) {
+                (t, quote!(), quote!())
+            } else {
+                match space.types.unalias(&f.ty) {
+                    Ty::Leaf(Leaf::String) => (quote!(&str), quote!(), quote!(.as_str())),
+                    Ty::Vec(item) => {
+                        let item = ty(space, item, false);
+                        (quote!(&[#item]), quote!(), quote!(.as_slice()))
+                    }
+                    Ty::Leaf(_)
+                    | Ty::Named(_)
+                    | Ty::Array(..)
+                    | Ty::Tuple(_)
+                    | Ty::Map(_)
+                    | Ty::Option(_)
+                    | Ty::Indirect(_) => (quote!(&#t), quote!(&), quote!()),
+                }
+            };
             quote! {
                 #[must_use]
                 pub #constness fn #name(&self) -> #t {
                     match self {
-                        #(#patterns => #by branch.#name,)*
+                        #(#patterns => #by branch.#name #view,)*
                     }
                 }
             }

@@ -212,10 +212,10 @@ impl From<Shipped> for FollowOrderOkItem {
 }
 impl FollowOrderOkItem {
     #[must_use]
-    pub const fn order_id(&self) -> &String {
+    pub const fn order_id(&self) -> &str {
         match self {
-            Self::Packed(branch) => &branch.order_id,
-            Self::Shipped(branch) => &branch.order_id,
+            Self::Packed(branch) => branch.order_id.as_str(),
+            Self::Shipped(branch) => branch.order_id.as_str(),
         }
     }
 }
