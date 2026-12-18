@@ -31,33 +31,6 @@ struct Case {
     tests: Vec<(String, Value, bool)>,
 }
 
-#[test]
-#[ignore = "compiles generated crates"]
-fn generated_types_follow_the_json_schema_test_suite() {
-    let cases = cases();
-    let mut outcome = BTreeMap::new();
-    let mut decoded = vec![];
-    for (i, case) in cases.iter().enumerate() {
-        match generable(i, case) {
-            Ok(()) => decoded.push(i),
-            Err(reason) => outcome.extend(case.tests.iter().map(|(key, _, _)| (key.clone(), Some(reason.clone())))),
-        }
-    }
-    outcome.extend(decode_all(&cases, &decoded));
-    let found: BTreeMap<String, String> =
-        outcome.into_iter().filter_map(|(key, reason)| reason.map(|r| (key, r))).collect();
-    let path = known_path();
-    let known = read_known(&path);
-    let new: Vec<&String> = found.keys().filter(|k| !known.contains_key(*k)).collect();
-    let fixed: Vec<&String> = known.keys().filter(|k| !found.contains_key(*k)).collect();
-    if !new.is_empty() || !fixed.is_empty() {
-        let text: String = found.iter().map(|(key, reason)| format!("{key}\t{reason}\n")).collect();
-        std::fs::write(&path, text).unwrap();
-    }
-    assert!(new.is_empty(), "tests that do not pass, now listed in {}: {new:#?}", path.display());
-    assert!(fixed.is_empty(), "listed tests that pass, now unlisted in {}: {fixed:#?}", path.display());
-}
-
 /// One in [`SAMPLE`] of the cases of the suite that apply to 2020-12, in the order of its files.
 fn cases() -> Vec<Case> {
     let dir = super::common::fixtures().join("json-schema-test-suite");
@@ -302,4 +275,35 @@ fn known_path() -> PathBuf {
 fn read_known(path: &Path) -> BTreeMap<String, String> {
     let text = std::fs::read_to_string(path).unwrap_or_default();
     text.lines().filter_map(|l| l.split_once('\t')).map(|(k, r)| (k.to_owned(), r.to_owned())).collect()
+}
+
+mod slow {
+    use super::*;
+
+    #[test]
+    #[ignore = "compiles generated crates"]
+    fn generated_types_follow_the_json_schema_test_suite() {
+        let cases = cases();
+        let mut outcome = BTreeMap::new();
+        let mut decoded = vec![];
+        for (i, case) in cases.iter().enumerate() {
+            match generable(i, case) {
+                Ok(()) => decoded.push(i),
+                Err(reason) => outcome.extend(case.tests.iter().map(|(key, _, _)| (key.clone(), Some(reason.clone())))),
+            }
+        }
+        outcome.extend(decode_all(&cases, &decoded));
+        let found: BTreeMap<String, String> =
+            outcome.into_iter().filter_map(|(key, reason)| reason.map(|r| (key, r))).collect();
+        let path = known_path();
+        let known = read_known(&path);
+        let new: Vec<&String> = found.keys().filter(|k| !known.contains_key(*k)).collect();
+        let fixed: Vec<&String> = known.keys().filter(|k| !found.contains_key(*k)).collect();
+        if !new.is_empty() || !fixed.is_empty() {
+            let text: String = found.iter().map(|(key, reason)| format!("{key}\t{reason}\n")).collect();
+            std::fs::write(&path, text).unwrap();
+        }
+        assert!(new.is_empty(), "tests that do not pass, now listed in {}: {new:#?}", path.display());
+        assert!(fixed.is_empty(), "listed tests that pass, now unlisted in {}: {fixed:#?}", path.display());
+    }
 }
