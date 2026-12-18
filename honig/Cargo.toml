@@ -46,7 +46,6 @@ ureq = { version = "3", optional = true, default-features = false }
 encodify = { version = "1.0.3", optional = true }
 # `Blob::Bytes`: clones share one buffer. A transport sends it without a copy.
 bytes = "1.10"
-axum = { version = "0.8", optional = true, default-features = false }
 http = "1"
 # `server`: a tower `Service` over `http` requests. hyper and axum serve it as it is. `client`: a
 # transport over any such `Service`.
@@ -115,9 +114,6 @@ reqwest-middleware = ["reqwest", "dep:reqwest-middleware"]
 ureq = ["client", "dep:ureq"]
 ## `GlooTransport`: browser `fetch` on `wasm32` only
 gloo-net = ["client", "dep:gloo-net", "dep:web-sys", "dep:wasm-bindgen", "dep:wasm-bindgen-futures"]
-## The address of the client from the `ConnectInfo` of axum
-# `tokio`: `ConnectInfo`. `axum::serve` puts the address of the client there.
-axum = ["server", "dep:axum", "axum/tokio"]
 ## W3C Trace Context: `traceparent` and `tracestate`
 tracing-opentelemetry = ["dep:opentelemetry", "dep:tracing-opentelemetry", "dep:tracing"]
 ## `date-time`, `date`, `date-time-local` and `time-local` as `jiff` types, and `FullTime` in them

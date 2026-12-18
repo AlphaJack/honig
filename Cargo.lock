@@ -1220,7 +1220,6 @@ name = "honig"
 version = "0.0.8"
 dependencies = [
  "assert_matches",
- "axum",
  "bench-support",
  "bytes",
  "corvus-regex-ecma262",

@@ -14,7 +14,7 @@ use shop::api::internal::{self as api, operations as ops, types};
 use tower::ServiceExt;
 
 use super::Shop;
-use shop::layers::{Counts, Settings, WRITE, client_addr, count_by_operation, router};
+use shop::layers::{ClientIp, Counts, Settings, WRITE, client_ip, count_by_operation, router};
 use shop::webhooks::{Key, TOLERANCE, sign, signature, verify};
 
 /// The router with `settings`, over an empty catalog.
@@ -120,10 +120,10 @@ async fn the_client_is_the_last_hop_that_is_no_proxy() {
             .unwrap();
         req.extensions_mut().insert(ConnectInfo(SocketAddr::from((from, 4000))));
         let layer = tower::Layer::layer(
-            &client_addr(vec![proxy]),
+            &client_ip(vec![proxy]),
             tower::service_fn(|req: axum::extract::Request| {
                 std::future::ready(Ok::<_, std::convert::Infallible>(
-                    honig::client_addr(&req).map(|addr| addr.ip().to_string()),
+                    req.extensions().get::<ClientIp>().map(|client| client.0.to_string()),
                 ))
             }),
         );
