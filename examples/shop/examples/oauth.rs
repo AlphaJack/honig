@@ -1,6 +1,7 @@
 //! OAuth2 on the client: a member of the staff signs in to a command line tool with the device flow, then a token
 //! source picks a token per operation. The shop runs in memory: its public API is the authorization server.
 
+use honig::Credential;
 use honig::Operation as _;
 use shop::Shop;
 use shop::api::internal::{self as api, operations as ops, types};
@@ -35,7 +36,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         println!("source:   a token for {}", operation.name());
         Ok(shop::TOKEN.to_owned())
     };
-    let sourced = client.with_bearer(honig::Credential::source(source));
+    let sourced = client.with_bearer(Credential::source(source));
     sourced.list_products(ops::list_products::Params::new()).await?.into_result()?;
     sourced.export_products(ops::export_products::Params::new()).await?.into_result()?;
     Ok(())

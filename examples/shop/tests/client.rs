@@ -2,8 +2,10 @@
 
 #![expect(clippy::disallowed_methods, reason = "runs the server of the example")]
 
+use honig::http::Response;
 use shop::Shop;
 // ANCHOR: use
+use honig::ReqwestTransport;
 use shop::api::internal::{self as api, operations as ops, types};
 // ANCHOR_END: use
 
@@ -11,7 +13,7 @@ use shop::api::internal::{self as api, operations as ops, types};
 
 /// Connects to the internal API at `base_url` with the bearer token of the staff.
 fn connect(base_url: &str) -> Result<api::Client, api::ClientError> {
-    Ok(api::Client::new(base_url, honig::ReqwestTransport::new())?.with_bearer(shop::TOKEN))
+    Ok(api::Client::new(base_url, ReqwestTransport::new())?.with_bearer(shop::TOKEN))
 }
 
 // ANCHOR: calls
@@ -133,7 +135,7 @@ async fn the_server_refuses_an_empty_page() {
     };
     let refused = page("0").await.unwrap();
     let (status, headers) = (refused.status(), refused.headers().clone());
-    let mut answer = honig::http::Response::new(refused.bytes().await.unwrap());
+    let mut answer = Response::new(refused.bytes().await.unwrap());
     (*answer.status_mut(), *answer.headers_mut()) = (status, headers);
     let refused = ops::list_products::decode_response(answer).unwrap().into_result();
     let Err(ops::list_products::ErrorResponse::Default { status, body }) = refused else { panic!("{refused:?}") };
@@ -162,7 +164,7 @@ async fn a_deleted_id_is_not_given_again() {
 #[tokio::test]
 async fn a_wrong_token_is_refused() {
     let base_url = serve(Shop::default()).await.unwrap();
-    let client = api::Client::new(base_url, honig::ReqwestTransport::new()).unwrap().with_bearer("guess");
+    let client = api::Client::new(base_url, ReqwestTransport::new()).unwrap().with_bearer("guess");
     let answer = client.get_product(0).await;
     assert!(
         matches!(&answer, Err(api::ClientError::UnexpectedStatus { status, .. }) if status.as_u16() == 401),
@@ -194,7 +196,7 @@ async fn a_photo_comes_back_as_it_went_up() {
 #[tokio::test]
 async fn a_service_reads_and_cannot_write() {
     let base_url = serve(Shop::default().with_service_token("service")).await.unwrap();
-    let client = api::Client::new(base_url, honig::ReqwestTransport::new()).unwrap().with_bearer("service");
+    let client = api::Client::new(base_url, ReqwestTransport::new()).unwrap().with_bearer("service");
     let honey = types::ProductRequest::Jar(types::JarRequest::new("Acacia honey"));
     let refused = client.create_product(honey).await.unwrap();
     let ops::create_product::Response::Forbidden(error) = refused else { panic!("a service added a product") };
@@ -218,7 +220,7 @@ async fn a_service_reads_and_cannot_write() {
 async fn the_shop_accepts_the_token_it_is_given() {
     let base_url = serve(Shop::default().with_token("s3cret")).await.unwrap();
     let get = |token: &'static str| {
-        let client = api::Client::new(&base_url, honig::ReqwestTransport::new()).unwrap().with_bearer(token);
+        let client = api::Client::new(&base_url, ReqwestTransport::new()).unwrap().with_bearer(token);
         async move { client.get_product(0).await }
     };
     assert!(matches!(get("s3cret").await, Ok(ops::get_product::Response::NotFound(_))));

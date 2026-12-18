@@ -1,6 +1,8 @@
 //! Sign in with OAuth2: the web shop acts for a shopper with the authorization code flow and PKCE, and never sees
 //! the shopper's password. The shop runs in memory: its public API is the authorization server too.
 
+use honig::OAuthClient;
+use honig::Pkce;
 use shop::api::public::{self as api, operations as ops};
 use shop::{AccountId, Shop};
 use std::sync::Arc;
@@ -12,10 +14,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let shop = Arc::new(Shop::default());
     let client = api::Client::new("", api::Server::new(Arc::clone(&shop)).into_service())?;
     // The web shop at the authorization server: a public client, so with no secret.
-    let app = honig::OAuthClient::new("web-shop");
+    let app = OAuthClient::new("web-shop");
 
     // Step 1: send the shopper to the authorization page. Keep the PKCE pair and the state until step 2.
-    let pkce = honig::Pkce::new()?;
+    let pkce = Pkce::new()?;
     let state = format!("{:016x}", getrandom::u64()?);
     let scopes = [ops::AccountScope::OrdersRead];
     let url = api::oauth::account::authorization_url(&app, REDIRECT_URI, &scopes, &state, &pkce);

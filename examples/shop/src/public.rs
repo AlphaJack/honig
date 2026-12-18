@@ -12,6 +12,13 @@ use crate::api::internal::operations::StaffScope;
 use crate::api::public::{self as api, operations as ops, operations::AccountScope, types};
 use crate::store::{digest, in_seconds, lock, unavailable, unexpired};
 use crate::{Granted, Shop};
+use honig::DecimalStr;
+use honig::Items;
+use honig::Pkce;
+use honig::Problem;
+use honig::http::HeaderMap;
+use honig::http::header::COOKIE;
+use honig::jiff::Timestamp;
 
 // ANCHOR: accounts
 /// The ID of an account, as `create_account` returns it.
@@ -27,7 +34,7 @@ pub struct Shopper {
     /// The CSRF token that the web shop got at sign-in. Only a page of the shop knows it.
     pub(crate) csrf: [u8; 32],
     /// When the session ends on the server, as the cookie ends in the browser.
-    pub(crate) expires: honig::jiff::Timestamp,
+    pub(crate) expires: Timestamp,
 }
 
 /// The orders by ID, each with the account that placed it. IDs count up from 0 and are never reused.
@@ -40,7 +47,7 @@ pub(crate) struct Orders {
 /// A jar on offer: its price and the percentage off for a visitor and for an account.
 pub(crate) struct Offer {
     pub(crate) name: String,
-    pub(crate) price: honig::DecimalStr,
+    pub(crate) price: DecimalStr,
     pub(crate) anonymous: types::DealPercentOff,
     pub(crate) signed_in: types::DealPercentOff,
 }
@@ -48,7 +55,7 @@ pub(crate) struct Offer {
 /// A promo code: the percentage that it takes off and when it ends.
 pub(crate) struct Promo {
     pub(crate) percent_off: u8,
-    pub(crate) ends: honig::jiff::Timestamp,
+    pub(crate) ends: Timestamp,
 }
 // ANCHOR_END: accounts
 
@@ -72,12 +79,12 @@ pub(crate) enum Grant {
         redirect_uri: String,
         challenge: String,
         granted: Granted<AccountId, AccountScope>,
-        expires: honig::jiff::Timestamp,
+        expires: Timestamp,
     },
     /// A refresh token, until the time that it stores. The token endpoint accepts it once and replaces it.
-    Refresh(Granted<AccountId, AccountScope>, honig::jiff::Timestamp),
+    Refresh(Granted<AccountId, AccountScope>, Timestamp),
     /// A device code of a staff tool, until `expires`. `member` is set once a member of the staff typed its user code.
-    Device { user_code: String, scopes: Vec<StaffScope>, member: Option<String>, expires: honig::jiff::Timestamp },
+    Device { user_code: String, scopes: Vec<StaffScope>, member: Option<String>, expires: Timestamp },
 }
 
 /// How long a token lasts, in seconds: one hour.
@@ -138,14 +145,14 @@ fn price(sku: &str) -> Option<Decimal> {
 
 /// The total of `cart` in euros with `percent_off` taken off, rounded to the cent. `None` when the shop sells no jar of
 /// an item.
-fn total(cart: &types::Cart, percent_off: u8) -> Result<Option<honig::DecimalStr>, api::ApiError> {
+fn total(cart: &types::Cart, percent_off: u8) -> Result<Option<DecimalStr>, api::ApiError> {
     let mut total = Decimal::ZERO;
     for item in cart.items.as_ref() {
         let Some(price) = price(item.sku.as_str()) else { return Ok(None) };
         total += price * Decimal::from(item.quantity.get());
     }
     let total = (total * Decimal::from(100 - percent_off) / Decimal::ONE_HUNDRED).round_dp(2);
-    Ok(Some(honig::DecimalStr::try_from(total.to_string())?))
+    Ok(Some(DecimalStr::try_from(total.to_string())?))
 }
 
 /// The page of `/oauth/authorize`. The shopper signs in on it and gives the app the scopes that it asks for.
@@ -153,7 +160,7 @@ const CONSENT_PAGE: &str = "<!doctype html><title>Honey shop</title><p>Sign in t
 
 /// The problem details that the server sends for `status`, with the shop's own `detail`.
 pub fn problem(status: StatusCode, detail: &str) -> types::Problem {
-    let sent = honig::Problem::new(status, detail);
+    let sent = Problem::new(status, detail);
     types::Problem::builder().type_(sent.r#type).title(sent.title).status(sent.status).detail(detail).build()
 }
 
@@ -184,7 +191,7 @@ impl Shop {
     /// device waits for this code, or its device code ended.
     pub fn approve_device(&self, user_code: &str, member: &str) -> Result<bool, api::ApiError> {
         let mut grants = lock(&self.grants)?;
-        let now = honig::jiff::Timestamp::now();
+        let now = Timestamp::now();
         let device = grants.values_mut().find_map(|grant| match grant {
             Grant::Device { user_code: code, member, expires, .. } if code == user_code && *expires > now => {
                 Some(member)
@@ -199,7 +206,7 @@ impl Shop {
         let mut orders = lock(&self.orders)?;
         let Some((owner, order)) = orders.by_id.get_mut(&order_id) else { return Ok(false) };
         order.status = status;
-        let change = types::OrderStatusChange::new(order_id, status, honig::jiff::Timestamp::now());
+        let change = types::OrderStatusChange::new(order_id, status, Timestamp::now());
         // No feed is open when nobody listens: the change is still stored.
         self.events.send((*owner, change)).ok();
         Ok(true)
@@ -253,7 +260,7 @@ impl api::Api for Shop {
     async fn verify_session(&self, cookie: &str, _: &api::Request) -> Result<Option<Shopper>, api::ApiError> {
         let mut sessions = lock(&self.sessions)?;
         let key = digest(cookie);
-        if sessions.get(&key).is_some_and(|shopper| shopper.expires <= honig::jiff::Timestamp::now()) {
+        if sessions.get(&key).is_some_and(|shopper| shopper.expires <= Timestamp::now()) {
             sessions.remove(&key);
         }
         Ok(sessions.get(&key).cloned())
@@ -319,9 +326,9 @@ impl api::Api for Shop {
                     return Ok(token_error("invalid_grant"));
                 };
                 drop(grants);
-                let verifier = form.code_verifier.as_deref().map(honig::Pkce::from_verifier);
+                let verifier = form.code_verifier.as_deref().map(Pkce::from_verifier);
                 let proven = verifier.is_some_and(|pkce| pkce.challenge == challenge);
-                if expires <= honig::jiff::Timestamp::now()
+                if expires <= Timestamp::now()
                     || !proven
                     || form.client_id != Some(client_id)
                     || form.redirect_uri != Some(redirect_uri)
@@ -333,9 +340,7 @@ impl api::Api for Shop {
             "refresh_token" => {
                 let grant = lock(&self.grants)?.remove(&presented(&form.refresh_token));
                 match grant {
-                    Some(Grant::Refresh(granted, expires)) if expires > honig::jiff::Timestamp::now() => {
-                        self.issue(granted)
-                    }
+                    Some(Grant::Refresh(granted, expires)) if expires > Timestamp::now() => self.issue(granted),
                     _ => Ok(token_error("invalid_grant")),
                 }
             }
@@ -343,7 +348,7 @@ impl api::Api for Shop {
                 let mut grants = lock(&self.grants)?;
                 let key = presented(&form.device_code);
                 match grants.get(&key) {
-                    Some(Grant::Device { expires, .. }) if *expires <= honig::jiff::Timestamp::now() => {
+                    Some(Grant::Device { expires, .. }) if *expires <= Timestamp::now() => {
                         grants.remove(&key);
                         return Ok(token_error("expired_token"));
                     }
@@ -481,7 +486,7 @@ impl api::Api for Shop {
         let percent_off = match &req.params.body.promo_code {
             None => 0,
             Some(code) => match lock(&self.promos)?.get(code) {
-                Some(promo) if promo.ends > honig::jiff::Timestamp::now() => promo.percent_off,
+                Some(promo) if promo.ends > Timestamp::now() => promo.percent_off,
                 _ => return refused("the promo code is unknown or has expired"),
             },
         };
@@ -538,7 +543,7 @@ impl api::Api for Shop {
                 }
             }
         });
-        Ok(ops::order_events::Response::Ok(honig::Items::stream(own)))
+        Ok(ops::order_events::Response::Ok(Items::stream(own)))
     }
     // ANCHOR_END: order-events
 
@@ -600,8 +605,8 @@ impl api::Api for Shop {
 }
 
 /// The `session` cookies of a request.
-fn previous_sessions(headers: &honig::http::HeaderMap) -> impl Iterator<Item = &str> {
-    let cookies = headers.get_all(honig::http::header::COOKIE).into_iter().filter_map(|value| value.to_str().ok());
+fn previous_sessions(headers: &HeaderMap) -> impl Iterator<Item = &str> {
+    let cookies = headers.get_all(COOKIE).into_iter().filter_map(|value| value.to_str().ok());
     cookies.flat_map(|line| line.split(';')).filter_map(|pair| pair.trim().strip_prefix("session="))
 }
 
@@ -629,6 +634,11 @@ fn public_product(product: &crate::api::internal::types::Product) -> Result<type
 #[cfg(test)]
 mod tests {
     use super::*;
+    use honig::Body;
+    use honig::ReqwestTransport;
+    use honig::http::Request;
+    use honig::jiff::SignedDuration;
+    use honig::websocket::hyper::Handoff;
 
     const CART: &str = r#"{"items": [{"sku": "ACA-0500", "quantity": 2}, {"sku": "CHE-0250", "quantity": 1}]}"#;
 
@@ -649,18 +659,18 @@ mod tests {
         headers: &[(&str, &str)],
         body: &str,
     ) -> (u16, String) {
-        let mut request = honig::http::Request::builder().method(method).uri(path);
+        let mut request = Request::builder().method(method).uri(path);
         for (name, value) in headers {
             request = request.header(*name, *value);
         }
-        let request = request.body(honig::Body::new(body.to_owned())).unwrap();
+        let request = request.body(Body::new(body.to_owned())).unwrap();
         let answer = api::Server::new(shop.into()).into_service().handle(request).await;
         (answer.status().as_u16(), String::from_utf8_lossy(answer.body().bytes()).into_owned())
     }
 
     #[tokio::test]
     async fn an_ended_token_or_code_passes_no_more() {
-        let past = honig::jiff::Timestamp::now() - honig::jiff::SignedDuration::from_secs(1);
+        let past = Timestamp::now() - SignedDuration::from_secs(1);
         let orders = |shop| send(shop, "GET", "/orders", &[("authorization", "Bearer read")], "");
         let scopes = [AccountScope::OrdersRead];
         assert_eq!(orders(Shop::default().with_grant("read", AccountId(0), &scopes)).await.0, 200);
@@ -679,7 +689,7 @@ mod tests {
         let (status, body) = send(shop, "POST", "/oauth/token", &form, poll).await;
         assert_eq!((status, body.contains(r#""expired_token""#)), (400, true), "{body}");
 
-        let pkce = honig::Pkce::from_verifier("verifier");
+        let pkce = Pkce::from_verifier("verifier");
         let code = Grant::Code {
             client_id: "app".to_owned(),
             redirect_uri: "https://app.example.com/back".to_owned(),
@@ -708,7 +718,7 @@ mod tests {
         let code = Grant::Code {
             client_id: "app".to_owned(),
             redirect_uri: "https://app.example.com/back".to_owned(),
-            challenge: honig::Pkce::from_verifier("verifier").challenge,
+            challenge: Pkce::from_verifier("verifier").challenge,
             granted: Granted::new(AccountId(0), vec![AccountScope::OrdersRead]),
             expires: in_seconds(CODE_SECONDS),
         };
@@ -743,10 +753,9 @@ mod tests {
     async fn a_closed_chat_takes_no_answer() {
         let shop = std::sync::Arc::new(Shop::default().with_session("s-ann", "c-ann", AccountId(0)));
         let public = api::Server::new(std::sync::Arc::clone(&shop)).into_service();
-        let public = honig::websocket::hyper::Handoff::new(public, hyper_util::rt::TokioExecutor::new());
+        let public = Handoff::new(public, hyper_util::rt::TokioExecutor::new());
         let addr = crate::demo::serve(axum::Router::new().nest_service("/api/v1", public)).await.unwrap();
-        let client =
-            api::Client::new(format!("http://{addr}/api/v1").as_str(), honig::ReqwestTransport::new()).unwrap();
+        let client = api::Client::new(format!("http://{addr}/api/v1").as_str(), ReqwestTransport::new()).unwrap();
         let ann = client.with_session("s-ann".to_owned());
         let first = ann.open_support().await.unwrap();
         let second = ann.open_support().await.unwrap();

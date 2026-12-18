@@ -61,15 +61,17 @@ pub struct Shop {
     deals: Vec<public::Offer>,
     support: std::sync::Arc<Mutex<internal::Support>>,
     /// The connection of each shopper in the support chat, by account.
-    chats: honig::websocket::Senders<i64, api::public::operations::support_socket::Sender>,
+    chats: Senders<i64, api::public::operations::support_socket::Sender>,
 }
 // ANCHOR_END: shop
 
 use api::public::Granted;
+use honig::jiff::Timestamp;
+use honig::websocket::Senders;
 use store::{digest, in_seconds};
 
 /// A value and when it ends.
-type Expiring<T> = (T, honig::jiff::Timestamp);
+type Expiring<T> = (T, Timestamp);
 
 /// What each token grants and when it ends, by the token's SHA-256.
 type Tokens<V, S> = Mutex<BTreeMap<[u8; 32], Expiring<Granted<V, S>>>>;
@@ -110,7 +112,7 @@ impl Default for Shop {
             events: tokio::sync::broadcast::channel(64).0,
             deals: Vec::new(),
             support: std::sync::Arc::default(),
-            chats: honig::websocket::Senders::new(),
+            chats: Senders::new(),
         }
     }
 }
@@ -145,13 +147,7 @@ impl Shop {
 
     /// Adds the session `session` of `account`, with its CSRF token `csrf`, that ends at `expires`.
     #[must_use]
-    pub fn with_session_until(
-        self,
-        session: &str,
-        csrf: &str,
-        account: AccountId,
-        expires: honig::jiff::Timestamp,
-    ) -> Self {
+    pub fn with_session_until(self, session: &str, csrf: &str, account: AccountId, expires: Timestamp) -> Self {
         let shopper = Shopper { session: digest(session), account, csrf: digest(csrf), expires };
         self.sessions.lock().unwrap_or_else(PoisonError::into_inner).insert(shopper.session, shopper);
         self
@@ -178,7 +174,7 @@ impl Shop {
         token: &str,
         account: AccountId,
         scopes: &[AccountScope],
-        expires: honig::jiff::Timestamp,
+        expires: Timestamp,
     ) -> Self {
         let granted = Granted::new(account, scopes.to_vec());
         self.tokens.lock().unwrap_or_else(PoisonError::into_inner).insert(digest(token), (granted, expires));
@@ -196,7 +192,7 @@ impl Shop {
 
     /// Adds the promo code `code`, which takes `percent_off` off the total until `ends`.
     #[must_use]
-    pub fn with_promo(self, code: &str, percent_off: u8, ends: honig::jiff::Timestamp) -> Self {
+    pub fn with_promo(self, code: &str, percent_off: u8, ends: Timestamp) -> Self {
         let promo = public::Promo { percent_off, ends };
         self.promos.lock().unwrap_or_else(PoisonError::into_inner).insert(code.to_owned(), promo);
         self
