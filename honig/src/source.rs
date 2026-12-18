@@ -187,7 +187,7 @@ impl ByteStream {
     }
 
     /// Is a body attached that nothing has moved out?
-    pub fn is_some(&self) -> bool {
+    pub fn is_present(&self) -> bool {
         self.0.as_ref().is_some_and(|m| m.lock().is_ok_and(|s| s.is_some()))
     }
 
@@ -413,7 +413,7 @@ impl Body {
 
     /// Does part of the body still have to come?
     pub fn is_streamed(&self) -> bool {
-        self.stream.is_some()
+        self.stream.is_present()
     }
 
     /// Sets the most bytes that the chunks still to come may have. See [`BodySource::limit`].
@@ -438,7 +438,7 @@ impl Body {
 
     /// Returns the bytes in memory and then the chunks: one stream of the whole body.
     pub fn into_stream(self) -> ByteStream {
-        match (self.bytes.is_empty(), self.stream.is_some()) {
+        match (self.bytes.is_empty(), self.stream.is_present()) {
             (_, false) => ByteStream::new(Shared(Some(self.bytes))),
             (true, true) => self.stream,
             (false, true) => ByteStream::new(Leftover(Some(self.bytes), self.stream.take_source())),
@@ -460,7 +460,7 @@ impl Body {
     #[doc(hidden)]
     pub async fn collect_within(self, limit: usize) -> Result<bytes::Bytes, ClientError> {
         let Some(left) = limit.checked_sub(self.bytes.len()) else { return Err(ClientError::TooLarge(limit)) };
-        if !self.stream.is_some() {
+        if !self.stream.is_present() {
             return Ok(self.bytes);
         }
         if self.bytes.is_empty() {
@@ -537,14 +537,14 @@ impl http_body::Body for Body {
     }
 
     fn is_end_stream(&self) -> bool {
-        self.bytes.is_empty() && !self.stream.is_some()
+        self.bytes.is_empty() && !self.stream.is_present()
     }
 
     /// Returns an exact size for a body in memory or streamed from a source that knows its length. Such a body goes
     /// out with `Content-Length` and not in chunks. At least the whole part when more is streamed after it.
     fn size_hint(&self) -> http_body::SizeHint {
         let whole = self.bytes.len() as u64;
-        if !self.stream.is_some() {
+        if !self.stream.is_present() {
             return http_body::SizeHint::with_exact(whole);
         }
         match self.stream.size() {
@@ -741,7 +741,7 @@ mod tests {
         let unread = pieces(&["a", "b"]);
         let blob = Blob::from_request(bytes::Bytes::new(), &unread);
         assert_eq!(crate::block_on(blob.collect()).unwrap(), b"ab");
-        assert!(!unread.is_some(), "the source moved to the blob");
+        assert!(!unread.is_present(), "the source moved to the blob");
         let read = Blob::from_request(bytes::Bytes::from_static(b"ab"), &ByteStream::default());
         assert_eq!(read.into_bytes(), Some(b"ab".to_vec()));
     }

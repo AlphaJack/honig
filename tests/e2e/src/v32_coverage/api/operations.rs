@@ -1304,7 +1304,7 @@ pub mod append_blob {
             )?;
             Ok(Self {
                 id: path_param(captures, 0, Style::Simple, "/path/id")?,
-                body: if body.is_empty() && !stream.is_some()
+                body: if body.is_empty() && !stream.is_present()
                     && Message::header(req, "content-type").is_none()
                 {
                     None
