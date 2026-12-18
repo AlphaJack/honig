@@ -38,7 +38,7 @@ fn json(status: StatusCode, body: &serde_json::Value) -> api::Response {
 
 /// The catalog as CSV from an operation that answers in JSON unless asked otherwise.
 async fn export_as_csv(client: &api::Client) -> Result<ops::export_products::Response, api::ClientError> {
-    let params = ops::export_products::Params::new().media(ops::export_products::Media::Csv);
+    let params = ops::export_products::Params::new().media_type(ops::export_products::MediaType::Csv);
     client.export_products(params).await
 }
 
@@ -124,7 +124,7 @@ async fn added(client: &api::Client) -> types::Product {
 async fn a_304_says_the_held_copy_is_current() {
     let client = shop();
     let id = added(&client).await.id();
-    let png = api::Blob::from(vec![0x89, b'P', b'N', b'G']).with_media("image/png");
+    let png = api::Blob::from(vec![0x89, b'P', b'N', b'G']).with_media_type("image/png");
     client.put_product_photo(ops::put_product_photo::Params::new(id, png)).await.unwrap();
     let read = client.get_product_photo(ops::get_product_photo::Params::new(id)).await.unwrap();
     let ops::get_product_photo::Response::Ok { etag: Some(etag), .. } = read else { panic!("no ETag: {read:?}") };

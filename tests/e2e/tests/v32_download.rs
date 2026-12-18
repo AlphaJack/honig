@@ -76,8 +76,8 @@ impl api::Api for Server {
         // `image/*` declares a range: the blob says which image it is.
         let preview = api::Blob::from(PNG.to_vec());
         let preview = match req.params.id.as_str() {
-            "png" => preview.with_media("image/png"),
-            "zip" => preview.with_media("application/zip"),
+            "png" => preview.with_media_type("image/png"),
+            "zip" => preview.with_media_type("application/zip"),
             _ => preview,
         };
         Ok(ops::get_thumbnail::Response::Ok(preview))
@@ -339,7 +339,7 @@ async fn a_range_goes_out_as_the_media_type_of_the_blob() {
     assert_eq!(sent("plain").await.as_deref(), Some("application/octet-stream"), "no type");
     let got = client().get_thumbnail("png".to_owned()).await.unwrap();
     let ops::get_thumbnail::Response::Ok(blob) = got;
-    assert_eq!(blob.media(), Some("image/png"));
+    assert_eq!(blob.media_type(), Some("image/png"));
 }
 
 /// A list in one query parameter goes as `names=a,b` and comes back as the same list.

@@ -308,7 +308,7 @@ impl From<ClientError> for Rejection {
             ClientError::TooLarge(limit) => Self::PayloadTooLarge(limit),
             other @ (ClientError::Encode(_)
             | ClientError::Decode { .. }
-            | ClientError::UnexpectedMedia { .. }
+            | ClientError::UnexpectedMediaType { .. }
             | ClientError::UnexpectedStatus { .. }
             | ClientError::ErrorResponse { .. }
             | ClientError::MissingCredentials(_)) => Self::Decode(other.to_string()),
@@ -407,7 +407,7 @@ pub struct RejectedRequest<Id = ()> {
     pub operation: Option<Id>,
     /// The JSON media types that the description declares for the error body of this operation and status. A body
     /// that your handler or a layer set goes out in one of them.
-    pub media: &'static [&'static str],
+    pub media_types: &'static [&'static str],
     /// The `Accept` of the request, so that an error response may follow it. No other request header is here: a layer
     /// that refused the request consumed it, and a copy of every header for every request would cost each one. To tell
     /// which request failed, `error_response` runs inside the span of the request: [`trace_id`](crate::trace_id)
@@ -464,8 +464,9 @@ impl<Id> RejectedRequest<Id> {
     /// one that `Accept` prefers, else the first, else `application/json`.
     fn json_media(&self) -> &'static str {
         let accept = self.accept.as_ref().and_then(|v| v.to_str().ok());
-        let media =
-            crate::media::negotiate(accept, self.media).and_then(|i| self.media.get(i)).or_else(|| self.media.first());
+        let media = crate::media::negotiate(accept, self.media_types)
+            .and_then(|i| self.media_types.get(i))
+            .or_else(|| self.media_types.first());
         media.copied().unwrap_or("application/json")
     }
 
@@ -496,7 +497,7 @@ mod tests {
 
     /// A rejected request for `rejection` outside any operation.
     fn rejected(rejection: Rejection) -> RejectedRequest {
-        RejectedRequest { rejection, operation: None, media: &[], accept: None }
+        RejectedRequest { rejection, operation: None, media_types: &[], accept: None }
     }
 
     /// Returns the `error.type` that the reason phrase of `status` gives: `too_many_requests` for 429.
@@ -764,9 +765,9 @@ mod tests {
     #[test]
     fn an_own_body_takes_the_declared_media_type() {
         let own = || Rejection::Handler(problem_error(Problem::new(http::StatusCode::CONFLICT, "out of stock")));
-        let answer = |media: &'static [&'static str], accept: Option<&'static str>| {
+        let answer = |media_types: &'static [&'static str], accept: Option<&'static str>| {
             let accept = accept.map(http::HeaderValue::from_static);
-            let r = RejectedRequest { media, accept, ..rejected(own()) }.response();
+            let r = RejectedRequest { media_types, accept, ..rejected(own()) }.response();
             r.headers().get("content-type").map(|v| v.to_str().unwrap().to_owned())
         };
         let both: &[&str] = &["application/problem+json", "application/json"];

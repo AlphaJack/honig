@@ -211,7 +211,7 @@ fn another_status_or_media_type_ends_the_stream() {
         let script = Script::new([Answer::Stream(200, SSE, vec![Some("retry: 0\n\n")]), answer]);
         let got = drain(&mut open(&script));
         match &got[..] {
-            [Err(ClientError::UnexpectedMedia { .. })] => assert!(media),
+            [Err(ClientError::UnexpectedMediaType { .. })] => assert!(media),
             [Err(ClientError::UnexpectedStatus { status: StatusCode::NOT_FOUND, .. })] => assert!(!media),
             other => panic!("{other:?}"),
         }

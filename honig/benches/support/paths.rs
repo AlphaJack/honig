@@ -117,7 +117,7 @@ struct Upload {
 fn upload(size: usize) -> Upload {
     let mut file = __private::Binary::from(raw(size));
     file.filename = Some("f.bin".into());
-    file.media = Some("application/octet-stream".into());
+    file.media_type = Some("application/octet-stream".into());
     Upload { file, note: MIXED.to_owned() }
 }
 
@@ -1169,7 +1169,7 @@ pub(crate) const PATHS: &[Path] = &[
         prepare: |size| {
             let blob = |b: &Vec<u8>| {
                 let mut resp = __private::new_response(StatusCode::OK);
-                let blob = Blob::from(Bytes::copy_from_slice(b)).with_media("image/png");
+                let blob = Blob::from(Bytes::copy_from_slice(b)).with_media_type("image/png");
                 __private::set_blob_in(&mut resp, "image/*", blob);
                 resp
             };

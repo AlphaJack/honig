@@ -213,7 +213,7 @@ pub fn at(size: usize, server: Server) -> (Head, Base) {
             v32_multipart::api::types::UploadScanBody::new(raw.clone()),
         ),
         create_shipment: v32_xml::api::operations::create_shipment::Params::new(shipment)
-            .media(v32_xml::api::operations::create_shipment::Media::Xml),
+            .media_type(v32_xml::api::operations::create_shipment::MediaType::Xml),
         replace_manifest: v32_download::api::operations::replace_manifest::Params::new(
             "x".to_owned(),
             crate::payload::manifest(),

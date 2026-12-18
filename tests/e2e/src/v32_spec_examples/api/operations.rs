@@ -2381,15 +2381,15 @@ pub mod log_stream {
     pub const PATH: &str = "/logs/stream";
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub struct Params {
-        pub media: Media,
+        pub media_type: MediaType,
     }
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-    pub enum Media {
+    pub enum MediaType {
         JsonSeq,
         Jsonl,
         XNdjson,
     }
-    impl Media {
+    impl MediaType {
         pub const ALL: [Self; 3] = [Self::JsonSeq, Self::Jsonl, Self::XNdjson];
         #[must_use]
         pub const fn from_index(index: usize) -> Self {
@@ -2411,11 +2411,13 @@ pub mod log_stream {
     impl Params {
         #[must_use]
         pub const fn new() -> Self {
-            Self { media: Media::ALL[0] }
+            Self {
+                media_type: MediaType::ALL[0],
+            }
         }
         #[must_use]
-        pub const fn media(mut self, value: Media) -> Self {
-            self.media = value;
+        pub const fn media_type(mut self, value: MediaType) -> Self {
+            self.media_type = value;
             self
         }
     }
@@ -2461,18 +2463,18 @@ pub mod log_stream {
         req.headers_mut()
             .append(
                 http::header::ACCEPT,
-                match p.media {
-                    Media::JsonSeq => {
+                match p.media_type {
+                    MediaType::JsonSeq => {
                         http::HeaderValue::from_static(
                             "application/json-seq, application/jsonl;q=0.9, application/x-ndjson;q=0.9",
                         )
                     }
-                    Media::Jsonl => {
+                    MediaType::Jsonl => {
                         http::HeaderValue::from_static(
                             "application/jsonl, application/json-seq;q=0.9, application/x-ndjson;q=0.9",
                         )
                     }
-                    Media::XNdjson => {
+                    MediaType::XNdjson => {
                         http::HeaderValue::from_static(
                             "application/x-ndjson, application/json-seq;q=0.9, application/jsonl;q=0.9",
                         )
@@ -2488,7 +2490,7 @@ pub mod log_stream {
         ) -> Result<Self, ::honig::Rejection> {
             let DecoderInput { media, .. } = incoming;
             Ok(Self {
-                media: Media::from_index(media),
+                media_type: MediaType::from_index(media),
             })
         }
     }
@@ -2542,15 +2544,15 @@ pub mod log_excerpt {
     pub const PATH: &str = "/logs/excerpt";
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub struct Params {
-        pub media: Media,
+        pub media_type: MediaType,
     }
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-    pub enum Media {
+    pub enum MediaType {
         JsonSeq,
         Jsonl,
         XNdjson,
     }
-    impl Media {
+    impl MediaType {
         pub const ALL: [Self; 3] = [Self::JsonSeq, Self::Jsonl, Self::XNdjson];
         #[must_use]
         pub const fn from_index(index: usize) -> Self {
@@ -2572,11 +2574,13 @@ pub mod log_excerpt {
     impl Params {
         #[must_use]
         pub const fn new() -> Self {
-            Self { media: Media::ALL[0] }
+            Self {
+                media_type: MediaType::ALL[0],
+            }
         }
         #[must_use]
-        pub const fn media(mut self, value: Media) -> Self {
-            self.media = value;
+        pub const fn media_type(mut self, value: MediaType) -> Self {
+            self.media_type = value;
             self
         }
     }
@@ -2622,18 +2626,18 @@ pub mod log_excerpt {
         req.headers_mut()
             .append(
                 http::header::ACCEPT,
-                match p.media {
-                    Media::JsonSeq => {
+                match p.media_type {
+                    MediaType::JsonSeq => {
                         http::HeaderValue::from_static(
                             "application/json-seq, application/jsonl;q=0.9, application/x-ndjson;q=0.9",
                         )
                     }
-                    Media::Jsonl => {
+                    MediaType::Jsonl => {
                         http::HeaderValue::from_static(
                             "application/jsonl, application/json-seq;q=0.9, application/x-ndjson;q=0.9",
                         )
                     }
-                    Media::XNdjson => {
+                    MediaType::XNdjson => {
                         http::HeaderValue::from_static(
                             "application/x-ndjson, application/json-seq;q=0.9, application/jsonl;q=0.9",
                         )
@@ -2649,7 +2653,7 @@ pub mod log_excerpt {
         ) -> Result<Self, ::honig::Rejection> {
             let DecoderInput { media, .. } = incoming;
             Ok(Self {
-                media: Media::from_index(media),
+                media_type: MediaType::from_index(media),
             })
         }
     }

@@ -295,8 +295,8 @@ pub(crate) fn server_params(
     // Which listed type each part went out as is the client's choice; the parts carry their own `Content-Type`.
     let part_types = crate::emit::rust::http::shared::part_types_init(op);
     // The media type that `Accept` chose by its index in the `produces` of the operation. Same list and same order.
-    let media =
-        crate::emit::rust::http::shared::chooses_media(op).then(|| quote!(media: #m::Media::from_index(media),));
+    let media = crate::emit::rust::http::shared::chooses_media(op)
+        .then(|| quote!(media_type: #m::MediaType::from_index(media),));
     let value = quote!(Self { #(#fields)* #body #part_types #media });
     decoder(&f, m, &read, media_check.as_ref(), &value)
 }

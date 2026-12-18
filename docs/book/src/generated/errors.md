@@ -5,7 +5,7 @@
 | `Transport` | The request could not be sent or the connection broke off (connection or TLS for example) |
 | `Encode` | A parameter or the body could not be encoded |
 | `Decode` | A documented response does not fit its schema; `pointer` says where |
-| `UnexpectedMedia` | The status is declared but the response's `Content-Type` is none that the description declares for it |
+| `UnexpectedMediaType` | The status is declared but the response's `Content-Type` is none that the description declares for it |
 | `UnexpectedStatus` | The operation declares the status neither as itself nor as a `default` |
 | `ErrorResponse` | A declared response that is no success of the operation: `into_result` returns it as an error |
 | `TooLarge` | A body went past this limit in bytes: a response or an item of a stream past the `max_body_bytes` of a client, or a request past the `max_body_bytes` of a server while it arrived |

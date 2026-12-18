@@ -24,11 +24,11 @@ pub enum ClientError {
         pointer: String,
     },
     /// The status is declared but the response's `Content-Type` is none that the description declares for it.
-    UnexpectedMedia {
+    UnexpectedMediaType {
         /// HTTP status code.
         status: http::StatusCode,
         /// The response's `Content-Type`; empty when it sent none.
-        media: String,
+        media_type: String,
         /// The media types that the description declares joined with `, `.
         declared: String,
         /// Raw response body. It is empty for a stream because that is left unread.
@@ -96,8 +96,8 @@ impl fmt::Display for ClientError {
             Self::Decode { status: Some(status), message, .. } => {
                 write!(f, "cannot decode {} response: {message}", status.as_u16())
             }
-            Self::UnexpectedMedia { status, media, declared, .. } => {
-                let sent = if media.is_empty() { "no Content-Type" } else { media.as_str() };
+            Self::UnexpectedMediaType { status, media_type, declared, .. } => {
+                let sent = if media_type.is_empty() { "no Content-Type" } else { media_type.as_str() };
                 write!(f, "unexpected media type in {} response: {sent}, declared {declared}", status.as_u16())
             }
             Self::UnexpectedStatus { status, body, .. } => {

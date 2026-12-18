@@ -369,7 +369,7 @@ fn link_fn(
     }
     inits.extend(part_types_init(target));
     if chooses_media(target) {
-        inits.push(quote!(media: super::super::#tm::Media::ALL[0],));
+        inits.push(quote!(media_type: super::super::#tm::MediaType::ALL[0],));
     }
     let (params, json) = link_inputs(space, body, &reads, &mut uses_types);
     let doc = doc_opt(link.doc.as_deref());

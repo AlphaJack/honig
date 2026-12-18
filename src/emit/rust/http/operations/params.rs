@@ -117,8 +117,8 @@ fn params_setters(space: &Space<'_>, op: &Operation) -> TokenStream {
     let media_setter = chooses_media(op).then(|| {
         quote! {
             #[must_use]
-            pub const fn media(mut self, value: Media) -> Self {
-                self.media = value;
+            pub const fn media_type(mut self, value: MediaType) -> Self {
+                self.media_type = value;
                 self
             }
         }
@@ -216,7 +216,7 @@ pub(crate) fn params_builder(space: &Space<'_>, op: &Operation) -> Option<TokenS
         fixed.extend(quote!(part_types: ::honig::PartTypes::new(),));
     }
     if chooses_media(op) {
-        fixed.extend(quote!(media: super::Media::ALL[0],));
+        fixed.extend(quote!(media_type: super::MediaType::ALL[0],));
     }
     // A body of several media types is `super::Body`, which needs no import.
     let single = op.body.iter().filter_map(|b| if let [c] = &b.contents[..] { Some(&c.ty) } else { None });

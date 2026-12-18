@@ -23,14 +23,14 @@ pub mod create_shipment {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub struct Params {
         pub body: types::Shipment,
-        pub media: Media,
+        pub media_type: MediaType,
     }
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-    pub enum Media {
+    pub enum MediaType {
         Xml,
         Json,
     }
-    impl Media {
+    impl MediaType {
         pub const ALL: [Self; 2] = [Self::Xml, Self::Json];
         #[must_use]
         pub const fn from_index(index: usize) -> Self {
@@ -50,11 +50,14 @@ pub mod create_shipment {
     impl Params {
         #[must_use]
         pub const fn new(body: types::Shipment) -> Self {
-            Self { body, media: Media::ALL[0] }
+            Self {
+                body,
+                media_type: MediaType::ALL[0],
+            }
         }
         #[must_use]
-        pub const fn media(mut self, value: Media) -> Self {
-            self.media = value;
+        pub const fn media_type(mut self, value: MediaType) -> Self {
+            self.media_type = value;
             self
         }
     }
@@ -107,7 +110,7 @@ pub mod create_shipment {
             pub fn build(self) -> super::Params {
                 super::Params {
                     body: set_value(self.body),
-                    media: super::Media::ALL[0],
+                    media_type: super::MediaType::ALL[0],
                 }
             }
         }
@@ -154,13 +157,13 @@ pub mod create_shipment {
         req.headers_mut()
             .append(
                 http::header::ACCEPT,
-                match p.media {
-                    Media::Xml => {
+                match p.media_type {
+                    MediaType::Xml => {
                         http::HeaderValue::from_static(
                             "application/xml, application/json;q=0.9",
                         )
                     }
-                    Media::Json => {
+                    MediaType::Json => {
                         http::HeaderValue::from_static(
                             "application/json, application/xml;q=0.9",
                         )
@@ -200,7 +203,7 @@ pub mod create_shipment {
             check_media(Message::content_type(req), &["application/xml"])?;
             Ok(Self {
                 body: xml_decode(Incoming, &body)?,
-                media: Media::from_index(media),
+                media_type: MediaType::from_index(media),
             })
         }
     }
@@ -610,15 +613,15 @@ pub mod get_shipment {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub struct Params {
         pub id: i64,
-        pub media: Media,
+        pub media_type: MediaType,
     }
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-    pub enum Media {
+    pub enum MediaType {
         Json,
         Xml,
         Plain,
     }
-    impl Media {
+    impl MediaType {
         pub const ALL: [Self; 3] = [Self::Json, Self::Xml, Self::Plain];
         #[must_use]
         pub const fn from_index(index: usize) -> Self {
@@ -642,12 +645,12 @@ pub mod get_shipment {
         pub fn new(id: impl Into<i64>) -> Self {
             Self {
                 id: id.into(),
-                media: Media::ALL[0],
+                media_type: MediaType::ALL[0],
             }
         }
         #[must_use]
-        pub const fn media(mut self, value: Media) -> Self {
-            self.media = value;
+        pub const fn media_type(mut self, value: MediaType) -> Self {
+            self.media_type = value;
             self
         }
     }
@@ -696,7 +699,7 @@ pub mod get_shipment {
             pub fn build(self) -> super::Params {
                 super::Params {
                     id: set_value(self.id),
-                    media: super::Media::ALL[0],
+                    media_type: super::MediaType::ALL[0],
                 }
             }
         }
@@ -785,18 +788,18 @@ pub mod get_shipment {
         req.headers_mut()
             .append(
                 http::header::ACCEPT,
-                match p.media {
-                    Media::Json => {
+                match p.media_type {
+                    MediaType::Json => {
                         http::HeaderValue::from_static(
                             "application/json, application/xml;q=0.9, text/plain;q=0.9",
                         )
                     }
-                    Media::Xml => {
+                    MediaType::Xml => {
                         http::HeaderValue::from_static(
                             "application/xml, application/json;q=0.9, text/plain;q=0.9",
                         )
                     }
-                    Media::Plain => {
+                    MediaType::Plain => {
                         http::HeaderValue::from_static(
                             "text/plain, application/json;q=0.9, application/xml;q=0.9",
                         )
@@ -855,7 +858,7 @@ pub mod get_shipment {
             let DecoderInput { captures, media, .. } = incoming;
             Ok(Self {
                 id: path_param(captures, 0, Style::Simple, "/path/id")?,
-                media: Media::from_index(media),
+                media_type: MediaType::from_index(media),
             })
         }
     }

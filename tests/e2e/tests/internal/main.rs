@@ -89,7 +89,7 @@ async fn a_label_arrives_with_its_title_and_its_media_type() {
     let client = sign_in(&cli(Arc::clone(&shop))).await.unwrap();
     label(&client, "ACA-0500", vec![0x89, b'P', b'N', b'G']).await.unwrap();
     let labels = shop.labels();
-    let expected = Label { title: Some("Acacia honey".to_owned()), media: Some("image/png".to_owned()) };
+    let expected = Label { title: Some("Acacia honey".to_owned()), media_type: Some("image/png".to_owned()) };
     assert_eq!(labels, BTreeMap::from([("ACA-0500".to_owned(), expected)]));
     assert!(label(&client, "acacia", vec![]).await.is_err(), "the SKU is checked before anything is sent");
 }

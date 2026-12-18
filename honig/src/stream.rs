@@ -524,7 +524,7 @@ pub fn set_blob(message: &mut impl Message, content_type: impl Into<Cow<'static,
 /// It goes out as the media type of the blob when that fits the range. Otherwise as `application/octet-stream`: no
 /// `Content-Type` may contain a wildcard.
 pub fn set_blob_in(message: &mut impl Message, range: &str, blob: Blob) {
-    let media: Cow<'static, str> = match blob.media() {
+    let media: Cow<'static, str> = match blob.media_type() {
         Some(m) if crate::media::media_matches(m, range) && !m.contains('*') => m.to_owned().into(),
         _ => "application/octet-stream".into(),
     };

@@ -197,11 +197,11 @@ impl api::Api for Shop {
         &self,
         req: ops::export_products::Request<Self>,
     ) -> Result<ops::export_products::Response, api::ApiError> {
-        use ops::export_products::{Media, OkBody, Response};
+        use ops::export_products::{MediaType, OkBody, Response};
         let products: Vec<types::Product> = self.catalog.products().by_id.values().cloned().collect();
-        let body = match req.params.media {
-            Media::Json => OkBody::Json(products),
-            Media::Csv => OkBody::Csv(csv(&products)),
+        let body = match req.params.media_type {
+            MediaType::Json => OkBody::Json(products),
+            MediaType::Csv => OkBody::Csv(csv(&products)),
         };
         Ok(Response::Ok(body))
     }
@@ -322,7 +322,7 @@ impl api::Api for Shop {
     /// bytes with their media type.
     async fn put_label(&self, req: ops::put_label::Request<Self>) -> Result<ops::put_label::Response, api::ApiError> {
         let types::PutLabelBody { title, image } = req.params.body;
-        lock(&self.labels)?.insert(req.params.sku.into_inner(), Label { title, media: image.media });
+        lock(&self.labels)?.insert(req.params.sku.into_inner(), Label { title, media_type: image.media_type });
         Ok(ops::put_label::Response::NoContent)
     }
     // ANCHOR_END: receive-form

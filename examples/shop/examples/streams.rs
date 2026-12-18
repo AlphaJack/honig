@@ -25,7 +25,7 @@ async fn main() -> Result<(), api::ClientError> {
     // A binary body is an `api::Blob`. This one streams two chunks, so the request goes out chunked. The description
     // accepts any `image/*`, so the blob states which image it is.
     let chunks = futures_util::stream::iter([b"\x89PNG".to_vec(), b" a jar of acacia honey".to_vec()]);
-    let photo = api::Blob::stream(chunks).with_media("image/png");
+    let photo = api::Blob::stream(chunks).with_media_type("image/png");
     client.put_product_photo(ops::put_product_photo::Params::new(id, photo)).await?.into_result()?;
     println!("uploaded:   the photo of product {id}");
 
@@ -33,7 +33,7 @@ async fn main() -> Result<(), api::ClientError> {
     let ops::get_product_photo::Response::Ok { mut body, .. } = client.get_product_photo_stream(id).await? else {
         return Ok(());
     };
-    let media = body.media().unwrap_or("unknown").to_owned();
+    let media = body.media_type().unwrap_or("unknown").to_owned();
     let mut bytes = 0;
     while let Some(chunk) = body.next().await {
         bytes += chunk?.len();

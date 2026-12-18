@@ -449,7 +449,7 @@ pub(crate) fn chooses_media(op: &Operation) -> bool {
     produces(op).len() > 1
 }
 
-/// Returns `Media`: one variant per media type of the success responses where [`chooses_media`].
+/// Returns `MediaType`: one variant per media type of the success responses where [`chooses_media`].
 pub(crate) fn media_enum(op: &Operation) -> Option<TokenStream> {
     if !chooses_media(op) {
         return None;
@@ -462,11 +462,11 @@ pub(crate) fn media_enum(op: &Operation) -> Option<TokenStream> {
     let at = (1..media.len()).map(num);
     Some(quote! {
         #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-        pub enum Media {
+        pub enum MediaType {
             #(#variants,)*
         }
 
-        impl Media {
+        impl MediaType {
             pub const ALL: [Self; #n] = [#(Self::#variants),*];
 
             #[must_use]
@@ -487,18 +487,18 @@ pub(crate) fn media_enum(op: &Operation) -> Option<TokenStream> {
     })
 }
 
-/// Returns `media` where [`chooses_media`]. The response media type that the server answers in.
+/// Returns `media_type` where [`chooses_media`]. The response media type that the server answers in.
 pub(crate) fn media_field(op: &Operation) -> Option<TokenStream> {
     chooses_media(op).then(|| {
         quote! {
-            pub media: Media,
+            pub media_type: MediaType,
         }
     })
 }
 
-/// Returns `media: Media::ALL[0],` where [`chooses_media`].
+/// Returns `media_type: MediaType::ALL[0],` where [`chooses_media`].
 pub(crate) fn media_init(op: &Operation) -> Option<TokenStream> {
-    chooses_media(op).then(|| quote!(media: Media::ALL[0],))
+    chooses_media(op).then(|| quote!(media_type: MediaType::ALL[0],))
 }
 
 /// Returns `#[deprecated]` on what a deprecated security scheme generates.

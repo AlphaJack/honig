@@ -21,7 +21,7 @@ use crate::ClientError;
 #[derive(Debug, Clone)]
 pub struct Blob {
     body: BlobBody,
-    media: Option<Cow<'static, str>>,
+    media_type: Option<Cow<'static, str>>,
 }
 
 /// The bytes of a [`Blob`].
@@ -88,28 +88,28 @@ impl Blob {
     }
 
     const fn of(body: BlobBody) -> Self {
-        Self { body, media: None }
+        Self { body, media_type: None }
     }
 
     /// Returns the same body with its media type, such as `image/png`. It goes out as the `Content-Type` of a body that
     /// the description declares as a range it fits (`image/*`). A type outside that range goes out as
-    /// `application/octet-stream`. A client gets the type back with [`Blob::media`].
+    /// `application/octet-stream`. A client gets the type back with [`Blob::media_type`].
     #[must_use]
-    pub fn with_media(mut self, media: impl Into<Cow<'static, str>>) -> Self {
-        self.media = Some(media.into());
+    pub fn with_media_type(mut self, media_type: impl Into<Cow<'static, str>>) -> Self {
+        self.media_type = Some(media_type.into());
         self
     }
 
-    /// Returns the media type: the one given with [`Blob::with_media`] or the `Content-Type` it was received with.
-    pub fn media(&self) -> Option<&str> {
-        self.media.as_deref()
+    /// Returns the media type: the one given with [`Blob::with_media_type`] or the `Content-Type` it was received with.
+    pub fn media_type(&self) -> Option<&str> {
+        self.media_type.as_deref()
     }
 
     /// Returns the same body with the media type of a `Content-Type` that was received. An empty one gives none.
     #[must_use]
     pub fn with_content_type(self, content_type: &str) -> Self {
-        let media = content_type.trim();
-        if media.is_empty() { self } else { self.with_media(media.to_owned()) }
+        let media_type = content_type.trim();
+        if media_type.is_empty() { self } else { self.with_media_type(media_type.to_owned()) }
     }
 
     /// Returns whether chunks are still to come. A request body that the server has not consumed has them.
@@ -145,7 +145,7 @@ impl Blob {
             BlobBody::Bytes(b) => BlobBody::Bytes(b),
             BlobBody::Stream(s) => BlobBody::Bytes(s.collect_bytes(usize::MAX).await?),
         };
-        Ok(Self { body, media: self.media })
+        Ok(Self { body, media_type: self.media_type })
     }
 
     /// Returns the body as a request or a response carries it: bytes or chunks still to come. Shared bytes are not
@@ -220,7 +220,7 @@ impl PartialEq for Blob {
             (BlobBody::Stream(a), BlobBody::Stream(b)) => a == b,
             (BlobBody::Bytes(_) | BlobBody::Stream(_), _) => false,
         };
-        same && self.media == other.media
+        same && self.media_type == other.media_type
     }
 }
 

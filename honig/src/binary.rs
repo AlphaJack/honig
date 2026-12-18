@@ -59,7 +59,7 @@ pub(crate) fn raw_mark(bytes: &bytes::Bytes, filename: Option<&str>, content_typ
         // A slice of the body the part arrived in: no copy.
         bytes: bytes.clone(),
         filename: filename.map(str::to_owned),
-        media: content_type.map(str::to_owned),
+        media_type: content_type.map(str::to_owned),
     })
 }
 
@@ -95,7 +95,7 @@ pub struct Binary {
     /// The part's `filename`: the file's name on the client.
     pub filename: Option<String>,
     /// The part's `Content-Type`.
-    pub media: Option<String>,
+    pub media_type: Option<String>,
 }
 
 impl PartialEq for Binary {
@@ -126,13 +126,13 @@ impl Ord for Binary {
 
 impl From<Vec<u8>> for Binary {
     fn from(bytes: Vec<u8>) -> Self {
-        Self { bytes: bytes.into(), filename: None, media: None }
+        Self { bytes: bytes.into(), filename: None, media_type: None }
     }
 }
 
 impl From<bytes::Bytes> for Binary {
     fn from(bytes: bytes::Bytes) -> Self {
-        Self { bytes, filename: None, media: None }
+        Self { bytes, filename: None, media_type: None }
     }
 }
 
