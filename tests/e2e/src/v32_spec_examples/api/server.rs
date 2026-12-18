@@ -396,7 +396,7 @@ fn dispatch<A: Api>(
     }
 }
 type OpCall<A> = Call<
-    Option<::honig::SatisfiedSecurity<<Routes<A> as Operations>::Value>>,
+    Option<::honig::SecurityRequirement<<Routes<A> as Operations>::Value>>,
     Operation,
 >;
 static FORM_WITH_XML_OP: OperationSpec = ::honig::op!(ops::form_with_xml);

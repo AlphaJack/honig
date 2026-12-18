@@ -181,7 +181,7 @@ pub mod webhooks {
     }
     static METHODS: &[(Webhook, &str)] = &[(Webhook::OrderShipped, "POST")];
     type OpCall<A> = Call<
-        Option<::honig::SatisfiedSecurity<<Routes<A> as Operations>::Value>>,
+        Option<::honig::SecurityRequirement<<Routes<A> as Operations>::Value>>,
         Operation,
     >;
     static ORDER_SHIPPED_OP: OperationSpec = OperationSpec {

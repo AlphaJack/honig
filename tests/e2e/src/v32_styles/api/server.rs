@@ -442,7 +442,7 @@ fn dispatch_1<A: Api>(
     }
 }
 type OpCall<A> = Call<
-    Option<::honig::SatisfiedSecurity<<Routes<A> as Operations>::Value>>,
+    Option<::honig::SecurityRequirement<<Routes<A> as Operations>::Value>>,
     Operation,
 >;
 static MATRIX_FS_OP: OperationSpec = ::honig::op!(ops::matrix_fs);

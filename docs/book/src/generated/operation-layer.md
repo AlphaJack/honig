@@ -9,5 +9,5 @@ A layer added here and a layer around the server differ:
 
 | Layer | Scope | Available context | Error response | Typical uses |
 |---|---|---|---|---|
-| `operation_layer` | Requests whose operation was found and whose credentials passed, the handshake of a WebSocket included | The operation, the credentials and the `SatisfiedSecurity` alternative, in an `OperationRequest` | Through `error_response` | Limits per sender, permissions, signatures and timeouts |
+| `operation_layer` | Requests whose operation was found and whose credentials passed, the handshake of a WebSocket included | The operation, the credentials and the `SecurityRequirement` alternative, in an `OperationRequest` | Through `error_response` | Limits per sender, permissions, signatures and timeouts |
 | A layer around the server | Every request, also to unknown paths | No operation yet | The body that the layer writes, unless it builds it with `Server::errors` | CORS, compression and request IDs |

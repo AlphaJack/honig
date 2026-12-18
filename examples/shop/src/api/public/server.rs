@@ -452,7 +452,7 @@ async fn support_socket<A: Api>(
     )
 }
 type OpCall<A> = Call<
-    Option<::honig::SatisfiedSecurity<<Routes<A> as Operations>::Value>>,
+    Option<::honig::SecurityRequirement<<Routes<A> as Operations>::Value>>,
     Operation,
 >;
 static LIST_PRODUCTS_OP: OperationSpec = OperationSpec {

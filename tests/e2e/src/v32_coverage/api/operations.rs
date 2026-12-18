@@ -405,7 +405,7 @@ pub mod submit_form {
     }
     #[must_use]
     pub fn security<A: super::Schemes>(
-        passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
+        passed: Option<::honig::SecurityRequirement<super::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
@@ -753,7 +753,7 @@ pub mod get_blob {
     }
     #[must_use]
     pub fn security<A: super::Schemes>(
-        passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
+        passed: Option<::honig::SecurityRequirement<super::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
@@ -1036,7 +1036,7 @@ pub mod put_blob {
     ::honig::built_arg!(String, ::honig::Blob);
     #[must_use]
     pub fn security<A: super::Schemes>(
-        passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
+        passed: Option<::honig::SecurityRequirement<super::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
@@ -1278,7 +1278,7 @@ pub mod append_blob {
     ::honig::built_arg!(String);
     #[must_use]
     pub fn security<A: super::Schemes>(
-        passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
+        passed: Option<::honig::SecurityRequirement<super::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
@@ -1430,7 +1430,7 @@ pub mod stream_product_links {
     }
     #[must_use]
     pub fn security<A: super::Schemes>(
-        passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
+        passed: Option<::honig::SecurityRequirement<super::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
@@ -2127,7 +2127,7 @@ pub mod list_products {
     }
     #[must_use]
     pub fn security<A: super::Schemes>(
-        passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
+        passed: Option<::honig::SecurityRequirement<super::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
@@ -2551,7 +2551,7 @@ pub mod create_product {
     }
     #[must_use]
     pub fn security<A: super::Schemes>(
-        passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
+        passed: Option<::honig::SecurityRequirement<super::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let passed = passed?;
         let mut values = passed.values.into_iter();
@@ -2841,7 +2841,7 @@ pub mod search_products {
     }
     #[must_use]
     pub fn security<A: super::Schemes>(
-        passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
+        passed: Option<::honig::SecurityRequirement<super::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
@@ -3068,7 +3068,7 @@ pub mod copy_products {
     }
     #[must_use]
     pub fn security<A: super::Schemes>(
-        passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
+        passed: Option<::honig::SecurityRequirement<super::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
@@ -3279,7 +3279,7 @@ pub mod get_product {
     }
     #[must_use]
     pub fn security<A: super::Schemes>(
-        passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
+        passed: Option<::honig::SecurityRequirement<super::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
@@ -3512,7 +3512,7 @@ pub mod put_product {
     }
     #[must_use]
     pub fn security<A: super::Schemes>(
-        passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
+        passed: Option<::honig::SecurityRequirement<super::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
@@ -3713,7 +3713,7 @@ pub mod delete_product {
     }
     #[must_use]
     pub fn security<A: super::Schemes>(
-        passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
+        passed: Option<::honig::SecurityRequirement<super::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
@@ -3908,7 +3908,7 @@ pub mod options_product {
     }
     #[must_use]
     pub fn security<A: super::Schemes>(
-        passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
+        passed: Option<::honig::SecurityRequirement<super::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
@@ -4103,7 +4103,7 @@ pub mod head_product {
     }
     #[must_use]
     pub fn security<A: super::Schemes>(
-        passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
+        passed: Option<::honig::SecurityRequirement<super::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
@@ -4298,7 +4298,7 @@ pub mod patch_product {
     }
     #[must_use]
     pub fn security<A: super::Schemes>(
-        passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
+        passed: Option<::honig::SecurityRequirement<super::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
@@ -4493,7 +4493,7 @@ pub mod trace_product {
     }
     #[must_use]
     pub fn security<A: super::Schemes>(
-        passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
+        passed: Option<::honig::SecurityRequirement<super::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
@@ -4675,7 +4675,7 @@ pub mod lookup_orders {
     }
     #[must_use]
     pub fn security<A: super::Schemes>(
-        passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
+        passed: Option<::honig::SecurityRequirement<super::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
@@ -4860,7 +4860,7 @@ pub mod select_orders {
     }
     #[must_use]
     pub fn security<A: super::Schemes>(
-        passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
+        passed: Option<::honig::SecurityRequirement<super::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
@@ -5048,7 +5048,7 @@ pub mod search {
     }
     #[must_use]
     pub fn security<A: super::Schemes>(
-        passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
+        passed: Option<::honig::SecurityRequirement<super::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
@@ -5328,7 +5328,7 @@ pub mod search_jars {
     }
     #[must_use]
     pub fn security<A: super::Schemes>(
-        passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
+        passed: Option<::honig::SecurityRequirement<super::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
@@ -5478,7 +5478,7 @@ pub mod export_orders {
     }
     #[must_use]
     pub fn security<A: super::Schemes>(
-        passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
+        passed: Option<::honig::SecurityRequirement<super::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
@@ -5655,7 +5655,7 @@ pub mod list_beta_orders {
     }
     #[must_use]
     pub fn security<A: super::Schemes>(
-        passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
+        passed: Option<::honig::SecurityRequirement<super::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
@@ -5861,7 +5861,7 @@ pub mod create_receipt {
     }
     #[must_use]
     pub fn security<A: super::Schemes>(
-        passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
+        passed: Option<::honig::SecurityRequirement<super::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
@@ -6078,7 +6078,7 @@ pub mod create_receipt_draft {
     }
     #[must_use]
     pub fn security<A: super::Schemes>(
-        passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
+        passed: Option<::honig::SecurityRequirement<super::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
@@ -6366,7 +6366,7 @@ pub mod get_reservation_cancellation {
     }
     #[must_use]
     pub fn security<A: super::Schemes>(
-        passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
+        passed: Option<::honig::SecurityRequirement<super::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
@@ -6587,7 +6587,7 @@ pub mod create_tasting {
     }
     #[must_use]
     pub fn security<A: super::Schemes>(
-        passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
+        passed: Option<::honig::SecurityRequirement<super::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
@@ -6804,7 +6804,7 @@ pub mod move_ {
     }
     #[must_use]
     pub fn security<A: super::Schemes>(
-        passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
+        passed: Option<::honig::SecurityRequirement<super::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
@@ -7015,7 +7015,7 @@ pub mod match_ {
     }
     #[must_use]
     pub fn security<A: super::Schemes>(
-        passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
+        passed: Option<::honig::SecurityRequirement<super::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
@@ -7212,7 +7212,7 @@ pub mod get_stock {
     }
     #[must_use]
     pub fn security<A: super::Schemes>(
-        passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
+        passed: Option<::honig::SecurityRequirement<super::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
@@ -7530,7 +7530,7 @@ pub mod get_report {
     }
     #[must_use]
     pub fn security<A: super::Schemes>(
-        passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
+        passed: Option<::honig::SecurityRequirement<super::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
@@ -7756,7 +7756,7 @@ pub mod get_catalog {
     }
     #[must_use]
     pub fn security<A: super::Schemes>(
-        passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
+        passed: Option<::honig::SecurityRequirement<super::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
@@ -7951,7 +7951,7 @@ pub mod get_catalog_params {
     }
     #[must_use]
     pub fn security<A: super::Schemes>(
-        passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
+        passed: Option<::honig::SecurityRequirement<super::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
@@ -8083,7 +8083,7 @@ pub mod ping {
     }
     #[must_use]
     pub fn security<A: super::Schemes>(
-        passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
+        passed: Option<::honig::SecurityRequirement<super::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
@@ -8248,7 +8248,7 @@ pub mod archive {
     }
     #[must_use]
     pub fn security<A: super::Schemes>(
-        passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
+        passed: Option<::honig::SecurityRequirement<super::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
@@ -8423,7 +8423,7 @@ pub mod unarchive {
     }
     #[must_use]
     pub fn security<A: super::Schemes>(
-        passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
+        passed: Option<::honig::SecurityRequirement<super::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
@@ -8688,7 +8688,7 @@ pub mod add_note {
     }
     #[must_use]
     pub fn security<A: super::Schemes>(
-        passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
+        passed: Option<::honig::SecurityRequirement<super::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
@@ -9195,7 +9195,7 @@ pub mod find_box {
     }
     #[must_use]
     pub fn security<A: super::Schemes>(
-        passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
+        passed: Option<::honig::SecurityRequirement<super::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
@@ -9425,7 +9425,7 @@ pub mod get_order_notes {
     }
     #[must_use]
     pub fn security<A: super::Schemes>(
-        passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
+        passed: Option<::honig::SecurityRequirement<super::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
@@ -9655,7 +9655,7 @@ pub mod add_order_note {
     }
     #[must_use]
     pub fn security<A: super::Schemes>(
-        passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
+        passed: Option<::honig::SecurityRequirement<super::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
@@ -9907,7 +9907,7 @@ pub mod replace_order_lines {
     }
     #[must_use]
     pub fn security<A: super::Schemes>(
-        passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
+        passed: Option<::honig::SecurityRequirement<super::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
@@ -10160,7 +10160,7 @@ pub mod amend_order_lines {
     }
     #[must_use]
     pub fn security<A: super::Schemes>(
-        passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
+        passed: Option<::honig::SecurityRequirement<super::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
@@ -10396,7 +10396,7 @@ pub mod get_order_status {
     }
     #[must_use]
     pub fn security<A: super::Schemes>(
-        passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
+        passed: Option<::honig::SecurityRequirement<super::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
@@ -10620,7 +10620,7 @@ pub mod get_order_history {
     }
     #[must_use]
     pub fn security<A: super::Schemes>(
-        passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
+        passed: Option<::honig::SecurityRequirement<super::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
@@ -10786,7 +10786,7 @@ pub mod get_order_summary {
     }
     #[must_use]
     pub fn security<A: super::Schemes>(
-        passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
+        passed: Option<::honig::SecurityRequirement<super::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
@@ -11051,7 +11051,7 @@ pub mod get_order_invoice {
     }
     #[must_use]
     pub fn security<A: super::Schemes>(
-        passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
+        passed: Option<::honig::SecurityRequirement<super::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
@@ -11212,7 +11212,7 @@ pub mod copy_order {
     }
     #[must_use]
     pub fn security<A: super::Schemes>(
-        passed: Option<::honig::SatisfiedSecurity<super::SchemeValue<A>>>,
+        passed: Option<::honig::SecurityRequirement<super::SchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
@@ -11376,7 +11376,7 @@ pub mod new_product {
     >;
     #[must_use]
     pub fn security<A: super::WebhookSchemes>(
-        passed: Option<::honig::SatisfiedSecurity<super::WebhookSchemeValue<A>>>,
+        passed: Option<::honig::SecurityRequirement<super::WebhookSchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
@@ -11557,7 +11557,7 @@ pub mod on_sold {
     >;
     #[must_use]
     pub fn security<A: super::WebhookSchemes>(
-        passed: Option<::honig::SatisfiedSecurity<super::WebhookSchemeValue<A>>>,
+        passed: Option<::honig::SecurityRequirement<super::WebhookSchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();
@@ -11664,7 +11664,7 @@ pub mod shared {
     >;
     #[must_use]
     pub fn security<A: super::WebhookSchemes>(
-        passed: Option<::honig::SatisfiedSecurity<super::WebhookSchemeValue<A>>>,
+        passed: Option<::honig::SecurityRequirement<super::WebhookSchemeValue<A>>>,
     ) -> Option<Security<A>> {
         let Some(passed) = passed else { return Some(Security::Anonymous) };
         let mut values = passed.values.into_iter();

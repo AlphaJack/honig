@@ -30,7 +30,7 @@
 pub use ::honig::{
     ApiError, Body, BoxFuture, BuildError, Bytes, Checked, ClientError, DecimalStr,
     ErrorBody, HandlerRequest, Keyword, Nullable, Operation, Rejection, Request,
-    Response, SatisfiedSecurity, ServerUrl, Set, Transport, Unset, http, send,
+    Response, SecurityRequirement, ServerUrl, Set, Transport, Unset, http, send,
 };
 pub mod types;
 pub mod operations;

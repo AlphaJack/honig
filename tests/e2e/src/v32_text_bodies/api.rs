@@ -29,8 +29,8 @@
 )]
 pub use ::honig::{
     ApiError, Body, BoxFuture, BuildError, Bytes, Checked, ClientError, HandlerRequest,
-    Keyword, Operation, Rejection, Request, Response, SatisfiedSecurity, ServerUrl, Set,
-    Transport, Unset, http, send,
+    Keyword, Operation, Rejection, Request, Response, SecurityRequirement, ServerUrl,
+    Set, Transport, Unset, http, send,
 };
 pub mod types;
 pub mod operations;

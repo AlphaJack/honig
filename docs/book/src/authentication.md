@@ -62,7 +62,7 @@ An operation accepts both anonymous and signed-in requests when its `security` c
 
 ## Read credentials in a layer
 
-An [operation layer](layers.md) runs after the server checked the credentials, so it can read them. `api::server::credentials(&req)` returns what the request presented, one `Credential` per scheme, such as `Credential::Bearer("secret")`: the shop's rate limit counts each sender by it. `req.verified()` returns what your `verify_` methods returned, as the generated `SchemeValue` enum, and `req.security()` which alternative of the operation's `security` passed, as an `honig::SatisfiedSecurity`. An anonymous request has neither. A layer for any API, which does not know the generated types, gets the credentials with `req.presented()`: one `honig::Presented` per scheme, whose `Debug` hides the secrets.
+An [operation layer](layers.md) runs after the server checked the credentials, so it can read them. `api::server::credentials(&req)` returns what the request presented, one `Credential` per scheme, such as `Credential::Bearer("secret")`: the shop's rate limit counts each sender by it. `req.verified()` returns what your `verify_` methods returned, as the generated `SchemeValue` enum, and `req.security()` which alternative of the operation's `security` passed, as an `honig::SecurityRequirement`. An anonymous request has neither. A layer for any API, which does not know the generated types, gets the credentials with `req.presented()`: one `honig::Presented` per scheme, whose `Debug` hides the secrets.
 
 ## Verify a signed request
 

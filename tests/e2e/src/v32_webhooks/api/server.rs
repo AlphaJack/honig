@@ -174,7 +174,7 @@ pub mod webhooks {
         (Webhook::OnEvent, "POST"),
     ];
     type OpCall<A> = Call<
-        Option<::honig::SatisfiedSecurity<<Routes<A> as Operations>::Value>>,
+        Option<::honig::SecurityRequirement<<Routes<A> as Operations>::Value>>,
         Operation,
     >;
     static NEW_PRODUCT_OP: OperationSpec = OperationSpec::new(
@@ -293,7 +293,7 @@ fn dispatch<A: Api>(
     }
 }
 type OpCall<A> = Call<
-    Option<::honig::SatisfiedSecurity<<Routes<A> as Operations>::Value>>,
+    Option<::honig::SecurityRequirement<<Routes<A> as Operations>::Value>>,
     Operation,
 >;
 static SUBSCRIBE_OP: OperationSpec = ::honig::op!(ops::subscribe);
