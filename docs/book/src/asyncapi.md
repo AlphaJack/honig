@@ -8,7 +8,8 @@ Honig reads an AsyncAPI 3.0 or 3.1 description beside your OpenAPI description. 
 | Operation `bindings.http.method` | Method: `POST` for what the server receives and `GET` for what it sends when the binding gives none |
 | Operation `bindings.http.query` | One query parameter per property |
 | Message that the server receives | Request body |
-| Its `reply` | `200` response |
+| Its `reply` | Response of the `bindings.http.statusCode` of each reply message, `200` when it gives none |
+| Message `headers` and `bindings.http.headers` | Header parameters of a request, headers of a reply |
 | Messages that the server sends | `200` response streamed as JSON lines, or as `text/event-stream` events with the message as `data` |
 | Neither a reply nor a sent message | `204` response |
 
@@ -28,7 +29,6 @@ A document describes one application. An operation that answers with a `reply` s
 | Message headers | WebSocket |
 | Messages that one frame can't tell apart | WebSocket |
 | The `address` of a reply: it goes back on the connection of its request | WebSocket |
-| The `http` binding of a message: its headers and status code | HTTP |
 | A `send` of the server with a method other than `GET`: the application makes that request | HTTP |
 | The `reply` to a message that the server sends | HTTP |
 | A `send` of the server with the method of a `receive` that replies | HTTP |

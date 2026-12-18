@@ -5,6 +5,7 @@
 //! channel keeps its servers, its bindings and its messages by direction, whatever its protocol: the module of a
 //! protocol (`ws`) decides what it generates.
 
+use honig::http::StatusCode;
 use serde_json::{Map, Value, json};
 
 use crate::diag::Diagnostics;
@@ -121,8 +122,10 @@ pub(crate) struct Message {
     pub pointer: Pointer,
     /// Where its `headers` are, when it has them, and their schema.
     pub headers: Option<(Pointer, Value)>,
-    /// Where its `http` binding is, when it has one.
-    pub http: Option<Pointer>,
+    /// The `statusCode` of its `http` binding.
+    pub status: Option<StatusCode>,
+    /// Where the `headers` of its `http` binding are, when it has them, and their schema.
+    pub http_headers: Option<(Pointer, Value)>,
     /// Where its payload is written, when Honig moved it under `components/schemas`.
     pub payload: Option<Pointer>,
     /// The payload of each of its `examples`, with where it is written.
@@ -569,9 +572,7 @@ impl Reader<'_, '_> {
             let schema = self.payload(h, &at);
             (at, schema)
         });
-        let http = message
-            .pointer("/bindings/http")
-            .map(|_| join(&join(&at, Member::Bindings.as_str()), Member::Http.as_str()));
+        let (status, http_headers) = self.http_binding(&message, &at);
         let correlation = self.correlation(&message, &at);
         let examples = crate::json::array(&message, Member::Examples)
             .enumerate()
@@ -593,7 +594,8 @@ impl Reader<'_, '_> {
             schema,
             kind,
             media: media.clone(),
-            http: http.clone(),
+            status,
+            http_headers,
             correlation,
             pointer: at.clone(),
             headers,
@@ -640,6 +642,35 @@ impl Reader<'_, '_> {
                 json!({})
             }
         }
+    }
+
+    /// Returns the `statusCode` and the `headers` of the `http` binding of `message` at `at`.
+    fn http_binding(&mut self, message: &Value, at: &Pointer) -> (Option<StatusCode>, Option<(Pointer, Value)>) {
+        let at = join(&join(at, Member::Bindings.as_str()), Member::Http.as_str());
+        let Some((binding, at)) = message.pointer("/bindings/http").and_then(|b| self.resolve(b, &at)) else {
+            return (None, None);
+        };
+        let status = binding.keyword(Member::StatusCode).and_then(|code| {
+            let status = code.as_u64().and_then(|c| StatusCode::from_u16(u16::try_from(c).ok()?).ok()).filter(|s| {
+                s.is_informational()
+                    || s.is_success()
+                    || s.is_redirection()
+                    || s.is_client_error()
+                    || s.is_server_error()
+            });
+            if status.is_none() {
+                self.diags.error(
+                    join(&at, Member::StatusCode.as_str()),
+                    format!("`{code}` is no HTTP status code of RFC 9110: write a number of the classes 1xx to 5xx"),
+                );
+            }
+            status
+        });
+        let headers = binding.keyword(Member::Headers).map(|h| {
+            let at = join(&at, Member::Headers.as_str());
+            (at.clone(), schema_2020(h, &at, self.diags))
+        });
+        (status, headers)
     }
 
     /// Returns the pointer into the payload of `message`'s correlation ID.

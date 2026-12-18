@@ -10,10 +10,11 @@ pub enum Operation {
 /// Places an order.
 pub mod place_order {
     use ::honig::__private::{
-        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Incoming,
-        IntoArg, JsonText, Message, apply_auth, body_response, check_media,
-        check_media_of, json_decode, json_encode_unchecked, new_request, response_parts,
-        unexpected_status,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Explode,
+        Incoming, IntoArg, JsonText, Message, Serialization, Shape, Style, apply_auth,
+        body_response, check_media, check_media_of, decode_header, encode_header,
+        from_param, header_error, joined_header, json_decode, json_encode_unchecked,
+        new_request, new_response, response_parts, unexpected_status,
     };
     use ::honig::http;
     use super::super::types;
@@ -84,29 +85,77 @@ pub mod place_order {
         }
     }
     #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct Success {
+        pub body: types::Placed,
+        pub location: String,
+    }
+    #[derive(Debug, Clone, PartialEq, Eq)]
     pub enum Response {
         /// The reply.
-        Ok(types::Placed),
+        Created { body: types::Placed, location: String },
+        /// The reply.
+        UnprocessableEntity(types::Rejected),
     }
     impl std::fmt::Display for Response {
         fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
             match self {
-                Self::Ok(body) => write!(f, "status 200 (Ok): {}", JsonText(body)),
+                Self::Created { body, .. } => {
+                    write!(f, "status 201 (Created): {}", JsonText(body))
+                }
+                Self::UnprocessableEntity(body) => {
+                    write!(f, "status 422 (UnprocessableEntity): {}", JsonText(body))
+                }
             }
         }
     }
     impl std::error::Error for Response {}
-    pub type ErrorResponse = std::convert::Infallible;
-    impl Response {
-        #[must_use]
-        pub fn into_result(self) -> Result<types::Placed, ErrorResponse> {
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum ErrorResponse {
+        /// The reply.
+        UnprocessableEntity(types::Rejected),
+    }
+    impl std::fmt::Display for ErrorResponse {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
             match self {
-                Self::Ok(body) => Ok(body),
+                Self::UnprocessableEntity(body) => {
+                    write!(f, "status 422 (UnprocessableEntity): {}", JsonText(body))
+                }
+            }
+        }
+    }
+    impl std::error::Error for ErrorResponse {}
+    impl ErrorResponse {
+        #[must_use]
+        pub fn status(&self) -> http::StatusCode {
+            match self {
+                Self::UnprocessableEntity(..) => http::StatusCode::UNPROCESSABLE_ENTITY,
+            }
+        }
+    }
+    impl From<ErrorResponse> for ::honig::ClientError {
+        fn from(e: ErrorResponse) -> Self {
+            Self::ErrorResponse {
+                status: e.status(),
+                response: Box::new(e),
+            }
+        }
+    }
+    impl Response {
+        pub fn into_result(self) -> Result<Success, ErrorResponse> {
+            match self {
+                Self::Created { body, location } => Ok(Success { body, location }),
+                Self::UnprocessableEntity(body) => {
+                    Err(ErrorResponse::UnprocessableEntity(body))
+                }
             }
         }
         #[must_use]
-        pub const fn ok(body: types::Placed) -> Self {
-            Self::Ok(body)
+        pub const fn created(body: types::Placed, location: String) -> Self {
+            Self::Created { body, location }
+        }
+        #[must_use]
+        pub const fn unprocessable_entity(body: types::Rejected) -> Self {
+            Self::UnprocessableEntity(body)
         }
     }
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
@@ -136,11 +185,30 @@ pub mod place_order {
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = response_parts(resp);
         let status = head.status.as_u16();
-        if head.status == http::StatusCode::OK {
-            check_media_of(&head, &body, &["application/json"])?;
-            json_decode(Some(status), &body).map(Response::Ok)
-        } else {
-            unexpected_status(head, body)
+        match head.status {
+            http::StatusCode::CREATED => {
+                check_media_of(&head, &body, &["application/json"])?;
+                Ok(Response::Created {
+                    body: json_decode(Some(status), &body)?,
+                    location: from_param(
+                            decode_header(
+                                    joined_header(&head.headers, "Location").as_deref(),
+                                    "/header/Location",
+                                    Style::Simple,
+                                    Shape::Primitive,
+                                    Explode(false),
+                                )
+                                .map_err(|e| header_error(head.status, &body, e))?,
+                            "/header/Location",
+                        )
+                        .map_err(|e| header_error(head.status, &body, e))?,
+                })
+            }
+            http::StatusCode::UNPROCESSABLE_ENTITY => {
+                check_media_of(&head, &body, &["application/json"])?;
+                json_decode(Some(status), &body).map(Response::UnprocessableEntity)
+            }
+            _ => unexpected_status(head, body),
         }
     }
     impl DecodeRequest for Params {
@@ -159,13 +227,31 @@ pub mod place_order {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let Self::Ok(body) = &self;
             Ok(
-                body_response(
-                    http::StatusCode::OK,
-                    "application/json",
-                    json_encode_unchecked(body)?,
-                ),
+                match &self {
+                    Self::Created { body, location } => {
+                        let mut r = new_response(http::StatusCode::CREATED);
+                        if let Some(h) = encode_header(
+                            &location,
+                            Serialization::SIMPLE,
+                        )? {
+                            Message::set_header(&mut r, "Location", h)?;
+                        }
+                        Message::set_body(
+                            &mut r,
+                            "application/json",
+                            json_encode_unchecked(body)?,
+                        );
+                        r
+                    }
+                    Self::UnprocessableEntity(body) => {
+                        body_response(
+                            http::StatusCode::UNPROCESSABLE_ENTITY,
+                            "application/json",
+                            json_encode_unchecked(body)?,
+                        )
+                    }
+                },
             )
         }
     }

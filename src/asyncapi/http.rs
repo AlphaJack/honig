@@ -1,10 +1,12 @@
 //! HTTP: the AsyncAPI channels that `http` and `https` servers carry, as the operations of `OpenAPI` paths.
 //!
 //! A channel becomes the path of its address. Its operations of one method become one `OpenAPI` operation: the
-//! messages the server receives are its request body, the replies to them its response, and the messages it sends a
-//! streamed response, one item per message. The `http` binding of an operation gives its method, `POST` for what the
-//! server receives and `GET` for what it sends when it gives none, and its `query`.
+//! messages the server receives are its request body, the replies to them its responses by the `statusCode` of their
+//! `http` binding, and the messages it sends a streamed response, one item per message. The `http` binding of an
+//! operation gives its method, `POST` for what the server receives and `GET` for what it sends when it gives none,
+//! and its `query`.
 
+use honig::http::StatusCode;
 use serde_json::{Map, Value, json};
 
 use crate::asyncapi::Placed;
@@ -51,18 +53,10 @@ pub(crate) fn read(channels: &[Channel], openapi: &mut Value, diags: &mut Diagno
             }
             op[Member::Responses.as_str()] = match (answers.is_empty(), sent.is_empty()) {
                 (true, true) => json!({ "204": { Member::Description.as_str(): "Received." } }),
-                (false, _) => {
-                    let headers = headers(&answers, &schemas, diags).into_iter().filter_map(|p| {
-                        let Value::Object(mut p) = p else { return None };
-                        p.remove(Member::In.as_str());
-                        let Some(Value::String(name)) = p.remove(Member::Name.as_str()) else { return None };
-                        Some((name, Value::Object(p)))
-                    });
-                    let content = content(&answers, false, diags);
-                    json!({ "200": { Member::Description.as_str(): "The reply.", Member::Content.as_str(): content, Member::Headers.as_str(): Map::from_iter(headers) } })
-                }
+                (false, _) => responses(&answers, &schemas, diags),
                 (true, false) => {
-                    for at in sent.iter().filter_map(|m| m.headers.as_ref().map(|(at, _)| at)) {
+                    let header_sets = sent.iter().flat_map(|m| [&m.headers, &m.http_headers]);
+                    for at in header_sets.filter_map(|h| h.as_ref().map(|(at, _)| at)) {
                         diags.warning(at.clone(), "an item of a stream has no headers: these are left out");
                     }
                     json!({ "200": { Member::Description.as_str(): "One item per message.", Member::Content.as_str(): content(&sent, true, diags) } })
@@ -179,12 +173,6 @@ fn answers<'c>(channel: &'c Channel, received: &[&Message]) -> Vec<&'c Message> 
 fn content(messages: &[&Message], stream: bool, diags: &mut Diagnostics) -> Value {
     let mut content = Map::new();
     for m in messages {
-        if let Some(at) = &m.http {
-            diags.warning(
-                at.clone(),
-                "Honig reads no `http` binding of a message: its headers and status code are left out",
-            );
-        }
         let schema = match m.kind {
             Kind::Json => {
                 json!({ Keyword::Ref.as_str(): format!("#{}", Pointer::component(Member::Schemas, &m.schema)) })
@@ -226,13 +214,36 @@ fn content(messages: &[&Message], stream: bool, diags: &mut Diagnostics) -> Valu
     Value::Object(content)
 }
 
+/// Returns a response per status code of `answers`: the `statusCode` of their `http` binding, `200` when it gives none.
+fn responses(answers: &[&Message], schemas: &Map<String, Value>, diags: &mut Diagnostics) -> Value {
+    let mut responses = Map::new();
+    for m in answers {
+        let status = m.status.unwrap_or(StatusCode::OK);
+        if responses.contains_key(status.as_str()) {
+            continue;
+        }
+        let answers: Vec<&Message> =
+            answers.iter().filter(|a| a.status.unwrap_or(StatusCode::OK) == status).copied().collect();
+        let headers = headers(&answers, schemas, diags).into_iter().filter_map(|p| {
+            let Value::Object(mut p) = p else { return None };
+            p.remove(Member::In.as_str());
+            let Some(Value::String(name)) = p.remove(Member::Name.as_str()) else { return None };
+            Some((name, Value::Object(p)))
+        });
+        let content = content(&answers, false, diags);
+        responses.insert(status.as_str().to_owned(), json!({ Member::Description.as_str(): "The reply.", Member::Content.as_str(): content, Member::Headers.as_str(): Map::from_iter(headers) }));
+    }
+    Value::Object(responses)
+}
+
 /// Returns a header parameter per header of `messages`, required when every message requires it.
 fn headers(messages: &[&Message], schemas: &Map<String, Value>, diags: &mut Diagnostics) -> Vec<Value> {
     let each: Vec<Vec<Value>> = messages
         .iter()
-        .map(|m| match &m.headers {
-            Some((at, schema)) => crate::asyncapi::ws::properties(schema, "header", schemas, at, diags),
-            None => vec![],
+        .map(|m| {
+            let sets = [&m.headers, &m.http_headers].into_iter().flatten();
+            sets.flat_map(|(at, schema)| crate::asyncapi::ws::properties(schema, "header", schemas, at, diags))
+                .collect()
         })
         .collect();
     let same = |a: &Value, b: &Value| {
@@ -389,16 +400,16 @@ operations:
   watchOrders: {action: send, channel: {$ref: '#/channels/orders'}}
 ";
 
-    /// A receive is a `POST` with its message as the body and its reply as the response, a send a `GET` that streams
-    /// its messages as JSON lines, and the `http` binding gives another method. The server's `pathname` is part of
-    /// the server URL, as the path of an `OpenAPI` server is.
+    /// A receive is a `POST` with its message as the body and its reply as the response of the `statusCode` of its
+    /// `http` binding, a send a `GET` that streams its messages as JSON lines, and the `http` binding gives another
+    /// method. The server's `pathname` is part of the server URL, as the path of an `OpenAPI` server is.
     #[test]
     fn each_operation_becomes_an_operation_of_the_path_of_its_channel() {
         let (openapi, _) = read(SHOP);
         let place = &openapi["paths"]["/orders"]["post"];
         assert_eq!(place["operationId"], "placeOrder");
         assert_eq!(place["requestBody"]["content"]["application/json"]["schema"]["$ref"], "#/components/schemas/order");
-        let reply = &place["responses"]["200"]["content"]["application/json"]["schema"];
+        let reply = &place["responses"]["201"]["content"]["application/json"]["schema"];
         assert_eq!(reply["$ref"], "#/components/schemas/accepted");
         assert_eq!(openapi["servers"], json!([{"url": "https://shop.example.com/v1"}]));
         let watch = &openapi["paths"]["/stock/{productId}"]["get"];
@@ -410,9 +421,8 @@ operations:
     }
 
     /// A method that HTTP lacks leaves its operation out, and so does a send with a method other than `GET`: the
-    /// application makes that request. A message's `http` binding is not read, the headers of a streamed item are left
-    /// out, the reply to a request that the application sends is left out, and so is a send of the method of a reply:
-    /// each warns.
+    /// application makes that request. The headers of a streamed item are left out, the reply to a request that the
+    /// application sends is left out, and so is a send of the method of a reply: each warns.
     #[test]
     fn an_unknown_method_and_a_message_binding_warn() {
         let (openapi, diags) = read(SHOP);
@@ -422,9 +432,7 @@ operations:
             warned,
             [
                 "/operations/confirmOrder/bindings/http/method",
-                "/channels/orders/messages/accepted/bindings/http",
                 "/operations/watchOrders",
-                "/channels/orders/messages/accepted/bindings/http",
                 "/operations/purgeStock/bindings/http/method",
                 "/operations/askRestock/reply",
                 "/channels/stock/messages/level/headers"
@@ -499,6 +507,39 @@ operations:
         let located: Vec<(&str, &str)> =
             parameters.iter().map(|p| (p["name"].as_str().unwrap(), p["in"].as_str().unwrap())).collect();
         assert_eq!(located, [("productId", "path"), ("locale", "query"), ("productId", "query")]);
+    }
+
+    /// The `headers` of the `http` binding of a message are HTTP headers beside its own `headers`, and a `statusCode`
+    /// that is no HTTP status code fails.
+    #[test]
+    fn the_http_binding_of_a_message_gives_headers_and_a_status_code() {
+        let (openapi, diags) = read(
+            r"
+asyncapi: 3.1.0
+info: {title: Shop, version: 1.0.0}
+servers:
+  shop: {host: shop.example.com, protocol: https}
+channels:
+  orders:
+    address: /orders
+    messages:
+      order:
+        payload: {type: object}
+        bindings: {http: {headers: {type: object, properties: {Idempotency-Key: {type: string}}}}}
+      placed: {payload: {type: object}, bindings: {http: {statusCode: 700}}}
+operations:
+  placeOrder:
+    action: receive
+    channel: {$ref: '#/channels/orders'}
+    messages: [{$ref: '#/channels/orders/messages/order'}]
+    reply: {messages: [{$ref: '#/channels/orders/messages/placed'}]}
+",
+        );
+        let parameters = &openapi["paths"]["/orders"]["post"]["parameters"];
+        assert_eq!(*parameters, json!([{"name": "Idempotency-Key", "in": "header", "schema": {"type": "string"}}]));
+        let errors: Vec<&str> = diags.iter().map(|d| d.pointer.as_str()).collect();
+        assert_eq!(errors, ["/channels/orders/messages/placed/bindings/http/statusCode"]);
+        assert!(diags.has_errors());
     }
 
     /// The `query` of the binding's own example generates: a boolean `additionalProperties` is allowed.
