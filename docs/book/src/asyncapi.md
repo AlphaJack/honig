@@ -23,6 +23,7 @@ A document describes one application. An operation that answers with a `reply` s
 | Servers of other protocols, such as `mqtt` or `kafka` | All |
 | A schema format other than JSON Schema, such as Avro: the payload is any JSON value | All |
 | A security scheme that no HTTP request carries, such as `userPassword` or `X509` | All |
+| The `security` of a server other than the first of the channel that lists one: requests check the first | All |
 | A correlation ID outside the payload | WebSocket |
 | A handshake method other than `GET` | WebSocket |
 | Message headers | WebSocket |
