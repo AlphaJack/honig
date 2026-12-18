@@ -136,6 +136,7 @@ const FILE_HINTS: Record<string, string> = {
   "mod.rs": "Loads the other files and exports what you use.",
   "types.rs": "The schemas as Rust types.",
   "operations.rs": "Each operation's input and responses.",
+  "channels.rs": "The messages of each channel.",
   "client.rs": "The client: one method per operation.",
   "server.rs": "The trait you implement, and the server.",
   "tests.rs": "Checks that each example decodes.",
