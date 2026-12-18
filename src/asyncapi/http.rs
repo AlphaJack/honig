@@ -36,9 +36,7 @@ pub(crate) fn read(channels: &[Channel], openapi: &mut Value, diags: &mut Diagno
             let mut parameters = parameters(channel, address, &ops, &mut schemas, &at, diags);
             parameters.extend(headers(&received, &schemas, diags));
             let mut op = json!({ Member::OperationId.as_str(): ops[0].key, Member::Parameters.as_str(): parameters, Member::Responses.as_str(): {} });
-            if let Some(doc) = ops.iter().find_map(|o| o.doc.clone()) {
-                op[Member::Summary.as_str()] = Value::String(doc);
-            }
+            docs(&mut op, &ops);
             if !received.is_empty() {
                 op[Member::RequestBody.as_str()] = json!({ Member::Required.as_str(): true, Member::Content.as_str(): content(&received, false, diags) });
             }
@@ -82,6 +80,29 @@ pub(crate) fn read(channels: &[Channel], openapi: &mut Value, diags: &mut Diagno
         openapi[Member::Components.as_str()][Member::Schemas.as_str()] = Value::Object(schemas);
     }
     placed
+}
+
+/// Sets the `summary`, `description` and `externalDocs` of the first of `ops` that has each on `op`, and the tags of
+/// all of `ops`.
+fn docs(op: &mut Value, ops: &[&Operation]) {
+    if let Some(summary) = ops.iter().find_map(|o| o.summary.clone()) {
+        op[Member::Summary.as_str()] = Value::String(summary);
+    }
+    if let Some(description) = ops.iter().find_map(|o| o.description.clone()) {
+        op[Member::Description.as_str()] = Value::String(description);
+    }
+    if let Some(docs) = ops.iter().find_map(|o| o.external_docs.clone()) {
+        op[Member::ExternalDocs.as_str()] = docs;
+    }
+    let mut tags: Vec<&String> = vec![];
+    for tag in ops.iter().flat_map(|o| &o.tags) {
+        if !tags.contains(&tag) {
+            tags.push(tag);
+        }
+    }
+    if !tags.is_empty() {
+        op[Member::Tags.as_str()] = json!(tags);
+    }
 }
 
 /// Returns `channel` of a document that describes the client as the server sees it: what the client sends, the server
@@ -631,5 +652,44 @@ components:
         assert_eq!(openapi["paths"]["/orders"]["post"]["security"], json!([{"partner": []}]));
         let warned: Vec<&str> = diags.iter().map(|d| d.pointer.as_str()).collect();
         assert_eq!(warned, ["/servers/backoffice/security", "/servers/intranet"]);
+    }
+
+    /// An operation keeps its `summary`, `description`, the name of each of its `tags` and its `externalDocs`, their
+    /// references followed. The operations of one method share their tags.
+    #[test]
+    fn an_operation_keeps_its_docs_and_tags() {
+        let (openapi, diags) = read(
+            r"
+asyncapi: 3.1.0
+info: {title: Shop, version: 1.0.0}
+servers:
+  shop: {host: shop.example.com, protocol: https}
+channels:
+  orders: {address: /orders}
+operations:
+  placeOrder:
+    action: receive
+    channel: {$ref: '#/channels/orders'}
+    summary: Places an order.
+    description: The order ships once paid.
+    tags: [{name: orders}, {$ref: '#/components/tags/sales'}]
+    externalDocs: {$ref: '#/components/externalDocs/ordering'}
+  auditOrder:
+    action: receive
+    channel: {$ref: '#/channels/orders'}
+    tags: [{name: audit}, {name: orders}]
+components:
+  tags:
+    sales: {name: sales}
+  externalDocs:
+    ordering: {url: 'https://shop.example.com/docs/ordering'}
+",
+        );
+        assert!(!diags.has_errors(), "{diags:?}");
+        let place = &openapi["paths"]["/orders"]["post"];
+        assert_eq!(place["summary"], "Places an order.");
+        assert_eq!(place["description"], "The order ships once paid.");
+        assert_eq!(place["tags"], json!(["orders", "sales", "audit"]));
+        assert_eq!(place["externalDocs"], json!({"url": "https://shop.example.com/docs/ordering"}));
     }
 }

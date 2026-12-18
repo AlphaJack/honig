@@ -4,7 +4,7 @@
 use proc_macro2::TokenStream;
 use quote::quote;
 
-use crate::asyncapi::read::{Kind, Message};
+use crate::asyncapi::read::{Kind, Message, Operation};
 use crate::asyncapi::ws::Socket;
 use crate::emit::rust::asyncapi::ws::channels::{
     argument, client_asks, decode_path, encode_path, json, message_type, method, operation, schema_type, sides, wrap,
@@ -84,7 +84,7 @@ pub(crate) fn handles(api: &Api, space: &Space<'_>) -> TokenStream {
                 encode_path(channel, from_client, "ClientMessage", &quote!(super::channels)),
                 wrap(ty, from_client, m),
             );
-            let doc = doc_opt(operation(channel, m, true).and_then(|op| op.doc.as_deref()));
+            let doc = doc_opt(operation(channel, m, true).and_then(Operation::doc));
             Some(quote! {
                 #doc
                 pub async fn #name(&self, message: #arg) -> Result<(), ::honig::ClientError> {

@@ -4,7 +4,7 @@
 use proc_macro2::TokenStream;
 use quote::quote;
 
-use crate::asyncapi::read::Message;
+use crate::asyncapi::read::{Message, Operation};
 use crate::asyncapi::ws::Socket;
 use std::collections::BTreeSet;
 
@@ -110,7 +110,7 @@ pub(crate) fn api_items(api: &Api, space: &Space<'_>) -> TokenStream {
             let handler = snake_ident(&h.name);
             let arg = argument(m, &quote!(super::types), space);
             let returns = outcome(channel, m, &quote!(super), space);
-            let doc = doc_opt(operation(channel, m, true).and_then(|op| op.doc.as_deref()));
+            let doc = doc_opt(operation(channel, m, true).and_then(Operation::doc));
             quote! {
                 #doc
                 fn #handler(&self, socket: &mut Self::#socket, message: #arg) -> impl Future<Output = #returns> + Send;
@@ -358,7 +358,7 @@ pub(crate) fn handshake_sender(channel: &Socket, space: &Space<'_>, imports_type
     let encode = encode_path(channel, from_server, "ServerMessage", &channels);
     let pushers = pushes.iter().map(|m| {
         let (name, arg, value) = (method(channel, m, false), argument(m, &types, space), wrap(&ty, from_server, m));
-        let doc = doc_opt(operation(channel, m, false).and_then(|op| op.doc.as_deref()));
+        let doc = doc_opt(operation(channel, m, false).and_then(Operation::doc));
         quote! {
             #doc
             pub async fn #name(&self, message: #arg) -> Result<(), ::honig::websocket::SocketError> {
