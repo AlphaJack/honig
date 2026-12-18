@@ -1,7 +1,7 @@
 //! Deploy: the API for a web app on another site, with gzip both ways and a limit on the inflated body.
 
 use honig::Body;
-use honig::http::{HeaderName, HeaderValue, Method, Request, header};
+use honig::http::{Error, HeaderName, HeaderValue, Method, Request, header};
 use shop::Shop;
 use shop::api::internal as api;
 use std::io::Write as _;
@@ -11,7 +11,7 @@ use tower::ServiceExt as _;
 const APP: &str = "https://app.example.com";
 
 /// A preflight of `POST /products` from `origin`, as a browser sends it before the request itself.
-fn preflight(origin: &str) -> Result<Request<Body>, honig::http::Error> {
+fn preflight(origin: &str) -> Result<Request<Body>, Error> {
     Request::options("/products")
         .header(header::HOST, "localhost")
         .header(header::ORIGIN, origin)

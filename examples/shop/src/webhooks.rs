@@ -14,6 +14,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use crate::api::internal::{self as api, types};
 use crate::store::lock;
+use honig::ReqwestTransport;
 
 // ANCHOR: signed-body
 /// The key from which the shop derives the key of each receiver. A real one comes from the configuration.
@@ -138,7 +139,7 @@ pub async fn sender(url: &str) -> Result<api::WebhookClient, String> {
     }
     // The connection uses the addresses checked here: the name cannot resolve to another one in between.
     let client = builder().resolve_to_addrs(host, &addrs).build().map_err(|e| e.to_string())?;
-    Ok(signed(honig::ReqwestTransport::with_client(client), receiver_key(url.as_str())?))
+    Ok(signed(ReqwestTransport::with_client(client), receiver_key(url.as_str())?))
 }
 
 /// Returns the client settings of `sender`. A redirect or a proxy would reach an address that `sender` never checked.

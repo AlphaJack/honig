@@ -5,6 +5,7 @@ use crate::api::public;
 use crate::telemetry::{Metrics, WideEvents};
 use crate::{Shop, layers};
 use clap::{Parser, Subcommand};
+use honig::ReqwestTransport;
 use std::io::Write;
 use std::sync::Arc;
 use std::time::Duration;
@@ -196,7 +197,7 @@ fn telemetry(metrics: Metrics) -> impl tracing::Subscriber {
 /// Connects to the internal API at `addr` with the bearer token `token`.
 fn connect(addr: &str, token: &str) -> Result<api::Client, api::ClientError> {
     let base_url = format!("http://{addr}/api/internal/v1");
-    Ok(api::Client::new(base_url, honig::ReqwestTransport::new())?.with_bearer(token))
+    Ok(api::Client::new(base_url, ReqwestTransport::new())?.with_bearer(token))
 }
 // ANCHOR_END: client
 

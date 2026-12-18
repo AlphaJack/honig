@@ -1,11 +1,12 @@
 //! The shipping fee decodes into the shop's own `Cents`, which refuses more than two decimal places.
 
+use honig::__private::xml_decode;
 use shop::Cents;
 use shop::shipping::types::Fee;
 
 fn fee(amount: &str) -> Result<Fee, honig::ClientError> {
     let wire = format!("<Fee currency=\"EUR\">{amount}</Fee>");
-    honig::__private::xml_decode(Some(200), wire.as_bytes())
+    xml_decode(Some(200), wire.as_bytes())
 }
 
 #[test]

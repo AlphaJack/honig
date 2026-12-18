@@ -10,6 +10,7 @@ use crate::api::internal::{self as api, operations as ops, types};
 use crate::api::public;
 use crate::store::{digest, lock, unexpired};
 use crate::{Label, Shop, TOKEN};
+use honig::CacheValidators;
 
 // ANCHOR: catalog
 /// The products, their photos and their stock, in memory.
@@ -234,7 +235,7 @@ impl api::Api for Shop {
         }
         // 412 when `If-Match` names another version. `None`: no photo yet, which `If-Match: *` refuses.
         let check = |photos: &BTreeMap<i64, Photo>| {
-            req.context.preconditions(photos.get(&id).map(Photo::etag).as_deref().map(honig::CacheValidators::etag))
+            req.context.preconditions(photos.get(&id).map(Photo::etag).as_deref().map(CacheValidators::etag))
         };
         // Before a byte of the upload arrives: a stale client sends no photo for nothing.
         check(&self.catalog.photos())?;

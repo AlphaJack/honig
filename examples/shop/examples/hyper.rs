@@ -8,6 +8,8 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use futures_util::future::Either;
+use honig::ReqwestTransport;
+use honig::http::Request;
 use honig::websocket::hyper::Handoff;
 use hyper::body::Incoming;
 use hyper_util::rt::{TokioExecutor, TokioIo};
@@ -29,7 +31,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let public = Handoff::new(public::Server::new(Arc::clone(&shop)).into_service(), TokioExecutor::new());
     let internal = internal::Server::new(shop).into_service();
     // One service picks the API by the prefix of the path. Each server accepts the path with its base path.
-    let service = tower::service_fn(move |request: honig::http::Request<Incoming>| {
+    let service = tower::service_fn(move |request: Request<Incoming>| {
         if request.uri().path().starts_with("/api/internal/") {
             Either::Left(internal.clone().oneshot(request))
         } else {
@@ -59,12 +61,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let runtime = tokio::runtime::Builder::new_current_thread().enable_all().build()?;
     runtime.block_on(async {
         let base = format!("http://{addr}");
-        let staff = internal::Client::new(format!("{base}/api/internal/v1"), honig::ReqwestTransport::new())?
-            .with_bearer(shop::TOKEN);
+        let staff =
+            internal::Client::new(format!("{base}/api/internal/v1"), ReqwestTransport::new())?.with_bearer(shop::TOKEN);
         let jar = internal::types::JarRequest::new("Acacia honey");
         let created = staff.create_product(jar).await?;
         println!("internal: created {}", created.into_result()?.name());
-        let shopper = public::Client::new(format!("{base}/api/v1"), honig::ReqwestTransport::new())?;
+        let shopper = public::Client::new(format!("{base}/api/v1"), ReqwestTransport::new())?;
         let products = shopper.list_products().await?.into_result()?;
         println!("public:   {} product, {}", products.len(), products[0].name());
         let chat = shopper.with_session("s-ann".to_owned()).open_support().await?;
@@ -109,7 +111,7 @@ async fn accept<S>(
     shutdown: impl Future<Output = ()>,
 ) -> std::io::Result<()>
 where
-    S: tower::Service<honig::http::Request<Incoming>, Response = honig::Response> + Clone + Send + 'static,
+    S: tower::Service<Request<Incoming>, Response = honig::Response> + Clone + Send + 'static,
     S::Error: Into<Box<dyn std::error::Error + Send + Sync>>,
     S::Future: Send + 'static,
 {
@@ -139,7 +141,7 @@ where
         let mut stream = TimeoutStream::new(stream);
         stream.set_write_timeout(Some(WRITE_TIMEOUT));
         let stream = Box::pin(stream);
-        let service = service.clone().map_request(move |mut request: honig::http::Request<Incoming>| {
+        let service = service.clone().map_request(move |mut request: Request<Incoming>| {
             request.extensions_mut().insert(addr);
             request
         });
