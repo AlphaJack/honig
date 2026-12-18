@@ -23,6 +23,7 @@ use std::convert::Infallible;
 
 use std::sync::Arc;
 use std::sync::Mutex;
+use subtle::ConstantTimeEq as _;
 
 use e2e::v32_coverage::api::{self, operations as ops, types};
 use honig::http::StatusCode;
@@ -222,18 +223,18 @@ fn lamp_numbered(id: i64) -> Result<types::Product, api::BuildError> {
 
 impl api::Api for Products {
     type Bearer = ();
-    type ApiKey = ();
+    type ApiKey = String;
     type Oauth2 = ();
 
     fn error_response(rejection: api::RejectedRequest) -> api::Response {
         rejection.response()
     }
 
-    async fn verify_bearer(&self, _: &str, _: &api::Request) -> Result<Option<()>, api::ApiError> {
-        Ok(Some(()))
+    async fn verify_bearer(&self, token: &str, _: &api::Request) -> Result<Option<()>, api::ApiError> {
+        Ok((!bool::from(token.as_bytes().ct_eq(REFUSED_BEARER.as_bytes()))).then_some(()))
     }
-    async fn verify_api_key(&self, _: &str, _: &api::Request) -> Result<Option<()>, api::ApiError> {
-        Ok(Some(()))
+    async fn verify_api_key(&self, key: &str, _: &api::Request) -> Result<Option<String>, api::ApiError> {
+        Ok(Some(key.to_owned()))
     }
     async fn verify_oauth2(
         &self,
@@ -550,7 +551,8 @@ impl api::Api for Products {
         Err(not_implemented())
     }
 
-    async fn ping(&self, _: ops::ping::Request<Self>) -> Result<ops::ping::Response, api::ApiError> {
+    async fn ping(&self, req: ops::ping::Request<Self>) -> Result<ops::ping::Response, api::ApiError> {
+        self.keep(&req.security);
         Err(not_implemented())
     }
 
@@ -561,6 +563,26 @@ impl api::Api for Products {
     async fn unarchive(&self, _: ops::unarchive::Request<Self>) -> Result<ops::unarchive::Response, api::ApiError> {
         Err(not_implemented())
     }
+}
+
+/// A token that `bearer` refuses and `oauth2` accepts.
+const REFUSED_BEARER: &str = "oauth2 only";
+
+/// The description lists `oauth2` before `api_key` in its third alternative. Its variant has a field per scheme in
+/// name order, and each field gets the value of its own scheme.
+#[tokio::test]
+#[expect(deprecated, reason = "`oauth2` is deprecated in the description on purpose")]
+async fn an_alternative_of_two_schemes_passes_each_its_value() {
+    let products = Arc::new(Products::default());
+    let service = api::Server::new(Arc::clone(&products)).into_service();
+    let client = api::Client::new("", service).unwrap().with_oauth2(REFUSED_BEARER).with_api_key("k1");
+    let answer = client.ping().await;
+    assert!(matches!(answer, Ok(ops::ping::Response::Default { .. })), "{answer:?}");
+    let passed = products.last::<ops::ping::Security<Products>>();
+    let Some(ops::ping::Security::ApiKeyAndOauth2 { api_key, oauth2: () }) = passed else {
+        panic!("the API key and the token: {passed:?}")
+    };
+    assert_eq!(api_key, "k1");
 }
 
 /// A client whose requests reach `products` through the API server.
@@ -918,6 +940,16 @@ fn optional_const_properties_hold_only_their_value() {
     assert_eq!(t.as_ref().kind, Some(types::TextNoteKind));
     let none: types::TextNote = serde_json::from_value(json!({"text": "hi"})).unwrap();
     assert_eq!(none.as_ref().kind, None);
+}
+
+/// An optional property that may not be `null` is absent or has a value: `null` is refused, and an absent one is
+/// left out again.
+#[test]
+fn an_optional_property_refuses_null() {
+    let absent: types::TextNote = serde_json::from_value(json!({"text": "hi"})).unwrap();
+    assert_eq!(serde_json::to_value(&absent).unwrap(), json!({"text": "hi"}));
+    let null = serde_json::from_value::<types::TextNote>(json!({"text": "hi", "point": null}));
+    assert!(null.is_err(), "`point` is no nullable array");
 }
 
 #[test]
