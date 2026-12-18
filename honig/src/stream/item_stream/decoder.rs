@@ -436,6 +436,19 @@ mod tests {
         assert!(matches!(decoder.poll_item(&mut cx), std::task::Poll::Ready(Some(Ok(true)))));
     }
 
+    /// Events that arrive one per frame keep the buffer to a few events, and each one decodes whole.
+    #[test]
+    fn the_buffer_drops_the_events_already_returned() {
+        let frames: Vec<_> = (100..400).map(|n| Ok(bytes::Bytes::from(format!("data: {n}\n\n")))).collect();
+        let body = super::ByteStream::chunks(futures_util::stream::iter(frames), None);
+        let mut decoder = super::Decoder::<u32>::new(None, body, super::State::of(Framing::Sse));
+        let mut cx = std::task::Context::from_waker(std::task::Waker::noop());
+        for n in 100..400 {
+            assert!(matches!(decoder.poll_item(&mut cx), std::task::Poll::Ready(Some(Ok(m))) if m == n));
+            assert!(decoder.buf.len() <= 3 * "data: 100\n\n".len(), "{} bytes after {n}", decoder.buf.len());
+        }
+    }
+
     #[test]
     fn the_wait_doubles_up_to_a_minute_or_the_retry() {
         let s = Duration::from_secs;

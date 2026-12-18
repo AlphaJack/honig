@@ -837,6 +837,34 @@ mod tests {
         assert!(matches!(read(stream).first(), Some(Err(crate::ClientError::TooLarge(2)))));
     }
 
+    /// A line in pieces of exactly `max_item_bytes` is read.
+    #[test]
+    fn a_line_in_pieces_may_have_max_item_bytes() {
+        let stream = ItemStream::<i32>::new(None, pieces(&["123", "\n"]), Framing::JsonLines).max_item_bytes(3);
+        assert_eq!(read(stream).into_iter().map(Result::unwrap).collect::<Vec<_>>(), [123]);
+    }
+
+    /// Parts that arrive in pieces of each size decode as the whole body does, with a preamble or without one.
+    #[cfg(feature = "base64")]
+    #[test]
+    fn multipart_parts_in_pieces_of_each_size_decode() {
+        let parts =
+            "Content-Type: application/json\r\n\r\n1\r\n--b\r\nContent-Type: application/json\r\n\r\n2\r\n--b--\r\n";
+        let bare = "--b\r\n\r\n1\r\n--b\r\n\r\n2\r\n--b--\r\n".to_owned();
+        for text in [format!("--b\r\n{parts}"), format!("the preamble\r\n--b\r\n{parts}"), bare] {
+            for size in 1..=text.len() {
+                let pieces: Vec<_> = text.as_bytes().chunks(size).map(|p| Ok(Bytes::copy_from_slice(p))).collect();
+                let body = ByteStream::chunks(futures_util::stream::iter(pieces), None);
+                let items = read(ItemStream::<i32>::multipart(None, body, "multipart/mixed; boundary=b"));
+                assert_eq!(
+                    items.into_iter().map(Result::unwrap).collect::<Vec<_>>(),
+                    [1, 2],
+                    "pieces of {size}: {text:?}"
+                );
+            }
+        }
+    }
+
     /// Parts that arrive a byte at a time, after delimiter lines with transport padding (RFC 2046 section 5.1.1),
     /// decode as the whole body does.
     #[cfg(feature = "base64")]
