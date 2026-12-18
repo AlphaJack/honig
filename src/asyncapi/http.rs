@@ -479,4 +479,37 @@ operations:
             parameters.iter().map(|p| (p["name"].as_str().unwrap(), p["in"].as_str().unwrap())).collect();
         assert_eq!(located, [("productId", "path"), ("locale", "query"), ("productId", "query")]);
     }
+
+    /// The `query` of the binding's own example generates: a boolean `additionalProperties` is allowed.
+    #[test]
+    fn a_query_may_refuse_additional_properties() {
+        let (openapi, diags) = read(
+            r"
+asyncapi: 3.1.0
+info: {title: Shop, version: 1.0.0}
+servers:
+  shop: {host: shop.example.com, protocol: https}
+channels:
+  employees: {address: /employees}
+operations:
+  employees:
+    action: send
+    channel: {$ref: '#/channels/employees'}
+    bindings:
+      http:
+        method: GET
+        query:
+          type: object
+          required: [companyId]
+          properties:
+            companyId: {type: number, minimum: 1, description: The Id of the company.}
+          additionalProperties: false
+        bindingVersion: '0.3.0'
+",
+        );
+        assert!(!diags.has_errors(), "{diags:?}");
+        let parameters = &openapi["paths"]["/employees"]["get"]["parameters"];
+        assert_eq!(parameters[0]["name"], "companyId");
+        assert_eq!(parameters[0]["required"], true);
+    }
 }
