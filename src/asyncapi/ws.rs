@@ -792,4 +792,96 @@ operations:
         let warned: Vec<&str> = generated.diagnostics.iter().map(|d| d.message.as_str()).collect();
         assert_eq!(warned, ["channel `levels` runs on `mqtt`: Honig generates nothing for that protocol yet"]);
     }
+
+    /// Returns the stock document whose one WebSocket channel is the target of `operations`, which list no `reply`.
+    fn stock(operations: &str) -> String {
+        format!(
+            r"
+asyncapi: 3.1.0
+info: {{title: Stock, version: 1.0.0}}
+servers:
+  live: {{host: shop.example.com, protocol: wss}}
+channels:
+  stock: {{address: /stock, messages: {{level: {{payload: {{type: object}}}}}}}}
+operations: {{{operations}}}
+"
+        )
+    }
+
+    /// Without a `reply` nothing shows the side of a socket that carries messages either way, which warns. A channel
+    /// that carries none shows nothing to read either way.
+    #[test]
+    fn a_socket_without_replies_warns_when_it_carries_messages() {
+        let warned = |operations: &str| {
+            let (_, _, diags) = read(&stock(operations));
+            diags.iter().any(|d| d.pointer.as_str() == "/operations")
+        };
+        assert!(warned("sendLevel: {action: send, channel: {$ref: '#/channels/stock'}}"));
+        assert!(warned("receiveLevel: {action: receive, channel: {$ref: '#/channels/stock'}}"));
+        assert!(!warned(""));
+    }
+
+    /// A socket on two servers whose `security` differs warns at the second: the handshake checks that of the first.
+    #[test]
+    fn servers_of_one_socket_with_different_security_warn() {
+        let text = secured(
+            "[{$ref: '#/components/securitySchemes/key'}]",
+            "{key: {type: httpApiKey, name: key, in: query}, token: {type: http, scheme: bearer}}",
+        )
+        .replace(
+            "servers:\n",
+            "servers:\n  backup: {host: backup.shop.example.com, protocol: wss, pathname: /live, \
+             security: [{$ref: '#/components/securitySchemes/token'}]}\n",
+        );
+        let (_, messaging, diags) = read(&text);
+        let warned: Vec<&str> = diags.iter().map(|d| d.pointer.as_str()).collect();
+        assert_eq!(warned, ["/servers/live/security"]);
+        assert_eq!(alternatives(&messaging.sockets[0].security), [vec![("token", vec![])]]);
+    }
+
+    /// A scheme that the server and every operation ask for is one requirement, with each of its scopes once.
+    #[test]
+    fn a_scheme_of_the_server_and_of_every_operation_lists_its_scopes_once() {
+        let text = secured_operations(&["receiveSubscribe", "sendQuote"]).replace(
+            "security: [{$ref: '#/components/securitySchemes/key'}],",
+            "security: [{$ref: '#/components/securitySchemes/staff'}],",
+        );
+        let (_, messaging, diags) = read(&text);
+        assert!(diags.is_empty(), "{diags:?}");
+        assert_eq!(alternatives(&messaging.sockets[0].security), [vec![("staff", vec!["orders:admin"])]]);
+    }
+
+    /// A request whose answers are all JSON waits for their union. Answers of text and bytes come in frames of their
+    /// own kind: no union.
+    #[test]
+    fn only_json_answers_are_the_union_of_a_reply() {
+        let replies = |accepted: &str, receipt: &str| {
+            let (openapi, _, _) = read(&format!(
+                r"
+asyncapi: 3.1.0
+info: {{title: Orders, version: 1.0.0}}
+servers:
+  live: {{host: shop.example.com, protocol: wss}}
+channels:
+  orders:
+    address: /orders
+    messages:
+      order: {{payload: {{type: object}}}}
+      accepted: {{{accepted}payload: {{type: string}}}}
+      receipt: {{{receipt}payload: {{type: string}}}}
+operations:
+  receiveOrder:
+    action: receive
+    channel: {{$ref: '#/channels/orders'}}
+    messages: [{{$ref: '#/channels/orders/messages/order'}}]
+    reply:
+      messages: [{{$ref: '#/channels/orders/messages/accepted'}}, {{$ref: '#/channels/orders/messages/receipt'}}]
+"
+            ));
+            let schemas = openapi.pointer("/components/schemas").unwrap().as_object().unwrap().clone();
+            schemas.keys().filter(|k| k.ends_with("Reply")).cloned().collect::<Vec<_>>()
+        };
+        assert_eq!(replies("", "").len(), 1);
+        assert!(replies("contentType: text/plain, ", "contentType: application/octet-stream, ").is_empty());
+    }
 }
