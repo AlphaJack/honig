@@ -1046,4 +1046,63 @@ operations:
         let warned: Vec<&str> = diags.iter().map(|d| d.pointer.as_str()).collect();
         assert_eq!(warned, ["/channels/orders/messages/record/payload/schemaFormat"]);
     }
+
+    /// An `OpenID Connect` scheme of a WebSocket server becomes the same scheme of the OpenAPI document.
+    #[test]
+    fn an_openid_connect_scheme_is_read() {
+        let text = r"
+asyncapi: 3.1.0
+info: {title: Stock, version: 1.0.0}
+servers:
+  live: {host: shop.example.com, protocol: wss, security: [{$ref: '#/components/securitySchemes/staff'}]}
+channels:
+  stock: {address: /stock, messages: {level: {payload: {type: integer}}}}
+operations:
+  sendLevel: {action: send, channel: {$ref: '#/channels/stock'}}
+components:
+  securitySchemes:
+    staff: {type: openIdConnect, openIdConnectUrl: 'https://shop.example.com/.well-known/openid-configuration'}
+";
+        let mut diags = Diagnostics::default();
+        let (openapi, _, _) = read(&doc(text), &mut diags).unwrap();
+        assert_eq!(
+            openapi.pointer("/components/securitySchemes/staff"),
+            Some(&json!({
+                "type": "openIdConnect",
+                "openIdConnectUrl": "https://shop.example.com/.well-known/openid-configuration"
+            }))
+        );
+    }
+
+    /// A draft-07 payload becomes JSON Schema 2020-12 at every depth: `definitions`, tuple `items`, and
+    /// `dependencies` of one kind. Its examples stay as written.
+    #[test]
+    fn a_draft_07_payload_becomes_2020_12() {
+        let payload = json!({
+            "type": "object",
+            "definitions": {"sku": {"type": "string"}},
+            "properties": {
+                "line": {"items": [{"$ref": "#/definitions/sku"}, {"type": "integer"}], "additionalItems": false},
+                "product": {"$ref": "#/components/schemas/Product"},
+            },
+            "dependencies": {"discount": ["coupon"]},
+            "examples": [{"line": {"items": ["A1", 2]}}],
+        });
+        let mut diags = Diagnostics::default();
+        let upgraded = super::schema_2020(&payload, &crate::json::Pointer::root(), &mut diags);
+        assert!(diags.is_empty(), "{diags:?}");
+        assert_eq!(
+            upgraded,
+            json!({
+                "type": "object",
+                "$defs": {"sku": {"type": "string"}},
+                "properties": {
+                    "line": {"prefixItems": [{"$ref": "#/$defs/sku"}, {"type": "integer"}], "items": false},
+                    "product": {"$ref": "#/components/schemas/Product"},
+                },
+                "dependentRequired": {"discount": ["coupon"]},
+                "examples": [{"line": {"items": ["A1", 2]}}],
+            })
+        );
+    }
 }
