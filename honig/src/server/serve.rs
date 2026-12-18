@@ -300,11 +300,6 @@ fn check_encoding(headers: &http::HeaderMap) -> Result<(), Rejection> {
     Ok(())
 }
 
-/// Returns the `Accept` header as text.
-fn accept_text(headers: &http::HeaderMap) -> Option<std::borrow::Cow<'_, str>> {
-    crate::message::first_header(headers, http::header::ACCEPT)
-}
-
 /// The `Accept` of a request: all that the error renderer gets of its headers.
 pub(crate) fn accept_of(headers: &http::HeaderMap) -> Option<http::HeaderValue> {
     headers.get(http::header::ACCEPT).cloned()
@@ -395,7 +390,9 @@ impl<'r, C, Id: Operation> Arrived<'r, C, Id> {
             let media = if op.produces.is_empty() {
                 0
             } else {
-                crate::media::negotiate(accept_text(request.headers()).as_deref(), op.produces)
+                // The `Accept` that `Arrived::new` took from this request.
+                let accept = self.exit.accept.as_ref().map(|v| crate::header::header_text(v.as_bytes()));
+                crate::media::negotiate(accept.as_deref(), op.produces)
                     .ok_or_else(|| self.exit.fail(Rejection::NotAcceptable(op.produces.to_vec())))?
             };
             // 415 before the body is read: its compressed bytes would decode as nonsense.
@@ -403,10 +400,12 @@ impl<'r, C, Id: Operation> Arrived<'r, C, Id> {
             let limit = self.matched.body_limit;
             // 413 before the body is decoded: a declared length past the limit would only arrive to be refused. A client
             // that waits with `Expect: 100-continue` sends nothing; one that sends anyway is read on, so it reads the 413.
+            // A body in memory arrived already: only one still to come has a length to refuse.
             let declared = request
-                .headers()
-                .get(http::header::CONTENT_LENGTH)
-                .and_then(|n| n.to_str().ok()?.parse::<usize>().ok());
+                .body()
+                .is_streamed()
+                .then(|| request.headers().get(http::header::CONTENT_LENGTH)?.to_str().ok()?.parse::<usize>().ok())
+                .flatten();
             if declared.is_some_and(|n| n > limit) {
                 if !request.headers().contains_key(http::header::EXPECT) {
                     drop(request.body_mut().buffer(0).await);

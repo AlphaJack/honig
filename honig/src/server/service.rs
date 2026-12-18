@@ -627,8 +627,25 @@ fn is_reg_name(name: &[u8]) -> bool {
 
 /// Returns whether `b` is an unreserved character or a sub-delimiter (RFC 3986 section 2).
 fn is_host_char(b: u8) -> bool {
-    b.is_ascii_alphanumeric() || b"-._~!$&'()*+,;=".contains(&b)
+    HOST_CHARS[usize::from(b)]
 }
+
+/// The unreserved characters and sub-delimiters by byte: every request checks each byte of its `Host`.
+static HOST_CHARS: [bool; 256] = {
+    let mut table = [false; 256];
+    let mut c: u8 = 0;
+    loop {
+        table[c as usize] = c.is_ascii_alphanumeric()
+            || matches!(
+                c,
+                b'-' | b'.' | b'_' | b'~' | b'!' | b'$' | b'&' | b'\'' | b'(' | b')' | b'*' | b'+' | b',' | b';' | b'='
+            );
+        if c == u8::MAX {
+            break table;
+        }
+        c += 1;
+    }
+};
 
 /// Returns whether `literal`, the text between the brackets, is an IPv6 address or an `IPvFuture` (RFC 3986 section
 /// 3.2.2).
