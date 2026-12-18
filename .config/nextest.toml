@@ -12,12 +12,8 @@ filter = 'test(/(^|::)slow::/) | binary_id(cargo-honig::book)'
 slow-timeout = { period = "300s", terminate-after = 4 }
 priority = 100
 
-# The tests of each mutant. Without the coverage test, which would add its run to each missed mutant: the `test` job of
-# CI runs it on each PR.
-[profile.mutants]
-default-filter = 'not test(=tests::coverage::slow::every_model_field_reaches_the_generated_code_or_is_explained)'
-
-# Tests of a second or more start last: a fast test that fails cancels the run before they start.
+# The tests of each mutant. Tests of a second or more start last: a fast test that fails cancels the run before they
+# start.
 [[profile.mutants.overrides]]
 filter = '''
 test(/(^|::)slow::/) | binary_id(cargo-honig::cli) | binary_id(cargo-honig::conventions) | binary_id(cargo-honig::regen)
