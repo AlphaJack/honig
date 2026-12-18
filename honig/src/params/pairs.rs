@@ -43,6 +43,9 @@ pub fn parse_query_strict(q: &str) -> Result<Vec<Pair<'_>>, crate::Rejection> {
 
 /// Decodes one name or value of a query string: `+` is a space, then percent signs.
 pub(crate) fn form_text(s: &str) -> Result<Cow<'_, str>, crate::Rejection> {
+    if !s.contains(['+', '%']) {
+        return Ok(Cow::Borrowed(s));
+    }
     let decoded = if s.contains('+') {
         percent_encoding::percent_decode_str(&s.replace('+', " ")).decode_utf8().map(|t| Cow::Owned(t.into_owned()))
     } else {
