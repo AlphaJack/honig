@@ -24,7 +24,7 @@ Honig doesn't choose an HTTP library: the generated code serves or calls over an
 Popular libraries are `axum` and `reqwest`:
 
 ```sh
-cargo add honig --features axum,reqwest
+cargo add honig --features server,reqwest
 cargo add tokio --features macros,rt-multi-thread
 cargo add axum
 cargo add reqwest

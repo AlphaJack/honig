@@ -130,7 +130,7 @@ axum = {{ version = "0.8", optional = true, default-features = false, features =
 
 [features]
 reqwest = ["dep:reqwest", "honig/reqwest"]
-axum = ["dep:axum", "honig/axum"]
+axum = ["dep:axum"]
 
 [package.metadata.honig.api]
 descriptions = ["{spec_file}"]

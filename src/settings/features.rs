@@ -31,14 +31,13 @@ pub(crate) enum Trigger {
 /// Every `honig` feature and when the generated code needs it.
 ///
 /// The book's table of features shows this one.
-pub(crate) const FEATURES: [(&str, Trigger); 20] = [
+pub(crate) const FEATURES: [(&str, Trigger); 19] = [
     (CLIENT, Trigger::Half(Side::Client)),
     (SERVER, Trigger::Half(Side::Server)),
     ("reqwest", Trigger::Library(Side::Client)),
     ("reqwest-middleware", Trigger::Library(Side::Client)),
     ("ureq", Trigger::Library(Side::Client)),
     ("gloo-net", Trigger::Library(Side::Client)),
-    ("axum", Trigger::Library(Side::Server)),
     ("hyper", Trigger::Library(Side::Server)),
     ("tracing-opentelemetry", Trigger::Library(Side::Both)),
     (BASE64, Trigger::Description),

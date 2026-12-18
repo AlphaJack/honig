@@ -890,10 +890,10 @@ mod tests {
              dependency"
         );
         assert_eq!(
-            modules_of("[package.metadata.honig.api]\ndescriptions = [\"a.yaml\"]\naxum = true\n")
+            modules_of("[package.metadata.honig.api]\ndescriptions = [\"a.yaml\"]\nhyper = true\n")
                 .unwrap_err()
                 .to_string(),
-            "[package.metadata.honig.api] `axum` is a feature of honig. List it in the `features` of the \
+            "[package.metadata.honig.api] `hyper` is a feature of honig. List it in the `features` of the \
              `honig` dependency"
         );
         assert_eq!(

@@ -666,8 +666,8 @@ fn a_measurement_is_found() {
     assert_eq!(measured("p.md", page), ["p.md:1", "p.md:5", "p.md:6"]);
 }
 
-/// Each feature that a `cargo add honig` line of `text` turns on, such as `axum` in
-/// `cargo add honig --features axum,reqwest`.
+/// Each feature that a `cargo add honig` line of `text` turns on, such as `server` in
+/// `cargo add honig --features server,reqwest`.
 fn added_features(text: &str) -> Vec<&str> {
     text.lines()
         .filter_map(|line| line.trim_start().strip_prefix("cargo add honig"))

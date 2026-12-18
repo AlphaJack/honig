@@ -46,7 +46,7 @@ default = ["reqwest", "reqwest-middleware", "ureq", "axum"]
 reqwest = ["dep:reqwest", "honig/reqwest"]
 reqwest-middleware = ["reqwest", "dep:reqwest-middleware", "honig/reqwest-middleware"]
 ureq = ["dep:ureq", "honig/ureq"]
-axum = ["dep:axum", "honig/axum"]
+axum = ["dep:axum"]
 
 [dev-dependencies]
 # The table that the benches print.

@@ -3,7 +3,6 @@
 
 use honig::__private::new_request;
 use honig::http::HeaderValue;
-use honig::http::Request;
 use honig::http::header::{ACCEPT, HOST};
 
 use e2e::v32_routing::api::{self, operations as ops};
@@ -268,19 +267,6 @@ async fn a_layer_that_rewrites_the_target_does_not_reroute() {
     let r = service.handle(request).await;
     assert_eq!(r.status().as_u16(), 200, "`statusByKey`, as routed, not `searchOrders`");
     assert_eq!(r.body().bytes(), b"\"abc\"");
-}
-
-/// Behind a proxy the connection comes from the proxy. A `ClientAddr` that a layer found wins over it.
-#[test]
-fn the_client_address_of_a_layer_wins_over_the_connection() {
-    use std::net::SocketAddr;
-    let (proxy, client): (SocketAddr, SocketAddr) =
-        ("10.0.0.2:443".parse().unwrap(), "203.0.113.7:5000".parse().unwrap());
-    let mut req = Request::new(());
-    req.extensions_mut().insert(axum::extract::ConnectInfo(proxy));
-    assert_eq!(honig::client_addr(&req), Some(proxy));
-    req.extensions_mut().insert(honig::ClientAddr(client));
-    assert_eq!(honig::client_addr(&req), Some(client));
 }
 
 /// Returns the status code of the answer to `request`, sent as bytes to the server under hyper.

@@ -39,7 +39,7 @@ pub fn router(catalog: Arc<Shop>, settings: Settings) -> axum::Router {
                 .load_shed()
                 .concurrency_limit(settings.in_flight),
         )
-        .layer(client_addr(settings.proxies))
+        .layer(client_ip(settings.proxies))
 }
 
 /// What `router` limits and whom it trusts.
@@ -104,7 +104,7 @@ fn sender(req: &api::OperationRequest<Shop>) -> Sender {
     });
     match key {
         Some(key) => Sender::Key(sha2::Sha256::digest(key).into()),
-        None => Sender::Address(honig::client_addr(req).map(|address| address.ip())),
+        None => Sender::Address(req.extensions().get::<ClientIp>().map(|client| client.0)),
     }
 }
 
@@ -169,7 +169,7 @@ pub fn attempt_limit(
     impl Fn(public::OperationRequest<Shop>) -> Result<public::OperationRequest<Shop>, public::ApiError> + Clone,
 > {
     tower::filter::FilterLayer::new(move |req: public::OperationRequest<Shop>| {
-        let address = Sender::Address(honig::client_addr(&req).map(|address| address.ip()));
+        let address = Sender::Address(req.extensions().get::<ClientIp>().map(|client| client.0));
         if !attempt(req.operation()) || store.add(&address, 1) <= per_minute {
             return Ok(req);
         }
@@ -210,29 +210,37 @@ fn outer_error(
 }
 // ANCHOR_END: outer-error
 
-// ANCHOR: client-addr
-/// Finds the address of the client behind your reverse proxies and attaches it as `honig::ClientAddr`.
+// ANCHOR: client-ip
+/// The address of the client, behind your reverse proxies or not.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ClientIp(pub IpAddr);
+
+/// Attaches the address of the client as a [`ClientIp`]: the address of the connection, or behind one of your reverse
+/// proxies the one that it saw.
 ///
 /// `proxies` are their addresses. The header counts only on a connection from one of them. The client is the last hop of
 /// `X-Forwarded-For` that is no proxy of yours: every hop before it is text that the client itself may have sent.
-pub fn client_addr(
+pub fn client_ip(
     proxies: Vec<IpAddr>,
 ) -> tower::util::MapRequestLayer<impl Fn(axum::extract::Request) -> axum::extract::Request + Clone> {
     tower::util::MapRequestLayer::new(move |mut req: axum::extract::Request| {
         let connection = req.extensions().get::<ConnectInfo<SocketAddr>>().map(|info| info.0.ip());
-        if connection.is_some_and(|proxy| proxies.contains(&proxy)) {
-            let forwarded = req.headers().get_all("x-forwarded-for").iter().filter_map(|value| value.to_str().ok());
-            let mut hops =
-                forwarded.flat_map(|value| value.split(',')).filter_map(|hop| hop.trim().parse::<IpAddr>().ok());
-            if let Some(client) = hops.rfind(|hop| !proxies.contains(hop)) {
-                // The header has no port.
-                req.extensions_mut().insert(honig::ClientAddr(SocketAddr::new(client, 0)));
+        let client = match connection {
+            Some(proxy) if proxies.contains(&proxy) => {
+                let forwarded = req.headers().get_all("x-forwarded-for").iter().filter_map(|value| value.to_str().ok());
+                let mut hops =
+                    forwarded.flat_map(|value| value.split(',')).filter_map(|hop| hop.trim().parse::<IpAddr>().ok());
+                hops.rfind(|hop| !proxies.contains(hop))
             }
+            connection => connection,
+        };
+        if let Some(client) = client {
+            req.extensions_mut().insert(ClientIp(client));
         }
         req
     })
 }
-// ANCHOR_END: client-addr
+// ANCHOR_END: client-ip
 
 // ANCHOR: count-by-operation
 /// The requests of each operation, by its name.

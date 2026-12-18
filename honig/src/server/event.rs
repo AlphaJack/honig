@@ -2,7 +2,6 @@
 
 use crate::server::auth::{PresentedCredentials, schemes};
 use crate::{Rejection, Response, message::path_and_query, server::operation::OperationSpec};
-use std::net::SocketAddr;
 
 /// The span of one request. The server records the facts of the request on it as they become known: a `tracing` layer
 /// of yours sees them when the span closes.
@@ -174,40 +173,6 @@ impl<Id> Context<Id> {
     pub fn headers(&self) -> &http::HeaderMap {
         self.request.headers()
     }
-
-    /// Returns the address of the client: a [`ClientAddr`] that a layer of yours set, else the address of the
-    /// connection when the framework knows it.
-    pub fn client_addr(&self) -> Option<SocketAddr> {
-        client_addr(&self.request)
-    }
-}
-
-/// The address of the client that a layer of yours found.
-///
-/// A layer finds it in the `Forwarded` header of a proxy that you trust, for example. [`client_addr`] returns it before the
-/// address of the connection, which behind a proxy is the proxy's.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct ClientAddr(pub SocketAddr);
-
-/// Returns the address of the client: a [`ClientAddr`] in the request extensions, else the `ConnectInfo<SocketAddr>`
-/// of axum, else a `SocketAddr` in the request extensions.
-pub fn client_addr<B>(req: &http::Request<B>) -> Option<SocketAddr> {
-    let extensions = req.extensions();
-    if let Some(ClientAddr(addr)) = extensions.get() {
-        return Some(*addr);
-    }
-    #[cfg(feature = "axum")]
-    {
-        use axum::extract::{ConnectInfo, connect_info::MockConnectInfo};
-        if let Some(addr) = extensions
-            .get::<ConnectInfo<SocketAddr>>()
-            .map(|c| c.0)
-            .or_else(|| extensions.get::<MockConnectInfo<SocketAddr>>().map(|m| m.0))
-        {
-            return Some(addr);
-        }
-    }
-    extensions.get().copied()
 }
 
 #[cfg(test)]
@@ -223,17 +188,14 @@ mod tests {
     }
 
     fn context() -> super::Context {
-        let mut request = crate::message::new_request("PUT", "/a?b=1".to_owned(), vec![]).unwrap();
-        let addr: std::net::SocketAddr = "127.0.0.1:9".parse().unwrap();
-        request.extensions_mut().insert(super::ClientAddr(addr));
+        let request = crate::message::new_request("PUT", "/a?b=1".to_owned(), vec![]).unwrap();
         super::Context { request, auth: vec![], operation: () }
     }
 
     #[test]
-    fn a_context_gives_the_method_path_and_client_of_its_request() {
+    fn a_context_gives_the_method_and_path_of_its_request() {
         let ctx = context();
         assert_eq!((ctx.method(), ctx.path()), ("PUT", "/a?b=1"));
-        assert_eq!(ctx.client_addr(), Some("127.0.0.1:9".parse().unwrap()));
     }
 
     /// Collects the fields recorded into the span of a request.

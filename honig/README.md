@@ -26,7 +26,6 @@ generated code needs a feature that is off, `generate` stops and prints the line
 | `reqwest-middleware` | `reqwest-middleware` | `ReqwestMiddlewareTransport`: retries, tracing and caching from your middleware stack | For this library |
 | `ureq` | `ureq` | `UreqTransport`: blocking client | For this library |
 | `gloo-net` | `gloo-net` | `GlooTransport`: browser `fetch` on `wasm32` only | For this library |
-| `axum` | `axum` | The address of the client from the `ConnectInfo` of axum | For this library |
 | `tracing-opentelemetry` | `opentelemetry` | W3C Trace Context: `traceparent` and `tracestate` | For this library |
 | `jiff` | `jiff` | `date-time`, `date`, `date-time-local` and `time-local` as `jiff` types, and `FullTime` in them | For these types |
 | `uuid` | `uuid` | `uuid` as `uuid::Uuid` | For these types |

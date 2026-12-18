@@ -37,8 +37,8 @@ pub fn generate(files: &str) -> String {
             let yours: serde_json::Map<String, Value> =
                 g.scaffold.files(blocking).into_iter().map(|(name, code)| (name, Value::String(code))).collect();
             let yours = Value::Object(yours);
-            let mut features = vec!["axum", "reqwest"];
-            features.extend(g.runtime_features.iter().filter(|f| !["axum", "reqwest"].contains(f)));
+            let mut features = vec!["reqwest"];
+            features.extend(g.runtime_features.iter().filter(|f| **f != "reqwest"));
             // The scaffold serves the WebSocket channels under axum: hyper hands off the upgraded connection.
             if features.contains(&"websocket") {
                 features.push("hyper");
@@ -406,8 +406,11 @@ client = true
 
     #[test]
     fn a_fresh_crate_gets_the_version_and_the_features() {
-        let filled = with_runtime(SETTINGS, "1.2.3", &["axum", "reqwest"]).unwrap();
-        assert!(filled.contains("honig = { version = \"=1.2.3\", features = [\"axum\", \"reqwest\"] }\n"), "{filled}");
+        let filled = with_runtime(SETTINGS, "1.2.3", &["server", "reqwest"]).unwrap();
+        assert!(
+            filled.contains("honig = { version = \"=1.2.3\", features = [\"server\", \"reqwest\"] }\n"),
+            "{filled}"
+        );
         assert_eq!(with_runtime(&filled, "1.2.4", &[]), None);
     }
 
@@ -442,7 +445,7 @@ client = true
         let version = workspace.lines().find_map(|line| line.strip_prefix("version = ")).unwrap().trim_matches('"');
         let settings = shop("internal")["settings"].as_str().unwrap().to_owned();
         assert!(
-            settings.contains(&format!("honig = {{ version = \"={version}\", features = [\"axum\", \"reqwest\", ")),
+            settings.contains(&format!("honig = {{ version = \"={version}\", features = [\"reqwest\", ")),
             "{settings}"
         );
     }
