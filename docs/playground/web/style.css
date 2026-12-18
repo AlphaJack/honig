@@ -606,12 +606,13 @@ body.busy #diags {
 #empty:not([hidden]) ~ .select-all {
   display: none;
 }
-/* A narrow screen shows one pane at a time: the buttons of the header switch between them. */
+/* A narrow or short screen, such as a portrait tablet or a landscape phone, shows one pane at a time: the buttons of
+   the header switch between them. */
 #panes,
 #crumb {
   display: none;
 }
-@media (max-width: 800px) {
+@media (max-width: 900px), (max-height: 500px) {
   .bar {
     height: auto;
     padding: 8px 12px;

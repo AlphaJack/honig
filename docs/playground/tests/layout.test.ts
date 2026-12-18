@@ -55,6 +55,22 @@ test("a narrow screen shows the description or the code, each as tall as the scr
   document.body.classList.remove("code");
 });
 
+test("a portrait tablet and a landscape phone show one pane at a time", async () => {
+  for (const [width, height] of [
+    [820, 1180],
+    [844, 390],
+  ]) {
+    await page.viewport(width!, height!);
+    const body = new DOMParser().parseFromString(markup, "text/html").body;
+    const main = document.importNode(body.querySelector("main")!, true);
+    main.style.height = `${height! - 100}px`;
+    document.body.append(main);
+    expect(Math.round(main.querySelector("#spec")!.getBoundingClientRect().width)).toBe(width);
+    expect(main.querySelector("#code")!.getBoundingClientRect().height).toBe(0);
+    main.remove();
+  }
+});
+
 test("the header of a narrow screen fits its width", async () => {
   await page.viewport(320, 600);
   const body = new DOMParser().parseFromString(markup, "text/html").body;
