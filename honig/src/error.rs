@@ -303,7 +303,7 @@ pub enum Rejection {
     UpgradeRequired,
     /// A WebSocket handshake from a web page of another site (403, RFC 6455 section 10.2): its `Origin` is not the
     /// server's own.
-    ForeignOrigin,
+    CrossOrigin,
     /// One of your layers refused the request.
     Layer(ApiError),
     /// The handler returned `Err`.
