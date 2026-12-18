@@ -221,11 +221,17 @@ selectAll($("select-spec"), spec);
 selectAll($("select-code"), code);
 const codeModel = code.getModel()!;
 
+// Whether you typed in a file since the page last replaced them: an example or an address replaces them only once you
+// agree.
+let edited = false;
+const replaceEdits = () => !edited || confirm("Replace your files? Your edits will be lost.");
+
 function newDoc(name: string, text: string) {
   const model = monaco.editor.createModel(text, languageOf(name, text));
   // A change that the page makes with setValue does not start a run; one that you type does.
   model.onDidChangeContent((e) => {
     if (e.isFlush) return;
+    edited = true;
     origins.delete(name);
     unpick();
     schedule();
@@ -244,6 +250,7 @@ function dropDoc(name: string) {
 }
 
 function setFiles(files: Record<string, string>) {
+  edited = false;
   for (const name of docs.keys()) dropDoc(name);
   docs = new Map(Object.entries(files).map(([name, text]) => [name, newDoc(name, text)]));
   open([...docs.keys()].find((n) => n !== SETTINGS) ?? SETTINGS);
@@ -980,7 +987,10 @@ const starter = (name: string) =>
 // `keep` it joins the other files, else it replaces them. Returns its name: `name`, or `name` with `-2` when taken.
 async function addFile(name: string, text: string, keep: boolean) {
   if (!docs.has(SETTINGS)) docs.set(SETTINGS, newDoc(SETTINGS, settingsFor([])));
-  if (!keep) for (const other of docs.keys()) if (other !== SETTINGS) dropDoc(other);
+  if (!keep) {
+    edited = false;
+    for (const other of docs.keys()) if (other !== SETTINGS) dropDoc(other);
+  }
   name = freeName(name, (n) => docs.has(n));
   docs.set(name, newDoc(name, text));
   const settings = docs.get(SETTINGS)!;
@@ -1118,6 +1128,7 @@ $("search").addEventListener("input", () => {
   }, 150);
 });
 $<HTMLSelectElement>("example").addEventListener("change", (e) => {
+  if (!replaceEdits()) return unpick();
   const example = EXAMPLES[Number((e.target as HTMLSelectElement).value)]!;
   if (example.url) {
     $<HTMLInputElement>("url").value = example.url;
@@ -1128,6 +1139,7 @@ $<HTMLSelectElement>("example").addEventListener("change", (e) => {
   }
 });
 $("fetch").addEventListener("click", () => {
+  if (!replaceEdits()) return;
   unpick();
   void addUrl($<HTMLInputElement>("url").value.trim(), false);
 });
