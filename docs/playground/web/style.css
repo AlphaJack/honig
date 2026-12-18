@@ -131,14 +131,16 @@ header nav a:hover {
   color: var(--err);
   font-weight: 700;
 }
+/* A width stored in a wider window still leaves the right pane its 320 px. */
 main {
   flex: 1;
   display: grid;
-  grid-template-columns: var(--left) 6px 1fr;
+  grid-template-columns: clamp(240px, var(--left), calc(100% - 326px)) 6px 1fr;
   min-height: 0;
 }
 #split {
   cursor: col-resize;
+  touch-action: none;
   background: var(--line);
 }
 #split:hover,
