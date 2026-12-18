@@ -104,6 +104,23 @@ pub fn order_body(n: usize, refused: bool) -> Bytes {
     format!(r#"{{"buyer":{buyer},"lines":[{}]}}"#, lines.join(",")).into()
 }
 
+/// A JSON object of `n` bytes or so: free-form records with an escaped quote in each title.
+pub fn document_body(n: usize) -> Bytes {
+    let count = (n / DOCUMENT_RECORD).max(1);
+    let records: Vec<String> = (0..count)
+        .map(|i| {
+            format!(
+                r#"{{"uid":{i},"title":"Panel \"{}\"","price":{}.5,"tags":["gift","fragile"]}}"#,
+                i % 100,
+                19 + i % 7
+            )
+        })
+        .collect();
+    format!(r#"{{"version":4,"records":[{}]}}"#, records.join(",")).into()
+}
+
+const DOCUMENT_RECORD: usize = 70;
+
 /// A form of a member: it is small whatever the size.
 pub fn member_body() -> Bytes {
     Bytes::from_static(b"name=Alice&age=30&tier=gold")

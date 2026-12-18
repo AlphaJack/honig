@@ -260,6 +260,14 @@ impl v32_validation::api::Api for Members {
         std::hint::black_box(req.params.body.lines.len());
         Ok(v32_validation::api::operations::place_order::Response::Created)
     }
+
+    async fn submit_document(
+        &self,
+        req: v32_validation::api::operations::submit_document::Request,
+    ) -> Result<v32_validation::api::operations::submit_document::Response, v32_validation::api::ApiError> {
+        std::hint::black_box(&req.params.body);
+        Ok(v32_validation::api::operations::submit_document::Response::Created)
+    }
 }
 
 /// The generated servers, each under the prefix of its fixture.
@@ -566,6 +574,17 @@ async fn baseline_order(headers: axum::http::HeaderMap, body: Bytes) -> Response
     (StatusCode::BAD_REQUEST, [(header::CONTENT_TYPE, "application/problem+json")], body).into_response()
 }
 
+/// Decodes the object or array once with sonic-rs, as a careful hand-written server does.
+async fn baseline_document(headers: axum::http::HeaderMap, body: Bytes) -> StatusCode {
+    match json_body::<serde_json::Value>(&headers, &body) {
+        Some(document @ (serde_json::Value::Object(_) | serde_json::Value::Array(_))) => {
+            std::hint::black_box(&document);
+            StatusCode::CREATED
+        }
+        _ => StatusCode::BAD_REQUEST,
+    }
+}
+
 /// The hand-rolled baselines on the same paths, nested under the same prefixes: nesting costs axum a few allocations.
 pub fn baseline() -> Router {
     Router::new()
@@ -585,7 +604,10 @@ pub fn baseline() -> Router {
         .nest("/xml", Router::new().route("/shipments", post(baseline_book)))
         .nest(
             "/val",
-            Router::new().route("/customers/import", post(baseline_member)).route("/orders", post(baseline_order)),
+            Router::new()
+                .route("/customers/import", post(baseline_member))
+                .route("/orders", post(baseline_order))
+                .route("/documents", post(baseline_document)),
         )
         .layer(axum::extract::DefaultBodyLimit::max(LIMIT))
 }

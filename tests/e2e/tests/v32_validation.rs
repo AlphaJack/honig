@@ -18,6 +18,7 @@ use crate::wide_events;
 #[derive(Default)]
 struct Customers {
     imported: Mutex<Vec<ops::add_customer::Body>>,
+    documents: Mutex<Vec<types::Document>>,
 }
 
 async fn shipment(body: &serde_json::Value) -> api::Response {
@@ -234,6 +235,13 @@ impl api::Api for Customers {
     async fn place_order(&self, _: ops::place_order::Request) -> Result<ops::place_order::Response, api::ApiError> {
         Ok(ops::place_order::Response::Created)
     }
+    async fn submit_document(
+        &self,
+        req: ops::submit_document::Request,
+    ) -> Result<ops::submit_document::Response, api::ApiError> {
+        self.documents.lock().unwrap().push(req.params.body);
+        Ok(ops::submit_document::Response::Created)
+    }
 }
 
 async fn post(path: &str, media: &str, body: Vec<u8>) -> api::Response {
@@ -291,6 +299,31 @@ async fn untyped_keywords_of_a_body_enum_are_checked_without_read_only_fields() 
     let v = violations(&refused).join("\n");
     assert!(v.contains("#/holders must contain at least 1"), "{v}");
     assert!(!v.contains("#/id"), "a request has no readOnly id: {v}");
+}
+
+/// A union whose branches differ by JSON kind takes an object or an array as it is, escapes included, and refuses any
+/// other kind with `oneOf`.
+#[tokio::test]
+async fn a_document_is_an_object_or_an_array() {
+    let customers = Arc::new(Customers::default());
+    let service = api::Server::new(Arc::clone(&customers)).into_service();
+    let send = |body: &'static str| {
+        let mut req = new_request("POST", "/documents".to_owned(), vec![]).unwrap();
+        req.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
+        *req.body_mut() = Body::from(body.as_bytes().to_vec());
+        service.handle(req)
+    };
+    assert_eq!(send(r#"{"title":"Panel \"Nova\"","sizes":[1,2.5]}"#).await.status().as_u16(), 201);
+    assert_eq!(send(r#"[{"sku":"A-1"},"gift"]"#).await.status().as_u16(), 201);
+    let refused = send(r#""a title""#).await;
+    assert_eq!(refused.status().as_u16(), 400, "{}", String::from_utf8_lossy(refused.body().bytes()));
+    assert_eq!(violations(&refused), ["# matches no variant"]);
+    let documents = customers.documents.lock().unwrap();
+    assert_matches!(&documents[..], [types::Document::Object(title), types::Document::Array(items)] => {
+        assert_eq!(title["title"], "Panel \"Nova\"");
+        assert_eq!(title["sizes"], json!([1, 2.5]));
+        assert_eq!(items[0]["sku"], "A-1");
+    });
 }
 
 async fn send(query: &str, team: &str, body: &serde_json::Value) -> api::Response {

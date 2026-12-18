@@ -29,7 +29,10 @@ pub mod roundtrip;
 pub mod servers;
 pub mod websocket;
 
-use payload::{FRAME, SCAN_TYPE, manifest_body, member_body, order_body, scan_body, shipment_body, size, upload_body};
+use payload::{
+    FRAME, SCAN_TYPE, document_body, manifest_body, member_body, order_body, scan_body, shipment_body, size,
+    upload_body,
+};
 use servers::SECTIONS;
 
 /// A service that answers a request in the process: an axum router, or a generated server alone.
@@ -290,6 +293,11 @@ pub fn paths(size: usize) -> Vec<Path> {
             body: order_body(size, true),
             refused: true,
             ..path("json_refused", "POST", "/val/orders", "*/*", ([2.25, 2.9, 3.4, 3.5], [3.2, 3.95, 4.25, 4.25]))
+        },
+        Path {
+            content_type: "application/json",
+            body: document_body(size),
+            ..path("json_union", "POST", "/val/documents", "*/*", ([0.9, 1.0, 1.0, 1.0], [1.45, 1.35, 1.3, 1.3]))
         },
     ]
 }

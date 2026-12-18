@@ -111,8 +111,24 @@ paths:
       responses:
         "201":
           description: Created.
+  # Any JSON object or array: the union body of the time bench.
+  /documents:
+    post:
+      operationId: submitDocument
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/Document'}}
+      responses:
+        "201":
+          description: Created.
 components:
   schemas:
+    # Its branches differ by JSON kind: a value goes to the branch of its kind.
+    Document:
+      oneOf:
+        - {type: object}
+        - {type: array}
     # Two aliases of `string`: values of them swap without a type error, so a struct of both gets no positional `new`.
     Sku: {type: string}
     Title: {type: string}
