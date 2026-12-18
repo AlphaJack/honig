@@ -30,7 +30,7 @@ pub(crate) fn now() -> Duration {
 /// Waits `delay` under any executor. One thread for the process wakes each task at its deadline.
 pub(crate) fn sleep(delay: Duration) -> Sleep {
     static IDS: AtomicU64 = AtomicU64::new(0);
-    Sleep { until: Instant::now() + delay, id: IDS.fetch_add(1, Ordering::Relaxed), waiting: None }
+    Sleep { until: Instant::now() + delay, id: IDS.fetch_add(1, Ordering::Relaxed), waiting: None, seen: 0 }
 }
 
 /// The future [`sleep`] returns.
@@ -40,7 +40,13 @@ pub(crate) struct Sleep {
     id: u64,
     /// The waker it put in that queue.
     waiting: Option<Waker>,
+    /// [`FIRED`] when it put that waker in the queue.
+    seen: u64,
 }
+
+/// How many times the timer thread has woken due sleeps. A sleep in the queue is not due while it stays the same, so
+/// a select that polls the sleep on each wake of its task reads no clock.
+static FIRED: AtomicU64 = AtomicU64::new(0);
 
 /// The queue of the timer thread, and the signal that it must look at the queue before it planned to.
 struct Timers {
@@ -95,6 +101,7 @@ fn wake_due(t: &Timers) {
             // It looks at the queue again before it waits.
             queue.wakes_at = Some(now);
             drop(queue);
+            FIRED.fetch_add(1, Ordering::Release);
             due.into_values().for_each(Waker::wake);
         }
     }
@@ -104,10 +111,15 @@ impl Future for Sleep {
     type Output = ();
 
     fn poll(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<()> {
+        let fired = FIRED.load(Ordering::Acquire);
+        if fired == self.seen && self.waiting.as_ref().is_some_and(|w| w.will_wake(cx.waker())) {
+            return Poll::Pending;
+        }
         if Instant::now() >= self.until {
             return Poll::Ready(());
         }
         // A sleep polled again by the same task, as a select polls it on each wake, is already in the queue.
+        self.seen = fired;
         if !crate::waker::register(&mut self.waiting, cx) {
             return Poll::Pending;
         }
@@ -258,6 +270,28 @@ mod tests {
         let started = Instant::now();
         crate::block_on(sleep(Duration::from_millis(10)));
         assert!(started.elapsed() < Duration::from_secs(5));
+    }
+
+    /// A queued sleep polled again by its task waits for the timer thread, even past its deadline: it reads no clock.
+    #[test]
+    fn a_queued_sleep_waits_for_the_timer_thread() {
+        let waker = Waker::from(Arc::new(Task::default()));
+        let mut cx = Context::from_waker(&waker);
+        loop {
+            let mut short = std::pin::pin!(sleep(Duration::from_millis(1)));
+            assert!(short.as_mut().poll(&mut cx).is_pending());
+            // While the test keeps the queue, the timer thread wakes no sleep.
+            let queue = timers().queue.lock().unwrap_or_else(PoisonError::into_inner);
+            if FIRED.load(Ordering::Acquire) != short.seen {
+                continue;
+            }
+            while Instant::now() < short.until {
+                std::hint::spin_loop();
+            }
+            assert!(short.as_mut().poll(&mut cx).is_pending());
+            drop(queue);
+            break;
+        }
     }
 
     /// The clock moves on.
