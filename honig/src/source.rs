@@ -75,7 +75,7 @@ pub trait BodySource: MaybeSend + 'static {
                     other @ (ClientError::Transport(_)
                     | ClientError::Encode(_)
                     | ClientError::Decode { .. }
-                    | ClientError::UnexpectedMedia { .. }
+                    | ClientError::UnexpectedMediaType { .. }
                     | ClientError::MissingCredentials(_)
                     | ClientError::UnexpectedStatus { .. }
                     | ClientError::ErrorResponse { .. }
@@ -607,9 +607,9 @@ mod tests {
 
     #[test]
     fn a_buffered_upload_keeps_its_bytes_and_media() {
-        let upload = Blob::stream(futures_util::stream::iter(["ab", "c"])).with_media("image/png");
+        let upload = Blob::stream(futures_util::stream::iter(["ab", "c"])).with_media_type("image/png");
         let buffered = crate::block_on(upload.buffered()).unwrap();
-        assert_eq!(buffered, Blob::from(b"abc".to_vec()).with_media("image/png"));
+        assert_eq!(buffered, Blob::from(b"abc".to_vec()).with_media_type("image/png"));
     }
 
     fn pieces(pieces: &[&'static str]) -> ByteStream {
@@ -665,7 +665,7 @@ mod tests {
         assert!(crate::block_on(Blob::default().next()).is_none(), "no empty piece");
         assert_eq!(Blob::from(vec![1]), Blob::from(vec![1]));
         assert_ne!(Blob::from(vec![1]), Blob::from(vec![2]));
-        assert_ne!(Blob::from(vec![1]).with_media("text/plain"), Blob::from(vec![1]));
+        assert_ne!(Blob::from(vec![1]).with_media_type("text/plain"), Blob::from(vec![1]));
     }
 
     /// A ranged body sends its length. A range outside it or backwards leaves the whole body.
@@ -772,9 +772,9 @@ mod tests {
     /// Two blobs of the same bytes and another media differ.
     #[test]
     fn a_blob_is_its_bytes_and_media() {
-        let png = Blob::from(b"a".to_vec()).with_media("image/png");
-        assert_eq!(png, Blob::from(b"a".to_vec()).with_media("image/png"));
-        assert_ne!(png, Blob::from(b"a".to_vec()).with_media("image/gif"));
+        let png = Blob::from(b"a".to_vec()).with_media_type("image/png");
+        assert_eq!(png, Blob::from(b"a".to_vec()).with_media_type("image/png"));
+        assert_ne!(png, Blob::from(b"a".to_vec()).with_media_type("image/gif"));
         let chunks = || Blob::stream(futures_util::stream::iter(["a"]));
         let stream = chunks();
         assert_eq!(stream, stream.clone(), "clones share the stream");

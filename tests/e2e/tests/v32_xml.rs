@@ -36,7 +36,7 @@ fn cdata_and_inline_nodes_on_the_wire() {
 /// Stores nothing: answers `create_shipment` with the shipment it got, in the media type `Accept` chose, and keeps that
 /// media type. Lists the parcels and counts the labels it gets. Answers `get_shipment` with the shared `NotFound`.
 #[derive(Default)]
-struct Shipments(std::sync::Mutex<Option<ops::create_shipment::Media>>);
+struct Shipments(std::sync::Mutex<Option<ops::create_shipment::MediaType>>);
 
 impl api::Api for Shipments {
     /// Answers with the message. Names in `x-rejection` whether the body was no XML (`decode`) or broke the schema.
@@ -57,7 +57,7 @@ impl api::Api for Shipments {
         &self,
         req: ops::create_shipment::Request,
     ) -> Result<ops::create_shipment::Response, api::ApiError> {
-        *self.0.lock().unwrap() = Some(req.params.media);
+        *self.0.lock().unwrap() = Some(req.params.media_type);
         Ok(ops::create_shipment::Response::Created(req.params.body))
     }
 
@@ -135,12 +135,13 @@ async fn the_server_writes_the_media_type_accept_prefers() {
     assert_eq!(served("text/html").await.status().as_u16(), 406);
 }
 
-/// The handler sees in `params.media` the media type that `Accept` chose. Its answer is written in it.
+/// The handler sees in `params.media_type` the media type that `Accept` chose. Its answer is written in it.
 #[tokio::test]
 async fn the_handler_sees_the_media_type_accept_chose() {
-    for (accept, want) in
-        [("application/xml", ops::create_shipment::Media::Xml), ("application/json", ops::create_shipment::Media::Json)]
-    {
+    for (accept, want) in [
+        ("application/xml", ops::create_shipment::MediaType::Xml),
+        ("application/json", ops::create_shipment::MediaType::Json),
+    ] {
         let seen = Arc::new(Shipments::default());
         let service = api::Server::new(Arc::clone(&seen)).into_service();
         service.handle(request(accept).await).await;
@@ -173,8 +174,8 @@ async fn a_body_that_is_not_xml_is_a_decode_rejection() {
 #[tokio::test]
 async fn the_client_reads_one_type_from_either_media_type() {
     for (media, accept) in [
-        (ops::create_shipment::Media::Xml, "application/xml, application/json;q=0.9"),
-        (ops::create_shipment::Media::Json, "application/json, application/xml;q=0.9"),
+        (ops::create_shipment::MediaType::Xml, "application/xml, application/json;q=0.9"),
+        (ops::create_shipment::MediaType::Json, "application/json, application/xml;q=0.9"),
     ] {
         let service = api::Server::new(Shipments::default()).into_service();
         let client = api::Client::new(
@@ -189,7 +190,7 @@ async fn the_client_reads_one_type_from_either_media_type() {
             }),
         )
         .unwrap();
-        let params = ops::create_shipment::Params::new(shipment()).media(media);
+        let params = ops::create_shipment::Params::new(shipment()).media_type(media);
         let created = client.create_shipment(params).await.unwrap();
         assert_eq!(created, ops::create_shipment::Response::Created(shipment()), "{media:?}");
     }

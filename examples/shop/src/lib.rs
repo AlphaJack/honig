@@ -80,7 +80,7 @@ pub struct Label {
     /// The title of the image.
     pub title: Option<String>,
     /// The media type of the image.
-    pub media: Option<String>,
+    pub media_type: Option<String>,
 }
 
 // The credentials stay out of logs.

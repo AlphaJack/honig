@@ -1495,14 +1495,14 @@ pub mod list_products {
         pub x_rate: Option<i64>,
         pub empty: Option<String>,
         pub x_trace: Option<::honig::UuidStr>,
-        pub media: Media,
+        pub media_type: MediaType,
     }
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-    pub enum Media {
+    pub enum MediaType {
         Json,
         Jsonl,
     }
-    impl Media {
+    impl MediaType {
         pub const ALL: [Self; 2] = [Self::Json, Self::Jsonl];
         #[must_use]
         pub const fn from_index(index: usize) -> Self {
@@ -1531,7 +1531,7 @@ pub mod list_products {
                 x_rate: None,
                 empty: None,
                 x_trace: None,
-                media: Media::ALL[0],
+                media_type: MediaType::ALL[0],
             }
         }
         #[must_use]
@@ -1584,8 +1584,8 @@ pub mod list_products {
             self
         }
         #[must_use]
-        pub const fn media(mut self, value: Media) -> Self {
-            self.media = value;
+        pub const fn media_type(mut self, value: MediaType) -> Self {
+            self.media_type = value;
             self
         }
     }
@@ -1774,7 +1774,7 @@ pub mod list_products {
                     x_rate: self.x_rate,
                     empty: self.empty,
                     x_trace: self.x_trace,
-                    media: super::Media::ALL[0],
+                    media_type: super::MediaType::ALL[0],
                 };
                 Ok(value)
             }
@@ -1946,7 +1946,7 @@ pub mod list_products {
                 empty: (Some(serde_json::Value::String("all".to_owned())))
                     .and_then(link_value),
                 x_trace: None,
-                media: super::super::list_products::Media::ALL[0],
+                media_type: super::super::list_products::MediaType::ALL[0],
             }
         }
     }
@@ -2004,13 +2004,13 @@ pub mod list_products {
         req.headers_mut()
             .append(
                 http::header::ACCEPT,
-                match p.media {
-                    Media::Json => {
+                match p.media_type {
+                    MediaType::Json => {
                         http::HeaderValue::from_static(
                             "application/json, application/jsonl;q=0.9, application/x-www-form-urlencoded, application/problem+json, application/vnd.shop.error+json",
                         )
                     }
-                    Media::Jsonl => {
+                    MediaType::Jsonl => {
                         http::HeaderValue::from_static(
                             "application/jsonl, application/json;q=0.9, application/x-www-form-urlencoded, application/problem+json, application/vnd.shop.error+json",
                         )
@@ -2209,7 +2209,7 @@ pub mod list_products {
                     joined_header(req.headers(), "X-Trace").map(trimmed_header),
                     "/header/X-Trace",
                 )?,
-                media: Media::from_index(media),
+                media_type: MediaType::from_index(media),
             })
         }
     }
@@ -7069,14 +7069,14 @@ pub mod get_stock {
     pub const PATH: &str = "/stock";
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub struct Params {
-        pub media: Media,
+        pub media_type: MediaType,
     }
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-    pub enum Media {
+    pub enum MediaType {
         Json,
         Json2,
     }
-    impl Media {
+    impl MediaType {
         pub const ALL: [Self; 2] = [Self::Json, Self::Json2];
         #[must_use]
         pub const fn from_index(index: usize) -> Self {
@@ -7096,11 +7096,13 @@ pub mod get_stock {
     impl Params {
         #[must_use]
         pub const fn new() -> Self {
-            Self { media: Media::ALL[0] }
+            Self {
+                media_type: MediaType::ALL[0],
+            }
         }
         #[must_use]
-        pub const fn media(mut self, value: Media) -> Self {
-            self.media = value;
+        pub const fn media_type(mut self, value: MediaType) -> Self {
+            self.media_type = value;
             self
         }
     }
@@ -7175,13 +7177,13 @@ pub mod get_stock {
         req.headers_mut()
             .append(
                 http::header::ACCEPT,
-                match p.media {
-                    Media::Json => {
+                match p.media_type {
+                    MediaType::Json => {
                         http::HeaderValue::from_static(
                             "application/json, text/json;q=0.9",
                         )
                     }
-                    Media::Json2 => {
+                    MediaType::Json2 => {
                         http::HeaderValue::from_static(
                             "text/json, application/json;q=0.9",
                         )
@@ -7231,7 +7233,7 @@ pub mod get_stock {
         ) -> Result<Self, ::honig::Rejection> {
             let DecoderInput { media, .. } = incoming;
             Ok(Self {
-                media: Media::from_index(media),
+                media_type: MediaType::from_index(media),
             })
         }
     }
@@ -7279,14 +7281,14 @@ pub mod get_report {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub struct Params {
         pub id: i64,
-        pub media: Media,
+        pub media_type: MediaType,
     }
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-    pub enum Media {
+    pub enum MediaType {
         Json,
         HalJson,
     }
-    impl Media {
+    impl MediaType {
         pub const ALL: [Self; 2] = [Self::Json, Self::HalJson];
         #[must_use]
         pub const fn from_index(index: usize) -> Self {
@@ -7308,12 +7310,12 @@ pub mod get_report {
         pub fn new(id: impl Into<i64>) -> Self {
             Self {
                 id: id.into(),
-                media: Media::ALL[0],
+                media_type: MediaType::ALL[0],
             }
         }
         #[must_use]
-        pub const fn media(mut self, value: Media) -> Self {
-            self.media = value;
+        pub const fn media_type(mut self, value: MediaType) -> Self {
+            self.media_type = value;
             self
         }
     }
@@ -7362,7 +7364,7 @@ pub mod get_report {
             pub fn build(self) -> super::Params {
                 super::Params {
                     id: set_value(self.id),
-                    media: super::Media::ALL[0],
+                    media_type: super::MediaType::ALL[0],
                 }
             }
         }
@@ -7476,13 +7478,13 @@ pub mod get_report {
         req.headers_mut()
             .append(
                 http::header::ACCEPT,
-                match p.media {
-                    Media::Json => {
+                match p.media_type {
+                    MediaType::Json => {
                         http::HeaderValue::from_static(
                             "application/json, application/hal+json;q=0.9",
                         )
                     }
-                    Media::HalJson => {
+                    MediaType::HalJson => {
                         http::HeaderValue::from_static(
                             "application/hal+json, application/json;q=0.9",
                         )
@@ -7550,7 +7552,7 @@ pub mod get_report {
             let DecoderInput { captures, media, .. } = incoming;
             Ok(Self {
                 id: path_param(captures, 0, Style::Simple, "/path/id")?,
-                media: Media::from_index(media),
+                media_type: MediaType::from_index(media),
             })
         }
     }
@@ -10830,14 +10832,14 @@ pub mod get_order_invoice {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub struct Params {
         pub order_id: i64,
-        pub media: Media,
+        pub media_type: MediaType,
     }
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-    pub enum Media {
+    pub enum MediaType {
         Json,
         Value,
     }
-    impl Media {
+    impl MediaType {
         pub const ALL: [Self; 2] = [Self::Json, Self::Value];
         #[must_use]
         pub const fn from_index(index: usize) -> Self {
@@ -10859,12 +10861,12 @@ pub mod get_order_invoice {
         pub fn new(order_id: impl Into<i64>) -> Self {
             Self {
                 order_id: order_id.into(),
-                media: Media::ALL[0],
+                media_type: MediaType::ALL[0],
             }
         }
         #[must_use]
-        pub const fn media(mut self, value: Media) -> Self {
-            self.media = value;
+        pub const fn media_type(mut self, value: MediaType) -> Self {
+            self.media_type = value;
             self
         }
     }
@@ -10916,7 +10918,7 @@ pub mod get_order_invoice {
             pub fn build(self) -> super::Params {
                 super::Params {
                     order_id: set_value(self.order_id),
-                    media: super::Media::ALL[0],
+                    media_type: super::MediaType::ALL[0],
                 }
             }
         }
@@ -11000,13 +11002,13 @@ pub mod get_order_invoice {
         req.headers_mut()
             .append(
                 http::header::ACCEPT,
-                match p.media {
-                    Media::Json => {
+                match p.media_type {
+                    MediaType::Json => {
                         http::HeaderValue::from_static(
                             "application/json, application/*;q=0.9",
                         )
                     }
-                    Media::Value => {
+                    MediaType::Value => {
                         http::HeaderValue::from_static(
                             "application/*, application/json;q=0.9",
                         )
@@ -11071,7 +11073,7 @@ pub mod get_order_invoice {
             let DecoderInput { captures, media, .. } = incoming;
             Ok(Self {
                 order_id: path_param(captures, 0, Style::Simple, "/path/orderId")?,
-                media: Media::from_index(media),
+                media_type: MediaType::from_index(media),
             })
         }
     }

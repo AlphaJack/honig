@@ -61,7 +61,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("create:   {} after {} request", if refused { "503" } else { "201" }, count());
     let product = client.create_product(&params).await?.into_result()?;
     println!("again:    {} has the id {}", product.name(), product.id());
-    let png = api::Blob::from(vec![0x89, b'P', b'N', b'G']).with_media("image/png");
+    let png = api::Blob::from(vec![0x89, b'P', b'N', b'G']).with_media_type("image/png");
     client.put_product_photo(ops::put_product_photo::Params::new(product.id(), png)).await?.into_result()?;
     count();
 
@@ -71,7 +71,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         let photo = client.get_product_photo(product.id()).await?.into_result()?;
         let sent = condition.lock().unwrap_or_else(PoisonError::into_inner).take();
         let sent = sent.map_or_else(|| "no If-None-Match".to_owned(), |etag| format!("If-None-Match: {etag}"));
-        println!("{read:<9} {}, sent {sent} ({} request)", photo.body.media().unwrap_or("no media type"), count());
+        println!("{read:<9} {}, sent {sent} ({} request)", photo.body.media_type().unwrap_or("no media type"), count());
     }
     Ok(())
 }

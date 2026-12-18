@@ -533,8 +533,8 @@ fn a_response_of_an_undeclared_media_type_is_refused() {
     let refused =
         check_response_media(StatusCode::NOT_FOUND, "text/plain", Some(b"404 page not found"), &json).unwrap_err();
     assert!(
-        matches!(&refused, ClientError::UnexpectedMedia { status: StatusCode::NOT_FOUND, media, declared, body }
-            if media == "text/plain" && declared == "application/json" && body == b"404 page not found".as_slice()),
+        matches!(&refused, ClientError::UnexpectedMediaType { status: StatusCode::NOT_FOUND, media_type, declared, body }
+            if media_type == "text/plain" && declared == "application/json" && body == b"404 page not found".as_slice()),
         "{refused:?}"
     );
     assert_eq!(refused.to_string(), "unexpected media type in 404 response: text/plain, declared application/json");

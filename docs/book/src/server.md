@@ -35,7 +35,7 @@ Every handler receives one `req`, a `honig::HandlerRequest` that each operation 
 
 A handler returns a variant of its operation's `Response`. The variant of a `default` or `2XX` response has a `status` field, an `Undeclared` status such as `DefaultStatus::CONFLICT`. It accepts no status that the operation declares on its own, so a client never decodes your answer as another variant.
 
-When the media types of one response have the same Rust type, the handler returns that type and the server picks the encoding. When they differ, as JSON and CSV do for the export, `Params` has a typed `media` field and the handler matches on it:
+When the media types of one response have the same Rust type, the handler returns that type and the server picks the encoding. When they differ, as JSON and CSV do for the export, `Params` has a typed `media_type` field and the handler matches on it:
 
 ```rust
 {{#include ../../../examples/shop/src/internal.rs:export}}

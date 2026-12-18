@@ -17,7 +17,7 @@ A name splits into words at each character that is not a letter or a digit, and 
 | A `default` response | The variant `Default` with a `status` of the type `DefaultStatus` | `Response::Default { status, body }` |
 | A `2XX` range | The variant `Successful` with a `status` of the type `SuccessfulStatus` | `Response::Successful { status }` |
 | A response header | A field of the variant, in snake case | `X-Next` is `x_next`, `ETag` is `etag` |
-| Several media types of one response | `Media` and a body enum named after the variant | `Media::Csv`, `OkBody::Csv` |
+| Several media types of one response | `MediaType` and a body enum named after the variant | `MediaType::Csv`, `OkBody::Csv` |
 | A binary response, or one that is a sequence or a whole body | A second method with `_stream` | `get_product_photo_stream` |
 | A `links` entry | A function in `links` of the module | `ops::get_product::links::delete_product` |
 | A callback | A function for its URL, an operation named after the callback, and a variant of `api::webhooks::Webhook`; the operation comes first when two operations declare a callback of one name | `callbacks::export_ready_url`, `export_ready`, `Webhook::ExportReady` |

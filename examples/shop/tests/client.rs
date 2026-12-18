@@ -83,7 +83,7 @@ async fn the_csv_export_has_the_id_of_each_product() {
     create_and_read(&client, jar).await.unwrap();
     let course = types::ProductRequest::Course(types::CourseRequest::new("Beekeeping, day 1"));
     create_and_read(&client, course).await.unwrap();
-    let params = ops::export_products::Params::new().media(ops::export_products::Media::Csv);
+    let params = ops::export_products::Params::new().media_type(ops::export_products::MediaType::Csv);
     let csv = "id,kind,name\n0,jar,\"Acacia \"\"raw\"\" honey\"\n1,course,\"Beekeeping, day 1\"\n";
     let expected = ops::export_products::Response::Ok(ops::export_products::OkBody::Csv(csv.to_owned()));
     assert_eq!(client.export_products(params).await.unwrap(), expected);
@@ -96,7 +96,7 @@ async fn the_csv_export_keeps_a_formula_as_text() {
     let client = connect(&base_url).unwrap();
     let formula = types::ProductRequest::Jar(types::JarRequest::new("=HYPERLINK(\"https://example.com\")"));
     create_and_read(&client, formula).await.unwrap();
-    let params = ops::export_products::Params::new().media(ops::export_products::Media::Csv);
+    let params = ops::export_products::Params::new().media_type(ops::export_products::MediaType::Csv);
     let csv = "id,kind,name\n0,jar,\"'=HYPERLINK(\"\"https://example.com\"\")\"\n";
     let expected = ops::export_products::Response::Ok(ops::export_products::OkBody::Csv(csv.to_owned()));
     assert_eq!(client.export_products(params).await.unwrap(), expected);
@@ -178,12 +178,12 @@ async fn a_photo_comes_back_as_it_went_up() {
     let client = connect(&base_url).unwrap();
     let honey = types::ProductRequest::Jar(types::JarRequest::new("Acacia honey"));
     client.create_product(honey).await.unwrap();
-    let png = || api::Blob::from(vec![0x89, b'P', b'N', b'G']).with_media("image/png");
+    let png = || api::Blob::from(vec![0x89, b'P', b'N', b'G']).with_media_type("image/png");
     let stored = client.put_product_photo(ops::put_product_photo::Params::new(0, png())).await.unwrap();
     assert!(matches!(stored, ops::put_product_photo::Response::NoContent));
     let got = client.get_product_photo(0).await.unwrap();
     let ops::get_product_photo::Response::Ok { body, etag } = got else { panic!("no photo") };
-    assert_eq!((body.media(), etag.as_deref()), (Some("image/png"), Some("\"v1\"")));
+    assert_eq!((body.media_type(), etag.as_deref()), (Some("image/png"), Some("\"v1\"")));
     assert_eq!(body.collect().await.unwrap(), [0x89, b'P', b'N', b'G']);
     let stale = ops::put_product_photo::Params::new(0, png()).if_match("\"v0\"");
     let refused = client.put_product_photo(stale).await.unwrap();
@@ -199,7 +199,7 @@ async fn a_service_reads_and_cannot_write() {
     let refused = client.create_product(honey).await.unwrap();
     let ops::create_product::Response::Forbidden(error) = refused else { panic!("a service added a product") };
     assert_eq!(error, types::Error::new("the credentials lack some required scopes: `staff`"));
-    let photo = api::Blob::from(vec![0x89, b'P', b'N', b'G']).with_media("image/png");
+    let photo = api::Blob::from(vec![0x89, b'P', b'N', b'G']).with_media_type("image/png");
     let photo = ops::put_product_photo::Params::new(0, photo);
     let ops::delete_product::Response::Forbidden(_) = client.delete_product(0).await.unwrap() else {
         panic!("a service deleted a product")

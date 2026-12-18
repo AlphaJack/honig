@@ -25,7 +25,7 @@ pub(crate) fn declared_media(actual: &str, declared: &[&str]) -> bool {
 /// stream because its body has not arrived yet.
 ///
 /// # Errors
-/// [`crate::ClientError::UnexpectedMedia`] with what was sent and what is declared.
+/// [`crate::ClientError::UnexpectedMediaType`] with what was sent and what is declared.
 pub fn check_response_media(
     status: http::StatusCode,
     content_type: &str,
@@ -40,9 +40,9 @@ pub fn check_response_media(
     if fits {
         return Ok(());
     }
-    Err(ClientError::UnexpectedMedia {
+    Err(ClientError::UnexpectedMediaType {
         status,
-        media: content_type.to_owned(),
+        media_type: content_type.to_owned(),
         declared: declared.join(", "),
         body: bytes::Bytes::copy_from_slice(body.unwrap_or_default()),
     })

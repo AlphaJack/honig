@@ -1057,14 +1057,14 @@ pub mod export_products {
     pub const PATH: &str = "/products/export";
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub struct Params {
-        pub media: Media,
+        pub media_type: MediaType,
     }
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-    pub enum Media {
+    pub enum MediaType {
         Json,
         Csv,
     }
-    impl Media {
+    impl MediaType {
         pub const ALL: [Self; 2] = [Self::Json, Self::Csv];
         #[must_use]
         pub const fn from_index(index: usize) -> Self {
@@ -1084,11 +1084,13 @@ pub mod export_products {
     impl Params {
         #[must_use]
         pub const fn new() -> Self {
-            Self { media: Media::ALL[0] }
+            Self {
+                media_type: MediaType::ALL[0],
+            }
         }
         #[must_use]
-        pub const fn media(mut self, value: Media) -> Self {
-            self.media = value;
+        pub const fn media_type(mut self, value: MediaType) -> Self {
+            self.media_type = value;
             self
         }
     }
@@ -1139,13 +1141,13 @@ pub mod export_products {
         req.headers_mut()
             .append(
                 http::header::ACCEPT,
-                match p.media {
-                    Media::Json => {
+                match p.media_type {
+                    MediaType::Json => {
                         http::HeaderValue::from_static(
                             "application/json, text/csv;q=0.9",
                         )
                     }
-                    Media::Csv => {
+                    MediaType::Csv => {
                         http::HeaderValue::from_static(
                             "text/csv, application/json;q=0.9",
                         )
@@ -1198,7 +1200,7 @@ pub mod export_products {
         ) -> Result<Self, ::honig::Rejection> {
             let DecoderInput { media, .. } = incoming;
             Ok(Self {
-                media: Media::from_index(media),
+                media_type: MediaType::from_index(media),
             })
         }
     }

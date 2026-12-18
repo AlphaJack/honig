@@ -113,8 +113,8 @@ fn rejected_request<Id: Operation>(
     rejection: Rejection,
     accept: Option<http::HeaderValue>,
 ) -> RejectedRequest<Id> {
-    let media = operation.map_or(&[][..], |o| (o.op().error_media)(rejection.status()));
-    RejectedRequest { rejection, operation, media, accept }
+    let media_types = operation.map_or(&[][..], |o| (o.op().error_media)(rejection.status()));
+    RejectedRequest { rejection, operation, media_types, accept }
 }
 
 /// A routed request.

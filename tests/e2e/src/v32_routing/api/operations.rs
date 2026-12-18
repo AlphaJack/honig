@@ -1028,14 +1028,14 @@ pub mod receipt_in_two_media {
     pub const PATH: &str = "/receipts/both";
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub struct Params {
-        pub media: Media,
+        pub media_type: MediaType,
     }
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-    pub enum Media {
+    pub enum MediaType {
         Json,
         Plain,
     }
-    impl Media {
+    impl MediaType {
         pub const ALL: [Self; 2] = [Self::Json, Self::Plain];
         #[must_use]
         pub const fn from_index(index: usize) -> Self {
@@ -1055,11 +1055,13 @@ pub mod receipt_in_two_media {
     impl Params {
         #[must_use]
         pub const fn new() -> Self {
-            Self { media: Media::ALL[0] }
+            Self {
+                media_type: MediaType::ALL[0],
+            }
         }
         #[must_use]
-        pub const fn media(mut self, value: Media) -> Self {
-            self.media = value;
+        pub const fn media_type(mut self, value: MediaType) -> Self {
+            self.media_type = value;
             self
         }
     }
@@ -1098,7 +1100,7 @@ pub mod receipt_in_two_media {
         ) -> Result<Self, ::honig::Rejection> {
             let DecoderInput { media, .. } = incoming;
             Ok(Self {
-                media: Media::from_index(media),
+                media_type: MediaType::from_index(media),
             })
         }
     }

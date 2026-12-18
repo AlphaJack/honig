@@ -18,9 +18,9 @@ impl api::Api for Server {
         &self,
         req: ops::receipt_in_two_media::Request,
     ) -> Result<ops::receipt_in_two_media::Response, api::ApiError> {
-        let receipt = match req.params.media {
-            ops::receipt_in_two_media::Media::Json => ops::responses::ReceiptBoth::Json(api::types::Receipt::new()),
-            ops::receipt_in_two_media::Media::Plain => ops::responses::ReceiptBoth::Plain("r-1".to_owned()),
+        let receipt = match req.params.media_type {
+            ops::receipt_in_two_media::MediaType::Json => ops::responses::ReceiptBoth::Json(api::types::Receipt::new()),
+            ops::receipt_in_two_media::MediaType::Plain => ops::responses::ReceiptBoth::Plain("r-1".to_owned()),
         };
         Ok(ops::receipt_in_two_media::Response::Ok(receipt))
     }

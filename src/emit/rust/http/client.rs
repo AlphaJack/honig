@@ -368,11 +368,13 @@ fn build_request(space: &Space<'_>, op: &Operation, in_ops: bool, signed: bool) 
             .collect();
         if values.iter().all(|(_, a)| static_header(a)) {
             let arms =
-                values.iter().map(|(v, a)| quote!(#m::Media::#v => ::honig::http::HeaderValue::from_static(#a),));
-            Some(quote!(req.headers_mut().append(::honig::http::header::ACCEPT, match p.media { #(#arms)* });))
+                values.iter().map(|(v, a)| quote!(#m::MediaType::#v => ::honig::http::HeaderValue::from_static(#a),));
+            Some(quote!(req.headers_mut().append(::honig::http::header::ACCEPT, match p.media_type { #(#arms)* });))
         } else {
-            let arms = values.iter().map(|(v, a)| quote!(#m::Media::#v => #a,));
-            Some(quote!(::honig::__private::Message::set_header(&mut req, "Accept", match p.media { #(#arms)* })?;))
+            let arms = values.iter().map(|(v, a)| quote!(#m::MediaType::#v => #a,));
+            Some(
+                quote!(::honig::__private::Message::set_header(&mut req, "Accept", match p.media_type { #(#arms)* })?;),
+            )
         }
     } else {
         accept(op).map(|a| {

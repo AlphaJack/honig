@@ -283,9 +283,9 @@ impl api::Api for Products {
         req: ops::list_products::Request<Self>,
     ) -> Result<ops::list_products::Response, api::ApiError> {
         self.keep(&req.params);
-        let body = match req.params.media {
-            ops::list_products::Media::Json => ops::list_products::OkBody::Json(vec![honey()]),
-            ops::list_products::Media::Jsonl => ops::list_products::OkBody::Jsonl(vec![honey()].into()),
+        let body = match req.params.media_type {
+            ops::list_products::MediaType::Json => ops::list_products::OkBody::Json(vec![honey()]),
+            ops::list_products::MediaType::Jsonl => ops::list_products::OkBody::Jsonl(vec![honey()].into()),
         };
         Ok(ops::list_products::Response::Ok { body, x_next: Some("next".to_owned()), x_total: Some(1) })
     }
@@ -685,8 +685,8 @@ async fn list_products_answers_in_the_media_type_asked_for() {
     let products = Arc::new(Products::default());
     let client = served(&products);
     for (media, body) in [
-        (ops::list_products::Media::Json, ops::list_products::OkBody::Json(vec![honey()])),
-        (ops::list_products::Media::Jsonl, ops::list_products::OkBody::Jsonl(vec![honey()].into())),
+        (ops::list_products::MediaType::Json, ops::list_products::OkBody::Json(vec![honey()])),
+        (ops::list_products::MediaType::Jsonl, ops::list_products::OkBody::Jsonl(vec![honey()].into())),
     ] {
         let sent = ops::list_products::Params::new()
             .limit(5.try_into().unwrap_or_else(|e| panic!("{e}")))
@@ -696,7 +696,7 @@ async fn list_products_answers_in_the_media_type_asked_for() {
             .session("s1")
             .x_rate(3)
             .x_trace("01234567-89ab-4def-8123-456789abcdef".parse::<honig::UuidStr>().unwrap())
-            .media(media);
+            .media_type(media);
         let got = client.list_products(sent.clone()).await;
         let want = ops::list_products::Response::Ok { body, x_next: Some("next".to_owned()), x_total: Some(1) };
         assert_eq!(got.ok(), Some(want), "{media:?}");

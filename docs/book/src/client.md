@@ -53,11 +53,11 @@ A call returns `Err(api::ClientError)` when no declared response arrived:
 
 {{#include generated/errors.md}}
 
-`Decode`, `UnexpectedMedia` and `UnexpectedStatus` contain the raw response body. `UnexpectedStatus` also keeps the response headers, such as `Retry-After`.
+`Decode`, `UnexpectedMediaType` and `UnexpectedStatus` contain the raw response body. `UnexpectedStatus` also keeps the response headers, such as `Retry-After`.
 
 ## Media types, conditions and links
 
-- **Media type.** An operation that offers its success in several media types has a `media` field in `Params`. The client sends your choice first in `Accept` and the other declared types after it at a lower priority.
+- **Media type.** An operation that offers its success in several media types has a `media_type` field in `Params`. The client sends your choice first in `Accept` and the other declared types after it at a lower priority.
 - **Condition.** An operation with an `If-None-Match` or `If-Modified-Since` parameter has a `NotModified` variant even when the description declares no `304`, because a server answers one to such a request on its own. A `304` to a request that sent no condition is `ClientError::UnexpectedStatus`.
 - **Link.** A response's `links` entry becomes a function that builds the linked operation's `Params`. It accepts only what the link's expressions refer to: the request, the response body or the exchange.
 
