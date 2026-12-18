@@ -1,6 +1,6 @@
 # Your own types
 
-You can add derives to the generated types and replace a generated type with one of yours.
+Add derives to the generated types, or replace a generated type with one of yours.
 
 ## Add derives
 
@@ -35,6 +35,6 @@ Honig uses the type only when your crate depends on that crate. Otherwise it war
 
 ## Replace the type of a format
 
-The `formats` setting maps every `uuid` or `date-time` of the module to one type of yours. See [String formats](types-formats.md#use-your-own-type).
+The `formats` setting maps every `uuid` or `date-time` of the module to one type of yours. See [Use your own type](types-formats.md#use-your-own-type).
 
 Next: [request handling](request-handling.md).

@@ -1,7 +1,5 @@
 # Send and receive a callback
 
-Use this when the server must tell a client that something happened, after a request or without one.
-
 "Call me back when it's done." A callback is a request that the server sends to a client's URL. A webhook is the same without a first request. Honig generates both sides for each: `api::WebhookClient` sends and the `api::webhooks::Api` trait receives.
 
 ```mermaid
@@ -15,7 +13,7 @@ sequenceDiagram
     partner-->>shop: 204 No Content
 ```
 
-A catalog export takes minutes, so `createExport` answers `202` before the file exists. Without a callback the partner would poll until the file is built. The catalog declares the callback `exportReady` on `createExport`:
+A catalog export lasts minutes, so `createExport` answers `202` before the file exists. Without a callback the partner would poll until the file is built. The catalog declares the callback `exportReady` on `createExport`:
 
 ```yaml
 {{#include ../../../examples/shop/internal.yaml:callback}}
@@ -39,7 +37,7 @@ The partner serves `exportReady` on its own port and asks the shop for an export
 
 ## Find the URL
 
-A callback's URL comes from the request that declares it. The catalog notifies the URL in the `notify` parameter when the file is built. `ops::create_export::callbacks::export_ready_url(&params)` returns that URL. It also takes an `api::Exchange` when the expression reads more than the parameters: the URL, the method or the response.
+A callback's URL comes from the request that declares it. The catalog notifies the URL in the `notify` parameter when the file is built. `ops::create_export::callbacks::export_ready_url(&params)` returns that URL. It also accepts an `api::Exchange` when the expression refers to more than the parameters: the URL, the method or the response.
 
 ## Send it
 

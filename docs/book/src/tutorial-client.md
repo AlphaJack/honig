@@ -24,7 +24,7 @@ A client needs three things: a transport, a base URL and a credential.
 {{#include ../../../examples/shop/src/cli.rs:get}}
 ```
 
-`get_product` takes the one required value, the ID, without `Params::new`. `into_result` splits the response: the `200` is `Ok`, and every other declared answer is a variant of `ops::get_product::ErrorResponse`, as [Handle the response](client.md#handle-the-response) explains. `getProduct` declares `404`. The `match` has an arm for each variant, so the compiler makes sure you handle all of them. The `add` command needs only the success: `?` turns any other answer into an `Err`.
+`get_product` accepts the one required value, the ID, without `Params::new`. `into_result` splits the response: the `200` is `Ok`, and every other declared answer is a variant of `ops::get_product::ErrorResponse`, as [Handle the response](client.md#handle-the-response) explains. `getProduct` declares `404`. The `match` has an arm for each variant, so the compiler makes sure you handle all of them. The `add` command needs only the success: `?` turns any other answer into an `Err`.
 
 A call returns a Rust `Result` around the `Response`. A declared `404` is a response that the description promises, so it's not an `Err`:
 

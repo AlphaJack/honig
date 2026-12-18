@@ -1,6 +1,6 @@
 # Schema to type
 
-The Rust type of each schema. [Types](types.md) explains how to use them.
+Look up the Rust type of each schema. [Build values of the generated types](types.md) explains how to use them.
 
 ## Single values
 
@@ -11,7 +11,7 @@ The Rust type of each schema. [Types](types.md) explains how to use them.
 | `type: number` | `f64`; with `format: float` it is `f32` |
 | `type: boolean` | `bool` |
 | `type: "null"` | `()` |
-| A string with a `format` | The type of the format; see [String formats](types-formats.md) |
+| A string with a `format` | The type of the format; see [Parse mail addresses, decimals and dates](types-formats.md) |
 | A string or number with a constraint such as `pattern` or `maximum` | A [checked type](types-checked.md) |
 | A string or integer `enum` | An enum with one unit variant per listed value; it is `Copy` |
 | A `const` | A unit struct that decodes only its value |
@@ -32,10 +32,10 @@ The Rust type of each schema. [Types](types.md) explains how to use them.
 |---|---|
 | An object with `properties` | A struct with one field per property |
 | An `allOf` | One struct with the properties of every branch |
-| A `oneOf` or `anyOf` | An enum with one variant per branch; see [Unions](types-unions.md) |
+| A `oneOf` or `anyOf` | An enum with one variant per branch; see [Match on a oneOf or an anyOf](types-unions.md) |
 | An `if` with `then` or `else` | An enum with one variant per case; see [Conditional schemas](schema-rules.md#conditional-schemas) |
 | Several types, such as `type: [string, integer]` | An enum with one variant per type |
-| A type with `"null"`, such as `type: [string, "null"]` | `Option<T>`; see [Optional and nullable properties](types.md#leave-out-or-null-a-property) |
+| A type with `"null"`, such as `type: [string, "null"]` | `Option<T>`; see [Leave out or null a property](types.md#leave-out-or-null-a-property) |
 | A named schema of a single value, such as `Name: {type: string}` | A type alias: `type Name = String` |
 | An empty schema `{}` | `serde_json::Value`; see [Untyped JSON](schema-rules.md#untyped-json) |
 

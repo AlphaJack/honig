@@ -28,7 +28,7 @@ Each of these answers goes out before or without your handler:
 | `404` | No operation has this path |
 | `405` | The path exists but the method does not; `Allow` lists the methods |
 | `406` | `Accept` matches no media type that the response declares |
-| `412` | A handler called `req.context.preconditions` and a condition of the request, such as `If-Match`, did not hold |
+| `412` | A handler called `req.context.preconditions` and a condition of the request, such as `If-Match`, was false |
 | `413` | The body is larger than `max_body_bytes` |
 | `415` | The `Content-Type` of the body is none that the operation declares |
 | `426` | A request to the address of a WebSocket that is no handshake; `Upgrade: websocket` asks for one |
@@ -50,7 +50,7 @@ The tutorial [fills it](tutorial-server.md#fill-the-error-body). [`RejectedReque
 
 If the operation declares the response, return its variant, as the public API does with its `NotFound`. A status under `default` is declared too: the internal API rejects an unknown cursor with its `Default` variant and `DefaultStatus::BAD_REQUEST`.
 
-Return `Err(api::ApiError)` from code that several operations share, or from a layer, where no single `Response` fits. The public API's CSRF check does this for four operations. `ApiError::new` accepts the status and the body, one of your description's error schemas (a `honig::ErrorBody`). An API whose description declares no error schema has `api::Problem` instead: `Problem::new` accepts the status and the detail, and `ApiError::from` turns it into an error that sends RFC 9457 problem details.
+Return `Err(api::ApiError)` from code that several operations share, or from a layer, where no single `Response` fits. The public API's CSRF check does this for four operations. `ApiError::new` accepts the status and the body, one of your description's error schemas (an `api::ErrorBody`). An API whose description declares no error schema has `api::Problem` instead: `Problem::new` accepts the status and the detail, and `ApiError::from` turns it into an error that sends RFC 9457 problem details.
 
 `?` converts any error of your own code, such as a database or file error, into a `500`. The client gets a fixed message and the request span records the cause.
 
@@ -64,6 +64,6 @@ Return `Err(api::ApiError)` from code that several operations share, or from a l
 
 ## Make every layer answer in the same format
 
-A layer inside the server needs nothing: its errors already go through `error_response`. A layer outside the server answers on its own. [Layers](layers.md#how-the-layers-answer) shows how each kind of layer gets your error format.
+A layer inside the server needs nothing: its errors already go through `error_response`. A layer outside the server answers on its own. [How the layers answer](layers.md#how-the-layers-answer) shows how each kind of layer gets your error format.
 
-Next: [layers](layers.md).
+Next: [add a timeout, a rate limit and CORS](layers.md).

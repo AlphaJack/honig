@@ -363,6 +363,76 @@ fn links_to_a_heading_find_it() {
     assert!(broken.is_empty(), "links to a heading that the page does not have:\n{}", broken.join("\n"));
 }
 
+/// The headings of `text` outside its code blocks, without their `#`: the first is the title of the page.
+fn headings(text: &str) -> Vec<&str> {
+    let mut fenced = false;
+    let mut found = vec![];
+    for line in text.lines() {
+        fenced ^= line.trim_start().starts_with("```");
+        if !fenced && line.starts_with('#') {
+            found.push(line.trim_start_matches('#').trim());
+        }
+    }
+    found
+}
+
+/// The `file:line: [label](target)` of each link in `text` to a page of `pages` whose label is neither that page's
+/// title nor the heading that it links to. A link inside a sentence that starts in lower case, such as
+/// `[layer](layers.md)`, is a word of that sentence and passes, unless it is on a `Next:` line.
+fn mislabeled(file: &str, text: &str, pages: &BTreeMap<&str, Vec<&str>>) -> Vec<String> {
+    let same = |a: &str, b: &str| a.replace('`', "").to_lowercase() == b.replace('`', "").to_lowercase();
+    let page_name = Path::new(file).file_name().unwrap().to_str().unwrap();
+    let mut found = vec![];
+    let mut fenced = false;
+    for (i, line) in text.lines().enumerate() {
+        fenced ^= line.trim_start().starts_with("```");
+        let mut rest = line;
+        while let Some((_, opened)) = rest.split_once('[').filter(|_| !fenced) {
+            let Some((label, tail)) = opened.split_once("](") else { break };
+            let Some((target, next)) = tail.split_once(')') else { break };
+            if label.contains(']') {
+                rest = opened;
+                continue;
+            }
+            rest = next;
+            let (page, heading) = target.split_once('#').map_or((target, None), |(p, h)| (p, Some(h)));
+            let Some(titled) = pages.get(if page.is_empty() { page_name } else { page }) else { continue };
+            let checked = label.starts_with(char::is_uppercase) || line.starts_with("Next:");
+            let linked = heading.and_then(|h| titled.iter().find(|t| anchor(t) == h));
+            if checked && !same(label, titled[0]) && !linked.is_some_and(|t| same(label, t)) {
+                found.push(format!("{file}:{}: [{label}]({target})", i + 1));
+            }
+        }
+    }
+    found
+}
+
+/// A link labeled like a title is labeled with the title of its page or of its heading, so a renamed page leaves no
+/// old name behind.
+#[test]
+fn links_are_labeled_with_their_title() {
+    let pages = book_pages();
+    let titles: BTreeMap<&str, Vec<&str>> = pages
+        .iter()
+        .map(|(file, text)| (Path::new(file).file_name().unwrap().to_str().unwrap(), headings(text)))
+        .filter(|(_, found)| !found.is_empty())
+        .collect();
+    let found: Vec<String> = pages.iter().flat_map(|(file, text)| mislabeled(file, text, &titles)).collect();
+    assert!(found.is_empty(), "links labeled with another name than the title they link to:\n{}", found.join("\n"));
+}
+
+#[test]
+fn an_old_label_is_found() {
+    let titles = BTreeMap::from([("types.md", vec!["Build values of the generated types", "Build a struct"])]);
+    let page = "See [Types](types.md) and [Build a struct](types.md#build-a-struct).\n\
+                Also [`new`](types.md#build-a-struct), [the types](types.md) and [Types](types.md#build-a-struct).\n\
+                Next: [types](types.md).\n";
+    assert_eq!(
+        mislabeled("p.md", page, &titles),
+        ["p.md:1: [Types](types.md)", "p.md:2: [Types](types.md#build-a-struct)", "p.md:3: [types](types.md)"]
+    );
+}
+
 #[test]
 fn a_heading_becomes_its_anchor() {
     assert_eq!(anchor(" Add Honig to your crate"), "add-honig-to-your-crate");

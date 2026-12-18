@@ -2,9 +2,11 @@
 
 Each request runs in one `tracing` span. Your layers, your handler and their logs run inside it. The server records the request's facts on the span as they become known. A `tracing` layer of yours turns the span into one record when it closes: the request's wide event.
 
+In this example we serve the shop and call it from the client of another service, inside a span named `checkout`.
+
 ## Run it
 
-In this example we serve the shop and call it from the client of another service, inside a span named `checkout`. The program prints the record of each request, the spans that OpenTelemetry exports and the count of requests by operation and status:
+The program prints the record of each request, the spans that OpenTelemetry exports and the count of requests by operation and status:
 
 ```console
 {{#include generated/run/observability.console}}
@@ -18,7 +20,7 @@ In this example we serve the shop and call it from the client of another service
 
 `serve` comes from the shop's [`demo`](server.md#the-program) module.
 
-## Read the span of a request
+## The span of a request
 
 The span is named `request`. It follows the HTTP server conventions of OpenTelemetry where they have a name:
 
@@ -57,7 +59,7 @@ A layer in the same subscriber counts requests by the span's operation, status a
 
 The `tracing-opentelemetry` feature connects your services into one trace with W3C Trace Context:
 
-- **Server.** A request span continues the trace that its `traceparent` header identifies. Each response names that trace in `server-timing: trace;desc=00-<trace id>-<span id>-<flags>`, the form of the W3C Trace Context Level 2 editor's draft, so a client can quote it in a report.
+- **Server.** A request span continues the trace that its `traceparent` header identifies. Each response refers to that trace in `server-timing: trace;desc=00-<trace id>-<span id>-<flags>`, the form of the W3C Trace Context Level 2 editor's draft, so a client can quote it in a report.
 - **Client.** Each request carries the current span's `traceparent` and `tracestate`. A request that already has a `traceparent` keeps it.
 
 Spans join a trace only after a `tracing-opentelemetry` layer exports them. In the output, both request spans are in the `checkout` trace, although the server runs in its own task.

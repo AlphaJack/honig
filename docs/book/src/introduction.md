@@ -5,7 +5,7 @@
 {{#include ../../../README.md:lead}}
 
 The server of a small honey shop answers `GET /products/{productId}` with this handler method.
-`ops` holds one module per operation, and its `Response` enum has one variant per response that the description declares (200 or 404).
+`ops` contains one module per operation, and its `Response` enum has one variant per response that the description declares (200 or 404).
 The code you maintain yourself is the method body, in this case a `match` over an already parsed `product_id`.
 
 ```rust
@@ -49,7 +49,7 @@ flowchart LR
 |---|---|
 | `types.rs` | One Rust type per OpenAPI schema; a constraint such as a `pattern` is part of the type, so an invalid value can't exist |
 | `operations.rs` | One module per operation, with its `Response` enum; the client and the server share it |
-| `server.rs` | The `Api` trait, with one method per operation; you implement this trait for a struct that holds your server state |
+| `server.rs` | The `Api` trait, with one method per operation; you implement this trait for a struct that stores your server state |
 | `client.rs` | The `Client` struct, with one method per operation; each method returns an enum with one variant per declared response |
 | `tests.rs` | A test that every example in the description decodes into its type (optional) |
 

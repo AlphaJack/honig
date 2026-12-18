@@ -1,6 +1,6 @@
 # Format types
 
-This is the lookup table for [String formats](types-formats.md). That page explains how to choose between these types.
+Look up the type of each format. [Parse mail addresses, decimals and dates](types-formats.md) explains how to choose between them.
 
 Each row shows the type without a type feature and the type with every type feature on. The third column is empty for a format that no feature changes. The last column says what the type without a feature accepts:
 

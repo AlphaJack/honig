@@ -47,4 +47,4 @@ Your type needs `Debug`, `Clone`, `PartialEq`, `Eq` and the serde traits, and Ho
 
 A number with `format: decimal` keeps every digit, where a float would round it. It is an `api::Decimal` in JSON and an `api::DecimalStr` in a string. `decimal128` gives `api::Decimal128` and `api::Decimal128Str`, which accept only what IEEE 754 decimal128 represents. These types store the digits and do no arithmetic.
 
-Next: [unions](types-unions.md).
+Next: [match on a oneOf or an anyOf](types-unions.md).

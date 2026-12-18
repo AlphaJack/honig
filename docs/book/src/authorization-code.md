@@ -1,7 +1,5 @@
 # Sign in with OAuth2
 
-Use this when your app acts for a shopper and must not see the shopper's password.
-
 A shopper signs in on a page of the authorization server, and your app gets a token with the permissions that the shopper granted. This example is the authorization code flow with PKCE, from the side of the client. It needs the `pkce` feature of Honig.
 
 ```mermaid
@@ -33,7 +31,7 @@ The shop runs in memory, and its public API is the authorization server too. The
 
 ## Describe it
 
-The [public API](authentication.md#read-the-credential-in-a-handler) of the honey shop declares the flow on its scheme `account`:
+The [public API](authentication.md#use-the-credential-in-a-handler) of the honey shop declares the flow on its scheme `account`:
 
 ```yaml
 {{#include ../../../examples/shop/public.yaml:oauth}}
@@ -43,7 +41,7 @@ The module `api::oauth::account` gets one function per step.
 
 ## Step 1: send the shopper to the authorization server
 
-Create the pair with `honig::Pkce::new()`. It fails with `honig::NoRandomness` only when the OS gives no randomness. Keep it and a random `state` until step 2. `authorization_url` returns the page to send the shopper to.
+Create the pair with `api::Pkce::new()`. It fails with `honig::NoRandomness` only when the OS gives no randomness. Keep it and a random `state` until step 2. `authorization_url` returns the page to send the shopper to.
 
 ## Step 2: exchange the code
 
@@ -55,6 +53,6 @@ The program passes the token through `refreshing`, which renews it before `expir
 
 ## On the server
 
-A token is a credential like any other: `verify_account` says who it belongs to and which scopes it grants. [OAuth2](client-oauth.md) lists the functions of the other flows.
+A token is a credential like any other: `verify_account` says who it belongs to and which scopes it grants. [Sign in a command line tool with the device flow](client-oauth.md) lists the functions of the other flows.
 
 Next: [send and receive a callback](callbacks.md).

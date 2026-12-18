@@ -1,6 +1,6 @@
 # Retry and cache the requests of a client
 
-Honig doesn't retry a request and has no cache. A `reqwest-middleware` stack adds both, and `ReqwestMiddlewareTransport` sends through that stack. One case is built in: a stream of server-sent events reconnects by itself, as [Files and streams](streams.md#server-sent-events) shows.
+Honig doesn't retry a request and has no cache. A `reqwest-middleware` stack adds both, and `ReqwestMiddlewareTransport` sends through that stack. One case is built in: a stream of server-sent events reconnects by itself, as [Server-sent events](streams.md#server-sent-events) shows.
 
 In this example the stack caches with `http-cache-reqwest` and retries with `reqwest-retry`. We serve the shop over HTTP, make it fail when we ask it to and count the requests that reach it.
 

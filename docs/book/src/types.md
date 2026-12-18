@@ -1,6 +1,6 @@
 # Build values of the generated types
 
-Honig writes one Rust type per schema of your description. In this example we build a product of the shop's catalog, watch a type reject a value and read values back. [Schema to type](schema-types.md) lists which type each schema becomes.
+Honig writes one Rust type per schema of your description. In this example we build a product of the shop's catalog, watch a type reject a value and get values back. [Schema to type](schema-types.md) lists which type each schema becomes.
 
 ## Run it
 
@@ -54,4 +54,4 @@ String and integer enums are closed, as `renamed` shows above. Two settings of t
 | `keep_unknown_properties = true` | The undeclared properties of an object without `additionalProperties` go into a map, so a value keeps them when you send it back |
 | `client = { allow_unknown_values = true }` | A client's responses accept what a server added: an unlisted enum value or union branch decodes as `Other`; requests stay strict |
 
-Next: [checked types](types-checked.md).
+Next: [reject an invalid value when you parse it](types-checked.md).
