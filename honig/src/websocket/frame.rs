@@ -155,6 +155,19 @@ mod tests {
         }
     }
 
+    /// [`encoded_len`] is what [`encode`] appends, masked or not, in each length form; the mask bit stays set.
+    #[test]
+    fn the_encoded_length_is_what_encode_appends() {
+        for len in [0, 125, 126, 0xFFFF, 0x1_0000] {
+            for mask in [None, Some([1, 2, 3, 4])] {
+                let mut out = BytesMut::new();
+                encode(&mut out, true, Opcode::Binary, &vec![0; len], mask);
+                assert_eq!(encoded_len(len, mask.is_some()), out.len(), "{len} bytes, mask {mask:?}");
+                assert_eq!(out[1] & MASKED != 0, mask.is_some(), "{len} bytes, mask {mask:?}");
+            }
+        }
+    }
+
     #[test]
     fn rfc_6455_examples_encode_byte_for_byte() {
         // Section 5.7: a single-frame unmasked text message and a masked one.

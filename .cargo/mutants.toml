@@ -35,6 +35,11 @@ exclude_re = [
   # The hop bound of `needs_checks` and `json_held_by_type`: `break_cycles` has made every alias in a loop a newtype
   # before `checked::wrap` and the emitter run, so no alias chain reaches it.
   'src/ir/checked\.rs:\d+:\d+: replace (match guard hops < MAX_ALIAS_HOPS with true|< with <=|\+ with \*) in (needs_checks|json_held_by_type)$',
+  # The header bits of a WebSocket frame do not overlap, so `^` sets them as `|` does; `2 + 2` is `2 * 2`.
+  'honig/src/websocket/frame\.rs:\d+:\d+: replace \| with \^ in encode$',
+  'honig/src/websocket/decoder\.rs:121:\d+: replace \+ with \* in Decoder::header$',
+  # The UTF-8 check of a text message then starts again from its first byte: slower, with the same answer.
+  'honig/src/websocket/decoder\.rs:\d+:\d+: replace \+= with \*= in Decoder::fragment$',
   # `Debug` output and serde's `expecting` text.
   'impl (std::)?fmt::Debug for ',
   '>::expecting -> ',
