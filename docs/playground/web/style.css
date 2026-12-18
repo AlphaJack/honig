@@ -450,13 +450,12 @@ button:hover {
   overflow: auto;
   flex: 1;
 }
+/* A long name wraps rather than end in an ellipsis: two items may differ only at their end. */
 .list li {
   padding: 3px 12px;
   cursor: pointer;
   font: 13px var(--mono);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 .list li:hover {
   background: var(--panel);
