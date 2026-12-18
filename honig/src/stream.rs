@@ -261,6 +261,7 @@ impl<T: DeserializeOwned> Items<T> {
     ///
     /// # Errors
     /// `body` does not decode.
+    #[doc(hidden)]
     pub fn from_request(body: &[u8], stream: &ByteStream, framing: Framing) -> Result<Self, ClientError> {
         if let Some(source) = stream.take_source() {
             return Ok(Self(Repr::Stream(ItemStream::new(REQUEST, ByteStream::pinned(source), framing))));

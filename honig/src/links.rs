@@ -29,6 +29,7 @@ impl Exchange<'_> {
     /// `$request.path.*` needs the parameters of the operation. Generated code
     /// gets those from `Params` instead.
     #[must_use]
+    #[doc(hidden)]
     pub fn eval(&self, expr: &str) -> Option<Value> {
         fn body(bytes: &[u8], ptr: &str) -> Option<Value> {
             let v: Value = serde_json::from_slice(bytes).ok()?;

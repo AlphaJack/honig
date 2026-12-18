@@ -139,6 +139,7 @@ pub fn send_streaming<T: Transport>(
 ///
 /// # Errors
 /// [`ClientError::TooLarge`] for a response body longer than `limit` bytes.
+#[doc(hidden)]
 pub fn send<T: Transport>(
     transport: &T,
     req: Request,

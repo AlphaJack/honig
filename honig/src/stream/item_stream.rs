@@ -236,6 +236,7 @@ impl<T> ItemStream<T> {
 
 impl<T: DeserializeOwned> ItemStream<T> {
     /// Creates items of `body`. It is a response with this status.
+    #[doc(hidden)]
     pub fn new(status: Option<u16>, body: ByteStream, framing: Framing) -> Self {
         Self::with(Inner::Decoding(Box::new(Decoder::new(status, body, State::of(framing)))))
     }
@@ -283,6 +284,7 @@ impl<T: DeserializeOwned> ItemStream<T> {
     /// decoded as they arrive.
     #[cfg(feature = "base64")]
     #[must_use]
+    #[doc(hidden)]
     pub fn multipart(status: Option<u16>, body: ByteStream, content_type: &str) -> Self {
         let needle = format!("\r\n--{}", crate::codec::parts::boundary_of(content_type).unwrap_or_default());
         Self::with(Inner::Decoding(Box::new(Decoder::new(status, body, State::Multipart { needle, closed: false }))))
