@@ -1,6 +1,7 @@
 //! A secret that a client sends or a server receives shows in no `Debug`, error, response body or wide event.
 
-use honig::__private::{Presented, PresentedCredentials, Scheme, new_request};
+use honig::__private::{PresentedCredentials, Scheme, new_request};
+use honig::Presented;
 use honig::Presents as _;
 use honig::ReqwestTransport;
 use std::sync::{Arc, Mutex};
