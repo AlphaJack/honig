@@ -186,6 +186,13 @@ pub fn json_text<T: DeserializeOwned>(text: &str) -> Result<T, serde_json::Error
 mod tests {
     use serde_json::{Value, json};
 
+    /// Text that a decoder lends, as the decoder of a parameter does, is the text that a string `const` wants.
+    #[test]
+    fn lent_text_is_a_string_const() {
+        let lent = serde::de::value::StrDeserializer::<serde::de::value::Error>::new("chair");
+        assert!(super::expect_const(lent, &json!("chair")).is_ok());
+    }
+
     /// A `const` of a number accepts the number or text that spells it. Other text is refused.
     #[test]
     fn a_number_const_takes_its_spelling() {

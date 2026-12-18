@@ -737,8 +737,21 @@ pub fn from_json_param<T: DeserializeOwned>(v: Option<Value>, at: &str) -> Resul
 
 #[cfg(test)]
 mod tests {
-    use super::{Explode, QueryMedia, Shape, Style, decode_path};
+    use super::{EmptyValue, Explode, QueryMedia, Shape, Style, decode_path};
     use serde_json::json;
+
+    /// An empty object value is the empty object, exploded or not. `allowEmptyValue` turns only an empty value into
+    /// `true` or leaves it absent.
+    #[test]
+    fn an_empty_value_is_the_empty_object_or_absent() {
+        for explode in [true, false] {
+            assert_eq!(super::split_value("", Shape::Object, explode, ','), Some(json!({})), "explode: {explode}");
+        }
+        for (empty, made) in [(EmptyValue::Absent, None), (EmptyValue::True, Some(json!(true)))] {
+            assert_eq!(super::empty_value(Some(json!("chair")), empty), Some(json!("chair")));
+            assert_eq!(super::empty_value(Some(json!("")), empty), made);
+        }
+    }
 
     /// A header with lines is one string, or an array of each.
     #[test]
