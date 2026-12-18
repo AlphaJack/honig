@@ -40,6 +40,10 @@ exclude_re = [
   'honig/src/websocket/decoder\.rs:121:\d+: replace \+ with \* in Decoder::header$',
   # The UTF-8 check of a text message then starts again from its first byte: slower, with the same answer.
   'honig/src/websocket/decoder\.rs:\d+:\d+: replace \+= with \*= in Decoder::fragment$',
+  # A pool of exactly one key fetched again only wastes those 4 random bytes.
+  'honig/src/websocket/socket\.rs:\d+:\d+: replace < with <= in Masks::next$',
+  # Past the deadline of the peer's close frame the socket would ping, which the sent close frame refuses: it ends alike.
+  'honig/src/websocket/socket\.rs:\d+:\d+: replace match guard closing with false in Socket::recv$',
   # `Debug` output and serde's `expecting` text.
   'impl (std::)?fmt::Debug for ',
   '>::expecting -> ',
