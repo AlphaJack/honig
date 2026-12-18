@@ -5,8 +5,8 @@
 
 use futures_util::StreamExt;
 use honig::__private::Limits;
-use honig::__private::{Framing, block_on};
-use honig::{Blob, ByteStream, Items};
+use honig::__private::{Framing, block_on, set_items};
+use honig::{Blob, Body, ByteStream, Items, Request};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -84,7 +84,9 @@ fn an_item_that_does_not_decode_is_an_error_and_the_next_one_still_reads() {
 fn an_arriving_body_passes_on_what_the_handler_has_not_read() {
     let mut items = arriving(&[b"{\"a\":1}\n{\"a\"", b":2}\n{\"a\":-3}\n"]);
     assert_eq!(block_on(items.next()).map(Result::unwrap), Some(Event { a: 1 }));
-    let body = items.into_body(Framing::JsonLines).unwrap();
+    let mut req = Request::new(Body::default());
+    set_items(&mut req, "application/jsonl", items, Framing::JsonLines).unwrap();
+    let body = req.into_body();
     assert_eq!(body.bytes(), b"");
     assert_eq!(block_on(body.collect()).unwrap(), b"{\"a\":2}\n{\"a\":-3}\n".as_slice());
 }
