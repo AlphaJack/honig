@@ -1015,4 +1015,55 @@ mod tests {
         assert_eq!(s["o"]["flows"]["authorizationCode"]["tokenUrl"], "t");
         assert_eq!(s["b"], json!({"type": "http", "scheme": "basic"}));
     }
+
+    /// A pointer into a schema of a response, a response header, a body or a form field of the 3.0 document leads back
+    /// to where the 2.0 document writes it.
+    #[test]
+    fn a_pointer_into_a_moved_schema_leads_back_to_the_2_0_document() {
+        let ok = json!({"204": {"description": "ok"}});
+        let (_, moves) = upgrade(
+            json!({
+                "swagger": "2.0", "info": {"title": "shop", "version": "1"}, "consumes": ["application/json"],
+                "produces": ["application/json"],
+                "paths": {
+                    "/products": {"get": {"responses": {"200": {
+                        "description": "the products",
+                        "schema": {"type": "object", "properties": {"sku": {"type": "string"}}},
+                        "headers": {"X-Total": {"type": "integer"}}
+                    }}}},
+                    "/orders": {"post": {"parameters": [
+                        {"name": "order", "in": "body", "schema": {"type": "object", "properties": {"sku": {"type": "string"}}}}
+                    ], "responses": ok}},
+                    "/notes": {"post": {"consumes": ["application/x-www-form-urlencoded"], "parameters": [
+                        {"name": "note", "in": "formData", "type": "string"}
+                    ], "responses": ok}}
+                }
+            }),
+            &mut Diagnostics::default(),
+        );
+        let written = |at: &str| {
+            crate::upgrade::written(&Pointer::from_escaped(at), std::slice::from_ref(&moves))
+                .map(|p| p.as_str().to_owned())
+        };
+        for (upgraded, original) in [
+            (
+                "/paths/~1products/get/responses/200/content/application~1json/schema/properties/sku",
+                "/paths/~1products/get/responses/200/schema/properties/sku",
+            ),
+            (
+                "/paths/~1products/get/responses/200/headers/X-Total/schema",
+                "/paths/~1products/get/responses/200/headers/X-Total",
+            ),
+            (
+                "/paths/~1orders/post/requestBody/content/application~1json/schema/properties/sku",
+                "/paths/~1orders/post/parameters/0/schema/properties/sku",
+            ),
+            (
+                "/paths/~1notes/post/requestBody/content/application~1x-www-form-urlencoded/schema/properties/note",
+                "/paths/~1notes/post/parameters/0",
+            ),
+        ] {
+            assert_eq!(written(upgraded).as_deref(), Some(original), "{upgraded}");
+        }
+    }
 }
