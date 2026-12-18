@@ -114,7 +114,7 @@ fn item(body: &[u8], part: &Part) -> Result<Value, DecodeError> {
     let ct = part.header("content-type").map_or_else(|| "text/plain".to_owned(), |v| v.trim().to_ascii_lowercase());
     let data = &part.data[..];
     Ok(if json_type(&ct) {
-        serde_json::from_slice(data).map_err(|e| DecodeError::malformed(body, format!("a JSON part: {e}")))?
+        crate::json::from_slice(data).map_err(|e| DecodeError::malformed(body, format!("a JSON part: {e}")))?
     } else {
         // A binary part is never text: no UTF-8 pass over its bytes.
         match ct.starts_with("text/").then(|| utf8(data)).flatten() {

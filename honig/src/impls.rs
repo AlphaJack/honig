@@ -327,7 +327,7 @@ macro_rules! json_text_impls {
     ($n:ident) => {
         impl ::serde::Serialize for $n {
             fn serialize<S: ::serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
-                let text = ::serde_json::to_string(&self.0).map_err(::serde::ser::Error::custom)?;
+                let text = $crate::__private::to_string(&self.0).map_err(::serde::ser::Error::custom)?;
                 s.serialize_str(&text)
             }
         }

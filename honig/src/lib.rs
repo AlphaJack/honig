@@ -179,7 +179,7 @@ pub mod __private {
     pub use crate::error::{not_implemented, unexpected_status};
     pub use crate::exact::{compare, is_multiple};
     pub use crate::header::{browser_refuses, header_text};
-    pub use crate::json::{JsonText, format_text, to_value};
+    pub use crate::json::{JsonText, format_text, to_string, to_value};
     pub use crate::links::*;
     pub use crate::media::*;
     pub use crate::memo::Memo;

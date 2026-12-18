@@ -119,6 +119,13 @@ pub fn document_body(n: usize) -> Bytes {
     format!(r#"{{"version":4,"records":[{}]}}"#, records.join(",")).into()
 }
 
+/// A refund of `n` bytes or so: the records of [`document_body`].
+pub fn return_body(n: usize) -> Bytes {
+    let document = document_body(n);
+    let records = document.strip_prefix(br#"{"version":4,"#).unwrap_or(&document);
+    [&br#"{"refund":4,"#[..], records].concat().into()
+}
+
 const DOCUMENT_RECORD: usize = 70;
 
 /// A form of a member: it is small whatever the size.

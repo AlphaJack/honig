@@ -44,6 +44,10 @@ pub trait Api: Send + Sync + Sized + 'static {
         &self,
         req: ops::submit_document::Request,
     ) -> impl Future<Output = Result<ops::submit_document::Response, ApiError>> + Send;
+    fn submit_return(
+        &self,
+        req: ops::submit_return::Request,
+    ) -> impl Future<Output = Result<ops::submit_return::Response, ApiError>> + Send;
 }
 use super::operations::Operation;
 impl Sealed for Operation {}
@@ -59,6 +63,7 @@ impl ::honig::Operation for Operation {
             Self::AddBadge => &ADD_BADGE_OP,
             Self::PlaceOrder => &PLACE_ORDER_OP,
             Self::SubmitDocument => &SUBMIT_DOCUMENT_OP,
+            Self::SubmitReturn => &SUBMIT_RETURN_OP,
         }
     }
 }
@@ -77,6 +82,7 @@ static METHODS: &[&[(&str, Operation)]] = &[
     &[("POST", Operation::AddBadge)],
     &[("POST", Operation::PlaceOrder)],
     &[("POST", Operation::SubmitDocument)],
+    &[("POST", Operation::SubmitReturn)],
     &[("POST", Operation::AddCustomer)],
 ];
 static ROUTES: &[Node] = &[
@@ -87,6 +93,7 @@ static ROUTES: &[Node] = &[
             ("closed", 5),
             ("logins", 4),
             ("orders", 7),
+            ("returns", 9),
             ("customers", 2),
             ("documents", 8),
             ("shipments", 3),
@@ -96,7 +103,7 @@ static ROUTES: &[Node] = &[
         Node::NONE,
     ),
     node(&[], &[], Node::NONE, 0),
-    node(&[("import", 9)], &[], Node::NONE, 1),
+    node(&[("import", 10)], &[], Node::NONE, 1),
     node(&[], &[], Node::NONE, 2),
     node(&[], &[], Node::NONE, 3),
     node(&[], &[], Node::NONE, 4),
@@ -104,6 +111,7 @@ static ROUTES: &[Node] = &[
     node(&[], &[], Node::NONE, 6),
     node(&[], &[], Node::NONE, 7),
     node(&[], &[], Node::NONE, 8),
+    node(&[], &[], Node::NONE, 9),
 ];
 pub struct Routes<A>(std::sync::Arc<A>);
 impl<A> std::fmt::Debug for Routes<A> {
@@ -197,6 +205,9 @@ fn dispatch<A: Api>(
         }
         Operation::SubmitDocument => {
             Box::pin(call.serve(routes, Routes::api, req, submit_document))
+        }
+        Operation::SubmitReturn => {
+            Box::pin(call.serve(routes, Routes::api, req, submit_return))
         }
     }
 }
@@ -329,5 +340,17 @@ async fn submit_document<A: Api>(
     let req = req.read_body().await?;
     let req = req.decode()?;
     let done = req.call(api, A::submit_document).await?;
+    done.encode()
+}
+static SUBMIT_RETURN_OP: OperationSpec = ::honig::op!(ops::submit_return);
+async fn submit_return<A: Api>(
+    api: &A,
+    routed: Routed<'_>,
+    call: OpCall<A>,
+) -> Result<::honig::Response, Box<RejectedRequest>> {
+    let req = Arrived::new(routed, call).anonymous();
+    let req = req.read_body().await?;
+    let req = req.decode()?;
+    let done = req.call(api, A::submit_return).await?;
     done.encode()
 }

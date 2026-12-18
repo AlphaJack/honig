@@ -21,10 +21,10 @@ pub fn decode_correlated<T: DeserializeOwned>(
         Message::Text(text) => text.as_bytes(),
         Message::Binary(bytes) => bytes,
     };
-    let invalid = |e: serde_json::Error| CloseFrame::new(CloseCode::INVALID_FRAME_PAYLOAD_DATA, e.to_string());
-    let value: Value = serde_json::from_slice(bytes).map_err(invalid)?;
+    let invalid = |e: &dyn std::fmt::Display| CloseFrame::new(CloseCode::INVALID_FRAME_PAYLOAD_DATA, e.to_string());
+    let value: Value = crate::json::from_slice(bytes).map_err(|e| invalid(&e))?;
     let id = at.iter().find_map(|at| value.pointer(at)).cloned();
-    Ok((T::deserialize(&value).map_err(invalid)?, id))
+    Ok((T::deserialize(&value).map_err(|e| invalid(&e))?, id))
 }
 
 /// Encodes `reply` as JSON in a text message, with `id` at the pointer `at` when the request carried one.
@@ -33,12 +33,12 @@ pub fn decode_correlated<T: DeserializeOwned>(
 /// `1011`: `reply` does not encode.
 #[doc(hidden)]
 pub fn encode_correlated<T: Serialize>(reply: &T, at: &str, id: Option<Value>) -> Result<Message, CloseFrame> {
-    let internal = |e: serde_json::Error| CloseFrame::new(CloseCode::INTERNAL_ERROR, e.to_string());
-    let mut value = serde_json::to_value(reply).map_err(internal)?;
+    let internal = |e: &dyn std::fmt::Display| CloseFrame::new(CloseCode::INTERNAL_ERROR, e.to_string());
+    let mut value = serde_json::to_value(reply).map_err(|e| internal(&e))?;
     if let Some(id) = id {
         set(&mut value, at, id);
     }
-    serde_json::to_string(&value).map(Message::Text).map_err(internal)
+    crate::json::to_string(&value).map(Message::Text).map_err(|e| internal(&e))
 }
 
 /// Decodes a JSON message.
@@ -52,7 +52,7 @@ pub fn decode_json<T: DeserializeOwned>(message: Message) -> Result<T, CloseFram
         Message::Text(text) => text.as_bytes(),
         Message::Binary(bytes) => bytes,
     };
-    let decoded = serde_json::from_slice(bytes);
+    let decoded = crate::json::from_slice(bytes);
     decoded.map_err(|e| CloseFrame::new(CloseCode::INVALID_FRAME_PAYLOAD_DATA, e.to_string()))
 }
 
@@ -74,7 +74,7 @@ pub fn decode_none(_message: Message) -> Result<Infallible, CloseFrame> {
 /// `1011`: `message` does not encode.
 #[doc(hidden)]
 pub fn encode_json<T: Serialize>(message: T) -> Result<Message, CloseFrame> {
-    serde_json::to_string(&message)
+    crate::json::to_string(&message)
         .map(Message::Text)
         .map_err(|e| CloseFrame::new(CloseCode::INTERNAL_ERROR, e.to_string()))
 }
@@ -95,7 +95,20 @@ fn set(value: &mut Value, at: &str, id: Value) {
 mod tests {
     use serde_json::{Value, json};
 
-    use super::{Message, decode_correlated, encode_correlated};
+    use super::{Message, decode_correlated, decode_json, encode_correlated};
+
+    /// A message decodes as a body does: `3.0` is the integer `3`, as JSON Schema says.
+    #[test]
+    fn an_integral_float_is_an_integer() {
+        #[derive(serde::Deserialize, Debug, PartialEq)]
+        struct Restock {
+            quantity: u32,
+        }
+        let message = Message::Text(r#"{"quantity":3.0}"#.to_owned());
+        assert_eq!(decode_json::<Restock>(message).unwrap(), Restock { quantity: 3 });
+        let message = Message::Text(r#"{"quantity":3.5}"#.to_owned());
+        assert!(decode_json::<Restock>(message).is_err());
+    }
 
     /// The ID of a request lands on its reply, whose own value it replaces or which lacked one.
     #[test]

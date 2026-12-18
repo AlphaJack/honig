@@ -78,12 +78,13 @@ pub fn json_decode<T: DeserializeOwned, S: DecodeSide>(side: S, body: &[u8]) -> 
     let body = if body.iter().all(u8::is_ascii_whitespace) { b"null".as_slice() } else { body };
     // Tracking the pointer allocates per key. That doubles the cost of a large body. So only a body that fails
     // to decode is decoded again with tracking to say where.
-    if let Some(value) = crate::json::from_slice(body) {
+    if let Some(value) = crate::json::fits(body) {
         return Ok(value);
     }
-    let mut de = serde_json::Deserializer::from_slice(body);
-    let value = crate::path::deserialize(crate::integral::Ints(&mut de))
-        .and_then(|v| de.end().map(|()| v).map_err(|e| (String::new(), e)));
+    let value = crate::json::reread(body, |de| {
+        crate::path::deserialize(crate::integral::Ints(&mut *de))
+            .and_then(|v| de.end().map(|()| v).map_err(|e| (String::new(), e)))
+    });
     value.map_err(|(pointer, e)| {
         let message = crate::text::without_position(&e);
         let error = if e.is_syntax() || e.is_eof() { DecodeError::malformed } else { DecodeError::invalid };
@@ -98,7 +99,7 @@ pub fn expect_const<'de, D: Deserializer<'de>>(d: D, want: &Value) -> Result<(),
     let spelt = match (&got, want) {
         (Value::String(s), Value::Bool(b)) => s == if *b { "true" } else { "false" },
         (Value::String(s), Value::Number(n)) => {
-            s.trim() == s && serde_json::from_slice::<serde_json::Number>(s.as_bytes()).is_ok_and(|x| x == *n)
+            s.trim() == s && crate::json::from_slice::<serde_json::Number>(s.as_bytes()).is_ok_and(|x| x == *n)
         }
         _ => false,
     };
@@ -178,8 +179,8 @@ impl std::fmt::Display for Mismatch<'_> {
 
 /// Returns a value carried as JSON text inside a string (`contentMediaType: application/json`).
 /// Errors: the text is not JSON of type `T`.
-pub fn json_text<T: DeserializeOwned>(text: &str) -> Result<T, serde_json::Error> {
-    serde_json::from_slice(text.as_bytes())
+pub fn json_text<T: DeserializeOwned>(text: &str) -> Result<T, impl std::fmt::Display> {
+    crate::json::from_slice(text.as_bytes())
 }
 
 #[cfg(test)]

@@ -175,7 +175,7 @@ impl ApiError {
     /// gets, and what the span of the request records. A body that does not encode leaves the error without one.
     #[must_use]
     pub fn new(status: http::StatusCode, body: &impl ErrorBody) -> Self {
-        let body = serde_json::to_vec(&crate::finite::Finite(body)).ok().map(Into::into);
+        let body = crate::json::to_vec(body, true).ok().map(Into::into);
         Self { status, headers: Box::default(), body, detail: None, cause: None }
     }
 

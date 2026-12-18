@@ -4,8 +4,8 @@ use ::honig::__private::{
     Members, Pattern, Presence, by_kind, char_count, check_closed_name, check_decimal128,
     check_decimal_range, check_format, check_len, check_multiple, check_multiple_text,
     check_pattern, check_range, check_required, check_unique, collect_violations,
-    content_equal, fail, fits_fields, json_decode, kept_members, merge_branch, no_branch,
-    not_null, other_entries, pattern_entries, pattern_matches, point_into, record_unless,
+    content_equal, explain, fail, fits_fields, json_decode, kept_members, merge_branch,
+    no_branch, not_null, other_entries, pattern_entries, pattern_matches, record_unless,
     required_nullable, serialize_tagged, to_value, violation, violation_of,
 };
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -738,8 +738,8 @@ impl<'de> serde::Deserialize<'de> for Remark {
             Kind::Integer => {
                 Ok(
                     v
-                        .decode_ref::<i64>()
-                        .map_or_else(|_| Self::Other(v.into_value()), Self::Integer),
+                        .branch::<i64>()
+                        .map_or_else(|| Self::Other(v.into_value()), Self::Integer),
                 )
             }
             Kind::Null
@@ -777,8 +777,8 @@ impl<'de> serde::Deserialize<'de> for CardOptions {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         let v = Content::exact(d)?;
         let out = Self {
-            settings: v.decode_ref::<CardSettings>().ok(),
-            client_settings: v.decode_ref::<CardClientSettings>().ok(),
+            settings: v.branch::<CardSettings>(),
+            client_settings: v.branch::<CardClientSettings>(),
         };
         if out.settings.is_none() && out.client_settings.is_none() {
             return Err(fail(Keyword::AnyOf, "matches no branch of `anyOf`"));
@@ -1460,167 +1460,123 @@ impl<'de> serde::Deserialize<'de> for Payment {
         let mut matches = 0usize;
         let mut found: Option<Self> = None;
         if fit_01 {
-            match v.decode_ref::<PaymentBank>() {
-                Ok(x) => {
+            match v.branch::<PaymentBank>() {
+                Some(x) => {
                     matches += 1;
                     found.get_or_insert(Self::Bank(x));
                 }
-                Err(e) => {
-                    first
-                        .get_or_insert_with(|| (
-                            e.to_string(),
-                            point_into::<PaymentBank>,
-                        ));
+                None => {
+                    first.get_or_insert(explain::<PaymentBank>);
                 }
             }
         }
         if fit_00 {
-            match v.decode_ref::<PaymentCard>() {
-                Ok(x) => {
+            match v.branch::<PaymentCard>() {
+                Some(x) => {
                     matches += 1;
                     found.get_or_insert(Self::Card(x));
                 }
-                Err(e) => {
-                    first
-                        .get_or_insert_with(|| (
-                            e.to_string(),
-                            point_into::<PaymentCard>,
-                        ));
+                None => {
+                    first.get_or_insert(explain::<PaymentCard>);
                 }
             }
         }
         if fit_02 {
-            match v.decode_ref::<PaymentCash>() {
-                Ok(x) => {
+            match v.branch::<PaymentCash>() {
+                Some(x) => {
                     matches += 1;
                     found.get_or_insert(Self::Cash(x));
                 }
-                Err(e) => {
-                    first
-                        .get_or_insert_with(|| (
-                            e.to_string(),
-                            point_into::<PaymentCash>,
-                        ));
+                None => {
+                    first.get_or_insert(explain::<PaymentCash>);
                 }
             }
         }
         if fit_06 {
-            match v.decode_ref::<PaymentCheque>() {
-                Ok(x) => {
+            match v.branch::<PaymentCheque>() {
+                Some(x) => {
                     matches += 1;
                     found.get_or_insert(Self::Cheque(x));
                 }
-                Err(e) => {
-                    first
-                        .get_or_insert_with(|| (
-                            e.to_string(),
-                            point_into::<PaymentCheque>,
-                        ));
+                None => {
+                    first.get_or_insert(explain::<PaymentCheque>);
                 }
             }
         }
         if fit_05 {
-            match v.decode_ref::<PaymentCrypto>() {
-                Ok(x) => {
+            match v.branch::<PaymentCrypto>() {
+                Some(x) => {
                     matches += 1;
                     found.get_or_insert(Self::Crypto(x));
                 }
-                Err(e) => {
-                    first
-                        .get_or_insert_with(|| (
-                            e.to_string(),
-                            point_into::<PaymentCrypto>,
-                        ));
+                None => {
+                    first.get_or_insert(explain::<PaymentCrypto>);
                 }
             }
         }
         if fit_04 {
-            match v.decode_ref::<PaymentGift>() {
-                Ok(x) => {
+            match v.branch::<PaymentGift>() {
+                Some(x) => {
                     matches += 1;
                     found.get_or_insert(Self::Gift(x));
                 }
-                Err(e) => {
-                    first
-                        .get_or_insert_with(|| (
-                            e.to_string(),
-                            point_into::<PaymentGift>,
-                        ));
+                None => {
+                    first.get_or_insert(explain::<PaymentGift>);
                 }
             }
         }
         if fit_08 {
-            match v.decode_ref::<PaymentInvoice>() {
-                Ok(x) => {
+            match v.branch::<PaymentInvoice>() {
+                Some(x) => {
                     matches += 1;
                     found.get_or_insert(Self::Invoice(x));
                 }
-                Err(e) => {
-                    first
-                        .get_or_insert_with(|| (
-                            e.to_string(),
-                            point_into::<PaymentInvoice>,
-                        ));
+                None => {
+                    first.get_or_insert(explain::<PaymentInvoice>);
                 }
             }
         }
         if fit_10 {
-            match v.decode_ref::<PaymentLoan>() {
-                Ok(x) => {
+            match v.branch::<PaymentLoan>() {
+                Some(x) => {
                     matches += 1;
                     found.get_or_insert(Self::Loan(x));
                 }
-                Err(e) => {
-                    first
-                        .get_or_insert_with(|| (
-                            e.to_string(),
-                            point_into::<PaymentLoan>,
-                        ));
+                None => {
+                    first.get_or_insert(explain::<PaymentLoan>);
                 }
             }
         }
         if fit_09 {
-            match v.decode_ref::<PaymentPoints>() {
-                Ok(x) => {
+            match v.branch::<PaymentPoints>() {
+                Some(x) => {
                     matches += 1;
                     found.get_or_insert(Self::Points(x));
                 }
-                Err(e) => {
-                    first
-                        .get_or_insert_with(|| (
-                            e.to_string(),
-                            point_into::<PaymentPoints>,
-                        ));
+                None => {
+                    first.get_or_insert(explain::<PaymentPoints>);
                 }
             }
         }
         if fit_03 {
-            match v.decode_ref::<PaymentVoucher>() {
-                Ok(x) => {
+            match v.branch::<PaymentVoucher>() {
+                Some(x) => {
                     matches += 1;
                     found.get_or_insert(Self::Voucher(x));
                 }
-                Err(e) => {
-                    first
-                        .get_or_insert_with(|| (
-                            e.to_string(),
-                            point_into::<PaymentVoucher>,
-                        ));
+                None => {
+                    first.get_or_insert(explain::<PaymentVoucher>);
                 }
             }
         }
         if fit_07 {
-            match v.decode_ref::<PaymentWallet>() {
-                Ok(x) => {
+            match v.branch::<PaymentWallet>() {
+                Some(x) => {
                     matches += 1;
                     found.get_or_insert(Self::Wallet(x));
                 }
-                Err(e) => {
-                    first
-                        .get_or_insert_with(|| (
-                            e.to_string(),
-                            point_into::<PaymentWallet>,
-                        ));
+                None => {
+                    first.get_or_insert(explain::<PaymentWallet>);
                 }
             }
         }
@@ -4785,26 +4741,18 @@ impl<'de> serde::Deserialize<'de> for Overlap {
         for (_, branch) in ranked {
             match branch {
                 0 if fit_0 => {
-                    match v.decode_ref::<OverlapNamed>() {
-                        Ok(x) => return Ok(Self::Named(x)),
-                        Err(e) => {
-                            first
-                                .get_or_insert_with(|| (
-                                    e.to_string(),
-                                    point_into::<OverlapNamed>,
-                                ));
+                    match v.branch::<OverlapNamed>() {
+                        Some(x) => return Ok(Self::Named(x)),
+                        None => {
+                            first.get_or_insert(explain::<OverlapNamed>);
                         }
                     }
                 }
                 1 if fit_1 => {
-                    match v.decode_ref::<OverlapPriced>() {
-                        Ok(x) => return Ok(Self::Priced(x)),
-                        Err(e) => {
-                            first
-                                .get_or_insert_with(|| (
-                                    e.to_string(),
-                                    point_into::<OverlapPriced>,
-                                ));
+                    match v.branch::<OverlapPriced>() {
+                        Some(x) => return Ok(Self::Priced(x)),
+                        None => {
+                            first.get_or_insert(explain::<OverlapPriced>);
                         }
                     }
                 }
@@ -4859,26 +4807,18 @@ impl<'de> serde::Deserialize<'de> for PricedOverlap {
         for (_, branch) in ranked {
             match branch {
                 0 if fit_1 => {
-                    match v.decode_ref::<PricedOverlapAmount>() {
-                        Ok(x) => return Ok(Self::Amount(x)),
-                        Err(e) => {
-                            first
-                                .get_or_insert_with(|| (
-                                    e.to_string(),
-                                    point_into::<PricedOverlapAmount>,
-                                ));
+                    match v.branch::<PricedOverlapAmount>() {
+                        Some(x) => return Ok(Self::Amount(x)),
+                        None => {
+                            first.get_or_insert(explain::<PricedOverlapAmount>);
                         }
                     }
                 }
                 1 if fit_0 => {
-                    match v.decode_ref::<PricedOverlapNamedAmount>() {
-                        Ok(x) => return Ok(Self::NamedAmount(x)),
-                        Err(e) => {
-                            first
-                                .get_or_insert_with(|| (
-                                    e.to_string(),
-                                    point_into::<PricedOverlapNamedAmount>,
-                                ));
+                    match v.branch::<PricedOverlapNamedAmount>() {
+                        Some(x) => return Ok(Self::NamedAmount(x)),
+                        None => {
+                            first.get_or_insert(explain::<PricedOverlapNamedAmount>);
                         }
                     }
                 }
@@ -4935,32 +4875,24 @@ impl<'de> serde::Deserialize<'de> for OneOfOverlap {
         let mut matches = 0usize;
         let mut found: Option<Self> = None;
         if fit_0 {
-            match v.decode_ref::<OneOfOverlapNamedOnly>() {
-                Ok(x) => {
+            match v.branch::<OneOfOverlapNamedOnly>() {
+                Some(x) => {
                     matches += 1;
                     found.get_or_insert(Self::NamedOnly(x));
                 }
-                Err(e) => {
-                    first
-                        .get_or_insert_with(|| (
-                            e.to_string(),
-                            point_into::<OneOfOverlapNamedOnly>,
-                        ));
+                None => {
+                    first.get_or_insert(explain::<OneOfOverlapNamedOnly>);
                 }
             }
         }
         if fit_1 {
-            match v.decode_ref::<OneOfOverlapPricedOnly>() {
-                Ok(x) => {
+            match v.branch::<OneOfOverlapPricedOnly>() {
+                Some(x) => {
                     matches += 1;
                     found.get_or_insert(Self::PricedOnly(x));
                 }
-                Err(e) => {
-                    first
-                        .get_or_insert_with(|| (
-                            e.to_string(),
-                            point_into::<OneOfOverlapPricedOnly>,
-                        ));
+                None => {
+                    first.get_or_insert(explain::<OneOfOverlapPricedOnly>);
                 }
             }
         }
@@ -5010,8 +4942,8 @@ impl<'de> serde::Deserialize<'de> for Tie {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         let v = Content::exact(d)?;
         let out = Self {
-            object1: v.decode_ref::<TieObject1>().ok(),
-            object2: v.decode_ref::<TieObject2>().ok(),
+            object1: v.branch::<TieObject1>(),
+            object2: v.branch::<TieObject2>(),
         };
         if out.object1.is_none() && out.object2.is_none() {
             return Err(fail(Keyword::AnyOf, "matches no branch of `anyOf`"));
@@ -6070,50 +6002,34 @@ impl<'de> serde::Deserialize<'de> for Lookup {
         for (_, branch) in ranked {
             match branch {
                 0 if fit_0 => {
-                    match v.decode_ref::<LookupA>() {
-                        Ok(x) => return Ok(Self::LookupA(x)),
-                        Err(e) => {
-                            first
-                                .get_or_insert_with(|| (
-                                    e.to_string(),
-                                    point_into::<LookupA>,
-                                ));
+                    match v.branch::<LookupA>() {
+                        Some(x) => return Ok(Self::LookupA(x)),
+                        None => {
+                            first.get_or_insert(explain::<LookupA>);
                         }
                     }
                 }
                 1 if fit_2 => {
-                    match v.decode_ref::<LookupB>() {
-                        Ok(x) => return Ok(Self::LookupB(x)),
-                        Err(e) => {
-                            first
-                                .get_or_insert_with(|| (
-                                    e.to_string(),
-                                    point_into::<LookupB>,
-                                ));
+                    match v.branch::<LookupB>() {
+                        Some(x) => return Ok(Self::LookupB(x)),
+                        None => {
+                            first.get_or_insert(explain::<LookupB>);
                         }
                     }
                 }
                 2 if fit_3 => {
-                    match v.decode_ref::<String>() {
-                        Ok(x) => return Ok(Self::String(x)),
-                        Err(e) => {
-                            first
-                                .get_or_insert_with(|| (
-                                    e.to_string(),
-                                    point_into::<String>,
-                                ));
+                    match v.branch::<String>() {
+                        Some(x) => return Ok(Self::String(x)),
+                        None => {
+                            first.get_or_insert(explain::<String>);
                         }
                     }
                 }
                 3 if fit_1 => {
-                    match v.decode_ref::<::honig::UuidStr>() {
-                        Ok(x) => return Ok(Self::Uuid(x)),
-                        Err(e) => {
-                            first
-                                .get_or_insert_with(|| (
-                                    e.to_string(),
-                                    point_into::<::honig::UuidStr>,
-                                ));
+                    match v.branch::<::honig::UuidStr>() {
+                        Some(x) => return Ok(Self::Uuid(x)),
+                        None => {
+                            first.get_or_insert(explain::<::honig::UuidStr>);
                         }
                     }
                 }
@@ -6180,50 +6096,34 @@ impl<'de> serde::Deserialize<'de> for LookupFlipped {
         for (_, branch) in ranked {
             match branch {
                 0 if fit_3 => {
-                    match v.decode_ref::<LookupA>() {
-                        Ok(x) => return Ok(Self::LookupA(x)),
-                        Err(e) => {
-                            first
-                                .get_or_insert_with(|| (
-                                    e.to_string(),
-                                    point_into::<LookupA>,
-                                ));
+                    match v.branch::<LookupA>() {
+                        Some(x) => return Ok(Self::LookupA(x)),
+                        None => {
+                            first.get_or_insert(explain::<LookupA>);
                         }
                     }
                 }
                 1 if fit_1 => {
-                    match v.decode_ref::<LookupB>() {
-                        Ok(x) => return Ok(Self::LookupB(x)),
-                        Err(e) => {
-                            first
-                                .get_or_insert_with(|| (
-                                    e.to_string(),
-                                    point_into::<LookupB>,
-                                ));
+                    match v.branch::<LookupB>() {
+                        Some(x) => return Ok(Self::LookupB(x)),
+                        None => {
+                            first.get_or_insert(explain::<LookupB>);
                         }
                     }
                 }
                 2 if fit_0 => {
-                    match v.decode_ref::<String>() {
-                        Ok(x) => return Ok(Self::String(x)),
-                        Err(e) => {
-                            first
-                                .get_or_insert_with(|| (
-                                    e.to_string(),
-                                    point_into::<String>,
-                                ));
+                    match v.branch::<String>() {
+                        Some(x) => return Ok(Self::String(x)),
+                        None => {
+                            first.get_or_insert(explain::<String>);
                         }
                     }
                 }
                 3 if fit_2 => {
-                    match v.decode_ref::<::honig::UuidStr>() {
-                        Ok(x) => return Ok(Self::Uuid(x)),
-                        Err(e) => {
-                            first
-                                .get_or_insert_with(|| (
-                                    e.to_string(),
-                                    point_into::<::honig::UuidStr>,
-                                ));
+                    match v.branch::<::honig::UuidStr>() {
+                        Some(x) => return Ok(Self::Uuid(x)),
+                        None => {
+                            first.get_or_insert(explain::<::honig::UuidStr>);
                         }
                     }
                 }
@@ -6315,32 +6215,24 @@ impl<'de> serde::Deserialize<'de> for Candles {
         let mut matches = 0usize;
         let mut found: Option<Self> = None;
         if fit_0 {
-            match v.decode_ref::<CandlesObject1>() {
-                Ok(x) => {
+            match v.branch::<CandlesObject1>() {
+                Some(x) => {
                     matches += 1;
                     found.get_or_insert(Self::Object1(x));
                 }
-                Err(e) => {
-                    first
-                        .get_or_insert_with(|| (
-                            e.to_string(),
-                            point_into::<CandlesObject1>,
-                        ));
+                None => {
+                    first.get_or_insert(explain::<CandlesObject1>);
                 }
             }
         }
         if fit_1 {
-            match v.decode_ref::<CandlesObject2>() {
-                Ok(x) => {
+            match v.branch::<CandlesObject2>() {
+                Some(x) => {
                     matches += 1;
                     found.get_or_insert(Self::Object2(x));
                 }
-                Err(e) => {
-                    first
-                        .get_or_insert_with(|| (
-                            e.to_string(),
-                            point_into::<CandlesObject2>,
-                        ));
+                None => {
+                    first.get_or_insert(explain::<CandlesObject2>);
                 }
             }
         }
@@ -6533,26 +6425,18 @@ impl<'de> serde::Deserialize<'de> for Lifetime {
         let v = Content::exact(d)?;
         let mut first: FirstFailure = None;
         {
-            match v.decode_ref::<LifetimeInteger1>() {
-                Ok(x) => return Ok(Self::Integer1(x)),
-                Err(e) => {
-                    first
-                        .get_or_insert_with(|| (
-                            e.to_string(),
-                            point_into::<LifetimeInteger1>,
-                        ));
+            match v.branch::<LifetimeInteger1>() {
+                Some(x) => return Ok(Self::Integer1(x)),
+                None => {
+                    first.get_or_insert(explain::<LifetimeInteger1>);
                 }
             }
         }
         {
-            match v.decode_ref::<LifetimeNumber1>() {
-                Ok(x) => return Ok(Self::Number1(x)),
-                Err(e) => {
-                    first
-                        .get_or_insert_with(|| (
-                            e.to_string(),
-                            point_into::<LifetimeNumber1>,
-                        ));
+            match v.branch::<LifetimeNumber1>() {
+                Some(x) => return Ok(Self::Number1(x)),
+                None => {
+                    first.get_or_insert(explain::<LifetimeNumber1>);
                 }
             }
         }
@@ -8665,32 +8549,24 @@ impl<'de> serde::Deserialize<'de> for ConsignmentShipping {
         let mut matches = 0usize;
         let mut found: Option<Self> = None;
         if fit_0 {
-            match v.decode_ref::<ConsignmentShippingCarrier>() {
-                Ok(x) => {
+            match v.branch::<ConsignmentShippingCarrier>() {
+                Some(x) => {
                     matches += 1;
                     found.get_or_insert(Self::Carrier(x));
                 }
-                Err(e) => {
-                    first
-                        .get_or_insert_with(|| (
-                            e.to_string(),
-                            point_into::<ConsignmentShippingCarrier>,
-                        ));
+                None => {
+                    first.get_or_insert(explain::<ConsignmentShippingCarrier>);
                 }
             }
         }
         if fit_1 {
-            match v.decode_ref::<ConsignmentShippingStore>() {
-                Ok(x) => {
+            match v.branch::<ConsignmentShippingStore>() {
+                Some(x) => {
                     matches += 1;
                     found.get_or_insert(Self::Store(x));
                 }
-                Err(e) => {
-                    first
-                        .get_or_insert_with(|| (
-                            e.to_string(),
-                            point_into::<ConsignmentShippingStore>,
-                        ));
+                None => {
+                    first.get_or_insert(explain::<ConsignmentShippingStore>);
                 }
             }
         }
@@ -10856,24 +10732,24 @@ impl<'de> serde::Deserialize<'de> for ShapeVariants {
         let mut matches = 0usize;
         let mut found: Option<Self> = None;
         if fit_0 {
-            match v.decode_ref::<Candle>() {
-                Ok(x) => {
+            match v.branch::<Candle>() {
+                Some(x) => {
                     matches += 1;
                     found.get_or_insert(Self::Candle(x));
                 }
-                Err(e) => {
-                    first.get_or_insert_with(|| (e.to_string(), point_into::<Candle>));
+                None => {
+                    first.get_or_insert(explain::<Candle>);
                 }
             }
         }
         if fit_1 {
-            match v.decode_ref::<Jar>() {
-                Ok(x) => {
+            match v.branch::<Jar>() {
+                Some(x) => {
                     matches += 1;
                     found.get_or_insert(Self::Jar(x));
                 }
-                Err(e) => {
-                    first.get_or_insert_with(|| (e.to_string(), point_into::<Jar>));
+                None => {
+                    first.get_or_insert(explain::<Jar>);
                 }
             }
         }
@@ -11177,28 +11053,24 @@ impl<'de> serde::Deserialize<'de> for CropVariants {
         let mut matches = 0usize;
         let mut found: Option<Self> = None;
         {
-            match v.decode_ref::<CropOffset>() {
-                Ok(x) => {
+            match v.branch::<CropOffset>() {
+                Some(x) => {
                     matches += 1;
                     found.get_or_insert(Self::Offset(x));
                 }
-                Err(e) => {
-                    first
-                        .get_or_insert_with(|| (
-                            e.to_string(),
-                            point_into::<CropOffset>,
-                        ));
+                None => {
+                    first.get_or_insert(explain::<CropOffset>);
                 }
             }
         }
         if fit_0 {
-            match v.decode_ref::<String>() {
-                Ok(x) => {
+            match v.branch::<String>() {
+                Some(x) => {
                     matches += 1;
                     found.get_or_insert(Self::String(x));
                 }
-                Err(e) => {
-                    first.get_or_insert_with(|| (e.to_string(), point_into::<String>));
+                None => {
+                    first.get_or_insert(explain::<String>);
                 }
             }
         }
@@ -11452,26 +11324,18 @@ impl<'de> serde::Deserialize<'de> for BuildVariants {
         for (_, branch) in ranked {
             match branch {
                 0 if fit_0 => {
-                    match v.decode_ref::<BuildObject1>() {
-                        Ok(x) => return Ok(Self::Object1(x)),
-                        Err(e) => {
-                            first
-                                .get_or_insert_with(|| (
-                                    e.to_string(),
-                                    point_into::<BuildObject1>,
-                                ));
+                    match v.branch::<BuildObject1>() {
+                        Some(x) => return Ok(Self::Object1(x)),
+                        None => {
+                            first.get_or_insert(explain::<BuildObject1>);
                         }
                     }
                 }
                 1 if fit_1 => {
-                    match v.decode_ref::<BuildObject2>() {
-                        Ok(x) => return Ok(Self::Object2(x)),
-                        Err(e) => {
-                            first
-                                .get_or_insert_with(|| (
-                                    e.to_string(),
-                                    point_into::<BuildObject2>,
-                                ));
+                    match v.branch::<BuildObject2>() {
+                        Some(x) => return Ok(Self::Object2(x)),
+                        None => {
+                            first.get_or_insert(explain::<BuildObject2>);
                         }
                     }
                 }
@@ -11649,32 +11513,24 @@ impl<'de> serde::Deserialize<'de> for WrappedVariants {
         let mut matches = 0usize;
         let mut found: Option<Self> = None;
         if fit_0 {
-            match v.decode_ref::<WrappedWrappedB>() {
-                Ok(x) => {
+            match v.branch::<WrappedWrappedB>() {
+                Some(x) => {
                     matches += 1;
                     found.get_or_insert(Self::B(x));
                 }
-                Err(e) => {
-                    first
-                        .get_or_insert_with(|| (
-                            e.to_string(),
-                            point_into::<WrappedWrappedB>,
-                        ));
+                None => {
+                    first.get_or_insert(explain::<WrappedWrappedB>);
                 }
             }
         }
         if fit_1 {
-            match v.decode_ref::<WrappedWrappedC>() {
-                Ok(x) => {
+            match v.branch::<WrappedWrappedC>() {
+                Some(x) => {
                     matches += 1;
                     found.get_or_insert(Self::C(x));
                 }
-                Err(e) => {
-                    first
-                        .get_or_insert_with(|| (
-                            e.to_string(),
-                            point_into::<WrappedWrappedC>,
-                        ));
+                None => {
+                    first.get_or_insert(explain::<WrappedWrappedC>);
                 }
             }
         }
@@ -11758,26 +11614,26 @@ impl<'de> serde::Deserialize<'de> for FulfillmentVariants {
         let mut matches = 0usize;
         let mut found: Option<Self> = None;
         if fit_1 {
-            match v.decode_ref::<Delivery>() {
-                Ok(x) if !matches!(x, Delivery::Other(_)) => {
+            match v.branch::<Delivery>() {
+                Some(x) if !matches!(x, Delivery::Other(_)) => {
                     matches += 1;
                     found.get_or_insert(Self::Delivery(x));
                 }
-                Ok(_) => {}
-                Err(e) => {
-                    first.get_or_insert_with(|| (e.to_string(), point_into::<Delivery>));
+                Some(_) => {}
+                None => {
+                    first.get_or_insert(explain::<Delivery>);
                 }
             }
         }
         if fit_0 {
-            match v.decode_ref::<Pickup>() {
-                Ok(x) if !matches!(x, Pickup::Other(_)) => {
+            match v.branch::<Pickup>() {
+                Some(x) if !matches!(x, Pickup::Other(_)) => {
                     matches += 1;
                     found.get_or_insert(Self::Pickup(x));
                 }
-                Ok(_) => {}
-                Err(e) => {
-                    first.get_or_insert_with(|| (e.to_string(), point_into::<Pickup>));
+                Some(_) => {}
+                None => {
+                    first.get_or_insert(explain::<Pickup>);
                 }
             }
         }

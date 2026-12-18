@@ -268,6 +268,14 @@ impl v32_validation::api::Api for Members {
         std::hint::black_box(&req.params.body);
         Ok(v32_validation::api::operations::submit_document::Response::Created)
     }
+
+    async fn submit_return(
+        &self,
+        req: v32_validation::api::operations::submit_return::Request,
+    ) -> Result<v32_validation::api::operations::submit_return::Response, v32_validation::api::ApiError> {
+        std::hint::black_box(&req.params.body);
+        Ok(v32_validation::api::operations::submit_return::Response::Created)
+    }
 }
 
 /// The generated servers, each under the prefix of its fixture.
@@ -585,6 +593,17 @@ async fn baseline_document(headers: axum::http::HeaderMap, body: Bytes) -> Statu
     }
 }
 
+/// Decodes the refund or exchange once with sonic-rs, as a careful hand-written server does.
+async fn baseline_return(headers: axum::http::HeaderMap, body: Bytes) -> StatusCode {
+    match json_body::<serde_json::Map<String, serde_json::Value>>(&headers, &body) {
+        Some(r) if r.contains_key("refund") != r.contains_key("exchange") && r.contains_key("records") => {
+            std::hint::black_box(&r);
+            StatusCode::CREATED
+        }
+        _ => StatusCode::BAD_REQUEST,
+    }
+}
+
 /// The hand-rolled baselines on the same paths, nested under the same prefixes: nesting costs axum a few allocations.
 pub fn baseline() -> Router {
     Router::new()
@@ -607,7 +626,8 @@ pub fn baseline() -> Router {
             Router::new()
                 .route("/customers/import", post(baseline_member))
                 .route("/orders", post(baseline_order))
-                .route("/documents", post(baseline_document)),
+                .route("/documents", post(baseline_document))
+                .route("/returns", post(baseline_return)),
         )
         .layer(axum::extract::DefaultBodyLimit::max(LIMIT))
 }

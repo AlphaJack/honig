@@ -4,9 +4,9 @@ use ::honig::__private::{
     Kind, Members, Memo, Pattern, Placement, Presence, XmlField, XmlNode, XmlShape,
     by_kind, char_count, check_closed_name, check_decimal_range, check_len,
     check_multiple, check_multiple_text, check_pattern, check_range, check_required,
-    check_unique, check_unique_content, collect_violations, fail, fits_fields, formats,
-    kept_members, no_branch, no_other_entries, not_null, other_entries, pattern_entries,
-    point_into, record_unless, serialize_tagged, violation, violation_of,
+    check_unique, check_unique_content, collect_violations, explain, fail, fits_fields,
+    formats, kept_members, no_branch, no_other_entries, not_null, other_entries,
+    pattern_entries, record_unless, serialize_tagged, violation, violation_of,
 };
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Document {
@@ -43,6 +43,99 @@ impl From<std::collections::BTreeMap<String, serde_json::Value>> for Document {
 impl From<Vec<serde_json::Value>> for Document {
     fn from(branch: Vec<serde_json::Value>) -> Self {
         Self::Array(branch)
+    }
+}
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Return {
+    Refund(ReturnRefund),
+    Exchange(ReturnExchange),
+}
+impl serde::Serialize for Return {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        match self {
+            Self::Refund(v) => serde::Serialize::serialize(v, s),
+            Self::Exchange(v) => serde::Serialize::serialize(v, s),
+        }
+    }
+}
+impl<'de> serde::Deserialize<'de> for Return {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = Content::exact(d)?;
+        let fit_0 = v.kind() == Kind::Object
+            && fits_fields(
+                &v,
+                &[
+                    ("refund", Presence::Required, &[Kind::Integer, Kind::Number]),
+                    ("records", Presence::Required, &[Kind::Array]),
+                ],
+            );
+        let fit_1 = v.kind() == Kind::Object
+            && fits_fields(
+                &v,
+                &[
+                    ("exchange", Presence::Required, &[Kind::Integer, Kind::Number]),
+                    ("records", Presence::Required, &[Kind::Array]),
+                ],
+            );
+        let mut first: FirstFailure = None;
+        let mut matches = 0usize;
+        let mut found: Option<Self> = None;
+        if fit_1 {
+            match v.branch::<ReturnExchange>() {
+                Some(x) => {
+                    matches += 1;
+                    found.get_or_insert(Self::Exchange(x));
+                }
+                None => {
+                    first.get_or_insert(explain::<ReturnExchange>);
+                }
+            }
+        }
+        if fit_0 {
+            match v.branch::<ReturnRefund>() {
+                Some(x) => {
+                    matches += 1;
+                    found.get_or_insert(Self::Refund(x));
+                }
+                None => {
+                    first.get_or_insert(explain::<ReturnRefund>);
+                }
+            }
+        }
+        match (matches, found) {
+            (1, Some(one)) => return Ok(one),
+            (n, Some(_)) => {
+                return Err(
+                    fail(
+                        Keyword::OneOf,
+                        format!("matches {n} of `oneOf`, not exactly one"),
+                    ),
+                );
+            }
+            (_, None) => {}
+        }
+        Err(no_branch(Keyword::OneOf, &v, first))
+    }
+}
+impl From<ReturnRefund> for Return {
+    fn from(branch: ReturnRefund) -> Self {
+        Self::Refund(branch)
+    }
+}
+impl From<ReturnExchange> for Return {
+    fn from(branch: ReturnExchange) -> Self {
+        Self::Exchange(branch)
+    }
+}
+impl Return {
+    #[must_use]
+    pub const fn records(
+        &self,
+    ) -> &[std::collections::BTreeMap<String, serde_json::Value>] {
+        match self {
+            Self::Refund(branch) => branch.records.as_slice(),
+            Self::Exchange(branch) => branch.records.as_slice(),
+        }
     }
 }
 pub type Sku = String;
@@ -316,26 +409,18 @@ impl<'de> serde::Deserialize<'de> for Slug {
         let fit_1 = v.kind() == Kind::String;
         let mut first: FirstFailure = None;
         if fit_0 {
-            match v.decode_ref::<SlugEmptySlug>() {
-                Ok(x) => return Ok(Self::EmptySlug(x)),
-                Err(e) => {
-                    first
-                        .get_or_insert_with(|| (
-                            e.to_string(),
-                            point_into::<SlugEmptySlug>,
-                        ));
+            match v.branch::<SlugEmptySlug>() {
+                Some(x) => return Ok(Self::EmptySlug(x)),
+                None => {
+                    first.get_or_insert(explain::<SlugEmptySlug>);
                 }
             }
         }
         if fit_1 {
-            match v.decode_ref::<SlugWordSlug>() {
-                Ok(x) => return Ok(Self::WordSlug(x)),
-                Err(e) => {
-                    first
-                        .get_or_insert_with(|| (
-                            e.to_string(),
-                            point_into::<SlugWordSlug>,
-                        ));
+            match v.branch::<SlugWordSlug>() {
+                Some(x) => return Ok(Self::WordSlug(x)),
+                None => {
+                    first.get_or_insert(explain::<SlugWordSlug>);
                 }
             }
         }
@@ -435,32 +520,24 @@ impl<'de> serde::Deserialize<'de> for Code {
         let mut matches = 0usize;
         let mut found: Option<Self> = None;
         if fit_0 {
-            match v.decode_ref::<CodeShortCode>() {
-                Ok(x) => {
+            match v.branch::<CodeShortCode>() {
+                Some(x) => {
                     matches += 1;
                     found.get_or_insert(Self::ShortCode(x));
                 }
-                Err(e) => {
-                    first
-                        .get_or_insert_with(|| (
-                            e.to_string(),
-                            point_into::<CodeShortCode>,
-                        ));
+                None => {
+                    first.get_or_insert(explain::<CodeShortCode>);
                 }
             }
         }
         if fit_1 {
-            match v.decode_ref::<CodeWordCode>() {
-                Ok(x) => {
+            match v.branch::<CodeWordCode>() {
+                Some(x) => {
                     matches += 1;
                     found.get_or_insert(Self::WordCode(x));
                 }
-                Err(e) => {
-                    first
-                        .get_or_insert_with(|| (
-                            e.to_string(),
-                            point_into::<CodeWordCode>,
-                        ));
+                None => {
+                    first.get_or_insert(explain::<CodeWordCode>);
                 }
             }
         }
@@ -670,33 +747,25 @@ impl<'de> serde::Deserialize<'de> for LooseKind {
         for (_, branch) in ranked {
             match branch {
                 0 if fit_0 => {
-                    match v.decode_ref::<LooseKindKindA>() {
-                        Ok(x) => return Ok(Self::A(x)),
-                        Err(e) => {
+                    match v.branch::<LooseKindKindA>() {
+                        Some(x) => return Ok(Self::A(x)),
+                        None => {
                             if v.tag("kind").as_deref() == Some("a") {
-                                first = Some((e.to_string(), point_into::<LooseKindKindA>));
+                                first = Some(explain::<LooseKindKindA>);
                             } else {
-                                first
-                                    .get_or_insert_with(|| (
-                                        e.to_string(),
-                                        point_into::<LooseKindKindA>,
-                                    ));
+                                first.get_or_insert(explain::<LooseKindKindA>);
                             }
                         }
                     }
                 }
                 1 if fit_1 => {
-                    match v.decode_ref::<LooseKindKindB>() {
-                        Ok(x) => return Ok(Self::B(x)),
-                        Err(e) => {
+                    match v.branch::<LooseKindKindB>() {
+                        Some(x) => return Ok(Self::B(x)),
+                        None => {
                             if v.tag("kind").as_deref() == Some("b") {
-                                first = Some((e.to_string(), point_into::<LooseKindKindB>));
+                                first = Some(explain::<LooseKindKindB>);
                             } else {
-                                first
-                                    .get_or_insert_with(|| (
-                                        e.to_string(),
-                                        point_into::<LooseKindKindB>,
-                                    ));
+                                first.get_or_insert(explain::<LooseKindKindB>);
                             }
                         }
                     }
@@ -803,32 +872,24 @@ impl Tree {
         let mut matches = 0usize;
         let mut found: Option<Self> = None;
         if won.is_none_or(|w| w == 1usize) && fit_1 {
-            match v.decode_ref::<TreeNumberTree>() {
-                Ok(x) => {
+            match v.branch::<TreeNumberTree>() {
+                Some(x) => {
                     matches += 1;
                     found.get_or_insert(Self::NumberTree(x));
                 }
-                Err(e) => {
-                    first
-                        .get_or_insert_with(|| (
-                            e.to_string(),
-                            point_into::<TreeNumberTree>,
-                        ));
+                None => {
+                    first.get_or_insert(explain::<TreeNumberTree>);
                 }
             }
         }
         if won.is_none_or(|w| w == 0usize) && fit_0 {
-            match v.decode_ref::<TreeTextTree>() {
-                Ok(x) => {
+            match v.branch::<TreeTextTree>() {
+                Some(x) => {
                     matches += 1;
                     found.get_or_insert(Self::TextTree(x));
                 }
-                Err(e) => {
-                    first
-                        .get_or_insert_with(|| (
-                            e.to_string(),
-                            point_into::<TreeTextTree>,
-                        ));
+                None => {
+                    first.get_or_insert(explain::<TreeTextTree>);
                 }
             }
         }
@@ -927,32 +988,24 @@ impl Bundle {
         let mut matches = 0usize;
         let mut found: Option<Self> = None;
         if won.is_none_or(|w| w == 1usize) && fit_1 {
-            match v.decode_ref::<Box<BundleCountBundle>>() {
-                Ok(x) => {
+            match v.branch::<Box<BundleCountBundle>>() {
+                Some(x) => {
                     matches += 1;
                     found.get_or_insert(Self::CountBundle(x));
                 }
-                Err(e) => {
-                    first
-                        .get_or_insert_with(|| (
-                            e.to_string(),
-                            point_into::<Box<BundleCountBundle>>,
-                        ));
+                None => {
+                    first.get_or_insert(explain::<Box<BundleCountBundle>>);
                 }
             }
         }
         if won.is_none_or(|w| w == 0usize) && fit_0 {
-            match v.decode_ref::<Box<BundleSkuBundle>>() {
-                Ok(x) => {
+            match v.branch::<Box<BundleSkuBundle>>() {
+                Some(x) => {
                     matches += 1;
                     found.get_or_insert(Self::SkuBundle(x));
                 }
-                Err(e) => {
-                    first
-                        .get_or_insert_with(|| (
-                            e.to_string(),
-                            point_into::<Box<BundleSkuBundle>>,
-                        ));
+                None => {
+                    first.get_or_insert(explain::<Box<BundleSkuBundle>>);
                 }
             }
         }
@@ -1980,6 +2033,92 @@ impl XmlShape for Customer {
                 XmlField {
                     nullable: true,
                     ..XmlField::new("note")
+                },
+            ],
+        };
+        &NODE
+    }
+}
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
+    /// Refund
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct ReturnRefund {
+        pub refund: i64,
+        pub records: Vec<std::collections::BTreeMap<String, serde_json::Value>>,
+    }
+}
+impl ReturnRefund {
+    #[must_use]
+    pub fn new(
+        refund: impl Into<i64>,
+        records: Vec<std::collections::BTreeMap<String, serde_json::Value>>,
+    ) -> Self {
+        Self {
+            refund: refund.into(),
+            records,
+        }
+    }
+}
+impl XmlShape for ReturnRefund {
+    fn xml() -> &'static XmlNode {
+        static NODE: XmlNode = XmlNode {
+            name: "ReturnRefund",
+            namespace: "",
+            prefix: "",
+            fields: &[
+                XmlField {
+                    required: true,
+                    ..XmlField::new("refund")
+                },
+                XmlField {
+                    placement: Placement::List,
+                    required: true,
+                    object: true,
+                    ..XmlField::new("records")
+                },
+            ],
+        };
+        &NODE
+    }
+}
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
+    /// Exchange
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct ReturnExchange {
+        pub exchange: i64,
+        pub records: Vec<std::collections::BTreeMap<String, serde_json::Value>>,
+    }
+}
+impl ReturnExchange {
+    #[must_use]
+    pub fn new(
+        exchange: impl Into<i64>,
+        records: Vec<std::collections::BTreeMap<String, serde_json::Value>>,
+    ) -> Self {
+        Self {
+            exchange: exchange.into(),
+            records,
+        }
+    }
+}
+impl XmlShape for ReturnExchange {
+    fn xml() -> &'static XmlNode {
+        static NODE: XmlNode = XmlNode {
+            name: "ReturnExchange",
+            namespace: "",
+            prefix: "",
+            fields: &[
+                XmlField {
+                    required: true,
+                    ..XmlField::new("exchange")
+                },
+                XmlField {
+                    placement: Placement::List,
+                    required: true,
+                    object: true,
+                    ..XmlField::new("records")
                 },
             ],
         };
@@ -4038,26 +4177,18 @@ impl<'de> serde::Deserialize<'de> for TaggedVariants {
         for (_, branch) in ranked {
             match branch {
                 0 if fit_1 => {
-                    match v.decode_ref::<TaggedColour>() {
-                        Ok(x) => return Ok(Self::Colour(x)),
-                        Err(e) => {
-                            first
-                                .get_or_insert_with(|| (
-                                    e.to_string(),
-                                    point_into::<TaggedColour>,
-                                ));
+                    match v.branch::<TaggedColour>() {
+                        Some(x) => return Ok(Self::Colour(x)),
+                        None => {
+                            first.get_or_insert(explain::<TaggedColour>);
                         }
                     }
                 }
                 1 if fit_0 => {
-                    match v.decode_ref::<TaggedLabel>() {
-                        Ok(x) => return Ok(Self::Label(x)),
-                        Err(e) => {
-                            first
-                                .get_or_insert_with(|| (
-                                    e.to_string(),
-                                    point_into::<TaggedLabel>,
-                                ));
+                    match v.branch::<TaggedLabel>() {
+                        Some(x) => return Ok(Self::Label(x)),
+                        None => {
+                            first.get_or_insert(explain::<TaggedLabel>);
                         }
                     }
                 }
@@ -4145,32 +4276,24 @@ impl<'de> serde::Deserialize<'de> for ReachVariants {
         let mut matches = 0usize;
         let mut found: Option<Self> = None;
         if fit_0 {
-            match v.decode_ref::<ReachByEmail>() {
-                Ok(x) => {
+            match v.branch::<ReachByEmail>() {
+                Some(x) => {
                     matches += 1;
                     found.get_or_insert(Self::Email(x));
                 }
-                Err(e) => {
-                    first
-                        .get_or_insert_with(|| (
-                            e.to_string(),
-                            point_into::<ReachByEmail>,
-                        ));
+                None => {
+                    first.get_or_insert(explain::<ReachByEmail>);
                 }
             }
         }
         if fit_1 {
-            match v.decode_ref::<ReachByPhone>() {
-                Ok(x) => {
+            match v.branch::<ReachByPhone>() {
+                Some(x) => {
                     matches += 1;
                     found.get_or_insert(Self::Phone(x));
                 }
-                Err(e) => {
-                    first
-                        .get_or_insert_with(|| (
-                            e.to_string(),
-                            point_into::<ReachByPhone>,
-                        ));
+                None => {
+                    first.get_or_insert(explain::<ReachByPhone>);
                 }
             }
         }
@@ -7721,6 +7844,146 @@ pub mod builders {
                     .map_or(::honig::Nullable::Absent, ::honig::Nullable::Value),
             };
             Ok(value)
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct ReturnRefund<Refund = ::honig::Unset, Records = ::honig::Unset> {
+        refund: Option<i64>,
+        records: Option<Vec<std::collections::BTreeMap<String, serde_json::Value>>>,
+        __state: ::core::marker::PhantomData<(Refund, Records)>,
+    }
+    impl ReturnRefund {
+        pub const fn new() -> Self {
+            Self {
+                refund: None,
+                records: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for ReturnRefund {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::ReturnRefund {
+        pub fn builder() -> ReturnRefund {
+            ReturnRefund::new()
+        }
+    }
+    impl<Refund, Records> ReturnRefund<Refund, Records> {
+        fn with_state<RefundNext, RecordsNext>(
+            self,
+        ) -> ReturnRefund<RefundNext, RecordsNext> {
+            ReturnRefund {
+                refund: self.refund,
+                records: self.records,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl<Records> ReturnRefund<::honig::Unset, Records> {
+        pub fn refund(
+            mut self,
+            value: impl Into<i64>,
+        ) -> ReturnRefund<::honig::Set<i64>, Records> {
+            self.refund = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl<Refund> ReturnRefund<Refund, ::honig::Unset> {
+        pub fn records(
+            mut self,
+            value: impl Into<Vec<std::collections::BTreeMap<String, serde_json::Value>>>,
+        ) -> ReturnRefund<
+            Refund,
+            ::honig::Set<Vec<std::collections::BTreeMap<String, serde_json::Value>>>,
+        > {
+            self.records = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl ReturnRefund<
+        ::honig::Set<i64>,
+        ::honig::Set<Vec<std::collections::BTreeMap<String, serde_json::Value>>>,
+    > {
+        #[must_use]
+        pub fn build(self) -> super::ReturnRefund {
+            super::ReturnRefund {
+                refund: set_value(self.refund),
+                records: set_value(self.records),
+            }
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct ReturnExchange<Exchange = ::honig::Unset, Records = ::honig::Unset> {
+        exchange: Option<i64>,
+        records: Option<Vec<std::collections::BTreeMap<String, serde_json::Value>>>,
+        __state: ::core::marker::PhantomData<(Exchange, Records)>,
+    }
+    impl ReturnExchange {
+        pub const fn new() -> Self {
+            Self {
+                exchange: None,
+                records: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for ReturnExchange {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::ReturnExchange {
+        pub fn builder() -> ReturnExchange {
+            ReturnExchange::new()
+        }
+    }
+    impl<Exchange, Records> ReturnExchange<Exchange, Records> {
+        fn with_state<ExchangeNext, RecordsNext>(
+            self,
+        ) -> ReturnExchange<ExchangeNext, RecordsNext> {
+            ReturnExchange {
+                exchange: self.exchange,
+                records: self.records,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl<Records> ReturnExchange<::honig::Unset, Records> {
+        pub fn exchange(
+            mut self,
+            value: impl Into<i64>,
+        ) -> ReturnExchange<::honig::Set<i64>, Records> {
+            self.exchange = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl<Exchange> ReturnExchange<Exchange, ::honig::Unset> {
+        pub fn records(
+            mut self,
+            value: impl Into<Vec<std::collections::BTreeMap<String, serde_json::Value>>>,
+        ) -> ReturnExchange<
+            Exchange,
+            ::honig::Set<Vec<std::collections::BTreeMap<String, serde_json::Value>>>,
+        > {
+            self.records = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl ReturnExchange<
+        ::honig::Set<i64>,
+        ::honig::Set<Vec<std::collections::BTreeMap<String, serde_json::Value>>>,
+    > {
+        #[must_use]
+        pub fn build(self) -> super::ReturnExchange {
+            super::ReturnExchange {
+                exchange: set_value(self.exchange),
+                records: set_value(self.records),
+            }
         }
     }
     #[derive(Debug)]

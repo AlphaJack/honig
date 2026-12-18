@@ -153,7 +153,7 @@ impl<'de> Visitor<'de> for DecimalVisitor {
         // From a `serde_json::Value` that contains text (a parameter parsed from a query string) the raw JSON is a
         // string.
         let text = if raw.starts_with('"') {
-            serde_json::from_slice::<String>(raw.as_bytes()).map_err(de::Error::custom)?
+            crate::json::from_slice::<String>(raw.as_bytes()).map_err(de::Error::custom)?
         } else {
             raw
         };

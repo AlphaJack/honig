@@ -199,6 +199,23 @@ impl Client {
             )
             .await
     }
+    pub async fn submit_return(
+        &self,
+        p: impl IntoArg<'_, ops::submit_return::Params>,
+    ) -> Result<ops::submit_return::Response, ::honig::ClientError> {
+        let encode = |credentials: &Credentials| ops::submit_return::encode_request(
+            &self.base_url,
+            p,
+            credentials,
+        );
+        self.call(
+                &[],
+                ops::Operation::SubmitReturn,
+                encode,
+                ops::submit_return::decode_response,
+            )
+            .await
+    }
 }
 #[derive(Clone, Default)]
 pub struct Credentials {

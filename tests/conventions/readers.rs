@@ -1,5 +1,6 @@
-//! The runtime decodes JSON text with `serde_json::from_slice`, never `from_str`. Each reader compiles every
-//! `Deserialize` it reaches once more, so a second reader for the same types doubles their code.
+//! The runtime parses and writes JSON text only through `crate::json`. That picks the one engine: `serde_json`, or
+//! `sonic-rs` with `simd`. A direct call elsewhere parses with an engine of its own: without SIMD, and with every
+//! `Deserialize` it reaches compiled once more.
 
 use syn::{
     ExprPath, ItemFn, ItemMod,
@@ -9,16 +10,20 @@ use syn::{
 
 use super::support::is_test;
 
-/// The lines that decode JSON with the reader of `&str`.
-#[derive(Default)]
-struct StrReaders(Vec<usize>);
+/// The functions of an engine that parse or write text. `from_value` and `to_value` convert a `Value` and stay.
+const TEXT: [&str; 8] =
+    ["from_slice", "from_str", "from_reader", "to_vec", "to_string", "to_writer", "to_vec_pretty", "to_string_pretty"];
 
-impl<'ast> Visit<'ast> for StrReaders {
+/// The lines that parse or write JSON text with an engine directly.
+#[derive(Default)]
+struct Engines(Vec<usize>);
+
+impl<'ast> Visit<'ast> for Engines {
     fn visit_expr_path(&mut self, expr: &'ast ExprPath) {
         let names: Vec<String> = expr.path.segments.iter().map(|s| s.ident.to_string()).collect();
-        if let [.., owner, last] = names.as_slice()
-            && last == "from_str"
-            && (owner == "serde_json" || owner == "Deserializer")
+        if let [first, .., last] = names.as_slice()
+            && (first == "serde_json" || first == "sonic_rs")
+            && TEXT.contains(&last.as_str())
         {
             self.0.push(expr.span().start().line);
         }
@@ -37,26 +42,33 @@ impl<'ast> Visit<'ast> for StrReaders {
     }
 }
 
-fn str_readers(source: &str) -> Vec<usize> {
-    let mut readers = StrReaders::default();
-    readers.visit_file(&syn::parse_file(source).unwrap());
-    readers.0
+fn engines(source: &str) -> Vec<usize> {
+    let mut found = Engines::default();
+    found.visit_file(&syn::parse_file(source).unwrap());
+    found.0
 }
 
 #[test]
-fn the_runtime_decodes_json_with_one_reader() {
+fn the_runtime_parses_json_with_one_engine() {
     let found: Vec<String> = super::support::all_sources()
         .into_iter()
-        .filter(|(file, _)| file.starts_with("honig/src/") && !super::support::is_test_file(file))
-        .flat_map(|(file, source)| str_readers(&source).into_iter().map(move |line| format!("{file}:{line}")))
+        .filter(|(file, _)| {
+            file.starts_with("honig/src/") && !file.starts_with("honig/src/json") && !super::support::is_test_file(file)
+        })
+        .flat_map(|(file, source)| engines(&source).into_iter().map(move |line| format!("{file}:{line}")))
         .collect();
-    assert!(found.is_empty(), "JSON decoded with `from_str`, use `from_slice(text.as_bytes())`:\n{}", found.join("\n"));
+    assert!(
+        found.is_empty(),
+        "JSON text parsed or written outside `crate::json`, call it instead:\n{}",
+        found.join("\n")
+    );
 }
 
 #[test]
-fn a_str_reader_is_found_outside_tests() {
-    let source = "fn a(t: &str) {\n    let _: u8 = serde_json::from_str(t).unwrap();\n    \
-                  serde_json::Deserializer::from_str(t);\n    http::HeaderValue::from_str(t);\n}\n\
+fn an_engine_call_is_found_outside_tests() {
+    let source = "fn a(t: &str) {\n    let _: u8 = serde_json::from_slice(t.as_bytes()).unwrap();\n    \
+                  serde_json::Deserializer::from_str(t);\n    sonic_rs::to_string(&1);\n    \
+                  http::HeaderValue::from_str(t);\n    serde_json::from_value::<u8>(v);\n}\n\
                   #[cfg(test)]\nmod tests {\n    fn b() { serde_json::from_str::<u8>(\"1\"); }\n}\n";
-    assert_eq!(str_readers(source), [2, 3]);
+    assert_eq!(engines(source), [2, 3, 4]);
 }

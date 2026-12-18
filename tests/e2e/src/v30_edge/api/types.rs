@@ -2,7 +2,7 @@
 use ::honig::__private::{
     Bounds, ByKind, Content, Counted, FirstFailure, InstanceLocation, Keyword, Kind,
     Pattern, Presence, by_kind, char_count, check_len, check_pattern, check_range,
-    collect_violations, fail, fits_fields, no_branch, not_null, point_into, violation,
+    collect_violations, explain, fail, fits_fields, no_branch, not_null, violation,
 };
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Status {
@@ -365,24 +365,24 @@ impl<'de> serde::Deserialize<'de> for OrderPayment {
         let mut matches = 0usize;
         let mut found: Option<Self> = None;
         if fit_0 {
-            match v.decode_ref::<Card>() {
-                Ok(x) => {
+            match v.branch::<Card>() {
+                Some(x) => {
                     matches += 1;
                     found.get_or_insert(Self::Card(x));
                 }
-                Err(e) => {
-                    first.get_or_insert_with(|| (e.to_string(), point_into::<Card>));
+                None => {
+                    first.get_or_insert(explain::<Card>);
                 }
             }
         }
         if fit_1 {
-            match v.decode_ref::<Sepa>() {
-                Ok(x) => {
+            match v.branch::<Sepa>() {
+                Some(x) => {
                     matches += 1;
                     found.get_or_insert(Self::Sepa(x));
                 }
-                Err(e) => {
-                    first.get_or_insert_with(|| (e.to_string(), point_into::<Sepa>));
+                None => {
+                    first.get_or_insert(explain::<Sepa>);
                 }
             }
         }
@@ -431,8 +431,8 @@ impl<'de> serde::Deserialize<'de> for OrderDiscount {
             Kind::Object => {
                 Ok(
                     v
-                        .decode_ref::<Money>()
-                        .map_or_else(|_| Self::Other(v.into_value()), Self::Money),
+                        .branch::<Money>()
+                        .map_or_else(|| Self::Other(v.into_value()), Self::Money),
                 )
             }
             Kind::Null

@@ -2,7 +2,7 @@
 use ::honig::__private::{
     Bounds, ByKind, Content, Counted, FirstFailure, InstanceLocation, Keyword, Kind,
     Pattern, Presence, by_kind, check_format, check_len, check_pattern, check_range,
-    collect_violations, fail, fits_fields, formats, no_branch, not_null, point_into,
+    collect_violations, explain, fail, fits_fields, formats, no_branch, not_null,
     violation, violation_of,
 };
 ::honig::object! {
@@ -609,8 +609,8 @@ impl<'de> serde::Deserialize<'de> for OrderedMultipartWithRequiredHeaderBodyItem
             Kind::String => {
                 Ok(
                     v
-                        .decode_ref::<String>()
-                        .map_or_else(|_| Self::Other(v.into_value()), Self::String),
+                        .branch::<String>()
+                        .map_or_else(|| Self::Other(v.into_value()), Self::String),
                 )
             }
             Kind::Null
@@ -1117,67 +1117,55 @@ impl<'de> serde::Deserialize<'de> for ServerSentEventStreamsBodyItemVariants {
         let mut matches = 0usize;
         let mut found: Option<Self> = None;
         if fit_0 {
-            match v.decode_ref::<ServerSentEventStreamsBodyItemEvent>() {
-                Ok(x) => {
+            match v.branch::<ServerSentEventStreamsBodyItemEvent>() {
+                Some(x) => {
                     matches += 1;
                     found.get_or_insert(Self::Event(x));
                 }
-                Err(e) => {
+                None => {
                     if v.tag("event").as_deref() == Some("addString") {
-                        first = Some((
-                            e.to_string(),
-                            point_into::<ServerSentEventStreamsBodyItemEvent>,
-                        ));
+                        first = Some(explain::<ServerSentEventStreamsBodyItemEvent>);
                     } else {
                         first
-                            .get_or_insert_with(|| (
-                                e.to_string(),
-                                point_into::<ServerSentEventStreamsBodyItemEvent>,
-                            ));
+                            .get_or_insert(
+                                explain::<ServerSentEventStreamsBodyItemEvent>,
+                            );
                     }
                 }
             }
         }
         if fit_2 {
-            match v.decode_ref::<ServerSentEventStreamsBodyItemObject1>() {
-                Ok(x) => {
+            match v.branch::<ServerSentEventStreamsBodyItemObject1>() {
+                Some(x) => {
                     matches += 1;
                     found.get_or_insert(Self::Object1(x));
                 }
-                Err(e) => {
+                None => {
                     if v.tag("event").as_deref() == Some("addJSON") {
-                        first = Some((
-                            e.to_string(),
-                            point_into::<ServerSentEventStreamsBodyItemObject1>,
-                        ));
+                        first = Some(explain::<ServerSentEventStreamsBodyItemObject1>);
                     } else {
                         first
-                            .get_or_insert_with(|| (
-                                e.to_string(),
-                                point_into::<ServerSentEventStreamsBodyItemObject1>,
-                            ));
+                            .get_or_insert(
+                                explain::<ServerSentEventStreamsBodyItemObject1>,
+                            );
                     }
                 }
             }
         }
         if fit_1 {
-            match v.decode_ref::<ServerSentEventStreamsBodyItemObject2>() {
-                Ok(x) => {
+            match v.branch::<ServerSentEventStreamsBodyItemObject2>() {
+                Some(x) => {
                     matches += 1;
                     found.get_or_insert(Self::Object2(x));
                 }
-                Err(e) => {
+                None => {
                     if v.tag("event").as_deref() == Some("addInt64") {
-                        first = Some((
-                            e.to_string(),
-                            point_into::<ServerSentEventStreamsBodyItemObject2>,
-                        ));
+                        first = Some(explain::<ServerSentEventStreamsBodyItemObject2>);
                     } else {
                         first
-                            .get_or_insert_with(|| (
-                                e.to_string(),
-                                point_into::<ServerSentEventStreamsBodyItemObject2>,
-                            ));
+                            .get_or_insert(
+                                explain::<ServerSentEventStreamsBodyItemObject2>,
+                            );
                     }
                 }
             }
