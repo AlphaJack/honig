@@ -25,6 +25,19 @@ impl Placed {
 }
 ::honig::object! {
     #[impls(Serialize, Deserialize)]
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct Rejected {
+        pub reason: String,
+    }
+}
+impl Rejected {
+    #[must_use]
+    pub fn new(reason: impl Into<String>) -> Self {
+        Self { reason: reason.into() }
+    }
+}
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
     pub struct Receipt {
         #[serde(rename = "orderId")]
@@ -213,6 +226,55 @@ pub mod builders {
         pub fn build(self) -> super::Placed {
             super::Placed {
                 order_id: set_value(self.order_id),
+            }
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct Rejected<Reason = ::honig::Unset> {
+        reason: Option<String>,
+        __state: ::core::marker::PhantomData<(Reason,)>,
+    }
+    impl Rejected {
+        pub const fn new() -> Self {
+            Self {
+                reason: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for Rejected {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::Rejected {
+        pub fn builder() -> Rejected {
+            Rejected::new()
+        }
+    }
+    impl<Reason> Rejected<Reason> {
+        fn with_state<ReasonNext>(self) -> Rejected<ReasonNext> {
+            Rejected {
+                reason: self.reason,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Rejected<::honig::Unset> {
+        pub fn reason(
+            mut self,
+            value: impl Into<String>,
+        ) -> Rejected<::honig::Set<String>> {
+            self.reason = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl Rejected<::honig::Set<String>> {
+        #[must_use]
+        pub fn build(self) -> super::Rejected {
+            super::Rejected {
+                reason: set_value(self.reason),
             }
         }
     }

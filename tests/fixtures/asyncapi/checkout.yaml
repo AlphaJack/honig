@@ -26,6 +26,23 @@ channels:
           required: [orderId]
           properties:
             orderId: {type: string}
+        bindings:
+          http:
+            statusCode: 201
+            headers:
+              type: object
+              required: [Location]
+              properties:
+                Location: {type: string}
+      rejected:
+        payload:
+          type: object
+          required: [reason]
+          properties:
+            reason: {type: string}
+        bindings:
+          http:
+            statusCode: 422
   receipts:
     address: /receipts
     messages:
@@ -43,7 +60,7 @@ operations:
     channel: {$ref: '#/channels/orders'}
     messages: [{$ref: '#/channels/orders/messages/order'}]
     reply:
-      messages: [{$ref: '#/channels/orders/messages/placed'}]
+      messages: [{$ref: '#/channels/orders/messages/placed'}, {$ref: '#/channels/orders/messages/rejected'}]
   followReceipts:
     action: receive
     summary: Follows the receipts of the shop.

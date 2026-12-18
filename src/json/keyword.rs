@@ -234,6 +234,7 @@ names! {
         Method = "method",
         Ws = "ws",
         Http = "http",
+        StatusCode = "statusCode",
         SchemeVersion = "schemeVersion",
         ProtocolVersion = "protocolVersion",
         Overlay = "overlay",
