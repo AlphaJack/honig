@@ -607,7 +607,8 @@ body.busy #diags {
   display: none;
 }
 /* A narrow screen shows one pane at a time: the buttons of the header switch between them. */
-#panes {
+#panes,
+#crumb {
   display: none;
 }
 @media (max-width: 800px) {
@@ -642,14 +643,56 @@ body.busy #diags {
   body.code main > .pane:first-child {
     display: none;
   }
+  /* The files and the items open over the code from the button that shows the open ones. */
+  #crumb {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: none;
+    height: 40px;
+    padding: 0 12px;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    border-radius: 0;
+    background: var(--panel);
+    font: 13px var(--mono);
+  }
+  #crumb::before {
+    content: "☰";
+  }
+  #crumb::after {
+    content: "▾";
+    color: var(--muted);
+  }
+  #crumb[aria-expanded="true"]::after {
+    content: "▴";
+  }
+  #crumb span {
+    flex: 1;
+    min-width: 0;
+    text-align: left;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .pane:has(.view.file) #crumb {
+    display: none;
+  }
   .view {
+    position: relative;
     grid-template-columns: 1fr;
-    grid-template-rows: 200px 1fr;
   }
   .list {
+    display: none;
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    background: var(--bg);
     border-right: 0;
-    border-bottom: 1px solid var(--line);
     overflow: auto;
+  }
+  #crumb[aria-expanded="true"] + .view .list {
+    display: flex;
   }
   .list ul {
     flex: none;
