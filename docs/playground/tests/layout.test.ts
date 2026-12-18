@@ -99,6 +99,36 @@ test("a narrow screen gives the code the pane and opens the list over it", async
   document.body.classList.remove("code");
 });
 
+test("the buttons of the editors sit beside the code, not over it", async () => {
+  for (const [width, pane] of [
+    [1200, ""],
+    [390, "code"],
+  ] as const) {
+    await page.viewport(width, 700);
+    document.body.className = pane;
+    const body = new DOMParser().parseFromString(markup, "text/html").body;
+    const main = document.importNode(body.querySelector("main")!, true);
+    main.style.height = "600px";
+    document.body.append(main);
+    main.querySelector<HTMLElement>("#copy-file")!.hidden = false;
+    const editors = [...main.querySelectorAll(".editor")].map((e) => e.getBoundingClientRect());
+    const over = [...main.querySelectorAll<HTMLElement>(".select-all, #copy-file")]
+      .map((button) => {
+        button.style.display = "block";
+        return button.getBoundingClientRect();
+      })
+      .filter((b) => b.width > 0)
+      .filter((b) =>
+        editors.some(
+          (e) => b.left < e.right && e.left < b.right && b.top < e.bottom && e.top < b.bottom,
+        ),
+      );
+    expect(over).toEqual([]);
+    main.remove();
+  }
+  document.body.className = "";
+});
+
 test("the select all button selects the whole text of its editor", () => {
   const box = Object.assign(document.createElement("div"), {
     style: "width: 360px; height: 200px",

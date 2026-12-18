@@ -40,10 +40,13 @@
           />
           <button id="fetch" title="Replace the files with this description">Open</button>
         </div>
-        <nav class="sources" id="sources" aria-label="Files of the crate"></nav>
-        <div class="editor" id="spec">
-          <button class="select-all" title="Select the whole text">Select all</button>
+        <div class="strip">
+          <nav class="sources" id="sources" aria-label="Files of the crate"></nav>
+          <button class="select-all" id="select-spec" title="Select the whole text">
+            Select all
+          </button>
         </div>
+        <div class="editor" id="spec"></div>
         <div id="problems" hidden>
           <button
             class="level error"
@@ -77,7 +80,13 @@
         <div class="bar">
           <input type="search" id="search" aria-label="Search" placeholder="Search the code" />
         </div>
-        <p class="hint" id="hint"></p>
+        <div class="strip">
+          <p class="hint" id="hint"></p>
+          <button class="select-all" id="select-code" title="Select the whole text">
+            Select all
+          </button>
+          <button id="copy-file" hidden title="Copy this file into your crate">Copy</button>
+        </div>
         <button id="crumb" aria-expanded="false" aria-controls="list"><span></span></button>
         <div class="view" id="view">
           <div class="list" id="list">
@@ -87,11 +96,9 @@
             <ul id="items" role="listbox" tabindex="0" aria-label="Items"></ul>
           </div>
           <div class="editor" id="code">
-            <button id="copy-file" hidden title="Copy this file into your crate">Copy</button>
             <div class="empty" id="empty">
               Paste an OpenAPI description on the left, Honig will generate rust code from it.
             </div>
-            <button class="select-all" title="Select the whole text">Select all</button>
           </div>
         </div>
       </div>
