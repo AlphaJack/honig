@@ -219,10 +219,6 @@ impl<'de, D: Deserializer<'de>> Deserializer<'de> for Ints<D> {
 
     fn deserialize_newtype_struct<V: Visitor<'de>>(self, name: &'static str, v: V) -> Result<V::Value, Self::Error> {
         let Self(d) = self;
-        // A raw JSON value keeps the text as written (decimals keep every digit): it passes through untouched.
-        if name == crate::raw_value::RAW_VALUE {
-            return d.deserialize_newtype_struct(name, v);
-        }
         d.deserialize_newtype_struct(name, Visit(v))
     }
 
