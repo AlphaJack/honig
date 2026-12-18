@@ -309,6 +309,27 @@ mod tests {
         assert_eq!(decoder.next_event().unwrap(), Some(Event::Close(Some(close))));
     }
 
+    /// A payload decodes whole behind a 7-bit, 16-bit or 64-bit length.
+    #[test]
+    fn a_payload_of_each_length_form_decodes_whole() {
+        for len in [125, 126, 0xFFFF, 0x1_0000] {
+            let payload = vec![7; len];
+            let mut decoder = Decoder::new(Role::Server, 1 << 20);
+            decoder.feed(frames(&[(true, Opcode::Binary, &payload)]).freeze());
+            assert_eq!(decoder.next_event().unwrap(), Some(Event::Binary(Bytes::from(payload))), "{len} bytes");
+        }
+    }
+
+    /// A control frame carries up to 125 bytes.
+    #[test]
+    fn a_ping_carries_125_bytes_and_no_more() {
+        let longest = [1; 125];
+        let events = decode_all(&frames(&[(true, Opcode::Ping, &longest)])).unwrap();
+        assert_eq!(events, [Event::Ping(Bytes::copy_from_slice(&longest))]);
+        let longer = decode_all(&frames(&[(true, Opcode::Ping, &[1; 126])]));
+        assert_eq!(longer.unwrap_err().code, CloseCode::PROTOCOL);
+    }
+
     #[test]
     fn a_close_frame_gives_its_code_and_reason() {
         let bytes = frames(&[(true, Opcode::Close, b"\x03\xE8bye")]);
