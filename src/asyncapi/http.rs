@@ -114,10 +114,12 @@ fn by_method<'c>(channel: &'c Channel, diags: &mut Diagnostics) -> Vec<(String, 
                 &join(&join(&Pointer::from_escaped("/operations"), &op.key), Member::Bindings.as_str()),
                 Member::Http.as_str(),
             );
-            diags.warning(
-                join(&at, Member::Method.as_str()),
-                format!("`{method}` is no HTTP method: operation `{}` is left out", op.key),
-            );
+            let why = if method == "CONNECT" {
+                "an `OpenAPI` operation has no `CONNECT`".to_owned()
+            } else {
+                format!("the `http` binding allows no `{method}`")
+            };
+            diags.warning(join(&at, Member::Method.as_str()), format!("{why}: operation `{}` is left out", op.key));
             continue;
         }
         if !op.receives && op.reply {
@@ -361,6 +363,10 @@ operations:
     action: receive
     channel: {$ref: '#/channels/stock'}
     bindings: {http: {method: PURGE}}
+  tunnelStock:
+    action: receive
+    channel: {$ref: '#/channels/stock'}
+    bindings: {http: {method: CONNECT}}
   askRestock:
     action: send
     channel: {$ref: '#/channels/stock'}
@@ -391,13 +397,15 @@ operations:
         assert_eq!(change["responses"], json!({"204": {"description": "Received."}}));
     }
 
-    /// A method that HTTP lacks leaves its operation out, a message's `http` binding is not read, the headers of a
-    /// streamed item are left out, the reply to a request that the application sends is left out, and so is a send of
-    /// the method of a reply: each warns.
+    /// A method that the binding lacks leaves its operation out, and so does `CONNECT`, which no `OpenAPI` operation
+    /// has. A message's `http` binding is not read, the headers of a streamed item are left out, the reply to a request
+    /// that the application sends is left out, and so is a send of the method of a reply: each warns.
     #[test]
     fn an_unknown_method_and_a_message_binding_warn() {
         let (openapi, diags) = read(SHOP);
         assert!(openapi["paths"]["/stock/{productId}"].get("purge").is_none());
+        let connect = diags.iter().find(|d| d.pointer.as_str() == "/operations/tunnelStock/bindings/http/method");
+        assert!(connect.is_some_and(|d| d.message.contains("`OpenAPI` operation has no `CONNECT`")), "{diags:?}");
         let warned: Vec<&str> = diags.iter().map(|d| d.pointer.as_str()).collect();
         assert_eq!(
             warned,
@@ -405,6 +413,7 @@ operations:
                 "/operations/confirmOrder",
                 "/channels/orders/messages/accepted/bindings/http",
                 "/operations/purgeStock/bindings/http/method",
+                "/operations/tunnelStock/bindings/http/method",
                 "/operations/askRestock/reply",
                 "/channels/stock/messages/level/headers"
             ]
