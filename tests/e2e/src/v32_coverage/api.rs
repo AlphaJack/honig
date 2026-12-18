@@ -10,6 +10,10 @@
 //! See also: Docs (<https://example.com/docs>)
 #![cfg_attr(rustfmt, rustfmt::skip)]
 #![allow(
+    clippy::enum_variant_names,
+    reason = "variants spell the description's values, which may share a word"
+)]
+#![allow(
     deprecated,
     missing_docs,
     reason = "generated from the OpenAPI description, which may leave items undescribed or deprecate them"

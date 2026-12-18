@@ -261,6 +261,19 @@ impl LegacyChannel {
     pub const VALUE: &'static str = "fax";
 }
 ::honig::const_impls!(LegacyChannel, VALUE);
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum StockState {
+    InStock,
+    InTransit,
+    InStore,
+}
+::honig::str_enum_impls!(
+    StockState {
+        InStock => "in_stock",
+        InStore => "in_store",
+        InTransit => "in_transit",
+    }
+);
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ProductAttributes {
     Object(std::collections::BTreeMap<String, serde_json::Value>),

@@ -32,6 +32,7 @@ pub use http::scaffold::Scaffold;
 
 use crate::error::Error;
 use crate::ir::Api;
+use crate::ir::names::Name;
 use crate::ir::types::{Kind, Leaf, Ty};
 use crate::json::{Member, Pointer, join};
 use sides::Sides;
@@ -575,7 +576,20 @@ fn root(api: &Api, opts: &super::Options, tests: bool) -> (TokenStream, TokenStr
         .defs
         .iter()
         .any(|d| matches!(&d.kind, Kind::Struct(s) if s.fields.is_empty() && types::denies_unknown(d, s)));
-    let allow = syntax::file_allow(syntax::has_deprecated(api), own_types, fieldless_closed);
+    // The variants of an enum spell the description's values or types, even when they share a word.
+    let repeated_words = api.types.defs.iter().any(|d| match &d.kind {
+        Kind::StrEnum(vs) => Name::variants_repeat_words(&d.name, vs.iter().map(|v| &v.name)),
+        Kind::IntEnum(vs) => Name::variants_repeat_words(&d.name, vs.iter().map(|(n, _)| n)),
+        Kind::Union(u) => Name::variants_repeat_words(&d.name, u.variants.iter().map(|v| &v.name)),
+        Kind::Struct(_)
+        | Kind::Alias(_)
+        | Kind::Newtype(_)
+        | Kind::JsonText(_)
+        | Kind::Const(_)
+        | Kind::Checked(_)
+        | Kind::Pending => false,
+    });
+    let allow = syntax::file_allow(api, own_types, fieldless_closed, repeated_words);
     // prettyplease prints the files and its layout differs from that of rustfmt. `rustfmt::skip` on the root makes the
     // `cargo fmt --check` of the crate leave the root and its children alone.
     let attrs = quote! {
