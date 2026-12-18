@@ -13,7 +13,7 @@ use serde::de::DeserializeOwned;
 
 use super::{Counted, Framing, Limits};
 use crate::source::{ByteStream, Feed, Slot, put_slot, take_slot};
-use crate::transport::Pending;
+use crate::transport::BoxFuture;
 use crate::{ClientError, Request};
 
 mod decoder;
@@ -49,7 +49,7 @@ impl fmt::Debug for Reconnected {
 }
 
 /// A reconnection of an event stream under way.
-pub type Connecting = Pending<'static, Reconnected>;
+pub type Connecting = BoxFuture<'static, Reconnected>;
 
 /// Sends the request of an event stream again. It resumes after the last event that it received.
 pub trait Reconnect: crate::transport::MaybeSend {

@@ -50,7 +50,7 @@ impl Drop for Place {
 /// answer. Bounded by bytes, by [`DRAIN_TIME`] and by [`DRAINS`]: a refused body is never received whole.
 struct Drain {
     left: usize,
-    deadline: Option<crate::transport::Pending<'static, ()>>,
+    deadline: Option<crate::transport::BoxFuture<'static, ()>>,
     drains: Option<Drains>,
     place: Option<Place>,
 }

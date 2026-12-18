@@ -98,7 +98,7 @@ where
 {
     type Response = crate::Response;
     type Error = S::Error;
-    type Future = crate::Pending<'static, Result<crate::Response, S::Error>>;
+    type Future = crate::BoxFuture<'static, Result<crate::Response, S::Error>>;
 
     fn poll_ready(&mut self, cx: &mut Context<'_>) -> Poll<Result<(), S::Error>> {
         self.inner.poll_ready(cx)

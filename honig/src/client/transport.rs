@@ -5,7 +5,7 @@ use std::future::Future;
 
 use tower_service::Service;
 
-use crate::transport::{MaybeSend, MaybeSync, Pending};
+use crate::transport::{BoxFuture, MaybeSend, MaybeSync};
 use crate::{Body, ClientError, Request, Response};
 
 /// Marks a request of an operation whose description declares the `Idempotency-Key` header: the server runs it once per
@@ -63,14 +63,14 @@ impl std::fmt::Debug for BoxTransport {
 /// A [`Transport`] without its type.
 trait Erased: MaybeSend + MaybeSync {
     /// Sends `req` through a clone of the transport.
-    fn call(&self, req: Request) -> Pending<'static, Result<Response, BoxError>>;
+    fn call(&self, req: Request) -> BoxFuture<'static, Result<Response, BoxError>>;
 
     /// Returns the name of the type of the transport.
     fn name(&self) -> &'static str;
 }
 
 impl<T: Transport> Erased for T {
-    fn call(&self, req: Request) -> Pending<'static, Result<Response, BoxError>> {
+    fn call(&self, req: Request) -> BoxFuture<'static, Result<Response, BoxError>> {
         let mut service = self.clone();
         Box::pin(async move {
             std::future::poll_fn(|cx| service.poll_ready(cx)).await.map_err(Into::into)?;
@@ -86,7 +86,7 @@ impl<T: Transport> Erased for T {
 impl Service<Request> for BoxTransport {
     type Response = Response;
     type Error = BoxError;
-    type Future = Pending<'static, Result<Response, BoxError>>;
+    type Future = BoxFuture<'static, Result<Response, BoxError>>;
 
     fn poll_ready(&mut self, _: &mut std::task::Context<'_>) -> std::task::Poll<Result<(), BoxError>> {
         std::task::Poll::Ready(Ok(()))

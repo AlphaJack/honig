@@ -17,7 +17,7 @@ use crate::ClientError;
 use crate::auth::Requirement;
 use crate::client::auth::{Credentials, apply_auth, resolve_auth};
 use crate::client::transport::BoxTransport;
-use crate::transport::Pending;
+use crate::transport::BoxFuture;
 
 /// When a [`Session`] opens its socket again after the socket closed: at most `attempts` times between two messages,
 /// the first after `retry` and each next one twice as late.
@@ -42,7 +42,7 @@ impl Reconnect {
 }
 
 /// Signs a request of a handshake.
-type Sign = Box<dyn Fn(crate::Request) -> Pending<'static, Result<crate::Request, ClientError>> + Send + Sync>;
+type Sign = Box<dyn Fn(crate::Request) -> BoxFuture<'static, Result<crate::Request, ClientError>> + Send + Sync>;
 
 /// The request of each handshake of a [`Session`]: its URI and headers, and the credentials of the socket's `security`
 /// when it has one. A token source gives them afresh for each handshake, also when the socket opens again.
@@ -130,7 +130,7 @@ struct Reader {
     socket: Socket,
     /// The attempts to open the socket again that a `recv` or `send` started: the socket and its attempt, or `None`
     /// once each failed.
-    reopening: Option<Pending<'static, Option<(Socket, u32)>>>,
+    reopening: Option<BoxFuture<'static, Option<(Socket, u32)>>>,
     /// The error that ended the socket that `reopening` replaces: `recv` returns it when no attempt opens one.
     failed: Option<ClientError>,
 }

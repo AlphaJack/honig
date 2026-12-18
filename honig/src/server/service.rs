@@ -44,7 +44,7 @@ use crate::{
 };
 
 /// A boxed future the server's services return. It is the one `futures_util` names.
-pub use futures_util::future::BoxFuture;
+use crate::BoxFuture;
 
 /// What generated code implements for an API or for one of its webhooks. That is routing and the operations.
 pub trait Operations: Send + Sync + 'static {

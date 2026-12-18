@@ -12,7 +12,7 @@ pub trait MaybeSync {}
 impl<T: ?Sized> MaybeSync for T {}
 
 /// A future that is `Send` except on `wasm32`.
-pub type Pending<'a, T> = Pin<Box<dyn Future<Output = T> + 'a>>;
+pub type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + 'a>>;
 
 /// Returns `items` as they are. A browser serves no event stream: nothing needs a beat to keep it open.
 pub(crate) fn heartbeat<S>(items: S, _: Duration, _: fn() -> S::Item) -> S

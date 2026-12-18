@@ -8,7 +8,7 @@ use std::sync::Arc;
 use crate::auth::{KeyIn, Requirement, Scheme};
 #[cfg(feature = "base64")]
 use crate::base64::base64;
-use crate::transport::{MaybeSend, MaybeSync, Pending};
+use crate::transport::{BoxFuture, MaybeSend, MaybeSync};
 use crate::{ClientError, Request, message::Message, params::percent_encode};
 
 /// Credentials by scheme name. Basic credentials are `user:password`. `None`: a cookie that the browser or a cookie
@@ -93,7 +93,7 @@ pub trait TokenSource<Op>: MaybeSend + MaybeSync {
     ///
     /// # Errors
     /// The request is not sent and its call returns the error.
-    fn token(&self, operation: Op) -> Pending<'_, Result<String, ClientError>>;
+    fn token(&self, operation: Op) -> BoxFuture<'_, Result<String, ClientError>>;
 }
 
 /// A closure is a source: `|operation| async move { .. }`.
@@ -102,7 +102,7 @@ where
     F: Fn(Op) -> Fut + MaybeSend + MaybeSync,
     Fut: Future<Output = Result<String, ClientError>> + MaybeSend + 'static,
 {
-    fn token(&self, operation: Op) -> Pending<'_, Result<String, ClientError>> {
+    fn token(&self, operation: Op) -> BoxFuture<'_, Result<String, ClientError>> {
         Box::pin(self(operation))
     }
 }

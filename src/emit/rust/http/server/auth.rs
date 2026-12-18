@@ -401,7 +401,7 @@ pub(crate) fn verify_fn(api: &Api, reqs: &[&Requirement], reach: &TokenStream, v
             fn verify<'r>(
                 &'r self,
                 #names
-            ) -> ::honig::__private::BoxFuture<'r, Result<#verified, ::honig::ApiError>>
+            ) -> ::honig::BoxFuture<'r, Result<#verified, ::honig::ApiError>>
         }
     };
     let used = used_schemes(api, reqs);

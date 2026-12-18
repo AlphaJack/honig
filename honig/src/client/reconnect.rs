@@ -6,12 +6,12 @@ use std::sync::Arc;
 
 use crate::stream::{Reconnect, Reconnected};
 use crate::{
-    Body, ClientError, ItemStream, Pending, Request, Response, Transport, message::Message, stream::Connecting,
+    Body, BoxFuture, ClientError, ItemStream, Request, Response, Transport, message::Message, stream::Connecting,
 };
 
 /// Decodes an answer to a reconnection that is not the stream: the error that ends the stream, `None` for a declared
 /// success that is no stream.
-type Declared = Arc<dyn Fn(Response) -> Pending<'static, Option<ClientError>> + Send + Sync>;
+type Declared = Arc<dyn Fn(Response) -> BoxFuture<'static, Option<ClientError>> + Send + Sync>;
 
 /// Sends `req` again through `transport` and expects the `status` of the stream. `declared` decodes any other answer.
 struct Resend<Tr> {
@@ -106,7 +106,7 @@ impl<T: DeserializeOwned> ItemStream<T> {
         self,
         transport: Tr,
         req: Option<Request>,
-        declared: impl Fn(Response) -> Pending<'static, Option<ClientError>> + Send + Sync + 'static,
+        declared: impl Fn(Response) -> BoxFuture<'static, Option<ClientError>> + Send + Sync + 'static,
     ) -> Self {
         let Some(req) = req else { return self };
         let status = self.status().map(|s| s.as_u16());

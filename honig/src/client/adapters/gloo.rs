@@ -5,7 +5,7 @@ use std::rc::Rc;
 
 use wasm_bindgen::JsCast as _;
 
-use crate::transport::Pending;
+use crate::transport::BoxFuture;
 use crate::{Body, ByteStream, ClientError, Request, Response};
 
 /// Changes each request before it is sent.
@@ -98,7 +98,7 @@ impl GlooTransport {
 impl tower_service::Service<Request> for GlooTransport {
     type Response = Response;
     type Error = ClientError;
-    type Future = Pending<'static, Result<Response, ClientError>>;
+    type Future = BoxFuture<'static, Result<Response, ClientError>>;
 
     fn poll_ready(&mut self, _: &mut std::task::Context<'_>) -> std::task::Poll<Result<(), ClientError>> {
         std::task::Poll::Ready(Ok(()))

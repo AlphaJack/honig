@@ -107,7 +107,7 @@ pub async fn next_piece(source: &mut Pin<Box<dyn BodySource>>) -> Option<Result<
 }
 
 /// A whole body collected by [`BodySource::collect`].
-pub type CollectFuture = crate::transport::Pending<'static, Result<bytes::Bytes, BodyError>>;
+pub type CollectFuture = crate::transport::BoxFuture<'static, Result<bytes::Bytes, BodyError>>;
 
 /// Why a request body could not be collected whole.
 #[derive(Debug, Clone, PartialEq, Eq)]

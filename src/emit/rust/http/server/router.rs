@@ -48,7 +48,7 @@ pub(crate) fn dispatch_fns(
     sockets: &[(proc_macro2::Ident, proc_macro2::Ident)],
 ) -> TokenStream {
     let sig = quote!(routes: std::sync::Arc<Routes<A>>, req: ::honig::Request, call: OpCall<A>);
-    let ret = quote!(::honig::__private::BoxFuture<'static, ::honig::Response>);
+    let ret = quote!(::honig::BoxFuture<'static, ::honig::Response>);
     let handshakes =
         sockets.iter().map(|(v, f)| quote!(Operation::#v => Box::pin(call.serve(routes, Routes::shared, req, #f)),));
     // The future of the operation is the one boxed future of the request. A future that contained every operation would
@@ -442,7 +442,7 @@ pub(crate) fn operations_impl(
                 self: ::std::sync::Arc<Self>,
                 req: ::honig::Request,
                 call: OpCall<A>,
-            ) -> ::honig::__private::BoxFuture<'static, ::honig::Response> {
+            ) -> ::honig::BoxFuture<'static, ::honig::Response> {
                 #call
             }
         }

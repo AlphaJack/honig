@@ -5,7 +5,7 @@ use std::time::Duration;
 use futures_util::lock::Mutex;
 
 use super::Token;
-use crate::transport::{MaybeSend, MaybeSync, Pending, now};
+use crate::transport::{BoxFuture, MaybeSend, MaybeSync, now};
 use crate::{ClientError, Credential, TokenSource};
 
 /// A [`TokenSource`] that renews its token 30 seconds before it expires.
@@ -23,9 +23,9 @@ pub struct Refreshing {
 }
 
 /// A function that returns the token after one that expires.
-trait Renew: Fn(Token) -> Pending<'static, Result<Token, ClientError>> + MaybeSend + MaybeSync {}
+trait Renew: Fn(Token) -> BoxFuture<'static, Result<Token, ClientError>> + MaybeSend + MaybeSync {}
 
-impl<F: Fn(Token) -> Pending<'static, Result<Token, ClientError>> + MaybeSend + MaybeSync> Renew for F {}
+impl<F: Fn(Token) -> BoxFuture<'static, Result<Token, ClientError>> + MaybeSend + MaybeSync> Renew for F {}
 
 impl Refreshing {
     /// Returns the source that gives `token` until 30 seconds before it expires, then the token that `renew` returns.
@@ -35,7 +35,7 @@ impl Refreshing {
         R: Future<Output = Result<Token, ClientError>> + MaybeSend + 'static,
     {
         let expires = expiry(&token);
-        let renew = move |expiring| -> Pending<'static, _> { Box::pin(renew(expiring)) };
+        let renew = move |expiring| -> BoxFuture<'static, _> { Box::pin(renew(expiring)) };
         Self { current: Mutex::new((token, expires)), renew: Box::new(renew) }
     }
 }
@@ -50,7 +50,7 @@ fn expiry(token: &Token) -> Option<Duration> {
 }
 
 impl<Op> TokenSource<Op> for Refreshing {
-    fn token(&self, _: Op) -> Pending<'_, Result<String, ClientError>> {
+    fn token(&self, _: Op) -> BoxFuture<'_, Result<String, ClientError>> {
         Box::pin(async move {
             let mut current = self.current.lock().await;
             if current.1.is_some_and(|at| now() >= at) {

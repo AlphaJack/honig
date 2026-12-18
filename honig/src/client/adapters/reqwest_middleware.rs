@@ -4,7 +4,7 @@ use std::future::Future;
 
 use crate::{
     ClientError, Execute, ReqwestTransport,
-    transport::{MaybeSend, Pending},
+    transport::{BoxFuture, MaybeSend},
 };
 
 /// `reqwest-middleware` transport:
@@ -49,7 +49,7 @@ impl<M: reqwest_middleware::Middleware> reqwest_middleware::Middleware for Idemp
         req: reqwest::Request,
         extensions: &'b mut http::Extensions,
         next: reqwest_middleware::Next<'c>,
-    ) -> Pending<'d, reqwest_middleware::Result<reqwest::Response>>
+    ) -> BoxFuture<'d, reqwest_middleware::Result<reqwest::Response>>
     where
         'a: 'd,
         'b: 'd,
@@ -82,7 +82,7 @@ mod tests {
             req: reqwest::Request,
             extensions: &'b mut http::Extensions,
             next: reqwest_middleware::Next<'c>,
-        ) -> Pending<'d, reqwest_middleware::Result<reqwest::Response>>
+        ) -> BoxFuture<'d, reqwest_middleware::Result<reqwest::Response>>
         where
             'a: 'd,
             'b: 'd,
@@ -103,7 +103,7 @@ mod tests {
             _: reqwest::Request,
             _: &'b mut http::Extensions,
             _: reqwest_middleware::Next<'c>,
-        ) -> Pending<'d, reqwest_middleware::Result<reqwest::Response>>
+        ) -> BoxFuture<'d, reqwest_middleware::Result<reqwest::Response>>
         where
             'a: 'd,
             'b: 'd,

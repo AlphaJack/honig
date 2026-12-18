@@ -8,7 +8,7 @@ use std::task::{Context, Poll};
 use http_body::Body as HttpBody;
 use tower_service::Service;
 
-use crate::transport::Pending;
+use crate::transport::BoxFuture;
 use crate::{Body, ByteStream, ClientError, Request, Response, transport::MaybeSend, transport::MaybeSync};
 
 /// The error of a tower service or of an `http` body.
@@ -64,7 +64,7 @@ where
 {
     type Response = Response;
     type Error = ClientError;
-    type Future = Pending<'static, Result<Response, ClientError>>;
+    type Future = BoxFuture<'static, Result<Response, ClientError>>;
 
     fn poll_ready(&mut self, _: &mut Context<'_>) -> Poll<Result<(), ClientError>> {
         Poll::Ready(Ok(()))
