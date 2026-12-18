@@ -24,7 +24,7 @@ binary_id(cargo-honig::cli) | binary_id(cargo-honig::conventions) | binary_id(ca
 | binary_id(cargo-honig::book) | binary_id(e2e::allocations)
 | (binary_id(cargo-honig) & test(/^tests::(fuzz|reorder|generated_text)::/))
 | test(=tests::compliance::many_schemas_that_apply_each_other_end) | test(=parse::tests::yaml_alias_bomb_is_rejected)
-| test(=a_connection_ends_after_its_close_though_the_peer_stays)
+| test(=asyncapi_price_feed::a_connection_ends_after_its_close_though_the_peer_stays)
 | test(=client::oauth::tests::a_slow_down_waits_five_seconds_more)
 | (package(honig-playground) & test(/^tests::the_scaffold_of_/))
 '''

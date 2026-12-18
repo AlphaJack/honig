@@ -1,7 +1,7 @@
 //! Hand-written checks for the `price-feed` fixture: channels at one address over one connection, replies on other
 //! channels and messages the server pushes. Its handshake asks for a key or a staff token.
 
-mod support;
+use crate::support;
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};

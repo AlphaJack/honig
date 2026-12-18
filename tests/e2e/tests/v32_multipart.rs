@@ -1,6 +1,6 @@
 //! Hand-written checks for the `multipart` fixture. They run against the module that `tests/regen.rs` keeps fresh.
 
-mod support;
+use crate::support;
 
 use honig::__private::multipart_encode;
 use honig::__private::new_request;

@@ -4,6 +4,8 @@ description = "Every fixture description in tests/fixtures, generated as one mod
 version = "0.0.0"
 edition = "2024"
 publish = false
+# `tests/generated.rs` declares the tests: one binary to link, plus one per allocation test.
+autotests = false
 
 [lints]
 workspace = true
@@ -12,6 +14,18 @@ workspace = true
 doctest = false
 # `tests/documented_examples` runs the tests of the library, so it compiles once.
 test = false
+
+[[test]]
+name = "generated"
+
+[[test]]
+name = "allocations"
+
+[[test]]
+name = "scoped_allocations"
+
+[[test]]
+name = "websocket_allocations"
 
 [dependencies]
 serde = { version = "1", features = ["derive"] }

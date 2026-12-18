@@ -4,7 +4,7 @@
 //!
 //! `color` is `"blue"`, `["blue", "black", "brown"]` or `{R: 100, G: 200, B: 150}`.
 
-mod support;
+use crate::support;
 
 use honig::__private::new_request;
 use std::cell::RefCell;

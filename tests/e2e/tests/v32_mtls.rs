@@ -1,7 +1,7 @@
 //! A `mutualTLS` requirement is satisfied only when `verify_mtls` says so. Nothing in the request proves a client
 //! certificate. So the `Api` checks what the TLS terminator vouched for.
 
-mod support;
+use crate::support;
 
 use honig::__private::new_request;
 use honig::__private::new_response;
@@ -191,7 +191,7 @@ async fn typed_setters_put_each_credential_where_its_scheme_says() {
     assert_eq!(req.headers().get("authorization").and_then(|v| v.to_str().ok()), Some("Bearer t0k"));
 }
 
-mod malformed;
+use crate::malformed;
 
 static FIXTURE: malformed::Fixture = malformed::Fixture {
     routes: &[

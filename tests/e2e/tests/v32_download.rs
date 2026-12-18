@@ -304,7 +304,7 @@ async fn a_ranged_get_of_a_binary_body_gets_those_bytes_alone() {
     );
 }
 
-mod malformed;
+use crate::malformed;
 
 static FIXTURE: malformed::Fixture = malformed::Fixture {
     routes: &[

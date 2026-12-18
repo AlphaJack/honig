@@ -25,11 +25,6 @@ macro_rules! no_back_office {
     };
 }
 
-#[path = "../support/mod.rs"]
-mod support;
-#[path = "../support/wide_events.rs"]
-mod wide_events;
-
 mod adapters;
 #[macro_use]
 mod auth;

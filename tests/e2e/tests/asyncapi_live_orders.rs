@@ -1,6 +1,6 @@
 //! Hand-written checks for the `live-orders` fixture: a description with WebSocket channels and no HTTP paths.
 
-mod support;
+use crate::support;
 
 use std::sync::{Arc, Mutex};
 

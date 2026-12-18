@@ -2,9 +2,8 @@
 
 #[path = "v32_coverage/limits.rs"]
 mod limits;
-mod support;
-#[path = "support/wide_events.rs"]
-mod wide_events;
+use crate::support;
+use crate::wide_events;
 
 use honig::__private::Requirement;
 use honig::__private::check_auth;
@@ -795,7 +794,7 @@ async fn an_optional_streamed_body_without_a_media_type_is_present() {
     assert_eq!(send("").await, "{}");
 }
 
-mod malformed;
+use crate::malformed;
 
 static FIXTURE: malformed::Fixture = malformed::Fixture {
     routes: &[
