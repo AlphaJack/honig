@@ -1999,25 +1999,21 @@ pub mod sign_out {
         const DECLARED: &'static [u16] = &[204];
     }
     pub type DefaultStatus = ::honig::Undeclared<DefaultStatusSet>;
-    pub enum Security<A: super::Schemes> {
-        CsrfAndSession(A::Csrf, A::Session),
+    pub struct Security<A: super::Schemes> {
+        pub csrf: A::Csrf,
+        pub session: A::Session,
     }
     impl<A: super::Schemes> Clone for Security<A> {
         fn clone(&self) -> Self {
-            match self {
-                Self::CsrfAndSession(v0, v1) => {
-                    Self::CsrfAndSession(v0.clone(), v1.clone())
-                }
+            Self {
+                csrf: self.csrf.clone(),
+                session: self.session.clone(),
             }
         }
     }
     impl<A: super::Schemes> std::fmt::Debug for Security<A> {
         fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-            f.write_str(
-                match self {
-                    Self::CsrfAndSession(..) => "CsrfAndSession",
-                },
-            )
+            f.write_str("CsrfAndSession")
         }
     }
     pub type Request<A> = ::honig::HandlerRequest<(), Security<A>, super::Operation>;
@@ -2075,12 +2071,10 @@ pub mod sign_out {
         let mut values = passed.values.into_iter();
         match passed.alternative {
             0 => {
-                Some(
-                    Security::CsrfAndSession(
-                        values.next()?.csrf()?,
-                        values.next()?.session()?,
-                    ),
-                )
+                Some(Security {
+                    csrf: values.next()?.csrf()?,
+                    session: values.next()?.session()?,
+                })
             }
             _ => None,
         }
@@ -2466,25 +2460,21 @@ pub mod checkout {
         const DECLARED: &'static [u16] = &[201, 422];
     }
     pub type DefaultStatus = ::honig::Undeclared<DefaultStatusSet>;
-    pub enum Security<A: super::Schemes> {
-        CsrfAndSession(A::Csrf, A::Session),
+    pub struct Security<A: super::Schemes> {
+        pub csrf: A::Csrf,
+        pub session: A::Session,
     }
     impl<A: super::Schemes> Clone for Security<A> {
         fn clone(&self) -> Self {
-            match self {
-                Self::CsrfAndSession(v0, v1) => {
-                    Self::CsrfAndSession(v0.clone(), v1.clone())
-                }
+            Self {
+                csrf: self.csrf.clone(),
+                session: self.session.clone(),
             }
         }
     }
     impl<A: super::Schemes> std::fmt::Debug for Security<A> {
         fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-            f.write_str(
-                match self {
-                    Self::CsrfAndSession(..) => "CsrfAndSession",
-                },
-            )
+            f.write_str("CsrfAndSession")
         }
     }
     pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
@@ -2550,12 +2540,10 @@ pub mod checkout {
         let mut values = passed.values.into_iter();
         match passed.alternative {
             0 => {
-                Some(
-                    Security::CsrfAndSession(
-                        values.next()?.csrf()?,
-                        values.next()?.session()?,
-                    ),
-                )
+                Some(Security {
+                    csrf: values.next()?.csrf()?,
+                    session: values.next()?.session()?,
+                })
             }
             _ => None,
         }
@@ -3114,14 +3102,17 @@ pub mod cancel_order {
     }
     pub type DefaultStatus = ::honig::Undeclared<DefaultStatusSet>;
     pub enum Security<A: super::Schemes> {
-        CsrfAndSession(A::Csrf, A::Session),
+        CsrfAndSession { csrf: A::Csrf, session: A::Session },
         Account(A::Account),
     }
     impl<A: super::Schemes> Clone for Security<A> {
         fn clone(&self) -> Self {
             match self {
-                Self::CsrfAndSession(v0, v1) => {
-                    Self::CsrfAndSession(v0.clone(), v1.clone())
+                Self::CsrfAndSession { csrf, session } => {
+                    Self::CsrfAndSession {
+                        csrf: csrf.clone(),
+                        session: session.clone(),
+                    }
                 }
                 Self::Account(v0) => Self::Account(v0.clone()),
             }
@@ -3131,7 +3122,7 @@ pub mod cancel_order {
         fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
             f.write_str(
                 match self {
-                    Self::CsrfAndSession(..) => "CsrfAndSession",
+                    Self::CsrfAndSession { .. } => "CsrfAndSession",
                     Self::Account(..) => "Account",
                 },
             )
@@ -3192,12 +3183,10 @@ pub mod cancel_order {
         let mut values = passed.values.into_iter();
         match passed.alternative {
             0 => {
-                Some(
-                    Security::CsrfAndSession(
-                        values.next()?.csrf()?,
-                        values.next()?.session()?,
-                    ),
-                )
+                Some(Security::CsrfAndSession {
+                    csrf: values.next()?.csrf()?,
+                    session: values.next()?.session()?,
+                })
             }
             1 => Some(Security::Account(values.next()?.account()?)),
             _ => None,
@@ -3438,14 +3427,17 @@ pub mod set_gift_note {
     }
     pub use super::cancel_order::DefaultStatus;
     pub enum Security<A: super::Schemes> {
-        CsrfAndSession(A::Csrf, A::Session),
+        CsrfAndSession { csrf: A::Csrf, session: A::Session },
         Account(A::Account),
     }
     impl<A: super::Schemes> Clone for Security<A> {
         fn clone(&self) -> Self {
             match self {
-                Self::CsrfAndSession(v0, v1) => {
-                    Self::CsrfAndSession(v0.clone(), v1.clone())
+                Self::CsrfAndSession { csrf, session } => {
+                    Self::CsrfAndSession {
+                        csrf: csrf.clone(),
+                        session: session.clone(),
+                    }
                 }
                 Self::Account(v0) => Self::Account(v0.clone()),
             }
@@ -3455,7 +3447,7 @@ pub mod set_gift_note {
         fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
             f.write_str(
                 match self {
-                    Self::CsrfAndSession(..) => "CsrfAndSession",
+                    Self::CsrfAndSession { .. } => "CsrfAndSession",
                     Self::Account(..) => "Account",
                 },
             )
@@ -3516,12 +3508,10 @@ pub mod set_gift_note {
         let mut values = passed.values.into_iter();
         match passed.alternative {
             0 => {
-                Some(
-                    Security::CsrfAndSession(
-                        values.next()?.csrf()?,
-                        values.next()?.session()?,
-                    ),
-                )
+                Some(Security::CsrfAndSession {
+                    csrf: values.next()?.csrf()?,
+                    session: values.next()?.session()?,
+                })
             }
             1 => Some(Security::Account(values.next()?.account()?)),
             _ => None,

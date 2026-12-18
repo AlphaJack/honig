@@ -283,7 +283,7 @@ impl api::Api for Server {
     }
     async fn checkout(&self, req: ops::checkout::Request<Self>) -> Result<ops::checkout::Response, api::ApiError> {
         // The key of the app and the session of the shopper must belong to one account.
-        let ops::checkout::Security::ApiKeyAndCookieKey(app, shopper) = &req.security;
+        let ops::checkout::Security { api_key: app, cookie_key: shopper } = &req.security;
         if app.account != shopper.account {
             return Err(api::ApiError::from(Problem::new(
                 StatusCode::UNAUTHORIZED,

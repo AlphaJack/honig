@@ -700,25 +700,21 @@ pub mod checkout {
             }
         }
     }
-    pub enum Security<A: super::Schemes> {
-        ApiKeyAndCookieKey(A::ApiKey, A::CookieKey),
+    pub struct Security<A: super::Schemes> {
+        pub api_key: A::ApiKey,
+        pub cookie_key: A::CookieKey,
     }
     impl<A: super::Schemes> Clone for Security<A> {
         fn clone(&self) -> Self {
-            match self {
-                Self::ApiKeyAndCookieKey(v0, v1) => {
-                    Self::ApiKeyAndCookieKey(v0.clone(), v1.clone())
-                }
+            Self {
+                api_key: self.api_key.clone(),
+                cookie_key: self.cookie_key.clone(),
             }
         }
     }
     impl<A: super::Schemes> std::fmt::Debug for Security<A> {
         fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-            f.write_str(
-                match self {
-                    Self::ApiKeyAndCookieKey(..) => "ApiKeyAndCookieKey",
-                },
-            )
+            f.write_str("ApiKeyAndCookieKey")
         }
     }
     pub type Request<A> = ::honig::HandlerRequest<(), Security<A>, super::Operation>;
@@ -756,12 +752,10 @@ pub mod checkout {
         let mut values = passed.values.into_iter();
         match passed.alternative {
             0 => {
-                Some(
-                    Security::ApiKeyAndCookieKey(
-                        values.next()?.api_key()?,
-                        values.next()?.cookie_key()?,
-                    ),
-                )
+                Some(Security {
+                    api_key: values.next()?.api_key()?,
+                    cookie_key: values.next()?.cookie_key()?,
+                })
             }
             _ => None,
         }

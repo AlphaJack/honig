@@ -40,7 +40,7 @@ A scheme with scopes or roles has its own enum, such as `ops::AccountScope`. Its
 
 ## Read the credential in a handler
 
-What your `verify_` methods returned arrives in the handler as `req.security`. The checkout asks for two credentials together, the session cookie and that session's CSRF token in a header: a form on another site sends the cookie and never the header. The handler gets both as `Security::CsrfAndSession(csrf, shopper)` and checks that the header is the session's token:
+What your `verify_` methods returned arrives in the handler as `req.security`. The checkout asks for two credentials together, the session cookie and that session's CSRF token in a header: a form on another site sends the cookie and never the header. The handler gets both as the fields `csrf` and `session` of `Security` and checks that the header is the session's token:
 
 ```rust
 {{#include ../../../examples/shop/src/public.rs:checkout}}

@@ -274,25 +274,21 @@ pub mod keyed {
             }
         }
     }
-    pub enum Security<A: super::Schemes> {
-        BasicAuthAndQueryKey(A::BasicAuth, A::QueryKey),
+    pub struct Security<A: super::Schemes> {
+        pub basic_auth: A::BasicAuth,
+        pub query_key: A::QueryKey,
     }
     impl<A: super::Schemes> Clone for Security<A> {
         fn clone(&self) -> Self {
-            match self {
-                Self::BasicAuthAndQueryKey(v0, v1) => {
-                    Self::BasicAuthAndQueryKey(v0.clone(), v1.clone())
-                }
+            Self {
+                basic_auth: self.basic_auth.clone(),
+                query_key: self.query_key.clone(),
             }
         }
     }
     impl<A: super::Schemes> std::fmt::Debug for Security<A> {
         fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-            f.write_str(
-                match self {
-                    Self::BasicAuthAndQueryKey(..) => "BasicAuthAndQueryKey",
-                },
-            )
+            f.write_str("BasicAuthAndQueryKey")
         }
     }
     pub type Request<A> = ::honig::HandlerRequest<(), Security<A>, super::Operation>;
@@ -330,12 +326,10 @@ pub mod keyed {
         let mut values = passed.values.into_iter();
         match passed.alternative {
             0 => {
-                Some(
-                    Security::BasicAuthAndQueryKey(
-                        values.next()?.basic_auth()?,
-                        values.next()?.query_key()?,
-                    ),
-                )
+                Some(Security {
+                    basic_auth: values.next()?.basic_auth()?,
+                    query_key: values.next()?.query_key()?,
+                })
             }
             _ => None,
         }

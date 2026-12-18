@@ -187,7 +187,7 @@ fn operations_refer_to_neither_the_client_nor_the_server() {
 }
 
 /// A requirement of several schemes is a variant of `Security` named after them in name order, whatever the order of
-/// its keys: they are all required.
+/// its keys, with a field per scheme: they are all required.
 #[test]
 fn the_schemes_of_a_requirement_are_named_in_name_order() {
     let schemes = json!({"securitySchemes": {
@@ -196,7 +196,7 @@ fn the_schemes_of_a_requirement_are_named_in_name_order() {
         let op = json!({"get": {"security": [requirement, {}], "responses": {"204": {"description": "done"}}}});
         let doc = common::spec("3.2.0", &json!({"/a": op}), &schemes);
         let ops = common::squash(&common::generated(&doc, "operations.rs"));
-        assert!(ops.contains("KeyAndToken(A::Key,A::Token)"), "{ops}");
+        assert!(ops.contains("KeyAndToken{key:A::Key,token:A::Token}"), "{ops}");
     }
 }
 

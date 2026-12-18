@@ -257,25 +257,21 @@ pub mod place_order {
             Self::Ok { body, x_queue_position }
         }
     }
-    pub enum Security<A: super::Schemes> {
-        ClerkAndPartner(A::Clerk, A::Partner),
+    pub struct Security<A: super::Schemes> {
+        pub clerk: A::Clerk,
+        pub partner: A::Partner,
     }
     impl<A: super::Schemes> Clone for Security<A> {
         fn clone(&self) -> Self {
-            match self {
-                Self::ClerkAndPartner(v0, v1) => {
-                    Self::ClerkAndPartner(v0.clone(), v1.clone())
-                }
+            Self {
+                clerk: self.clerk.clone(),
+                partner: self.partner.clone(),
             }
         }
     }
     impl<A: super::Schemes> std::fmt::Debug for Security<A> {
         fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-            f.write_str(
-                match self {
-                    Self::ClerkAndPartner(..) => "ClerkAndPartner",
-                },
-            )
+            f.write_str("ClerkAndPartner")
         }
     }
     pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
@@ -341,12 +337,10 @@ pub mod place_order {
         let mut values = passed.values.into_iter();
         match passed.alternative {
             0 => {
-                Some(
-                    Security::ClerkAndPartner(
-                        values.next()?.clerk()?,
-                        values.next()?.partner()?,
-                    ),
-                )
+                Some(Security {
+                    clerk: values.next()?.clerk()?,
+                    partner: values.next()?.partner()?,
+                })
             }
             _ => None,
         }

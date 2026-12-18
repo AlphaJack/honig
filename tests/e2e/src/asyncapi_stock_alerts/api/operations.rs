@@ -184,25 +184,21 @@ pub mod alerts_socket {
             &self.0
         }
     }
-    pub enum Security<A: super::Schemes> {
-        WarehouseAndStaff(A::Warehouse, A::Staff),
+    pub struct Security<A: super::Schemes> {
+        pub warehouse: A::Warehouse,
+        pub staff: A::Staff,
     }
     impl<A: super::Schemes> Clone for Security<A> {
         fn clone(&self) -> Self {
-            match self {
-                Self::WarehouseAndStaff(v0, v1) => {
-                    Self::WarehouseAndStaff(v0.clone(), v1.clone())
-                }
+            Self {
+                warehouse: self.warehouse.clone(),
+                staff: self.staff.clone(),
             }
         }
     }
     impl<A: super::Schemes> std::fmt::Debug for Security<A> {
         fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-            f.write_str(
-                match self {
-                    Self::WarehouseAndStaff(..) => "WarehouseAndStaff",
-                },
-            )
+            f.write_str("WarehouseAndStaff")
         }
     }
     #[must_use]
@@ -213,12 +209,10 @@ pub mod alerts_socket {
         let mut values = passed.values.into_iter();
         match passed.alternative {
             0 => {
-                Some(
-                    Security::WarehouseAndStaff(
-                        values.next()?.warehouse()?,
-                        values.next()?.staff()?,
-                    ),
-                )
+                Some(Security {
+                    warehouse: values.next()?.warehouse()?,
+                    staff: values.next()?.staff()?,
+                })
             }
             _ => None,
         }
