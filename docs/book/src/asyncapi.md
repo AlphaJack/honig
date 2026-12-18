@@ -29,6 +29,7 @@ A document describes one application. An operation that answers with a `reply` s
 | Messages that one frame can't tell apart | WebSocket |
 | The `address` of a reply: it goes back on the connection of its request | WebSocket |
 | The `http` binding of a message: its headers and status code | HTTP |
+| A `send` of the server with a method other than `GET`: the application makes that request | HTTP |
 | The `reply` to a message that the server sends | HTTP |
 | A `send` of the server with the method of a `receive` that replies | HTTP |
 | A streamed message that is neither JSON nor `text/event-stream` | HTTP |
