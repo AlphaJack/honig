@@ -53,8 +53,14 @@ pub(crate) struct Security {
 pub(crate) struct Operation {
     /// Its key under `operations`.
     pub key: String,
-    /// Its `summary` or else its `description`.
-    pub doc: Option<String>,
+    /// Its `summary`.
+    pub summary: Option<String>,
+    /// Its `description`.
+    pub description: Option<String>,
+    /// The `name` of each of its `tags`.
+    pub tags: Vec<String>,
+    /// Its `externalDocs`, its reference followed.
+    pub external_docs: Option<Value>,
     /// The application receives its messages. Else it sends them.
     pub receives: bool,
     /// The schemas of its messages.
@@ -65,6 +71,13 @@ pub(crate) struct Operation {
     pub reply: bool,
     /// Its `security`, when its channel runs on a server that carries requests and it lists any.
     pub security: Option<Security>,
+}
+
+impl Operation {
+    /// Returns its `summary` or else its `description`.
+    pub(crate) fn doc(&self) -> Option<&str> {
+        self.summary.as_deref().or(self.description.as_deref())
+    }
 }
 
 /// A server a channel runs on.
@@ -522,10 +535,13 @@ impl Reader<'_, '_> {
         }
         channel.operations.push(Operation {
             key: at.last_token(),
-            doc: [Member::Summary, Member::Description]
-                .into_iter()
-                .find_map(|k| op.keyword(k).and_then(Value::as_str))
-                .map(str::to_owned),
+            summary: crate::json::string(op, Member::Summary),
+            description: crate::json::string(op, Member::Description),
+            tags: self.tags(op, at),
+            external_docs: op
+                .keyword(Member::ExternalDocs)
+                .and_then(|d| self.resolve(d, &join(at, Member::ExternalDocs.as_str())))
+                .map(|(d, _)| d),
             receives,
             reply: op.has(Member::Reply),
             security,
@@ -543,6 +559,14 @@ impl Reader<'_, '_> {
                 });
             }
         }
+    }
+
+    /// Returns the `name` of each of the `tags` of the operation `op` at `at`, their references followed.
+    fn tags(&mut self, op: &Value, at: &Pointer) -> Vec<String> {
+        crate::json::items(op.keyword(Member::Tags))
+            .filter_map(|(i, t)| self.resolve(t, &join(&join(at, Member::Tags.as_str()), &i.to_string())))
+            .filter_map(|(t, _)| crate::json::string(&t, Member::Name))
+            .collect()
     }
 
     /// Returns the messages `refs` lists, or every message of the channel at `channel` when it lists none.
@@ -1048,7 +1072,7 @@ operations:
 ";
         let mut diags = Diagnostics::default();
         let (_, channels, _) = read(&doc(text), &mut diags).unwrap();
-        let docs: Vec<Option<&str>> = channels[0].operations.iter().map(|o| o.doc.as_deref()).collect();
+        let docs: Vec<Option<&str>> = channels[0].operations.iter().map(|o| o.summary.as_deref()).collect();
         assert_eq!(docs, [Some("Sends a placed order."), Some("Receives a placed order.")]);
     }
 
