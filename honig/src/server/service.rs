@@ -23,6 +23,7 @@
 
 use std::convert::Infallible;
 use std::future::Future;
+use std::pin::Pin;
 use std::sync::Arc;
 use std::task::Poll;
 
@@ -339,7 +340,7 @@ impl std::fmt::Debug for CatchUnwind {
 impl Future for CatchUnwind {
     type Output = Result<Response, ApiError>;
 
-    fn poll(mut self: std::pin::Pin<&mut Self>, cx: &mut std::task::Context<'_>) -> Poll<Self::Output> {
+    fn poll(mut self: Pin<&mut Self>, cx: &mut std::task::Context<'_>) -> Poll<Self::Output> {
         let fut = &mut self.fut;
         match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| fut.as_mut().poll(cx))) {
             Ok(Poll::Ready(resp)) => Poll::Ready(Ok(resp)),
@@ -469,7 +470,7 @@ where
         if op.socket && !crate::websocket::handshake::origin_allowed(&head) {
             return refused(config, operation, &method, &event, Rejection::ForeignOrigin, accept_of(&head.headers));
         }
-        let Some(satisfied) = crate::server::auth::check_auth(&head.headers, raw_query, op.security) else {
+        let Some(mut satisfied) = crate::server::auth::check_auth(&head.headers, raw_query, op.security) else {
             return refused(config, operation, &method, &event, Rejection::Unauthorized, accept_of(&head.headers));
         };
         // The head moves into the layers. A refusal renders by `Accept` alone (a shared buffer and not a copy).
@@ -482,31 +483,36 @@ where
         let uri = head.uri.clone();
         let conditions = Conditions::of(&head);
         let ranges = Ranges::of(&head, op.ranges);
-        let req = Request::from_parts(head, body);
-        // The checks run in the span of the request, as the layers and the handler do.
-        let checks = authorize(&*shared.ops, &req, op.security, &satisfied.auth);
-        let (passed, alternative) = match tracing::Instrument::instrument(checks, event.span().clone()).await {
-            Ok(passed) => passed,
-            Err(rejection) => return refused(config, operation, &method, &event, rejection, accept),
+        // In a block, so the request has no place in the future once it moved into `through`.
+        let through = {
+            let req = Request::from_parts(head, body);
+            let (passed, alternative) = if op.security.is_empty() {
+                (None, &[][..])
+            } else {
+                // The checks run in the span of the request, as the layers and the handler do.
+                let checks = authorize(&*shared.ops, &req, op.security, &satisfied.auth);
+                match tracing::Instrument::instrument(checks, event.span().clone()).await {
+                    Ok(passed) => passed,
+                    Err(rejection) => return refused(config, operation, &method, &event, rejection, accept),
+                }
+            };
+            satisfied.keep(alternative);
+            event.security(&satisfied);
+            let body_limit = if frames { usize::MAX } else { config.body_limit(operation) };
+            // The body was left unread under the limit of the server, before its operation was known.
+            if body_limit != config.max_body_bytes {
+                req.body().limit(body_limit);
+            }
+            let matched = MatchedOperation { satisfied, body_limit, uri, spans, event: event.clone() };
+            let request = OperationRequest { request: req, operation, passed, matched };
+            Through { span: event.span().clone(), step: Step::Ready { service: stack, request } }
         };
-        let mut satisfied = satisfied;
-        satisfied.keep(alternative);
-        event.security(&satisfied);
-        let body_limit = if frames { usize::MAX } else { config.body_limit(operation) };
-        // The body was left unread under the limit of the server, before its operation was known.
-        if body_limit != config.max_body_bytes {
-            req.body().limit(body_limit);
-        }
-        let matched = MatchedOperation { satisfied, body_limit, uri, spans, event: event.clone() };
-        let req = OperationRequest { request: req, operation, passed, matched };
-        let through = Through::Ready { service: stack, request: req };
         #[cfg(feature = "pattern")]
         let through = crate::pattern_time::limited(config.max_pattern_time, through);
-        let mut resp =
-            match tracing::Instrument::instrument(through, event.span().clone()).await.map_err(ApiError::of_layer) {
-                Ok(resp) => ranges.answer(conditions.answer(resp)),
-                Err(e) => return refused(config, operation, &method, &event, Rejection::Layer(e), accept),
-            };
+        let mut resp = match through.await.map_err(ApiError::of_layer) {
+            Ok(resp) => ranges.answer(conditions.answer(resp)),
+            Err(e) => return refused(config, operation, &method, &event, Rejection::Layer(e), accept),
+        };
         // Every 401 carries a challenge (RFC 9110 section 15.5.2): a refusal of the server, of a layer or of a handler.
         challenge(&mut resp, op.security);
         event.finish(for_method(&method, Some(op), resp))
@@ -514,11 +520,36 @@ where
 }
 
 pin_project_lite::pin_project! {
-    /// Your layers and the operation serving a request: the service and the request until the service is ready, then
-    /// the future of its call alone. An `async` block would keep the request beside that future.
-    #[project = ThroughNow]
-    #[project_replace = ThroughWas]
-    enum Through<S, R>
+    /// Your layers and the operation serving a request, in the span of the request. It enters the span on each poll
+    /// itself: `Instrumented` around it would move the whole future once more for each request.
+    struct Through<S, R>
+    where
+        S: Service<R>,
+    {
+        span: tracing::Span,
+        #[pin]
+        step: Step<S, R>,
+    }
+
+    impl<S, R> PinnedDrop for Through<S, R>
+    where
+        S: Service<R>,
+    {
+        fn drop(this: Pin<&mut Self>) {
+            let mut this = this.project();
+            // The future of your layers drops in the span, as their poll runs in it.
+            let _entered = this.span.enter();
+            this.step.set(Step::Moving);
+        }
+    }
+}
+
+pin_project_lite::pin_project! {
+    /// The service and the request until the service is ready, then the future of its call alone. An `async` block
+    /// would keep the request beside that future.
+    #[project = StepNow]
+    #[project_replace = StepWas]
+    enum Step<S, R>
     where
         S: Service<R>,
     {
@@ -531,21 +562,24 @@ pin_project_lite::pin_project! {
 impl<S: Service<R>, R> Future for Through<S, R> {
     type Output = Result<S::Response, S::Error>;
 
-    fn poll(mut self: std::pin::Pin<&mut Self>, cx: &mut std::task::Context<'_>) -> Poll<Self::Output> {
+    fn poll(self: Pin<&mut Self>, cx: &mut std::task::Context<'_>) -> Poll<Self::Output> {
+        let this = self.project();
+        let _entered = this.span.enter();
+        let mut step = this.step;
         loop {
-            match self.as_mut().project() {
-                ThroughNow::Ready { service, .. } => {
+            match step.as_mut().project() {
+                StepNow::Ready { service, .. } => {
                     if let Err(e) = std::task::ready!(service.poll_ready(cx)) {
                         return Poll::Ready(Err(e));
                     }
-                    if let ThroughWas::Ready { mut service, request } = self.as_mut().project_replace(Self::Moving) {
+                    if let StepWas::Ready { mut service, request } = step.as_mut().project_replace(Step::Moving) {
                         let call = service.call(request);
-                        self.set(Self::Called { call });
+                        step.set(Step::Called { call });
                     }
                 }
                 // Only between the two lines above, which a panic of `call` leaves.
-                ThroughNow::Moving => return Poll::Pending,
-                ThroughNow::Called { call } => return call.poll(cx),
+                StepNow::Moving => return Poll::Pending,
+                StepNow::Called { call } => return call.poll(cx),
             }
         }
     }
