@@ -25,3 +25,11 @@ export function opening(tabs: string[]): string {
     "file:mod.rs"
   );
 }
+
+/** Returns `name` with a break opportunity after each `_` and `::` and before each word of a camel-case name. */
+export function wordBreaks(name: string): Node[] {
+  return name
+    .split(/(?<=_|::)|(?<=[a-z0-9])(?=[A-Z])/)
+    .flatMap((word, i) => (i ? [document.createElement("wbr"), word] : [word]))
+    .map((part) => (typeof part === "string" ? document.createTextNode(part) : part));
+}

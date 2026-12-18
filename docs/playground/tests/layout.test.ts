@@ -113,3 +113,18 @@ test("the select all button selects the whole text of its editor", () => {
   box.remove();
   button.remove();
 });
+
+test("the list shows the whole name of an item", async () => {
+  await page.viewport(1200, 700);
+  const list = Object.assign(document.createElement("div"), {
+    className: "list",
+    style: "width: 220px",
+  });
+  list.innerHTML =
+    '<ul><li><em>operations.rs</em>create_product_export_for_warehouse<span class="hit">pub(crate) mod create_product_export_for_warehouse {</span></li></ul>';
+  document.body.append(list);
+  const li = list.querySelector("li")!;
+  expect(li.scrollWidth).toBe(li.clientWidth);
+  expect(li.getBoundingClientRect().height).toBeGreaterThan(40);
+  list.remove();
+});

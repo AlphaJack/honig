@@ -7,7 +7,7 @@ import { createEditor, languageOf, monaco, selectAll } from "./editor.ts";
 import { seconds } from "./format.ts";
 import { decode, encode } from "./link.ts";
 import { addOption, listbox } from "./listbox.ts";
-import { opening, ordered, tally } from "./outline.ts";
+import { opening, ordered, tally, wordBreaks } from "./outline.ts";
 import { listed, pressable } from "./problems.ts";
 import { definitions, every, narrow, skipper, type Hit } from "./search.ts";
 import { around, innermost, type Source } from "./source.ts";
@@ -459,7 +459,7 @@ function listItem(
     em.textContent = hint.kind;
     li.append(em);
   }
-  li.append(label);
+  li.append(...wordBreaks(label));
   if (hint?.line) {
     const s = document.createElement("span");
     s.className = "hit";

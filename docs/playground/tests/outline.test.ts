@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test";
-import { opening, ordered, tally } from "../web/outline.ts";
+import { opening, ordered, tally, wordBreaks } from "../web/outline.ts";
 
 test("each kind counts its items, in the order of the kinds", () => {
   const items = ["struct", "enum", "struct", null, "operation"].map((kind) => ({ kind }));
@@ -30,4 +30,15 @@ test("the page opens your server, else your first file, else the root of the mod
   expect(opening([...generated, "yours:main.rs", "yours:server.rs"])).toBe("yours:server.rs");
   expect(opening([...generated, "yours:main.rs", "yours:client.rs"])).toBe("yours:main.rs");
   expect(opening(generated)).toBe("file:mod.rs");
+});
+
+test("a name may break after each _ and :: and before each word of camel case", () => {
+  const words = (name: string) =>
+    wordBreaks(name)
+      .filter((n) => n.nodeName !== "WBR")
+      .map((n) => n.textContent);
+  expect(words("create_product_export")).toEqual(["create_", "product_", "export"]);
+  expect(words("ProductEventRequest")).toEqual(["Product", "Event", "Request"]);
+  expect(words("ops::list_products::Request")).toEqual(["ops::", "list_", "products::", "Request"]);
+  expect(wordBreaks("Order").length).toBe(1);
 });
