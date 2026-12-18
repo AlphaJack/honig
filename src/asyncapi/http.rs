@@ -109,14 +109,25 @@ fn by_method<'c>(channel: &'c Channel, diags: &mut Diagnostics) -> Vec<(String, 
     for op in &channel.operations {
         let given = op.http.as_ref().and_then(|b| b.keyword(Member::Method)).and_then(Value::as_str);
         let method = given.unwrap_or(if op.receives { "POST" } else { "GET" }).to_ascii_uppercase();
-        if !crate::spec::METHODS.contains(&method.to_ascii_lowercase().as_str()) {
-            let at = join(
+        let at = join(
+            &join(
                 &join(&join(&Pointer::from_escaped("/operations"), &op.key), Member::Bindings.as_str()),
                 Member::Http.as_str(),
-            );
+            ),
+            Member::Method.as_str(),
+        );
+        if !crate::spec::METHODS.contains(&method.to_ascii_lowercase().as_str()) {
+            diags.warning(at, format!("`{method}` is no HTTP method: operation `{}` is left out", op.key));
+            continue;
+        }
+        if !op.receives && method != "GET" {
             diags.warning(
-                join(&at, Member::Method.as_str()),
-                format!("`{method}` is no HTTP method: operation `{}` is left out", op.key),
+                at,
+                format!(
+                    "a `send` with `{method}` is a request that the application makes, and Honig generates the \
+                     server: operation `{}` is left out",
+                    op.key
+                ),
             );
             continue;
         }
@@ -369,6 +380,13 @@ operations:
     action: send
     channel: {$ref: '#/channels/orders'}
     bindings: {http: {method: POST}}
+  quoteOrder:
+    action: receive
+    channel: {$ref: '#/channels/orders'}
+    messages: [{$ref: '#/channels/orders/messages/order'}]
+    reply: {messages: [{$ref: '#/channels/orders/messages/accepted'}]}
+    bindings: {http: {method: GET}}
+  watchOrders: {action: send, channel: {$ref: '#/channels/orders'}}
 ";
 
     /// A receive is a `POST` with its message as the body and its reply as the response, a send a `GET` that streams
@@ -391,9 +409,10 @@ operations:
         assert_eq!(change["responses"], json!({"204": {"description": "Received."}}));
     }
 
-    /// A method that HTTP lacks leaves its operation out, a message's `http` binding is not read, the headers of a
-    /// streamed item are left out, the reply to a request that the application sends is left out, and so is a send of
-    /// the method of a reply: each warns.
+    /// A method that HTTP lacks leaves its operation out, and so does a send with a method other than `GET`: the
+    /// application makes that request. A message's `http` binding is not read, the headers of a streamed item are left
+    /// out, the reply to a request that the application sends is left out, and so is a send of the method of a reply:
+    /// each warns.
     #[test]
     fn an_unknown_method_and_a_message_binding_warn() {
         let (openapi, diags) = read(SHOP);
@@ -402,7 +421,9 @@ operations:
         assert_eq!(
             warned,
             [
-                "/operations/confirmOrder",
+                "/operations/confirmOrder/bindings/http/method",
+                "/channels/orders/messages/accepted/bindings/http",
+                "/operations/watchOrders",
                 "/channels/orders/messages/accepted/bindings/http",
                 "/operations/purgeStock/bindings/http/method",
                 "/operations/askRestock/reply",
