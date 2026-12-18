@@ -403,14 +403,20 @@ pub(crate) fn json_tokens(v: &serde_json::Value) -> TokenStream {
     }
 }
 
-/// Returns the inner lint attributes that every generated file starts with. `deprecated` only when the description
-/// deprecates something. Such items warn where you use them and not inside generated code. `too_many_lines` is the
+/// Returns the inner lint attributes that every generated file starts with. `deprecated` only when `api` deprecates
+/// something. Such items warn where you use them and not inside generated code. `too_many_lines` is the
 /// one pedantic lint that the description decides. It depends on how many fields and operations a function walks.
 /// `missing_errors_doc` because no generated doc is the generator's own. `derive_partial_eq_without_eq` only when the
 /// description refers to a type of yours (`x-rust-type`). `empty_enums` only when it has an object without properties
-/// that refuses unknown ones: serde derives an empty enum of its fields.
-pub(crate) fn file_allow(deprecated: bool, own_types: bool, fieldless_closed: bool) -> TokenStream {
-    let deprecated = deprecated.then(|| quote!(deprecated,));
+/// that refuses unknown ones: serde derives an empty enum of its fields. `enum_variant_names` only when an enum's
+/// variants share a word, as values that share a prefix do. Clippy checks it in a crate that does not export them.
+pub(crate) fn file_allow(
+    api: &crate::ir::Api,
+    own_types: bool,
+    fieldless_closed: bool,
+    repeated_words: bool,
+) -> TokenStream {
+    let deprecated = has_deprecated(api).then(|| quote!(deprecated,));
     let own_types = own_types.then(|| {
         quote! {
             #![allow(
@@ -427,9 +433,18 @@ pub(crate) fn file_allow(deprecated: bool, own_types: bool, fieldless_closed: bo
             )]
         }
     });
+    let repeated_words = repeated_words.then(|| {
+        quote! {
+            #![allow(
+                clippy::enum_variant_names,
+                reason = "variants spell the description's values, which may share a word"
+            )]
+        }
+    });
     quote! {
         #own_types
         #fieldless_closed
+        #repeated_words
         #![allow(
             #deprecated
             missing_docs,

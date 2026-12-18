@@ -519,6 +519,8 @@ components:
     LooseCounts: {type: array, unevaluatedItems: {type: integer}}
     CategoryTree: {type: array, items: {$ref: '#/components/schemas/CategoryTree'}}
     LegacyChannel: {type: string, enum: [fax], deprecated: true}
+    # Values that share a first word: their variants do too, which clippy's `enum_variant_names` faults in a binary.
+    StockState: {type: string, enum: [in_stock, in_transit, in_store]}
     ProductAttributes: {oneOf: [{type: object}, {type: array}]}
     # Identical inline items that are deprecated: each keeps its own declaration.
     ReturnLabels: {type: array, items: {type: object, deprecated: true, properties: {width: {type: integer}}}}

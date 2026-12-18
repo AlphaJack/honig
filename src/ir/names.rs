@@ -10,6 +10,9 @@ use std::collections::BTreeSet;
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) struct Name(Vec<String>);
 
+/// The fewest variants whose names clippy's `enum_variant_names` compares: its `enum-variant-name-threshold`.
+const ENUM_VARIANT_NAMES_THRESHOLD: usize = 3;
+
 impl Name {
     /// Creates the words of `s` split at non-alphanumerics and camelCase boundaries.
     #[must_use]
@@ -81,6 +84,26 @@ impl Name {
     #[must_use]
     pub(crate) fn is(&self, word: &str) -> bool {
         matches!(self.0.as_slice(), [w] if w == word)
+    }
+
+    /// Returns whether clippy's `enum_variant_names` faults these variants of the enum `name`, as it does an enum that
+    /// the crate does not export. Its rule: three or more variants, and one starts or ends with the enum's name, or all
+    /// of them have two words or more and share their first or their last.
+    #[must_use]
+    pub(crate) fn variants_repeat_words<'a>(name: &Self, variants: impl IntoIterator<Item = &'a Self>) -> bool {
+        let variants: Vec<&Self> = variants.into_iter().collect();
+        if variants.len() < ENUM_VARIANT_NAMES_THRESHOLD {
+            return false;
+        }
+        let own = &name.0[..];
+        if variants.iter().any(|v| (v.0.len() > own.len() && v.0.starts_with(own)) || v.0.ends_with(own)) {
+            return true;
+        }
+        let shared = |word: fn(&Self) -> Option<&String>| {
+            let first = word(variants[0]);
+            first.is_some() && variants.iter().all(|v| word(v) == first)
+        };
+        variants.iter().all(|v| v.0.len() > 1) && (shared(|v| v.0.first()) || shared(|v| v.0.last()))
     }
 
     /// Returns the words that every name of `names` starts with and the rest of each. The cut stops when each keeps at
@@ -290,6 +313,22 @@ mod tests {
         assert_eq!(unique(Name::new("x1"), &mut taken).words(), ["x12"]);
         assert_eq!(unique(Name::new("fooBar"), &mut taken).words(), ["foo", "bar"]);
         assert_eq!(unique(Name::new("foo_bar"), &mut taken).words(), ["foo", "bar2"]);
+    }
+
+    /// Clippy's `enum_variant_names` faults three variants or more that share a first or last word, or one that starts
+    /// or ends with the enum's name.
+    #[test]
+    fn variants_repeat_words_as_clippy_sees_them() {
+        let repeat = |name: &str, variants: &[&str]| {
+            let variants: Vec<Name> = variants.iter().map(|v| Name::new(v)).collect();
+            Name::variants_repeat_words(&Name::new(name), &variants)
+        };
+        assert!(repeat("Setting", &["APPRISE_ATTACH_A", "APPRISE_ATTACH_B", "APPRISE_ATTACH_C"]));
+        assert!(repeat("State", &["in_stock", "out_of_stock", "low_stock"]));
+        assert!(repeat("Kind", &["kind_a", "b", "c"]));
+        assert!(repeat("Kind", &["a", "b", "Kind"]));
+        assert!(!repeat("State", &["in_stock", "in_transit"]));
+        assert!(!repeat("State", &["in_stock", "in_transit", "gone"]));
     }
 
     /// A cut keeps a word to start each name: a name whose first word is a number keeps all of them.
