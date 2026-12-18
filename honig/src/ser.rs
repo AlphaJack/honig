@@ -73,7 +73,7 @@ macro_rules! refuse_compound {
 macro_rules! forward_serializer {
     ($($method:ident($($arg:ident: $ty:ty),*)),* $(,)?) => {$(
         fn $method(self, $($arg: $ty),*) -> Result<S::Ok, S::Error> {
-            let Self(inner) = self;
+            let Self(inner, ..) = self;
             inner.$method($($arg),*)
         }
     )*};

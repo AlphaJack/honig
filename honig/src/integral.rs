@@ -103,6 +103,38 @@ impl<'de, V: Visitor<'de>> Visitor<'de> for Visit<V> {
     }
 }
 
+/// A visitor of a raw JSON value. `serde_json` answers with its one-entry map. `sonic-rs` does not know that request
+/// and is asked for its own raw text, which goes on as that map.
+struct Raw<V>(V);
+
+impl<'de, V: Visitor<'de>> Visitor<'de> for Raw<V> {
+    type Value = V::Value;
+
+    fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("a raw JSON value")
+    }
+
+    fn visit_map<A: MapAccess<'de>>(self, map: A) -> Result<Self::Value, A::Error> {
+        let Self(v) = self;
+        v.visit_map(map)
+    }
+
+    fn visit_newtype_struct<D: Deserializer<'de>>(self, d: D) -> Result<Self::Value, D::Error> {
+        d.deserialize_newtype_struct(crate::raw_value::SONIC_RAW_VALUE, self)
+    }
+
+    fn visit_borrowed_str<E: de::Error>(self, text: &'de str) -> Result<Self::Value, E> {
+        let Self(v) = self;
+        let raw = (crate::raw_value::RAW_VALUE, de::value::BorrowedStrDeserializer::new(text));
+        v.visit_map(de::value::MapDeserializer::new(std::iter::once(raw)))
+    }
+
+    // `sonic-rs` copies text with an escape. The fast path fails, and `serde_json` decodes the body and lends it.
+    fn visit_str<E: de::Error>(self, _: &str) -> Result<Self::Value, E> {
+        Err(E::custom("raw text with an escape"))
+    }
+}
+
 impl<'de, S: DeserializeSeed<'de>> DeserializeSeed<'de> for Ints<S> {
     type Value = S::Value;
 
@@ -219,6 +251,10 @@ impl<'de, D: Deserializer<'de>> Deserializer<'de> for Ints<D> {
 
     fn deserialize_newtype_struct<V: Visitor<'de>>(self, name: &'static str, v: V) -> Result<V::Value, Self::Error> {
         let Self(d) = self;
+        // A raw JSON value keeps the text as written: decimals keep every digit.
+        if name == crate::raw_value::RAW_VALUE {
+            return d.deserialize_newtype_struct(name, Raw(v));
+        }
         d.deserialize_newtype_struct(name, Visit(v))
     }
 

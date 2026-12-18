@@ -1,6 +1,8 @@
 //! Hand-written checks for the `formats` fixture.
 
 use assert_matches::assert_matches;
+use honig::__private::json_decode;
+use honig::__private::json_encode;
 use honig::__private::new_request;
 use honig::ipnet::Ipv4Net;
 use honig::ipnet::Ipv6Net;
@@ -120,6 +122,16 @@ fn a_decimal_number_keeps_every_digit() {
     )
     .expect_err("`minimum: 0` still applies");
     assert!(negative.to_string().starts_with("is less than the minimum 0"), "{negative}");
+}
+
+#[test]
+fn a_decimal_number_in_a_body_keeps_every_digit_both_ways() {
+    let body =
+        br#"{"id":"01234567-89ab-4def-8123-456789abcdef","at":"2024-01-31T13:45:30Z","amount":12345678901234567.89}"#;
+    let e = json_decode::<types::Event, _>(Some(200), body).expect("decodes");
+    assert_eq!(e.amount.as_ref().expect("present").as_ref().as_str(), "12345678901234567.89");
+    let text = String::from_utf8(json_encode(&e).expect("encodes")).expect("UTF-8");
+    assert!(text.contains(r#""amount":12345678901234567.89"#), "{text}");
 }
 
 /// `char`, `uri` (with `url`) and the CIDR formats (with `ipnet`) are typed. Without jiff the local date and time
