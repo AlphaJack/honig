@@ -260,20 +260,26 @@ impl<C, Id: Copy> Call<C, Id> {
     /// Serves `request` with `operation`, the generated function of the operation that the server routed it to.
     ///
     /// `operation` gets the `Api` that `api` finds in `routes`. The error renderer answers a request that it rejects.
-    pub async fn serve<R, A: ?Sized>(
+    #[expect(
+        clippy::manual_async_fn,
+        reason = "a block and not an `async fn`: the arguments are not copied into the future a second time"
+    )]
+    pub fn serve<R, A: ?Sized>(
         self,
         routes: Arc<R>,
         api: impl Fn(&R) -> &A,
         mut request: Request,
         operation: impl AsyncFnOnce(&A, Routed<'_>, Self) -> Result<Response, Box<RejectedRequest<Id>>>,
-    ) -> Response {
-        let uri = self.uri().clone();
-        let (path, raw_query) = crate::message::split_uri(&uri);
-        let path = crate::server::route::normalize_path(path);
-        let captures = self.captures(&path);
-        let error_renderer = self.error_renderer();
-        let routed = Routed { request: &mut request, captures: &captures, raw_query };
-        operation(api(&routes), routed, self).await.unwrap_or_else(|rejection| error_renderer(*rejection))
+    ) -> impl Future<Output = Response> {
+        async move {
+            let uri = self.uri().clone();
+            let (path, raw_query) = crate::message::split_uri(&uri);
+            let path = crate::server::route::normalize_path(path);
+            let captures = self.captures(&path);
+            let error_renderer = self.error_renderer();
+            let routed = Routed { request: &mut request, captures: &captures, raw_query };
+            operation(api(&routes), routed, self).await.unwrap_or_else(|rejection| error_renderer(*rejection))
+        }
     }
 }
 
@@ -376,40 +382,57 @@ impl<'r, C, Id: Operation> Arrived<'r, C, Id> {
     ///
     /// # Errors
     /// The rejected request, which the error renderer of the server answers.
-    pub async fn read_body(self) -> Result<Collected<'r, C, Id>, Box<RejectedRequest<Id>>> {
-        let Self { routed: Routed { request, captures, raw_query }, security, exit, matched } = self;
-        let op = exit.operation.op();
-        let query = crate::params::parse_query_strict(raw_query).map_err(|rejection| exit.fail(rejection))?;
-        // 406 before the body is consumed: no answer the client accepts is worth receiving it for.
-        let media = if op.produces.is_empty() {
-            0
-        } else {
-            crate::media::negotiate(accept_text(request.headers()).as_deref(), op.produces)
-                .ok_or_else(|| exit.fail(Rejection::NotAcceptable(op.produces.to_vec())))?
-        };
-        // 415 before the body is read: its compressed bytes would decode as nonsense.
-        check_encoding(request.headers()).map_err(|rejection| exit.fail(rejection))?;
-        let limit = matched.body_limit;
-        // 413 before the body is decoded: a declared length past the limit would only arrive to be refused. A client
-        // that waits with `Expect: 100-continue` sends nothing; one that sends anyway is read on, so it reads the 413.
-        let declared =
-            request.headers().get(http::header::CONTENT_LENGTH).and_then(|n| n.to_str().ok()?.parse::<usize>().ok());
-        if declared.is_some_and(|n| n > limit) {
-            if !request.headers().contains_key(http::header::EXPECT) {
-                drop(request.body_mut().buffer(0).await);
+    #[expect(
+        clippy::manual_async_fn,
+        reason = "a block and not an `async fn`: the arguments are not copied into the future a second time"
+    )]
+    pub fn read_body(self) -> impl Future<Output = Result<Collected<'r, C, Id>, Box<RejectedRequest<Id>>>> {
+        async move {
+            let Routed { request, captures, raw_query } = self.routed;
+            let op = self.exit.operation.op();
+            let query = crate::params::parse_query_strict(raw_query).map_err(|rejection| self.exit.fail(rejection))?;
+            // 406 before the body is consumed: no answer the client accepts is worth receiving it for.
+            let media = if op.produces.is_empty() {
+                0
+            } else {
+                crate::media::negotiate(accept_text(request.headers()).as_deref(), op.produces)
+                    .ok_or_else(|| self.exit.fail(Rejection::NotAcceptable(op.produces.to_vec())))?
+            };
+            // 415 before the body is read: its compressed bytes would decode as nonsense.
+            check_encoding(request.headers()).map_err(|rejection| self.exit.fail(rejection))?;
+            let limit = self.matched.body_limit;
+            // 413 before the body is decoded: a declared length past the limit would only arrive to be refused. A client
+            // that waits with `Expect: 100-continue` sends nothing; one that sends anyway is read on, so it reads the 413.
+            let declared = request
+                .headers()
+                .get(http::header::CONTENT_LENGTH)
+                .and_then(|n| n.to_str().ok()?.parse::<usize>().ok());
+            if declared.is_some_and(|n| n > limit) {
+                if !request.headers().contains_key(http::header::EXPECT) {
+                    drop(request.body_mut().buffer(0).await);
+                }
+                return Err(self.exit.fail(Rejection::PayloadTooLarge(limit)));
             }
-            return Err(exit.fail(Rejection::PayloadTooLarge(limit)));
+            // Every body but a binary or sequential one is buffered whole here once your layers let the request through.
+            let takes = op.takes_body(request.headers());
+            if !takes && let Err(e) = request.body_mut().buffer(limit).await {
+                return Err(self.exit.fail(Rejection::unread_body(e, limit)));
+            }
+            // Before the body may move into the parameters; a streamed one counts as 0.
+            self.exit.event.received(request.body().len());
+            let taken = takes.then(|| std::mem::take(request.body_mut()));
+            let context = Context::new(std::mem::take(request), self.exit.operation, self.matched.satisfied);
+            Ok(Collected {
+                captures,
+                raw_query,
+                query,
+                taken,
+                media,
+                security: self.security,
+                context,
+                exit: self.exit,
+            })
         }
-        // Every body but a binary or sequential one is buffered whole here once your layers let the request through.
-        let takes = op.takes_body(request.headers());
-        if !takes && let Err(e) = request.body_mut().buffer(limit).await {
-            return Err(exit.fail(Rejection::unread_body(e, limit)));
-        }
-        // Before the body may move into the parameters; a streamed one counts as 0.
-        exit.event.received(request.body().len());
-        let taken = takes.then(|| std::mem::take(request.body_mut()));
-        let context = Context::new(std::mem::take(request), exit.operation, matched.satisfied);
-        Ok(Collected { captures, raw_query, query, taken, media, security, context, exit })
     }
 }
 
@@ -521,19 +544,47 @@ impl<P, C, Id: Operation, Sender> Decoded<P, C, Id, Sender> {
     ///
     /// # Errors
     /// The rejected request of the error of the handler.
-    pub async fn call<'a, A, R, F>(
+    pub fn call<'a, A, R, F>(
         self,
         api: &'a A,
         handle: impl FnOnce(&'a A, HandlerRequest<P, C, Id, Sender>) -> F,
-    ) -> Result<Handled<R, Id>, Box<RejectedRequest<Id>>>
+    ) -> impl Future<Output = Result<Handled<R, Id>, Box<RejectedRequest<Id>>>>
     where
         F: Future<Output = Result<R, ApiError>>,
     {
         let Self { params, security, context, media, exit, sender } = self;
-        match handle(api, HandlerRequest { params, security, context, sender }).await {
+        Handling {
+            handled: handle(api, HandlerRequest { params, security, context, sender }),
+            done: Some((media, exit)),
+        }
+    }
+}
+
+pin_project_lite::pin_project! {
+    /// The handler of an operation running, and what its response is encoded with. It polls the handler's future where
+    /// it was made: an `async` block would move it to a second place to await it.
+    struct Handling<F, Id> {
+        #[pin]
+        handled: F,
+        done: Option<(usize, Exit<Id>)>,
+    }
+}
+
+impl<F, R, Id: Operation> Future for Handling<F, Id>
+where
+    F: Future<Output = Result<R, ApiError>>,
+{
+    type Output = Result<Handled<R, Id>, Box<RejectedRequest<Id>>>;
+
+    fn poll(self: std::pin::Pin<&mut Self>, cx: &mut std::task::Context<'_>) -> std::task::Poll<Self::Output> {
+        let this = self.project();
+        let result = std::task::ready!(this.handled.poll(cx));
+        // Only once it has completed, which a future is not polled after.
+        let Some((media, exit)) = this.done.take() else { return std::task::Poll::Pending };
+        std::task::Poll::Ready(match result {
             Ok(response) => Ok(Handled { response, media, exit }),
             Err(e) => Err(exit.fail(Rejection::Handler(e))),
-        }
+        })
     }
 }
 
