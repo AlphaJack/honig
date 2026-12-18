@@ -489,9 +489,8 @@ where
             let (passed, alternative) = if op.security.is_empty() {
                 (None, &[][..])
             } else {
-                // Boxed: the checks take more room than the rest of the future, which every request carries. They run in
-                // the span of the request, as the layers and the handler do.
-                let checks = Box::pin(authorize(&*shared.ops, &req, op.security, &satisfied.auth));
+                // The checks run in the span of the request, as the layers and the handler do.
+                let checks = authorize(&*shared.ops, &req, op.security, &satisfied.auth);
                 match tracing::Instrument::instrument(checks, event.span().clone()).await {
                     Ok(passed) => passed,
                     Err(rejection) => return refused(config, operation, &method, &event, rejection, accept),

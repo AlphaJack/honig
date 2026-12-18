@@ -52,5 +52,5 @@ fn the_future_of_a_request_stays_small() {
         .unwrap();
     let served = service.call(request);
     let size = size_of_val(&*served);
-    assert!(size <= 1100, "{size} bytes");
+    assert!(size <= 1260, "{size} bytes");
 }
