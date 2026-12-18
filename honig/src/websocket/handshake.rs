@@ -485,6 +485,79 @@ mod tests {
         assert_eq!(accept(&req).unwrap().body(()).unwrap().status(), StatusCode::OK);
     }
 
+    /// An HTTP/1.1 upgrade opens only as a `GET` that asks for `Connection: Upgrade` and `Upgrade: websocket`.
+    #[test]
+    #[cfg(feature = "server")]
+    fn an_upgrade_needs_a_get_with_both_upgrade_headers() {
+        let upgrade = |method: Method, connection: Option<&str>, upgrade: Option<&str>| {
+            let mut req = http::Request::builder()
+                .method(method)
+                .uri("/stock")
+                .header(header::SEC_WEBSOCKET_VERSION, "13")
+                .header(header::SEC_WEBSOCKET_KEY, "dGhlIHNhbXBsZSBub25jZQ==");
+            if let Some(connection) = connection {
+                req = req.header(header::CONNECTION, connection);
+            }
+            if let Some(upgrade) = upgrade {
+                req = req.header(header::UPGRADE, upgrade);
+            }
+            accept(&req.body(()).unwrap()).map(|head| head.body(()).unwrap().status())
+        };
+        assert_eq!(upgrade(Method::GET, Some("Upgrade"), Some("websocket")), Ok(StatusCode::SWITCHING_PROTOCOLS));
+        for (method, connection, websocket) in [
+            (Method::POST, Some("Upgrade"), Some("websocket")),
+            (Method::GET, None, Some("websocket")),
+            (Method::GET, Some("Upgrade"), None),
+        ] {
+            assert_eq!(upgrade(method, connection, websocket), Err(HandshakeError::NotWebSocket));
+        }
+    }
+
+    /// The body of a handshake brings the client's frames, unless hyper put them beside it. The body of any other
+    /// request is an HTTP body.
+    #[test]
+    #[cfg(feature = "server")]
+    fn only_the_body_of_a_handshake_brings_frames() {
+        let head = |method: Method, upgrade: Option<&str>| {
+            let mut req = http::Request::builder().method(method).uri("/stock");
+            if let Some(upgrade) = upgrade {
+                req = req.header(header::UPGRADE, upgrade);
+            }
+            req.body(()).unwrap().into_parts().0
+        };
+        assert!(body_is_frames(&head(Method::GET, Some("websocket"))));
+        assert!(!body_is_frames(&head(Method::POST, Some("websocket"))));
+        assert!(!body_is_frames(&head(Method::GET, None)));
+        assert!(!body_is_frames(&head(Method::GET, Some("h2c"))));
+        let connect = http::Request::connect("https://shop.example/stock").version(Version::HTTP_2).body(()).unwrap();
+        assert!(body_is_frames(&connect.into_parts().0));
+    }
+
+    /// Under hyper the frames of a handshake come beside its body, which stays the HTTP body of the request.
+    #[test]
+    #[cfg(feature = "hyper")]
+    fn the_body_of_a_handshake_under_hyper_brings_no_frames() {
+        let mut head =
+            http::Request::get("/stock").header(header::UPGRADE, "websocket").body(()).unwrap().into_parts().0;
+        head.extensions.insert(super::super::socket::AfterUpgrade(crate::Body::default().into_stream()));
+        assert!(!body_is_frames(&head));
+    }
+
+    /// A client over HTTP/2 opens its socket on any `2xx` answer to its extended `CONNECT`, and refuses any other.
+    #[test]
+    fn an_extended_connect_opens_on_a_2xx_answer() {
+        let finish = |status: StatusCode| {
+            let (_, opening) = open("https://shop.example/stock".parse().unwrap(), Version::HTTP_2).unwrap();
+            let head = http::Response::builder().status(status).body(()).unwrap().into_parts().0;
+            opening.finish(&head, crate::Body::default().into_stream(), 1024).map(|_| ())
+        };
+        assert_eq!(finish(StatusCode::OK), Ok(()));
+        let refused = finish(StatusCode::NOT_FOUND).unwrap_err();
+        assert_eq!(refused, RefusedError::Status(StatusCode::NOT_FOUND));
+        assert_eq!(refused.to_string(), "the server answered 404 Not Found and not a WebSocket");
+        assert_eq!(RefusedError::Accept.to_string(), "Sec-WebSocket-Accept does not match the key");
+    }
+
     /// Under hyper an extended `CONNECT` for another protocol, such as `connect-udp`, opens no WebSocket.
     #[test]
     #[cfg(feature = "hyper")]

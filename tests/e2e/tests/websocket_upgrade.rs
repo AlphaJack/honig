@@ -3,7 +3,7 @@
 use std::convert::Infallible;
 
 use honig::Body;
-use honig::websocket::{HyperUpgrades, Inbound};
+use honig::websocket::{HyperUpgrades, Inbound, Message, serve};
 use http_body_util::BodyExt as _;
 use hyper::body::Incoming;
 use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
@@ -75,4 +75,62 @@ async fn a_get_reaches_the_route_with_an_ended_body() {
 async fn a_post_reaches_the_route_with_its_length() {
     let post = b"POST /products HTTP/1.1\r\nHost: shop.example.com\r\nContent-Length: 5\r\n\r\nchair";
     assert_eq!(status_of_body_hints(post, false, Some(5)).await, "HTTP/1.1 204 No Content");
+}
+
+/// Runs each connection of a socket on tokio and reports when it ends.
+#[derive(Clone)]
+struct Reporting(tokio::sync::mpsc::UnboundedSender<()>);
+
+impl<F: Future<Output = ()> + Send + 'static> hyper::rt::Executor<F> for Reporting {
+    fn execute(&self, connection: F) {
+        let ended = self.0.clone();
+        tokio::spawn(async move {
+            connection.await;
+            let _reported = ended.send(());
+        });
+    }
+}
+
+/// Over HTTP/2 the connection of a socket outlives the server's last frame until the client ends its side of the
+/// stream: ending it earlier resets the stream before the client has read it.
+#[tokio::test]
+async fn an_http_2_socket_ends_after_the_client_ends_its_side() {
+    let route = tower::service_fn(|req: http::Request<Inbound<Incoming>>| async move {
+        let opened = serve(req, 1024, |mut socket| async move {
+            let _sent = socket.send(Message::Text("restocked".to_owned())).await;
+        });
+        Ok::<_, Infallible>(opened.unwrap_or_else(|refused| refused.response()))
+    });
+    let (ended, mut connection_ended) = tokio::sync::mpsc::unbounded_channel();
+    let service = hyper_util::service::TowerToHyperService::new(HyperUpgrades::new(route, Reporting(ended)));
+    let (client_io, server_io) = tokio::io::duplex(64 * 1024);
+    tokio::spawn(async move {
+        let mut http2 = hyper::server::conn::http2::Builder::new(hyper_util::rt::TokioExecutor::new());
+        http2.enable_connect_protocol();
+        http2.serve_connection(hyper_util::rt::TokioIo::new(server_io), service).await
+    });
+    let (mut client, connection) = hyper::client::conn::http2::handshake(
+        hyper_util::rt::TokioExecutor::new(),
+        hyper_util::rt::TokioIo::new(client_io),
+    )
+    .await
+    .unwrap();
+    tokio::spawn(connection);
+    let mut req = http::Request::connect("https://shop.example.com/stock")
+        .version(http::Version::HTTP_2)
+        .header(http::header::SEC_WEBSOCKET_VERSION, "13")
+        .body(http_body_util::Empty::<bytes::Bytes>::new())
+        .unwrap();
+    req.extensions_mut().insert(hyper::ext::Protocol::from_static("websocket"));
+    let resp = client.send_request(req).await.unwrap();
+    assert_eq!(resp.status(), http::StatusCode::OK);
+    let mut stream = hyper_util::rt::TokioIo::new(hyper::upgrade::on(resp).await.unwrap());
+    let mut frames = Vec::new();
+    stream.read_to_end(&mut frames).await.unwrap();
+    assert!(frames.windows(9).any(|w| w == b"restocked"), "{frames:?}");
+    let early = tokio::time::timeout(std::time::Duration::from_millis(200), connection_ended.recv()).await;
+    assert!(early.is_err(), "the connection ended while the client's side was open");
+    stream.shutdown().await.unwrap();
+    let ended = tokio::time::timeout(std::time::Duration::from_secs(1), connection_ended.recv()).await;
+    assert_eq!(ended, Ok(Some(())), "the connection outlived the client's side");
 }

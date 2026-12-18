@@ -163,6 +163,11 @@ exclude_re = [
   'honig/src/memo\.rs:\d+:\d+: replace <impl PartialEq for Ptr<T>>::eq -> bool with true$',
   # Each bit is set once, and the plain characters and the extra ones are no letter, no digit and not each other.
   'honig/src/uri\.rs:\d+:\d+: replace \| with \^ in ascii$',
+  # The `names_websocket`, `upgraded_beside` and `after_upgrade` of a build without the `hyper` feature, which
+  # `all_features` turns on.
+  'honig/src/websocket/handshake\.rs:(96|128|270):\d+: ',
+  # The size of one read from an upgraded connection. The bytes are the same.
+  'honig/src/websocket/hyper\.rs:\d+:\d+: replace \* with \+$',
   # `1 * 2` steps over `%` and one hex digit: the other one is read next, as a literal, which a hex digit is.
   'honig/src/uri_template\.rs:\d+:\d+: replace \+ with \* in (is_uri_template|is_varname)$',
 ]

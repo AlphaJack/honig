@@ -269,3 +269,80 @@ impl Future for Connection {
         Pin::new(closing).poll(cx)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use std::convert::Infallible;
+
+    use http::{Method, StatusCode, Version, header};
+    use tower::ServiceExt;
+
+    use super::*;
+
+    /// Drops each connection: a request that no hyper connection brought has no upgrade to run.
+    #[derive(Clone)]
+    struct NoConnections;
+
+    impl Executor<Connection> for NoConnections {
+        fn execute(&self, _: Connection) {}
+    }
+
+    /// A route that takes no request: the shop is closed for stocktaking.
+    #[derive(Clone)]
+    struct Closed;
+
+    impl<B> Service<http::Request<B>> for Closed {
+        type Response = crate::Response;
+        type Error = &'static str;
+        type Future = std::future::Ready<Result<crate::Response, &'static str>>;
+
+        fn poll_ready(&mut self, _: &mut Context<'_>) -> Poll<Result<(), &'static str>> {
+            Poll::Ready(Err("closed for stocktaking"))
+        }
+
+        fn call(&mut self, _: http::Request<B>) -> Self::Future {
+            std::future::ready(Err("closed for stocktaking"))
+        }
+    }
+
+    /// The upgrades are ready only when the route is.
+    #[test]
+    fn the_upgrades_are_ready_when_the_route_is() {
+        let mut upgrades = HyperUpgrades::new(Closed, NoConnections);
+        let ready = crate::block_on(ServiceExt::<http::Request<()>>::ready(&mut upgrades)).map(|_| ());
+        assert_eq!(ready, Err("closed for stocktaking"));
+    }
+
+    /// Returns the status and body of the answer `status` with a body, which the route gives to a WebSocket request over
+    /// `version`.
+    fn answer(version: Version, status: StatusCode) -> (StatusCode, Bytes) {
+        let route = tower::service_fn(move |_: http::Request<Inbound<()>>| async move {
+            let mut resp = http::Response::new(Body::new("3 chairs in stock"));
+            *resp.status_mut() = status;
+            Ok::<_, Infallible>(resp)
+        });
+        let req = if version >= Version::HTTP_2 {
+            http::Request::builder().method(Method::CONNECT).uri("https://shop.example/stock")
+        } else {
+            http::Request::get("/stock").header(header::CONNECTION, "Upgrade").header(header::UPGRADE, "websocket")
+        };
+        let req = req.version(version).body(()).unwrap();
+        let resp = crate::block_on(HyperUpgrades::new(route, NoConnections).oneshot(req)).unwrap();
+        (resp.status(), Bytes::copy_from_slice(resp.body().bytes()))
+    }
+
+    /// The answer that opens a socket hands its body to the connection: `101` over HTTP/1.1, any `2xx` over HTTP/2. Any
+    /// other answer keeps its body.
+    #[test]
+    fn only_an_answer_that_opens_a_socket_gives_up_its_body() {
+        for (version, status, kept) in [
+            (Version::HTTP_11, StatusCode::SWITCHING_PROTOCOLS, false),
+            (Version::HTTP_11, StatusCode::OK, true),
+            (Version::HTTP_2, StatusCode::OK, false),
+            (Version::HTTP_2, StatusCode::NOT_FOUND, true),
+        ] {
+            let body = if kept { Bytes::from_static(b"3 chairs in stock") } else { Bytes::new() };
+            assert_eq!(answer(version, status), (status, body), "{status} over {version:?}");
+        }
+    }
+}

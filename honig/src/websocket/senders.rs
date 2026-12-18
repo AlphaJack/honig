@@ -66,3 +66,19 @@ impl<K, S> fmt::Debug for Senders<K, S> {
         f.debug_struct("Senders").finish_non_exhaustive()
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The open connection of one warehouse stays when a connection of another warehouse comes.
+    #[test]
+    fn an_open_connection_stays_when_another_key_connects() {
+        let senders = Senders::new();
+        let (berlin, _berlin_frames) = super::super::socket::queue();
+        let (hamburg, _hamburg_frames) = super::super::socket::queue();
+        senders.insert("berlin", Sender::new(berlin, false));
+        senders.insert("hamburg", Sender::new(hamburg, false));
+        assert!(senders.get(&"berlin").is_some());
+    }
+}
