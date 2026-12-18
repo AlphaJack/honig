@@ -248,3 +248,64 @@ fn a_node_selected_twice_is_removed_once_and_a_mismatch_names_both_kinds() {
     let d = apply(&mut doc, &object);
     assert!(d.iter().any(|x| x.message.contains("cannot merge an object into a primitive")), "{d:?}");
 }
+
+/// Returns where each warning of generating `doc` through `overlay` points.
+fn warned_at(doc: &Value, overlay: &Value) -> Vec<String> {
+    let path = Path::new(super::common::Memory::DIR).join("shop.overlay.json");
+    let opts = crate::emit::Options { overlays: vec![path], ..Default::default() };
+    let g = super::common::generate(doc, &[("shop.overlay.json", overlay)], &opts).unwrap();
+    g.diagnostics.iter().map(crate::diag::Diagnostic::location).collect()
+}
+
+/// A parameter in the `Accept` header, which the generator ignores and warns about.
+fn accept() -> Value {
+    json!({"name": "Accept", "in": "header", "schema": {"type": "string"}})
+}
+
+/// A warning about a value that an `update` added points where the overlay writes it: in the action, or in the
+/// reusable action that the action refers to when the action has no `update` of its own.
+#[test]
+fn a_warning_about_an_update_points_into_the_overlay() {
+    let ok = json!({"get": {"responses": {"204": {"description": "ok"}}}});
+    let doc = json!({"openapi": "3.1.0", "info": {"title": "shop", "version": "1"},
+        "paths": {"/products": ok, "/orders": ok, "/invoices": ok}});
+    let overlay = json!({"overlay": "1.2.0", "info": {"title": "accept", "version": "1"},
+    "components": {"actions": {"accept": {"fields": {"update": {"parameters": [accept()]}}}}},
+    "actions": [
+        {"target": "$.paths['/products'].get", "update": {"parameters": [accept()]}},
+        {"$ref": "#/components/actions/accept", "target": "$.paths['/orders'].get"},
+        {"$ref": "#/components/actions/accept", "target": "$.paths['/invoices'].get", "update": {"parameters": [accept()]}},
+    ]});
+    let mut at = warned_at(&doc, &overlay);
+    at.sort();
+    let overlay = format!("{}/shop.overlay.json#", super::common::Memory::DIR);
+    assert_eq!(
+        at,
+        [
+            format!("{overlay}/actions/0/update/parameters/0"),
+            format!("{overlay}/actions/2/update/parameters/0"),
+            format!("{overlay}/components/actions/accept/fields/update/parameters/0"),
+        ]
+    );
+}
+
+/// A warning about an array item after a removed one points where the description writes the item, in each array
+/// that the removal shortened.
+#[test]
+fn a_warning_after_a_removed_item_points_where_the_description_writes_it() {
+    let internal = json!({"name": "internal", "in": "query", "schema": {"type": "boolean"}});
+    let sku = json!({"name": "sku", "in": "query", "schema": {"type": "string"}});
+    let limit = json!({"name": "limit", "in": "query", "schema": {"type": "integer"}});
+    let get =
+        |parameters: Value| json!({"get": {"parameters": parameters, "responses": {"204": {"description": "ok"}}}});
+    let doc = json!({"openapi": "3.1.0", "info": {"title": "shop", "version": "1"}, "paths": {
+        "/products": get(json!([internal, sku, accept()])),
+        "/orders": get(json!([sku, limit, internal, accept()])),
+    }});
+    let overlay = json!({"overlay": "1.2.0", "info": {"title": "public", "version": "1"}, "actions": [
+        {"target": "$.paths.*.get.parameters[?@.name == 'internal']", "remove": true},
+    ]});
+    let mut at = warned_at(&doc, &overlay);
+    at.sort();
+    assert_eq!(at, ["/paths/~1orders/get/parameters/3", "/paths/~1products/get/parameters/2"]);
+}
