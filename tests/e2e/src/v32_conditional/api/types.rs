@@ -228,10 +228,10 @@ impl From<DeliveryAddress> for Delivery {
 }
 impl Delivery {
     #[must_use]
-    pub const fn order_id(&self) -> &String {
+    pub const fn order_id(&self) -> &str {
         match self {
-            Self::Pickup(branch) => &branch.order_id,
-            Self::Address(branch) => &branch.order_id,
+            Self::Pickup(branch) => branch.order_id.as_str(),
+            Self::Address(branch) => branch.order_id.as_str(),
         }
     }
 }

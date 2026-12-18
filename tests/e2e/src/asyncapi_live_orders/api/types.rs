@@ -100,10 +100,10 @@ impl From<Track> for OrdersClientMessage {
 }
 impl OrdersClientMessage {
     #[must_use]
-    pub const fn order_id(&self) -> &String {
+    pub const fn order_id(&self) -> &str {
         match self {
-            Self::Subscribe(branch) => &branch.order_id,
-            Self::Track(branch) => &branch.order_id,
+            Self::Subscribe(branch) => branch.order_id.as_str(),
+            Self::Track(branch) => branch.order_id.as_str(),
         }
     }
 }

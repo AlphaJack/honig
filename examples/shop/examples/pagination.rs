@@ -19,7 +19,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         let ops::list_products::Response::Ok { body, x_next } = client.list_products(&params).await? else {
             return Err("the server refused a page".into());
         };
-        let names: Vec<&str> = body.iter().map(|product| product.name().as_str()).collect();
+        let names: Vec<&str> = body.iter().map(types::Product::name).collect();
         println!("page:   {} (next: {})", names.join(", "), x_next.as_deref().unwrap_or("none"));
         if x_next.is_none() {
             break;

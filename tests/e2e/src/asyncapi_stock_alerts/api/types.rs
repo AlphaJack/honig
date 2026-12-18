@@ -141,10 +141,10 @@ impl From<SoldOut> for AlertVariants {
 }
 impl AlertVariants {
     #[must_use]
-    pub const fn product_id(&self) -> &String {
+    pub const fn product_id(&self) -> &str {
         match self {
-            Self::Restocked(branch) => &branch.product_id,
-            Self::SoldOut(branch) => &branch.product_id,
+            Self::Restocked(branch) => branch.product_id.as_str(),
+            Self::SoldOut(branch) => branch.product_id.as_str(),
         }
     }
 }

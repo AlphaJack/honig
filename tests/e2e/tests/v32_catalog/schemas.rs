@@ -11,13 +11,14 @@ fn a_struct_starts_from_its_required_properties() -> Result<(), shop::api::inter
 }
 
 /// A union is an enum: one variant per branch around the struct of that branch. `into` wraps a branch, and a property
-/// that every branch has reads without a `match`.
+/// that every branch has reads without a `match`, a string as `&str`.
 #[test]
 fn a_union_wraps_the_struct_of_its_branch() -> Result<(), shop::api::internal::BuildError> {
     use types::ProductRequest;
     let honey = types::JarRequest::builder().name("Acacia honey").sku("ACA-0042").build()?;
     let product: ProductRequest = honey.into();
-    assert_eq!(product.name(), "Acacia honey");
+    let names: Vec<&str> = std::iter::once(&product).map(ProductRequest::name).collect();
+    assert_eq!(names, ["Acacia honey"]);
     let raw = match &product {
         ProductRequest::Jar(jar) => jar.raw,
         ProductRequest::Course(_) => None,

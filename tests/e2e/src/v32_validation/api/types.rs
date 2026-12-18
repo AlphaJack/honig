@@ -841,10 +841,10 @@ impl From<TreeNumberTree> for Tree {
 }
 impl Tree {
     #[must_use]
-    pub const fn items(&self) -> &Vec<Self> {
+    pub const fn items(&self) -> &[Self] {
         match self {
-            Self::TextTree(branch) => &branch.items,
-            Self::NumberTree(branch) => &branch.items,
+            Self::TextTree(branch) => branch.items.as_slice(),
+            Self::NumberTree(branch) => branch.items.as_slice(),
         }
     }
 }
