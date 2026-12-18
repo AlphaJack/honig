@@ -123,6 +123,10 @@ export function createEditor(
     insertSpaces: true,
     wordWrap: "off",
     scrollbar: { vertical: "visible", horizontal: "visible" },
+    // The gutter as wide as the line numbers need, and on a touch screen, where no pointer hovers to show the folding
+    // arrows, without them: a phone keeps its width for the code.
+    lineNumbersMinChars: 3,
+    folding: !matchMedia("(pointer: coarse)").matches,
     ...(options.readOnly
       ? {}
       : { ariaLabel: `Editor. ${TOGGLE_TAB} lets Tab move the focus out of it.` }),
