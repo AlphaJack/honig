@@ -213,7 +213,8 @@ fn handshake(channel: &Channel, schemas: &Map<String, Value>, diags: &mut Diagno
 }
 
 /// Returns a parameter in `location` per property of the object schema `schema` at `at`, required as it lists them. A
-/// schema with any other keyword fails: a parameter carries one property.
+/// boolean `additionalProperties` is allowed: a request carries only the parameters it lists. A schema with any other
+/// keyword fails: a parameter carries one property.
 pub(super) fn properties(
     schema: &Value,
     location: &str,
@@ -233,6 +234,7 @@ pub(super) fn properties(
         .as_object()
         .into_iter()
         .flatten()
+        .filter(|(k, v)| !(Keyword::of(k) == Some(Keyword::AdditionalProperties) && v.is_boolean()))
         .map(|(k, _)| k.as_str())
         .find(|k| !Keyword::of(k).is_some_and(|k| known.contains(&k)));
     let properties = schema.keyword(Keyword::Properties).and_then(Value::as_object);
@@ -241,7 +243,7 @@ pub(super) fn properties(
         diags.error(
             at,
             "Honig reads each `properties` member of an object schema as one parameter or header: write the \
-             schema as `type: object` with `properties` and `required` only",
+             schema as `type: object` with `properties`, `required` and a boolean `additionalProperties` only",
         );
         return vec![];
     };
