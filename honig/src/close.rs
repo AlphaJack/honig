@@ -90,7 +90,7 @@ mod tests {
     /// A code shows as its number.
     #[test]
     fn a_code_shows_as_its_number() {
-        assert_eq!(CloseCode::INTERNAL.to_string(), "1011");
+        assert_eq!(CloseCode::INTERNAL_ERROR.to_string(), "1011");
     }
 
     /// Section 7.4.2: `1005` and `1006` only report a close without a code, and `1015` a failed TLS handshake.
