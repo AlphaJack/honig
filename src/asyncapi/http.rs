@@ -448,4 +448,35 @@ operations:
             ])
         );
     }
+
+    /// The query of a request adds its properties to the parameters of its address. A query property with the name of
+    /// an address parameter is another parameter: they differ in where they are.
+    #[test]
+    fn a_query_property_named_like_an_address_parameter_is_another_parameter() {
+        let (openapi, diags) = read(
+            r"
+asyncapi: 3.1.0
+info: {title: Shop, version: 1.0.0}
+servers:
+  shop: {host: shop.example.com, protocol: https}
+channels:
+  stock:
+    address: /stock/{productId}
+    messages: {level: {payload: {type: integer}}}
+operations:
+  changeStock:
+    action: receive
+    channel: {$ref: '#/channels/stock'}
+    bindings:
+      http:
+        method: PUT
+        query: {type: object, properties: {locale: {type: string}, productId: {type: string}}}
+",
+        );
+        assert!(diags.is_empty(), "{diags:?}");
+        let parameters = openapi["paths"]["/stock/{productId}"]["put"]["parameters"].as_array().unwrap();
+        let located: Vec<(&str, &str)> =
+            parameters.iter().map(|p| (p["name"].as_str().unwrap(), p["in"].as_str().unwrap())).collect();
+        assert_eq!(located, [("productId", "path"), ("locale", "query"), ("productId", "query")]);
+    }
 }

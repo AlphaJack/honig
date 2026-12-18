@@ -271,4 +271,37 @@ stream:
         assert!(to_v3(&json!({"asyncapi": "2.0.0-rc1"}), &mut diags).is_none());
         assert!(diags.has_errors());
     }
+
+    /// A pre-release of 1.x or 2.x is no version that Honig reads.
+    #[test]
+    fn a_pre_release_is_refused() {
+        for version in ["1.2.0-rc1", "2.0.0-rc2"] {
+            let mut diags = Diagnostics::default();
+            let doc = json!({"asyncapi": version, "info": {"title": "Stock", "version": "1.0.0"}, "channels": {}});
+            assert!(to_v3(&doc, &mut diags).is_none(), "{version}");
+            let refused: Vec<String> = diags.iter().map(|d| d.pointer.to_string()).collect();
+            assert_eq!(refused, ["/asyncapi"], "{version}");
+        }
+    }
+
+    /// A channel that refers to another keeps its reference, which follows the other to its `x-channelId`. A server
+    /// without a `protocol` takes the scheme of its `url`.
+    #[test]
+    fn a_channel_reference_follows_the_channel_id() {
+        let (doc, warned) = up(r"
+asyncapi: 2.6.0
+info: {title: Stock, version: 1.0.0}
+servers:
+  shop: {url: 'wss://shop.example.com/live'}
+channels:
+  stock/levels:
+    x-channelId: levels
+    subscribe: {message: {payload: {type: integer}}}
+  stock/current: {$ref: '#/channels/stock~1levels'}
+");
+        assert!(warned.is_empty(), "{warned:?}");
+        assert_eq!(doc["channels"]["stock/current"], json!({"$ref": "#/channels/levels"}));
+        assert_eq!(doc["channels"]["levels"]["address"], "stock/levels");
+        assert_eq!(doc["servers"]["shop"]["protocol"], "wss");
+    }
 }
