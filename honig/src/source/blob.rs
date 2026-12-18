@@ -107,6 +107,7 @@ impl Blob {
 
     /// Returns the same body with the media type of a `Content-Type` that was received. An empty one gives none.
     #[must_use]
+    #[doc(hidden)]
     pub fn with_content_type(self, content_type: &str) -> Self {
         let media_type = content_type.trim();
         if media_type.is_empty() { self } else { self.with_media_type(media_type.to_owned()) }

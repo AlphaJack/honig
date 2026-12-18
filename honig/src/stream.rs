@@ -290,6 +290,7 @@ impl<T: DeserializeOwned> Items<T> {
     ///
     /// # Errors
     /// `body` does not decode.
+    #[doc(hidden)]
     pub fn from_request_validated<H: for<'de> crate::formats::Holds<'de, T>>(
         body: &[u8],
         stream: &ByteStream,
