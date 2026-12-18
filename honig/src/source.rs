@@ -576,7 +576,7 @@ pub enum Sse<T> {
     },
     /// How long clients wait before they reconnect. It is sent as a `retry` field.
     Retry(std::time::Duration),
-    /// A comment line that clients skip. It is a keep-alive. See [`Items::heartbeat`](crate::Items::heartbeat).
+    /// A comment line that clients skip. It is a keep-alive. See [`Items::keep_alive`](crate::Items::keep_alive).
     Comment(String),
 }
 

@@ -158,7 +158,7 @@ async fn the_error_of_a_missing_product_says_the_message_of_the_server() {
 }
 
 /// The client of the catalog. It gives up on a connection after ten seconds and on a response that sends nothing for
-/// thirty. That is longer than the fifteen seconds between the heartbeats of an event stream: a total timeout would end
+/// thirty. That is longer than the fifteen seconds between the keep-alive comments of an event stream: a total timeout would end
 /// each stream too. It says which program sends its requests and gives each a request ID. An error here is one of the
 /// setup, such as a malformed `base_url`, and not one of a call.
 fn client(base_url: &str) -> Result<api::Client, Box<dyn std::error::Error>> {

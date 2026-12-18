@@ -13,9 +13,9 @@ pub(crate) enum Opcode {
     Binary,
     /// The closing handshake.
     Close,
-    /// A heartbeat that asks for a pong.
+    /// A keepalive that asks for a pong.
     Ping,
-    /// The answer to a ping, or a heartbeat that asks for nothing.
+    /// The answer to a ping, or a keepalive that asks for nothing.
     Pong,
 }
 

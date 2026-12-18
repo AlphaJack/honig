@@ -142,15 +142,15 @@ impl Drop for Sleep {
 }
 
 /// Returns `items` with `beat()` after each quiet `every`.
-pub(crate) fn heartbeat<S>(items: S, every: Duration, beat: fn() -> S::Item) -> impl Stream<Item = S::Item>
+pub(crate) fn keep_alive<S>(items: S, every: Duration, beat: fn() -> S::Item) -> impl Stream<Item = S::Item>
 where
     S: Stream + Unpin + Send,
 {
-    Heartbeat { items, every, beat, quiet: None }
+    KeepAlive { items, every, beat, quiet: None }
 }
 
 /// Items with a beat after each quiet `every`.
-struct Heartbeat<S, T> {
+struct KeepAlive<S, T> {
     items: S,
     every: Duration,
     beat: fn() -> T,
@@ -158,7 +158,7 @@ struct Heartbeat<S, T> {
     quiet: Option<Sleep>,
 }
 
-impl<S: Stream + Unpin> Stream for Heartbeat<S, S::Item> {
+impl<S: Stream + Unpin> Stream for KeepAlive<S, S::Item> {
     type Item = S::Item;
 
     fn poll_next(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Option<S::Item>> {
@@ -211,11 +211,11 @@ mod tests {
     }
 
     #[test]
-    fn a_heartbeat_holds_no_task_after_its_items() {
+    fn a_keep_alive_holds_no_task_after_its_items() {
         let task = Arc::new(Task::default());
         let waker = Waker::from(Arc::clone(&task));
         let mut cx = Context::from_waker(&waker);
-        let mut beats = std::pin::pin!(heartbeat(Turns(500, false), Duration::from_secs(20), || 0));
+        let mut beats = std::pin::pin!(keep_alive(Turns(500, false), Duration::from_secs(20), || 0));
         let mut items = 0;
         loop {
             match beats.as_mut().poll_next(&mut cx) {
@@ -243,7 +243,7 @@ mod tests {
 
     #[test]
     fn a_quiet_stream_beats() {
-        let mut beats = heartbeat(Quiet, Duration::from_millis(10), || 0);
+        let mut beats = keep_alive(Quiet, Duration::from_millis(10), || 0);
         assert_eq!(crate::block_on(std::future::poll_fn(|cx| Pin::new(&mut beats).poll_next(cx))), Some(0));
     }
 

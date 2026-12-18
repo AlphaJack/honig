@@ -19,7 +19,7 @@ use crate::{Body, ClientError, codec::json_seq_encode, codec::jsonl_encode, code
 
 mod item_stream;
 pub use item_stream::{Connecting, ItemStream, Reconnect, Reconnected, resendable};
-use item_stream::{HEARTBEAT, Inner};
+use item_stream::{Inner, KEEP_ALIVE};
 use std::collections::BTreeSet;
 use std::time::Duration;
 
@@ -95,9 +95,9 @@ impl<T> Items<T> {
     }
 
     /// Returns the records that `records` produces while the response is sent: items, events with an `id`, comments and
-    /// `retry` fields. An empty comment goes out after each quiet 15 seconds: see [`Items::heartbeat`].
+    /// `retry` fields. An empty comment goes out after each quiet 15 seconds: see [`Items::keep_alive`].
     pub fn events<S: Stream<Item = Sse<T>> + Send + 'static>(records: S) -> Self {
-        Self(Repr::Events(ItemStream::with(Inner::Produced { feed: Box::pin(records), heartbeat: Some(HEARTBEAT) })))
+        Self(Repr::Events(ItemStream::with(Inner::Produced { feed: Box::pin(records), keep_alive: Some(KEEP_ALIVE) })))
     }
 
     /// Returns the items if they are in memory.
@@ -128,19 +128,19 @@ impl<T: Send + 'static> Items<T> {
     /// that close an idle connection then keep it open, and the server notices a client that left. Clients skip the
     /// comment. Only `Events` has comments.
     #[must_use]
-    pub fn heartbeat(self, every: Duration) -> Self {
-        self.set_heartbeat(Some(every))
+    pub fn keep_alive(self, every: Duration) -> Self {
+        self.set_keep_alive(Some(every))
     }
 
     /// Sends no comment on a quiet stream.
     #[must_use]
-    pub fn no_heartbeat(self) -> Self {
-        self.set_heartbeat(None)
+    pub fn no_keep_alive(self) -> Self {
+        self.set_keep_alive(None)
     }
 
-    fn set_heartbeat(self, every: Option<Duration>) -> Self {
+    fn set_keep_alive(self, every: Option<Duration>) -> Self {
         if let Repr::Events(records) = &self.0 {
-            records.heartbeat(|heartbeat| *heartbeat = every);
+            records.keep_alive(|keep_alive| *keep_alive = every);
         }
         self
     }
@@ -149,8 +149,8 @@ impl<T: Send + 'static> Items<T> {
     fn map_events(self, f: impl FnOnce(Feed<Sse<T>>) -> Feed<Sse<T>>) -> Self {
         Self(match self.0 {
             Repr::Events(records) => match records.take_inner() {
-                Some(Inner::Produced { feed, heartbeat }) => {
-                    Repr::Events(ItemStream::with(Inner::Produced { feed: f(feed), heartbeat }))
+                Some(Inner::Produced { feed, keep_alive }) => {
+                    Repr::Events(ItemStream::with(Inner::Produced { feed: f(feed), keep_alive }))
                 }
                 other => {
                     if let Some(inner) = other {
@@ -233,9 +233,9 @@ impl<T: Serialize + DeserializeOwned + Send + 'static> Items<T> {
                 return Ok(Body::new(body));
             }
             Repr::Events(records) => {
-                let beat = records.heartbeat(|heartbeat| *heartbeat).flatten();
+                let beat = records.keep_alive(|keep_alive| *keep_alive).flatten();
                 let stream = records.take_feed().map(|feed| match beat {
-                    Some(every) => Box::pin(crate::transport::heartbeat(feed, every, || Sse::Comment(String::new()))),
+                    Some(every) => Box::pin(crate::transport::keep_alive(feed, every, || Sse::Comment(String::new()))),
                     None => feed,
                 });
                 let stream = stream.map(|s| ByteStream::new(Framed::new(s, framing, frame_record::<T>)));
@@ -725,10 +725,10 @@ mod tests {
         assert_eq!(got, [1, 2]);
     }
 
-    /// An event stream with nothing to send sends a comment after each quiet `heartbeat`.
+    /// An event stream with nothing to send sends a comment after each quiet `keep_alive`.
     #[test]
     fn an_idle_event_stream_beats() {
-        let idle = Items::<u8>::events(futures_util::stream::pending()).heartbeat(Duration::from_millis(10));
+        let idle = Items::<u8>::events(futures_util::stream::pending()).keep_alive(Duration::from_millis(10));
         let mut body = idle.into_body(Framing::Sse).unwrap().into_stream();
         let first = body.next();
         let late = crate::transport::sleep(Duration::from_secs(1));
