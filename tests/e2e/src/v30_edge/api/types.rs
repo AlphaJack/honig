@@ -2,7 +2,7 @@
 use ::honig::__private::{
     Bounds, Content, Counted, FirstFailure, InstanceLocation, Keyword, Kind, Pattern,
     Presence, char_count, check_len, check_pattern, check_range, collect_violations,
-    fail, fits_fields, no_branch, point_into, violation,
+    fail, fits_fields, no_branch, not_null, point_into, violation,
 };
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Status {
@@ -158,7 +158,7 @@ impl From<Van> for Vehicle {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub id: Option<::honig::UuidStr>,
         pub status: Status,
@@ -171,26 +171,26 @@ impl From<Van> for Vehicle {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub created_at: Option<::honig::DateTimeStr>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub labels: Option<std::collections::BTreeMap<String, String>>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub payment: Option<OrderPayment>,
         pub vehicle: Vehicle,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub discount: Option<OrderDiscount>,
     }
@@ -202,7 +202,7 @@ impl From<Van> for Vehicle {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub credit: Option<InvoiceCreditChecked>,
     }
@@ -221,7 +221,7 @@ impl Invoice {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub total: Option<i64>,
     }
@@ -578,31 +578,31 @@ pub enum UploadDocumentBodyKind {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub type_: Option<String>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub title: Option<String>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub status: Option<i64>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub detail: Option<String>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub instance: Option<String>,
     }
@@ -632,26 +632,26 @@ impl CookieFormFoNotFound {
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub secret: Option<String>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub labels: Option<std::collections::BTreeMap<String, String>>,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub payment: Option<OrderPayment>,
         pub vehicle: Vehicle,
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
-            deserialize_with = "::honig::__private::not_null"
+            deserialize_with = "not_null"
         )]
         pub discount: Option<OrderDiscount>,
     }

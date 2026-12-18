@@ -568,6 +568,7 @@ fn short_paths(
                 ng.set_span(g.span());
                 TokenTree::Group(ng)
             }
+            TokenTree::Literal(l) if names_path(&out) => short_string_path(l, private),
             other @ (TokenTree::Ident(_) | TokenTree::Punct(_) | TokenTree::Literal(_)) => other,
         };
         out.push(tt);
@@ -615,6 +616,33 @@ fn short_paths(
         }
     }
     out.into_iter().collect()
+}
+
+/// The keys of a `serde` attribute whose string value is a path.
+const SERDE_PATHS: [&str; 3] = ["deserialize_with", "serialize_with", "with"];
+
+/// Whether the string after `before` is a path: the value of a key of [`SERDE_PATHS`].
+fn names_path(before: &[TokenTree]) -> bool {
+    matches!(before, [.., TokenTree::Ident(key), TokenTree::Punct(eq)] if eq.as_char() == '=' && SERDE_PATHS.iter().any(|k| key == k))
+}
+
+/// Returns the string `literal`, a path, with each `::honig::__private::x` in it as [`short_paths`] writes
+/// `__private::x`.
+fn short_string_path(literal: proc_macro2::Literal, private: &mut Private<'_>) -> TokenTree {
+    let syn::Lit::Str(s) = syn::Lit::new(literal.clone()) else { return literal.into() };
+    let value = s.value();
+    let mut parts = value.split("::honig::__private::");
+    let mut short = parts.next().unwrap_or_default().to_owned();
+    for rest in parts {
+        let name = rest.split(|c: char| !c.is_alphanumeric() && c != '_').next().unwrap_or(rest);
+        if !private.shortens(name) {
+            short.push_str("__private::");
+        }
+        short.push_str(rest);
+    }
+    let mut out = proc_macro2::Literal::string(&short);
+    out.set_span(literal.span());
+    out.into()
 }
 
 /// Whether a path starts after `before`: not after a name or `::`, as in `a::__private`. A lone `:`, as in
