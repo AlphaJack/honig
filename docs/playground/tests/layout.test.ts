@@ -129,6 +129,22 @@ test("the buttons of the editors sit beside the code, not over it", async () => 
   document.body.className = "";
 });
 
+test("a narrow screen shows the whole hint of the open tab", async () => {
+  await page.viewport(390, 700);
+  document.body.className = "code";
+  const body = new DOMParser().parseFromString(markup, "text/html").body;
+  const main = document.importNode(body.querySelector("main")!, true);
+  main.style.height = "600px";
+  document.body.append(main);
+  const hint = main.querySelector<HTMLElement>("#hint")!;
+  hint.textContent =
+    "The root of the module: it declares the other files and re-exports the client, the server and the items of Honig.";
+  expect(hint.scrollWidth).toBe(hint.clientWidth);
+  expect(hint.scrollHeight).toBe(hint.clientHeight);
+  main.remove();
+  document.body.className = "";
+});
+
 test("the select all button selects the whole text of its editor", () => {
   const box = Object.assign(document.createElement("div"), {
     style: "width: 360px; height: 200px",

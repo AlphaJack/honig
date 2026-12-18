@@ -675,7 +675,7 @@ function render() {
     $("view").className = "view file";
     show(null);
     trace(null);
-    $("empty").textContent = "No code: fix the errors under the files on the left.";
+    $("empty").textContent = "No code: fix the errors under the description.";
     return;
   }
   $("view").className = "view";

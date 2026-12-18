@@ -663,6 +663,15 @@ body.busy #diags {
     padding: 8px 12px;
     flex-wrap: wrap;
   }
+  /* One pane has no row to line up with: the hint wraps, since a touch screen shows no title. */
+  .strip {
+    height: auto;
+    min-height: var(--row-2);
+  }
+  .hint {
+    padding-block: 6px;
+    white-space: normal;
+  }
   header,
   header .start {
     flex-wrap: wrap;
