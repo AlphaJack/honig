@@ -846,6 +846,13 @@ proptest::proptest! {
 /// A checked type runs its checks on the JSON text of the body, and an error inside it still says where, through
 /// every nested checked type on the way.
 #[test]
+fn a_whole_float_in_free_form_json_of_a_union_is_an_integer() {
+    let attributes =
+        json_decode::<types::ProductAttributes, _>(Some(200), br#"[3.0, -0, 1.5, {"weight": 2.0}]"#).unwrap();
+    assert_eq!(serde_json::to_string(&attributes).unwrap(), r#"[3,0,1.5,{"weight":2}]"#);
+}
+
+#[test]
 fn an_error_inside_a_checked_value_keeps_its_pointer() {
     let pointer = |body: &[u8]| match json_decode::<types::ProductRequest, _>(Some(200), body) {
         Err(api::ClientError::Decode { pointer, .. }) => pointer,

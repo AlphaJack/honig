@@ -261,6 +261,41 @@ impl LegacyChannel {
     pub const VALUE: &'static str = "fax";
 }
 ::honig::const_impls!(LegacyChannel, VALUE);
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ProductAttributes {
+    Object(std::collections::BTreeMap<String, serde_json::Value>),
+    Array(Vec<serde_json::Value>),
+}
+impl serde::Serialize for ProductAttributes {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        match self {
+            Self::Object(v) => serde::Serialize::serialize(v, s),
+            Self::Array(v) => serde::Serialize::serialize(v, s),
+        }
+    }
+}
+impl<'de> serde::Deserialize<'de> for ProductAttributes {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = Content::exact(d)?;
+        match v.kind() {
+            Kind::Array => v.decode_into(Self::Array),
+            Kind::Object => v.decode_into(Self::Object),
+            Kind::Null | Kind::Bool | Kind::Integer | Kind::Number | Kind::String => {
+                Err(fail(Keyword::OneOf, "matches no variant"))
+            }
+        }
+    }
+}
+impl From<std::collections::BTreeMap<String, serde_json::Value>> for ProductAttributes {
+    fn from(branch: std::collections::BTreeMap<String, serde_json::Value>) -> Self {
+        Self::Object(branch)
+    }
+}
+impl From<Vec<serde_json::Value>> for ProductAttributes {
+    fn from(branch: Vec<serde_json::Value>) -> Self {
+        Self::Array(branch)
+    }
+}
 pub type ReturnLabels = Vec<ReturnLabelsItem>;
 pub type ShippingLabels = Vec<ShippingLabelsItem>;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]

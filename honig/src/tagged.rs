@@ -945,6 +945,14 @@ mod tests {
     }
 
     #[test]
+    fn raw_text_keeps_every_digit_through_the_integral_wrapper() {
+        let mut d = serde_json::Deserializer::from_str(BODY);
+        let v = Content::exact(crate::integral::Ints(&mut d)).unwrap();
+        assert_matches!(v, Content::Raw(_));
+        assert_eq!(v.decode_ref::<Price>().unwrap().amount.as_str(), "12345678901234567.89");
+    }
+
+    #[test]
     fn a_tag_is_read_from_raw_text_wherever_it_sits() {
         let late = r#"{"amount": 12345678901234567.89, "method": "card"}"#;
         let v = Content::exact(&mut serde_json::Deserializer::from_str(late)).unwrap();
