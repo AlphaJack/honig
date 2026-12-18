@@ -305,6 +305,16 @@ mod tests {
 
     use super::*;
 
+    /// A unit variant also decodes from an object that maps its name to `null`.
+    #[test]
+    fn a_unit_variant_decodes_from_its_object_form() {
+        #[derive(Debug, PartialEq, Deserialize)]
+        enum Warehouse {
+            Berlin,
+        }
+        assert_eq!(decode::<Warehouse>(r#"{"Berlin": null}"#).unwrap(), Warehouse::Berlin);
+    }
+
     #[derive(Debug, PartialEq, Deserialize)]
     struct Order {
         quantity: u32,

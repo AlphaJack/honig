@@ -87,6 +87,12 @@ impl CloseFrame {
 mod tests {
     use super::{CloseCode, CloseFrame};
 
+    /// A code shows as its number.
+    #[test]
+    fn a_code_shows_as_its_number() {
+        assert_eq!(CloseCode::INTERNAL.to_string(), "1011");
+    }
+
     /// Section 7.4.2: `1005` and `1006` only report a close without a code, and `1015` a failed TLS handshake.
     #[test]
     fn a_code_that_no_endpoint_sends_is_none() {

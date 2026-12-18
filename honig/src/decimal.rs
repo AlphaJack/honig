@@ -318,6 +318,13 @@ impl<'de> Deserialize<'de> for Decimal128 {
 mod tests {
     use super::*;
 
+    /// A `Decimal128` gives back the number it holds.
+    #[test]
+    fn a_decimal_128_gives_back_its_number() {
+        let price: Decimal128 = "12.50".parse().unwrap();
+        assert_eq!(Decimal::from(price).as_str(), "12.50");
+    }
+
     /// Equal numbers are equal and hash the same whatever their text, so a set agrees with `uniqueItems`.
     #[test]
     #[expect(clippy::disallowed_types, reason = "the test is about `Hash`")]

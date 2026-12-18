@@ -689,6 +689,18 @@ mod tests {
 
     use super::fingerprint;
 
+    /// A map key that is a unit variant of an enum is the name of the variant, as in JSON.
+    #[test]
+    fn a_unit_variant_key_is_its_name() {
+        #[derive(serde::Serialize, PartialEq, Eq, PartialOrd, Ord)]
+        enum Warehouse {
+            Berlin,
+            Hamburg,
+        }
+        let stock = std::collections::BTreeMap::from([(Warehouse::Berlin, 3), (Warehouse::Hamburg, 5)]);
+        assert_eq!(fingerprint(&stock), fingerprint(&json!({"Berlin": 3, "Hamburg": 5})));
+    }
+
     /// The fingerprint of a value is that of its JSON tree: the same for the same instance, whatever the order of
     /// the members or the spelling of a number.
     #[test]

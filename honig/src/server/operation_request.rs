@@ -63,7 +63,7 @@ impl<Id, V> DerefMut for OperationRequest<Id, V> {
 
 #[cfg(test)]
 mod tests {
-    /// What the `verify_` methods returned is what the request gives.
+    /// What the `verify_` methods returned and the alternative that passed are what the request gives.
     #[test]
     fn a_request_gives_what_verification_returned() {
         let request = crate::message::new_request("GET", "/".to_owned(), vec![]).unwrap();
@@ -77,5 +77,6 @@ mod tests {
         let passed = Some(crate::server::auth::SatisfiedSecurity { alternative: 0, values: vec![7] });
         let req = super::OperationRequest { request, operation: (), passed, matched };
         assert_eq!(req.verified(), [7]);
+        assert_eq!(req.security().map(|passed| passed.alternative), Some(0));
     }
 }

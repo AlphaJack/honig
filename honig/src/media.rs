@@ -174,9 +174,17 @@ pub(crate) fn is_xml_media(ct: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{declared_media, media_matches, negotiate};
+    use super::{declared_media, media_matches, negotiate, quality};
 
     const OFFERED: [&str; 2] = ["application/json", "application/jsonl"];
+
+    /// A `qvalue` has at most three decimals, each a digit (RFC 9110 section 12.4.2).
+    #[test]
+    fn a_qvalue_has_at_most_three_digits_after_the_point() {
+        assert_eq!(quality("0.125"), Some(125));
+        assert_eq!(quality("0.1250"), None);
+        assert_eq!(quality("0.5x"), None);
+    }
 
     /// Only spaces and tabs may surround a media type and its parameters (RFC 9110 section 5.6.3). Other white space is
     /// part of the value.

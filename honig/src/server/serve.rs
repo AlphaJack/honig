@@ -201,22 +201,6 @@ impl<C, Id> Call<C, Id> {
 }
 
 impl<C, Id: Operation> Call<C, Id> {
-    /// Returns the answer to `request` that its operation refuses itself: `rejection`, as the error renderer of the
-    /// server gives it.
-    /// Returns the path variables of the routed request, percent-decoded, in the order of its template.
-    ///
-    /// # Errors
-    /// [`Rejection::Decode`] for a variable that is not UTF-8 once percent-decoded.
-    #[doc(hidden)]
-    pub fn path_values(&self) -> Result<Vec<String>, Rejection> {
-        let path = crate::server::route::normalize_path(self.uri().path());
-        let decode = |capture: &&str| {
-            crate::params::pct_decode(capture)
-                .ok_or_else(|| Rejection::Decode(format!("the path variable `{capture}` is not percent-encoded UTF-8")))
-        };
-        self.captures(&path).iter().map(decode).collect()
-    }
-
     /// Returns the most bytes that one message of a WebSocket of the operation may have: its body limit.
     #[doc(hidden)]
     #[must_use]
@@ -655,6 +639,19 @@ pub(crate) fn challenge(resp: &mut Response, security: &[&[Requirement]]) {
 
 #[cfg(test)]
 mod tests {
+    /// An `OPTIONS` of the whole server (`*`) gets `204`. One of another target that names no path, such as an
+    /// authority, is refused.
+    #[test]
+    fn only_an_options_of_the_whole_server_gets_204() {
+        let config = super::Config::<super::TestOp>::default();
+        let status = |target: &str| {
+            let head = http::Request::options(target).body(()).unwrap().into_parts().0;
+            config.unrouted(&head, crate::Rejection::InvalidTarget).status()
+        };
+        assert_eq!(status("*"), http::StatusCode::NO_CONTENT);
+        assert_eq!(status("shop.example.com:443"), http::StatusCode::BAD_REQUEST);
+    }
+
     /// The error renderer gets the `Accept` of the request.
     #[test]
     fn the_accept_of_a_request_is_kept() {

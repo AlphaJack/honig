@@ -362,6 +362,23 @@ pub fn part_header(content_type: &str, body: &[u8], name: &str, header: &str) ->
 mod tests {
     use super::*;
 
+    /// An object of parts declared `multipart/*` at each level nests `MAX_NESTING` bodies deep. The level below is
+    /// its JSON.
+    #[test]
+    fn named_parts_nest_up_to_the_limit() {
+        let order = serde_json::json!({"a": {"b": {"c": {"d": {"e": {"sku": "A1"}}}}}});
+        let types = [
+            ("a", "multipart/mixed"),
+            ("a/b", "multipart/mixed"),
+            ("a/b/c", "multipart/mixed"),
+            ("a/b/c/d", "multipart/mixed"),
+            ("a/b/c/d/e", "multipart/mixed"),
+        ];
+        let (_, body) = multipart_encode(&order, &types).unwrap();
+        let body = String::from_utf8(body).unwrap();
+        assert_eq!(body.matches("Content-Type: multipart/mixed; boundary=").count(), MAX_NESTING, "{body}");
+    }
+
     #[test]
     fn part_types_choose_a_listed_media_type_or_the_first() {
         let declared = [("icon", "image/png, image/jpeg"), ("doc", "application/*")];

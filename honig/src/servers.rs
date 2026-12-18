@@ -118,6 +118,16 @@ mod tests {
     const VARS: &[ServerVar] = &[("region", "eu", &["eu", "us"]), ("port", "443", &[])];
     const URL: &str = "https://{region}.api.example:{port}/v1";
 
+    /// A variable that starts a relative URL stands for a path: `?` and `#` leave it. One that is the whole URL may hold
+    /// any URL.
+    #[test]
+    fn a_variable_of_a_relative_url_stays_in_its_path() {
+        let vars: &[ServerVar] = &[("base", "v1", &[])];
+        assert!(server_url("/shop/{base}", vars, &[("base", "v2?admin=1")]).is_err());
+        let whole = "https://shop.example/eu?tenant=acme";
+        assert_eq!(server_url("{base}", vars, &[("base", whole)]).as_deref(), Ok(whole));
+    }
+
     #[test]
     fn variables_take_their_value_else_their_default() {
         assert_eq!(server_url(URL, VARS, &[]).as_deref(), Ok("https://eu.api.example:443/v1"));

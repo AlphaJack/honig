@@ -316,6 +316,15 @@ pub enum Rejection {
 mod tests {
     use super::{ApiError, ClientError};
 
+    /// An `ApiError` that a tower layer returns as its boxed error shows as the error itself.
+    #[test]
+    fn an_api_error_of_a_layer_shows_as_itself() {
+        let refused = ApiError::detailed(http::StatusCode::FORBIDDEN, "the store is closed");
+        let shown = refused.to_string();
+        let boxed: Box<dyn std::error::Error + Send + Sync> = refused.into();
+        assert_eq!(boxed.to_string(), shown);
+    }
+
     /// `?` on a value that a handler built turns its schema's refusal into a `500`.
     #[test]
     fn a_value_that_its_schema_refuses_is_a_server_error() {

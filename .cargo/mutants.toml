@@ -94,6 +94,8 @@ exclude_re = [
   # `None` and the error both send the value down the `Value` path.
   'honig/src/scalar\.rs:\d+:\d+: replace <impl Serializer for ScalarText>::serialize_(bytes|newtype_variant) -> .* with Ok\(None\)$',
   'honig/src/scalar\.rs:\d+:\d+: replace <impl fmt::Display for NotScalar>::fmt ',
+  # A fingerprint drops the error of a value without JSON form: no one shows its text.
+  'honig/src/canonical\.rs:\d+:\d+: replace <impl fmt::Display for NotJson>::fmt ',
   # A leading comma on both sides: the text is still the same for equal values only.
   'honig/src/checks\.rs:\d+:\d+: replace > with >= in canonical$',
   # The two halves of a fingerprint do not overlap: `|` and `^` join them alike.
@@ -145,8 +147,8 @@ exclude_re = [
   # `Ok(Default::default())` is `Ok(())`.
   'honig/src/server/serve\.rs:\d+:\d+: replace <impl DecodeRequest for \(\)>::decode_request -> .* with Ok\(Default::default\(\)\)$',
   # The declared length only sizes the buffer that the frames are joined into. The bytes are the same.
-  'honig/src/server/adapter\.rs:\d+:\d+: replace content_length -> Option<usize> with (None|Some\(0\))$',
-  'honig/src/server/adapter\.rs:\d+:\d+: replace match guard !frames\.is_empty\(\) with false in read_body$',
+  'honig/src/request_body\.rs:\d+:\d+: replace content_length -> Option<usize> with (None|Some\([01]\))$',
+  'honig/src/request_body\.rs:\d+:\d+: replace match guard !frames\.is_empty\(\) with false in read_body$',
   # The generator sorts the literals of every node by length and then bytes: a scan and a binary search find the same.
   'honig/src/server/route\.rs:\d+:\d+: replace <= with > in find_lit$',
   # Two mixed children never reach the same leaf: each leaf is one template, under one child.
@@ -172,6 +174,10 @@ exclude_re = [
   'honig/src/websocket/handshake\.rs:(96|128|270):\d+: ',
   # The size of one read from an upgraded connection. The bytes are the same.
   'honig/src/websocket/hyper\.rs:\d+:\d+: replace \* with \+$',
+  # A read size of 0 makes the buffer grow by 64 bytes at a time. The bytes are the same.
+  'honig/src/client/adapters/reqwest/native\.rs:\d+:\d+: replace \* with /$',
+  # A sleep due when the timer thread wakes anyway wakes it once more. It finds that sleep due either way.
+  'honig/src/transport/native\.rs:\d+:\d+: replace < with <= in Queue::insert$',
   # `1 * 2` steps over `%` and one hex digit: the other one is read next, as a literal, which a hex digit is.
   'honig/src/uri_template\.rs:\d+:\d+: replace \+ with \* in (is_uri_template|is_varname)$',
 ]
