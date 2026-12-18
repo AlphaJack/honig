@@ -396,20 +396,34 @@ button:hover {
   color: var(--bg);
   border-color: var(--fg);
 }
-/* What the open tab shows, in one line: the second row of the right pane, as high as the files of the left one. */
+/* The second row of each pane: the files of the crate, or what the open tab shows, then the buttons of its editor. */
+.strip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-right: 8px;
+  height: var(--row-2);
+  box-sizing: border-box;
+  flex: none;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+}
+.strip button {
+  flex: none;
+  height: calc(var(--row-2) - 8px);
+  padding: 0 8px;
+  font-size: 12px;
+}
 .hint {
+  flex: 1;
+  min-width: 0;
   margin: 0;
   padding: 0 12px;
-  height: var(--row-2);
-  line-height: calc(var(--row-2) - 1px);
-  box-sizing: border-box;
   color: var(--muted);
   font-size: 12px;
-  border-bottom: 1px solid var(--line);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  flex: none;
 }
 .view {
   flex: 1;
@@ -486,15 +500,13 @@ body.busy #diags {
   transition: opacity 0.2s 0.3s;
 }
 .sources {
+  flex: 1;
+  min-width: 0;
+  align-self: stretch;
   display: flex;
   align-items: stretch;
   gap: 2px;
   padding: 0 8px;
-  height: var(--row-2);
-  box-sizing: border-box;
-  flex: none;
-  background: var(--bg);
-  border-bottom: 1px solid var(--line);
   overflow-x: auto;
 }
 .source {
@@ -584,34 +596,15 @@ body.busy #diags {
 .empty[hidden] {
   display: none;
 }
-#copy-file {
-  position: absolute;
-  top: 8px;
-  right: 20px;
-  z-index: 6;
-  font-size: 12px;
-  padding: 2px 8px;
-  opacity: 0.85;
-}
 #copy-file[hidden] {
   display: none;
 }
 /* A touch screen has no Ctrl+A: the editors get a button. */
 .select-all {
   display: none;
-  position: absolute;
-  top: 8px;
-  right: 20px;
-  z-index: 6;
-  font-size: 12px;
-  padding: 2px 8px;
-  opacity: 0.85;
-}
-#code .select-all {
-  right: 84px;
 }
 @media (pointer: coarse) {
-  .select-all {
+  .select-all:not([hidden]) {
     display: block;
   }
 }
@@ -658,9 +651,6 @@ body.busy #diags {
     justify-content: center;
   }
 }
-#empty:not([hidden]) ~ .select-all {
-  display: none;
-}
 /* A narrow or short screen, such as a portrait tablet or a landscape phone, shows one pane at a time: the buttons of
    the header switch between them. */
 #panes,
@@ -672,6 +662,15 @@ body.busy #diags {
     height: auto;
     padding: 8px 12px;
     flex-wrap: wrap;
+  }
+  /* One pane has no row to line up with: the hint wraps, since a touch screen shows no title. */
+  .strip {
+    height: auto;
+    min-height: var(--row-2);
+  }
+  .hint {
+    padding-block: 6px;
+    white-space: normal;
   }
   header,
   header .start {

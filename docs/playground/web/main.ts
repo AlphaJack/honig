@@ -222,8 +222,8 @@ const origins = new Map<string, string>();
 
 const spec = createEditor($("spec"));
 const code = createEditor($("code"), { readOnly: true, language: "rust" });
-selectAll($("spec").querySelector(".select-all")!, spec);
-selectAll($("code").querySelector(".select-all")!, code);
+selectAll($("select-spec"), spec);
+selectAll($("select-code"), code);
 const codeModel = code.getModel()!;
 
 function newDoc(name: string, text: string) {
@@ -356,6 +356,7 @@ let found: string[] = [];
 // Shows `text` with the lines from `line` to `end`, from 0, found.
 function show(text: string | null | undefined, line?: number, end = line) {
   $("empty").hidden = text != null;
+  $("select-code").hidden = text == null;
   $("copy-file").hidden = text == null || !tab.startsWith("yours:");
   if (text == null) $("empty").textContent = "Nothing here for this description.";
   // Another line of a large file moves the editor: only another text fills it again.
@@ -674,7 +675,7 @@ function render() {
     $("view").className = "view file";
     show(null);
     trace(null);
-    $("empty").textContent = "No code: fix the errors under the files on the left.";
+    $("empty").textContent = "No code: fix the errors under the description.";
     return;
   }
   $("view").className = "view";
