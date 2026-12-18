@@ -161,7 +161,7 @@ impl Blob {
     /// `bytes`.
     #[doc(hidden)]
     pub fn from_response(bytes: bytes::Bytes, stream: ByteStream) -> Self {
-        if !stream.is_some() {
+        if !stream.is_present() {
             return Self::of(BlobBody::Bytes(bytes));
         }
         if bytes.is_empty() {

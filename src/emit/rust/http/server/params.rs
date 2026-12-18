@@ -283,7 +283,7 @@ pub(crate) fn server_params(
             quote!(body: #e,)
         } else {
             // Present when sent: an empty form body is still a body, and so is one still to come without a media type.
-            let unsent = inputs.take.then(|| quote!(&& !stream.is_some()));
+            let unsent = inputs.take.then(|| quote!(&& !stream.is_present()));
             quote!(body: if #body_expr.is_empty() #unsent && ::honig::__private::Message::header(req, "content-type").is_none() { None } else { Some(#e) },)
         }
     });
