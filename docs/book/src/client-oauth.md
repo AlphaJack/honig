@@ -46,6 +46,6 @@ A scheme with scopes has a scope enum, and its functions accept the scopes as th
 
 ## Refresh a token that expires
 
-A token expires, so the setter also accepts a token source: the client asks it before each request that needs the scheme. Usually you want `refreshing`, which returns a `honig::Refreshing` that renews the token before it expires, with one renewal for all requests that wait; the [authorization code example](authorization-code.md#refresh-the-token) uses it. The program's other source is a closure that gets the operation and returns a token for it, passed as `honig::Credential::source(source)`. A type of your own becomes a source when it implements [`TokenSource`](https://docs.rs/honig/latest/honig/trait.TokenSource.html) and returns a [`honig::BoxFuture`](https://docs.rs/honig/latest/honig/type.BoxFuture.html) future.
+A token expires, so the setter also accepts a token source: the client asks it before each request that needs the scheme. Usually you want `refreshing`, which returns an `api::Refreshing` that renews the token before it expires, with one renewal for all requests that wait; the [authorization code example](authorization-code.md#refresh-the-token) uses it. The program's other source is a closure that gets the operation and returns a token for it, passed as `api::Credential::source(source)`. A type of your own becomes a source when it implements [`TokenSource`](https://docs.rs/honig/latest/honig/trait.TokenSource.html) and returns an [`api::BoxFuture`](https://docs.rs/honig/latest/honig/type.BoxFuture.html) future.
 
-Next: [retries and caching](client-retries.md).
+Next: [retry and cache the requests of a client](client-retries.md).

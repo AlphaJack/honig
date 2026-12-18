@@ -1,6 +1,6 @@
 # AsyncAPI
 
-Honig reads an AsyncAPI 3.0 or 3.1 description beside your OpenAPI description. It generates the channels of `ws` and `wss` servers as WebSockets, and those of `http` and `https` servers as OpenAPI operations:
+Look up what Honig generates from an AsyncAPI 3.0 or 3.1 description beside your OpenAPI description. It generates the channels of `ws` and `wss` servers as WebSockets, and those of `http` and `https` servers as OpenAPI operations:
 
 | AsyncAPI | Generated HTTP operation |
 |---|---|

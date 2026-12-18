@@ -1,6 +1,6 @@
-# Read a list page by page
+# Fetch a list page by page
 
-A catalog with thousands of products doesn't fit in one response. The server sends a page and a cursor that points at the next one. The client sends the cursor back until there is none. In this example we read the catalog two products at a time.
+A catalog with thousands of products doesn't fit in one response. The server sends a page and a cursor that points at the next one. The client sends the cursor back until there is none. In this example we fetch the catalog two products at a time.
 
 ## Run it
 
@@ -16,7 +16,7 @@ A catalog with thousands of products doesn't fit in one response. The server sen
 
 ## Describe it
 
-The catalog takes the cursor and the page size as query parameters. The bounds of `limit` keep a page from being empty or the whole catalog:
+The catalog accepts the cursor and the page size as query parameters. The bounds of `limit` keep a page from being empty or the whole catalog:
 
 ```yaml
 {{#include ../../../examples/shop/internal.yaml:cursor}}
@@ -30,13 +30,13 @@ Each page carries the next page's cursor in the `X-Next` header. The last page h
 
 ## Serve a page
 
-The shop stores its products by ID, so the cursor is the ID that the next page starts at. The client never reads it: it only sends it back. A cursor that is not an ID gets a `400`:
+The shop stores its products by ID, so the cursor is the ID that the next page starts at. The client never parses it: it only sends it back. A cursor that is not an ID gets a `400`:
 
 ```rust
 {{#include ../../../examples/shop/src/internal.rs:page}}
 ```
 
-## Read every page
+## Fetch every page
 
 The link becomes `ops::list_products::links::next`. It accepts a call's parameters and its page's decoded `X-Next`, and returns the next call's parameters. The client stops at the page without one.
 

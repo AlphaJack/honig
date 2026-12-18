@@ -1,6 +1,6 @@
 # Match on a oneOf or an anyOf
 
-A `oneOf` or `anyOf` becomes a Rust enum with one variant per branch. An `anyOf` of objects that one value can match together is a struct instead. In this example the product of the shop, a `oneOf` of a jar and a course, is the union: we wrap a jar into a product, read it back and decode both branches.
+A `oneOf` or `anyOf` becomes a Rust enum with one variant per branch. An `anyOf` of objects that one value can match together is a struct instead. In this example the product of the shop, a `oneOf` of a jar and a course, is the union: we wrap a jar into a product, get it back and decode both branches.
 
 ## Run it
 
@@ -16,7 +16,7 @@ A `oneOf` or `anyOf` becomes a Rust enum with one variant per branch. An `anyOf`
 
 ## What a union has
 
-The program uses both shortcuts of a union. `into` wraps a branch, so `honey.into()` is a product. A method such as `name()` reads a property that every branch requires with the same Rust type. Any other property, such as `raw` of a jar, takes a `match`. `From` exists only when no two branches have the same Rust type, since it couldn't tell which variant a value belongs to.
+The program uses both shortcuts of a union. `into` wraps a branch, so `honey.into()` is a product. A method such as `name()` returns a property that every branch requires with the same Rust type. Any other property, such as `raw` of a jar, needs a `match`. `From` exists only when no two branches have the same Rust type, since it couldn't tell which variant a value belongs to.
 
 ## Know which branch a value selects
 
@@ -36,4 +36,4 @@ A schema with `properties` or `items` but no `type` is such a union too. Those k
 
 `generate` warns about branches that overlap. [Schema rules](schema-rules.md#ambiguous-branches) explains each warning, and also `if`/`then` schemas, generic schemas and schemas that refer to themselves.
 
-Next: [the client](client.md).
+Next: [call an API with the generated client](client.md).

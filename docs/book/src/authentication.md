@@ -38,7 +38,7 @@ A `verify_` method also receives the request, so it can use what a tower layer o
 
 A scheme with scopes or roles has its own enum, such as `ops::AccountScope`. Its `verify_` method returns an `api::Granted` of the value and the scopes that the credential grants, built with `Granted::new`, or `value.into()` for a credential that grants none. When a scope is missing the server answers `403`, as it does for the app without `orders:read`. [`Granted`](https://docs.rs/honig/latest/honig/struct.Granted.html) explains the challenge that goes with it.
 
-## Read the credential in a handler
+## Use the credential in a handler
 
 What your `verify_` methods returned arrives in the handler as `req.security`. The checkout asks for two credentials together, the session cookie and that session's CSRF token in a header: a form on another site sends the cookie and never the header. The handler gets both as the fields `csrf` and `session` of `Security` and checks that the header is the session's token:
 
@@ -60,9 +60,9 @@ An operation accepts both anonymous and signed-in requests when its `security` c
 {{#include ../../../examples/shop/src/public.rs:deals}}
 ```
 
-## Read credentials in a layer
+## Get the credentials in a layer
 
-An [operation layer](layers.md) runs after the server checked the credentials, so it can read them. `api::server::credentials(&req)` returns what the request presented, one `Credential` per scheme, such as `Credential::Bearer("secret")`: the shop's rate limit counts each sender by it. `req.verified()` returns what your `verify_` methods returned, as the generated `SchemeValue` enum, and `req.security()` which alternative of the operation's `security` passed, as an `honig::SecurityRequirement`. An anonymous request has neither. A layer for any API, which does not know the generated types, gets the credentials with `req.presented()`: one `honig::Presented` per scheme, whose `Debug` hides the secrets.
+An [operation layer](layers.md) runs after the server checked the credentials, so it can use them. `api::server::credentials(&req)` returns what the request presented, one `Credential` per scheme, such as `Credential::Bearer("secret")`: the shop's rate limit counts each sender by it. `req.verified()` returns what your `verify_` methods returned, as the generated `SchemeValue` enum, and `req.security()` which alternative of the operation's `security` passed, as an `api::SecurityRequirement`. An anonymous request has neither. A layer for any API, which does not know the generated types, gets the credentials with `req.presented()`: one `honig::Presented` per scheme, whose `Debug` hides the secrets.
 
 ## Verify a signed request
 
@@ -82,6 +82,6 @@ With `mutualTLS` your TLS terminator verifies the certificate. The `verify_` met
 {{#include ../../../examples/shop/src/internal.rs:verify-cert}}
 ```
 
-[Behind a proxy](deploy.md#client-certificates-through-the-proxy) says why the secret matters and what the terminator must remove.
+[Client certificates through the proxy](deploy.md#client-certificates-through-the-proxy) says why the secret matters and what the terminator must remove.
 
-Next: [files and streams on the server](streams.md).
+Next: [send files and streams that never fit in memory](streams.md).

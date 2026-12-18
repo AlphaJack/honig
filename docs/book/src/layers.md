@@ -45,9 +45,9 @@ A rule of thumb: if the layer needs to know the operation or the sender, it goes
 
 The router calls `server.errors()` before `server.into_service()`, which consumes the server. The layers outside keep the `errors` that it returns and answer in the same error schema as the operations.
 
-## Read the operation in a layer
+## Find the operation in a layer
 
-An operation layer runs after routing and the credentials. Its request, an `api::OperationRequest<Shop>`, carries what the server found and dereferences to the HTTP request. `rate_limit` reads the operation with `req.operation()` and the sender with `api::server::credentials(&req)`. The same request gives what your `verify_` methods returned ([Authentication](authentication.md#read-credentials-in-a-layer)), what a layer outside the server attached with `req.extensions()` and the body with `honig::read_body(&mut req).await`, before the operation decodes it ([Verify a signed request](authentication.md#verify-a-signed-request)). A `tracing::info!` in the layer adds a field to the request's [record](observability.md#add-your-own-fields).
+An operation layer runs after routing and the credentials. Its request, an `api::OperationRequest<Shop>`, carries what the server found and dereferences to the HTTP request. `rate_limit` gets the operation with `req.operation()` and the sender with `api::server::credentials(&req)`. The same request gives what your `verify_` methods returned ([Get the credentials in a layer](authentication.md#get-the-credentials-in-a-layer)), what a layer outside the server attached with `req.extensions()` and the body with `honig::read_body(&mut req).await`, before the operation decodes it ([Verify a signed request](authentication.md#verify-a-signed-request)). A `tracing::info!` in the layer adds a field to the request's [record](observability.md#add-your-own-fields).
 
 A layer outside the server finds none of these: it runs before routing.
 
@@ -85,4 +85,4 @@ Behind a reverse proxy only you know which proxies to trust, so a layer of yours
 {{#include ../../../examples/shop/src/layers.rs:client-ip}}
 ```
 
-Next: [adapters](adapters.md).
+Next: [plug in your HTTP library](adapters.md).

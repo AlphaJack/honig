@@ -10,6 +10,6 @@ The last column says when you need each feature:
 
 A library feature fixes that library's major version for your crate. With another version cargo builds two copies of the library, and their types don't match. `cargo tree --duplicates` lists a library that is built twice.
 
-[Adapters](adapters.md) shows each adapter in use.
+[Plug in your HTTP library](adapters.md) shows each adapter in use.
 
 Next: [names](names.md).

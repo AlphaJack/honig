@@ -8,6 +8,6 @@ The server shares your `Api` across requests in an `Arc`. When code outside the 
 
 {{#include generated/server-options.md}}
 
-Two more methods have pages of their own: `operation_layer` in [Layers](layers.md), and `into_service` in [Adapters](adapters.md).
+Two more methods have pages of their own: `operation_layer` in [Add a timeout, a rate limit and CORS](layers.md), and `into_service` in [Plug in your HTTP library](adapters.md).
 
 Next: [performance](performance.md).

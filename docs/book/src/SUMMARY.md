@@ -31,7 +31,7 @@
 - [Send and receive a callback](callbacks.md)
 - [Chat over a WebSocket](websocket.md)
 - [Run the client in the browser](browser.md)
-- [Read a list page by page](pagination.md)
+- [Fetch a list page by page](pagination.md)
 
 # Reference
 

@@ -1,8 +1,6 @@
 # Chat over a WebSocket
 
-Use this when both sides send messages whenever they want, on one connection.
-
-A feed of server-sent events goes one way: the client can't ask anything on it. A WebSocket goes both ways. Honig reads its channels from an AsyncAPI 3 description, beside your OpenAPI description. Both go in the same module: one server serves the paths and the channels, and one client calls both.
+A feed of server-sent events goes one way: the client can't ask anything on it. A WebSocket goes both ways. Honig generates its channels from an AsyncAPI 3 description, beside your OpenAPI description. Both go in the same module: one server serves the paths and the channels, and one client calls both.
 
 ```mermaid
 sequenceDiagram

@@ -26,7 +26,7 @@ Your code runs in steps 3 and 7, and in the layers that you add. Everything else
 
 {{#include generated/server-steps.md}}
 
-[Credentials in a layer](authentication.md#read-credentials-in-a-layer) explains `SecurityRequirement` and `Presents`.
+[Get the credentials in a layer](authentication.md#get-the-credentials-in-a-layer) explains `SecurityRequirement` and `Presents`.
 
 ## What a handler gets in its `security` argument
 

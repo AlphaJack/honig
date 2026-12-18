@@ -62,7 +62,7 @@ Honig finds the cookie in each request and asks you who it belongs to:
 {{#include ../../../examples/shop/src/public.rs:verify-session}}
 ```
 
-An operation with `session` in its `security` gets the shopper in its `security` argument, as the [checkout](authentication.md#read-the-credential-in-a-handler) does.
+An operation with `session` in its `security` gets the shopper in its `security` argument, as the [checkout](authentication.md#use-the-credential-in-a-handler) does.
 
 ## Sign out
 

@@ -54,7 +54,7 @@ Generate and build again:
 {{#include generated/tutorial/discontinued.console}}
 ```
 
-This time the error is on the client side, in the `get` function that we read in the last chapter. A `410` is no success, so it is a variant of `ops::get_product::ErrorResponse`, and the `match` needs an arm for it. Write it like the `NotFound` arm next to it.
+This time the error is on the client side, in the `get` function that we saw in the last chapter. A `410` is no success, so it is a variant of `ops::get_product::ErrorResponse`, and the `match` needs an arm for it. Write it like the `NotFound` arm next to it.
 
 Where does the name `Gone` come from? `410` has the reason phrase "Gone" in HTTP, just as `404` has "Not Found". A variant is always its status's reason phrase, spelled as Rust.
 
@@ -62,4 +62,4 @@ Where does the name `Gone` come from? `410` has the reason phrase "Gone" in HTTP
 
 Edit the description, generate, fix the compile errors. That's all there is to it.
 
-Next: the [examples](types.md) run each part as a program. Pick the one you need.
+Next: [build values of the generated types](types.md), the first example. Each example runs one part as a program: pick the one you need.

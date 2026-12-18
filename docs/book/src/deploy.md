@@ -20,11 +20,11 @@ The program sends a browser's preflight from two sites, then two uploads compres
 
 - **A body limit above `max_body_bytes`.** Then the server rejects a larger body with `413` in your error schema. A proxy with a lower limit answers with its own error page.
 - **No buffering of responses.** A buffering proxy delivers all of a stream's events at once when it ends.
-- **`X-Forwarded-For`.** The proxy writes the client's address into it. [Layers](layers.md#find-the-client-behind-a-proxy) shows the layer that reads it.
+- **`X-Forwarded-For`.** The proxy writes the client's address into it. [Find the client behind a proxy](layers.md#find-the-client-behind-a-proxy) shows the layer that parses it.
 
 ## Client certificates through the proxy
 
-For `mutualTLS` the proxy verifies the certificate against your clients' CA and reports the result in headers, such as `X-Client-Verify`, which the `verify_` method of [Authentication](authentication.md#verify-a-client-certificate) reads. The proxy also adds a secret that only it and the server know, such as `X-Proxy-Secret`, and removes any copy of these headers that the client sent. Without the secret a client that reaches the server another way could vouch for itself. It also lets a client without a certificate connect, for the operations that other schemes protect.
+For `mutualTLS` the proxy verifies the certificate against your clients' CA and reports the result in headers, such as `X-Client-Verify`, which the `verify_` method of [Verify a client certificate](authentication.md#verify-a-client-certificate) checks. The proxy also adds a secret that only it and the server know, such as `X-Proxy-Secret`, and removes any copy of these headers that the client sent. Without the secret a client that reaches the server another way could vouch for itself. It also lets a client without a certificate connect, for the operations that other schemes protect.
 
 ## A web app on another site
 
@@ -45,4 +45,4 @@ The server has no timeout for a body that stops arriving: it waits as long as th
 
 The server neither compresses responses nor inflates requests: tower-http's layers do both, outside the server, as in the program. `max_body_bytes` counts the inflated body, so the small upload that inflates past the limit gets `413` and cannot fill the server's memory. A compressed body that reaches the server without the layer gets `415` with `Accept-Encoding: identity`.
 
-Next: [observability](observability.md).
+Next: [record each request and trace it across services](observability.md).
