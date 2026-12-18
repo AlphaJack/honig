@@ -97,63 +97,58 @@ const KINDS = [
   {
     id: "operation",
     label: "Operations",
-    hint: "One module per operation: its Params, its Response enum and their body types.",
+    hint: "One module per operation.",
   },
   {
     id: "struct",
     label: "Structs",
-    hint: "Each object schema as a struct, with one field per property.",
+    hint: "One struct per object, one field per property.",
   },
   {
     id: "enum",
     label: "Enums",
-    hint: "Each enum schema as a Rust enum, and the OAuth scopes of the operations.",
+    hint: "Fixed lists of values, and the OAuth scopes.",
   },
   {
     id: "union",
     label: "Unions",
-    hint: "Each oneOf or anyOf as an enum with one variant per branch.",
+    hint: "A value of one of several shapes.",
   },
   {
     id: "newtype",
     label: "Newtypes",
-    hint: "A string or number with limits (pattern, length, range) as a type that checks them.",
+    hint: "A string or number that checks its limits.",
   },
   {
     id: "alias",
     label: "Aliases",
-    hint: "A schema that is only another type under its own name.",
+    hint: "Another name for an existing type.",
   },
   {
     id: "tags",
     label: "Tags",
-    hint: "The operations grouped by the tags of the description, one module per tag.",
+    hint: "The operations, grouped by tag.",
   },
-  { id: "other", label: "Other", hint: "The other top-level items of the file." },
+  { id: "other", label: "Other", hint: "Everything else in the file." },
 ];
-// What each generated file contains: the generator's own description of its files.
+// What each generated file contains.
 const FILE_HINTS: Record<string, string> = {
-  "mod.rs":
-    "The root of the module: it declares the other files and re-exports the client, the server and the items of Honig that the generated signatures refer to.",
-  "types.rs": "The schemas of the description as Rust types: structs, enums and newtypes.",
-  "operations.rs":
-    "One module per operation with its Params, its Response enum and their body types.",
-  "client.rs":
-    "The Client with one method per operation, and the WebhookClient when the description has webhooks.",
-  "server.rs":
-    "The Api trait with one method per operation, the router and the Server of this API.",
-  "tests.rs":
-    "With tests = true: a test that decodes each example of the description into its type.",
+  "mod.rs": "Loads the other files and exports what you use.",
+  "types.rs": "The schemas as Rust types.",
+  "operations.rs": "Each operation's input and responses.",
+  "client.rs": "The client: one method per operation.",
+  "server.rs": "The trait you implement, and the server.",
+  "tests.rs": "Checks that each example decodes.",
 };
 // What you write around the module: built from it, and checked to compile for the examples of this page.
 const YOURS = [
   {
     id: "main.rs",
     label: "main.rs",
-    hint: "Runs the server with serve as its first argument, else the client once.",
+    hint: "Runs the server with serve, else the client.",
   },
-  { id: "server.rs", label: "server.rs", hint: "Implements the Api trait and serves it." },
-  { id: "client.rs", label: "client.rs", hint: "Connects and calls one operation." },
+  { id: "server.rs", label: "server.rs", hint: "Implements the trait and serves it." },
+  { id: "client.rs", label: "client.rs", hint: "Calls one operation." },
 ];
 const SETTINGS = "Cargo.toml";
 
