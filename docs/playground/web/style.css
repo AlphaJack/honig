@@ -616,7 +616,8 @@ body.busy #diags {
     padding: 8px 12px;
     flex-wrap: wrap;
   }
-  header {
+  header,
+  header .start {
     flex-wrap: wrap;
     gap: 8px 16px;
   }

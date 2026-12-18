@@ -55,6 +55,17 @@ test("a narrow screen shows the description or the code, each as tall as the scr
   document.body.classList.remove("code");
 });
 
+test("the header of a narrow screen fits its width", async () => {
+  await page.viewport(320, 600);
+  const body = new DOMParser().parseFromString(markup, "text/html").body;
+  const header = document.importNode(body.querySelector("header")!, true);
+  header.querySelector(".build")!.textContent = "0.0.8 (d1865bd4)";
+  header.querySelector("#stats")!.textContent = "6 469 lines, 0 warnings in 0.2 s";
+  document.body.append(header);
+  expect(document.documentElement.scrollWidth).toBe(320);
+  header.remove();
+});
+
 test("the select all button selects the whole text of its editor", () => {
   const box = Object.assign(document.createElement("div"), {
     style: "width: 360px; height: 200px",
