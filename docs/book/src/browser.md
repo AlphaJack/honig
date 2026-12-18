@@ -20,6 +20,6 @@ The same client runs in the browser. It compiles for `wasm32-unknown-unknown` an
 
 For another origin, also set the credentials mode of each request to `include` with the transport's `prepare`.
 
-One catch: futures on wasm32 are not `Send`. If you write a transport service of your own, put `+ honig::MaybeSend` and not `+ Send` on its futures. It then compiles for both targets.
+One catch: futures on wasm32 are not `Send`. If you write a transport service of your own, put `+ honig::MaybeSend` and not `+ Send` on its futures, and `+ honig::MaybeSync` and not `+ Sync` on what its clones share. It then compiles for both targets.
 
 Next: [read a list page by page](pagination.md).

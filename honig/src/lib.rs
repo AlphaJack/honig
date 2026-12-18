@@ -143,7 +143,7 @@ pub use stream::{Framing, ItemStream, Items, Sender, Streamed};
 pub use tower_service::Service;
 pub use trace_context::trace_id;
 pub use transport::browser;
-pub use transport::{BoxFuture, MaybeSend, block_on};
+pub use transport::{BoxFuture, MaybeSend, MaybeSync, block_on};
 #[cfg(feature = "url")]
 pub use url;
 #[cfg(feature = "uuid")]
