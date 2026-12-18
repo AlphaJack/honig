@@ -277,7 +277,8 @@ pub(crate) fn decode_violation(pointer: &str, why: &str) -> Violation {
 impl Rejection {
     /// Returns `413` past `limit`. `400` when the body did not arrive.
     #[must_use]
-    pub fn unread_body(e: crate::source::BodyError, limit: usize) -> Self {
+    #[cfg(feature = "server")]
+    pub(crate) fn unread_body(e: crate::source::BodyError, limit: usize) -> Self {
         match e {
             crate::source::BodyError::TooLarge => Self::PayloadTooLarge(limit),
             crate::source::BodyError::Unreadable(why) => Self::Unreadable(why),
@@ -592,6 +593,7 @@ mod tests {
 
     /// A body past the limit is `413` with the limit. One that broke off is `400` with the cause.
     #[test]
+    #[cfg(feature = "server")]
     fn an_unread_body_is_too_large_or_unreadable() {
         use crate::source::BodyError;
         assert_eq!(Rejection::unread_body(BodyError::TooLarge, 8), Rejection::PayloadTooLarge(8));
