@@ -632,7 +632,7 @@ mod tests {
 
     use futures_util::FutureExt;
 
-    use super::{BACKLOG, Keepalive, Message, Role, Sender, locked, queue, socket};
+    use super::{BACKLOG, Keepalive, Masks, Message, Opcode, Role, Sender, SocketError, locked, queue, socket};
     use crate::source::BodySource;
 
     /// A dropped clone of a writer, such as a dropped `Sender`, leaves the bytes open for the others.
@@ -707,6 +707,102 @@ mod tests {
         let received = socket.recv().now_or_never();
         assert!(matches!(received, Some(Some(Ok(Message::Text(ref t)))) if t == "restocked"), "{received:?}");
         assert_eq!(locked(&socket.out.0).frames.len(), BACKLOG);
+    }
+
+    /// A ping gets its pong before the message after it returns.
+    #[test]
+    fn a_ping_gets_its_pong() {
+        let (out, _frames) = queue();
+        let mut inbound = vec![0x89, 0, 0x81, 9];
+        inbound.extend_from_slice(b"restocked");
+        let mut socket = socket(crate::Body::from(inbound).into_stream(), out, Role::Client, BACKLOG);
+        socket.set_keepalive(Keepalive::never());
+        let received = socket.recv().now_or_never();
+        assert!(matches!(received, Some(Some(Ok(Message::Text(ref t)))) if t == "restocked"), "{received:?}");
+        assert_eq!(locked(&socket.out.0).frames.first(), Some(&0x8A));
+    }
+
+    /// The peer's close frame gets a close frame with its code back, then the socket ends.
+    #[test]
+    fn a_close_of_the_peer_gets_its_code_back() {
+        let (out, _frames) = queue();
+        let inbound = crate::Body::from(vec![0x88, 2, 0x03, 0xE8]).into_stream();
+        let mut socket = socket(inbound, out, Role::Client, BACKLOG);
+        socket.set_keepalive(Keepalive::never());
+        assert!(matches!(socket.recv().now_or_never(), Some(None)));
+        let frames = locked(&socket.out.0).frames.clone();
+        assert_eq!(frames.first(), Some(&0x88), "{frames:?}");
+    }
+
+    /// A writer has room while under 64 KiB of frames wait, then waits; once the reader is gone it fails at once.
+    #[test]
+    fn a_writer_waits_at_64_kib_and_fails_without_a_reader() {
+        let (out, frames) = queue();
+        let cx = Context::from_waker(std::task::Waker::noop());
+        locked(&out.0).frames.resize(60_000, 0);
+        assert!(matches!(out.poll_room(&cx), Poll::Ready(Ok(()))));
+        locked(&out.0).frames.resize(BACKLOG, 0);
+        assert!(out.poll_room(&cx).is_pending());
+        drop(frames);
+        assert!(matches!(out.poll_room(&cx), Poll::Ready(Err(SocketError::Closed))));
+    }
+
+    /// A ping goes out even into a full queue, a pong only while there is room, and nothing once the reader is gone.
+    #[test]
+    fn only_a_pong_past_the_room_is_left_out() {
+        let (out, frames) = queue();
+        out.control(Opcode::Pong, b"", None).unwrap();
+        assert_eq!(locked(&out.0).frames.len(), 2);
+        locked(&out.0).frames.resize(BACKLOG, 0);
+        out.control(Opcode::Ping, b"", None).unwrap();
+        assert_eq!(locked(&out.0).frames.len(), BACKLOG + 2);
+        out.control(Opcode::Pong, b"", None).unwrap();
+        assert_eq!(locked(&out.0).frames.len(), BACKLOG + 2);
+        drop(frames);
+        assert_eq!(out.control(Opcode::Ping, b"", None), Err(SocketError::Closed));
+    }
+
+    /// After a close frame only another close frame is no error, and neither goes out.
+    #[test]
+    fn after_a_close_frame_only_a_close_frame_is_no_error() {
+        let (out, _frames) = queue();
+        out.append(true, Opcode::Close, b"", None).unwrap();
+        assert_eq!(out.append(true, Opcode::Close, b"", None), Ok(()));
+        assert_eq!(out.append(true, Opcode::Text, b"sold out", None), Err(SocketError::Closed));
+        assert_eq!(locked(&out.0).frames.len(), 2);
+    }
+
+    /// Each of a gone reader, ended bytes and a sent close frame closes a writer.
+    #[test]
+    fn a_writer_closes_for_each_reason() {
+        let (open, _frames) = queue();
+        assert!(!open.is_closed());
+        for reason in ["reader gone", "bytes ended", "close sent"] {
+            let (out, _frames) = queue();
+            let mut shared = locked(&out.0);
+            match reason {
+                "reader gone" => shared.dropped = true,
+                "bytes ended" => shared.finished = true,
+                _ => shared.close_sent = true,
+            }
+            drop(shared);
+            assert!(out.is_closed(), "{reason}");
+        }
+    }
+
+    /// Frames in a row get masking keys of their own.
+    #[test]
+    fn masking_keys_differ() {
+        let mut masks = Masks::default();
+        let keys: std::collections::BTreeSet<_> = (0..8).map(|_| masks.next().unwrap()).collect();
+        assert!(keys.len() > 1, "{keys:?}");
+    }
+
+    /// A socket error says why the socket stopped.
+    #[test]
+    fn a_socket_error_says_why() {
+        assert_eq!(SocketError::Closed.to_string(), "the WebSocket is closed");
+        assert_eq!(SocketError::Transport("reset".to_owned()).to_string(), "the connection failed: reset");
     }
 
     /// Frames queued while the body waited leave in one piece: one write for a burst of answers.
