@@ -43,8 +43,6 @@ Each generated module has a trait, `Api`, with one method per operation. Your jo
 {{#include ../../../examples/shop/src/internal.rs:catalog}}
 ```
 
-Don't worry about `Photo` and the feed yet. This tutorial doesn't need them.
-
 `Shop` stores the catalog in its `catalog` field, next to the tokens that `verify_bearer` checks below. Each handler reaches the products through `self.catalog`.
 
 One `use` line keeps the generated module's paths short. You'll see it in every example of this book:
@@ -69,8 +67,6 @@ Look at what you didn't write: no routing, no path parsing, no status codes. Eve
 - Everything else that a handler receives, such as the sender and the headers, is in [The parts of a handler](server.md#the-parts-of-a-handler). This one needs none of it.
 - The handler returns the operation's `Response` enum, or an `api::ApiError`.
 - `Response` has one variant per response that the description declares. `getProduct` declares `200` and `404`, so you get `Ok` and `NotFound`. You can't answer anything else by accident.
-
-`self.catalog.product` is our own lookup method on the in-memory `Catalog`.
 
 ### Verify the bearer token
 
@@ -132,8 +128,6 @@ We're nearly done. `api::Server::new` wraps your `Api`, and `into_service()` tur
 ```
 
 Each API serves under the path of its description's `servers` URL: `/api/v1` and `/api/internal/v1`. `nest_service` gives each API its prefix, so the two routers never share a path.
-
-`with_graceful_shutdown` stops the server once `shutdown` resolves. It accepts no new connection and lets the open requests finish.
 
 ## Run it
 

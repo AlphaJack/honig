@@ -41,8 +41,6 @@ When the media types of one response have the same Rust type, the handler return
 {{#include ../../../examples/shop/src/internal.rs:export}}
 ```
 
-The server answers `304` to a `GET` or `HEAD` by itself when the success response has an `ETag` or a `Last-Modified` and the client already has that version. Your handler still runs and returns the response as always.
-
 ## Split a large server
 
 Rust takes the methods of one trait in one `impl`. For an API with many operations, keep that `impl` short: each method forwards to a function in a module of its own.

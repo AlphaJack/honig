@@ -51,7 +51,7 @@ A `tracing` event inside the span adds its fields to the record, such as the `te
 
 ## Export metrics
 
-A layer in the same subscriber counts requests by the span's operation, status and duration, with no code in the handlers. The shop's [`Metrics`](https://github.com/AlphaJack/honig/blob/main/examples/shop/src/telemetry.rs) layer adds each closed request span to OpenTelemetry's `http.server.request.duration` histogram, by operation and status. Its `render()` writes the histogram in the Prometheus text format, for a route such as `/metrics` outside the API. `shop serve --metrics-addr` serves that route on a listener of its own, for a scraper inside your network: the listener of the APIs does not show it.
+A layer in the same subscriber counts requests by the span's operation, status and duration, with no code in the handlers. The shop's [`Metrics`](https://github.com/AlphaJack/honig/blob/main/examples/shop/src/telemetry.rs) layer is one.
 
 ## Carry a trace across services
 

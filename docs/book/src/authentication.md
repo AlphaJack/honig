@@ -66,7 +66,7 @@ An [operation layer](layers.md) runs after the server checked the credentials, s
 
 ## Verify a signed request
 
-To verify a signed request, such as a webhook, collect the body with `honig::read_body(&mut req).await` in an operation layer, such as `tower::filter::AsyncFilterLayer::new(move |req| verify(key, req))`. The operation then decodes the same bytes. This signature is an HMAC-SHA256 over the message ID, the time and the body under the key of the receiver, sent in the headers `webhook-id`, `webhook-timestamp` and `webhook-signature`. The shop derives that key from its own key and the receiver's origin, so a callback signed for one receiver fails at every other. A request older than `TOLERANCE` or with an ID that was accepted before is rejected as a replay:
+To verify a signed request, such as a webhook, collect the body with `honig::read_body(&mut req).await` in an operation layer, such as `tower::filter::AsyncFilterLayer::new(move |req| verify(key, req))`. The operation then decodes the same bytes:
 
 ```rust
 {{#include ../../../examples/shop/src/webhooks.rs:signed-body}}

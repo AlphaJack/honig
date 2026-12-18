@@ -79,17 +79,10 @@ A layer outside the server finds none of these: it runs before routing.
 
 ## Find the client behind a proxy
 
-Behind a reverse proxy every connection comes from the proxy, which writes the address that it saw into `X-Forwarded-For`. A client can send that header too, so only you know which proxies to trust. A layer of yours decides and inserts the address as an extension of its own type, which `req.extensions().get::<ClientIp>()` returns from then on.
-
-The layer goes outside the server, so the address is there when your `verify_` methods and your operation layers run. Serve the router with `into_make_service_with_connect_info::<SocketAddr>()`, so that each request carries the address of its connection.
+Behind a reverse proxy only you know which proxies to trust, so a layer of yours finds the address and inserts it as an extension of its own type. The layer goes outside the server, so `req.extensions().get::<ClientIp>()` returns the address in your `verify_` methods and your operation layers. Serve the router with `into_make_service_with_connect_info::<SocketAddr>()`, so that each request carries the address of its connection.
 
 ```rust
 {{#include ../../../examples/shop/src/layers.rs:client-ip}}
 ```
-
-| Request | `ClientIp` |
-|---|---|
-| From the proxy with `X-Forwarded-For: 1.2.3.4, 203.0.113.7` | `203.0.113.7`, the address that the proxy appended; `1.2.3.4` is only what the client claimed |
-| From any other address with `X-Forwarded-For: 1.2.3.4` | The address of the connection, ignoring the header |
 
 Next: [adapters](adapters.md).
