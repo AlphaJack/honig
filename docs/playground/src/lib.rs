@@ -447,34 +447,6 @@ client = true
         );
     }
 
-    /// The crate that the page builds for each API of the shop compiles: the module and the code around it. The
-    /// example operation of the public API takes a parameter, the one of the internal API none.
-    #[test]
-    fn the_scaffold_of_the_shop_compiles() {
-        for api in ["internal", "public"] {
-            scaffold_compiles(api, &shop(api));
-        }
-    }
-
-    /// The example of the public API with its support chat: an AsyncAPI channel beside the OpenAPI description. The
-    /// page turns on `websocket`, and the crate compiles.
-    #[test]
-    fn the_scaffold_of_the_support_chat_compiles() {
-        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
-        let read = |name: &str| std::fs::read_to_string(root.join("../../examples/shop").join(name)).unwrap();
-        let settings = "[package.metadata.honig.api]\ndescriptions = [\"public.yaml\", \"support.yaml\"]\nclient = true\n\
-                        server = true\n\n[dependencies]\nhonig = { features = [] }\n";
-        let files = serde_json::json!({
-            "Cargo.toml": settings, "public.yaml": read("public.yaml"), "support.yaml": read("support.yaml")
-        });
-        let out: serde_json::Value = serde_json::from_str(&super::generate(&files.to_string())).unwrap();
-        let errors: Vec<&serde_json::Value> =
-            out["diagnostics"].as_array().unwrap().iter().filter(|d| d["level"] == "error").collect();
-        assert!(errors.is_empty(), "{errors:#?}");
-        assert!(out["settings"].as_str().unwrap().contains("\"websocket\""), "{}", out["settings"]);
-        scaffold_compiles("support", &out);
-    }
-
     /// A type or an operation of an AsyncAPI description has the lines of its message or operation there.
     #[test]
     fn an_item_of_an_asyncapi_description_has_its_lines() {
@@ -627,5 +599,37 @@ client = true
         assert!(order.contains("Params::new(todo!(\"body\"))"), "{order}");
         let none = yours(&serde_json::json!({}), false, true)["server.rs"].as_str().unwrap().to_owned();
         assert!(none.contains("impl api::Api for MyApi {}"), "{none}");
+    }
+
+    mod slow {
+        use super::*;
+
+        /// The crate that the page builds for each API of the shop compiles: the module and the code around it. The
+        /// example operation of the public API takes a parameter, the one of the internal API none.
+        #[test]
+        fn the_scaffold_of_the_shop_compiles() {
+            for api in ["internal", "public"] {
+                scaffold_compiles(api, &shop(api));
+            }
+        }
+
+        /// The example of the public API with its support chat: an AsyncAPI channel beside the OpenAPI description. The
+        /// page turns on `websocket`, and the crate compiles.
+        #[test]
+        fn the_scaffold_of_the_support_chat_compiles() {
+            let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+            let read = |name: &str| std::fs::read_to_string(root.join("../../examples/shop").join(name)).unwrap();
+            let settings = "[package.metadata.honig.api]\ndescriptions = [\"public.yaml\", \"support.yaml\"]\nclient = true\n\
+                                server = true\n\n[dependencies]\nhonig = { features = [] }\n";
+            let files = serde_json::json!({
+                "Cargo.toml": settings, "public.yaml": read("public.yaml"), "support.yaml": read("support.yaml")
+            });
+            let out: serde_json::Value = serde_json::from_str(&crate::generate(&files.to_string())).unwrap();
+            let errors: Vec<&serde_json::Value> =
+                out["diagnostics"].as_array().unwrap().iter().filter(|d| d["level"] == "error").collect();
+            assert!(errors.is_empty(), "{errors:#?}");
+            assert!(out["settings"].as_str().unwrap().contains("\"websocket\""), "{}", out["settings"]);
+            scaffold_compiles("support", &out);
+        }
     }
 }

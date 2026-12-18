@@ -407,16 +407,6 @@ async fn upgraded(server: Server<Feed>) -> (tokio::net::TcpStream, Vec<u8>, Arc<
     (stream, answer, ended)
 }
 
-/// The server closes the socket and a client never answers it nor ends its side: the session stops waiting for the
-/// answer 5 seconds after its close, and the server closes the connection.
-#[tokio::test]
-async fn a_connection_ends_after_its_close_though_the_peer_stays() {
-    let (stream, _, ended) = closing_feed().await;
-    let waited = tokio::time::timeout(Duration::from_secs(10), ended.notified()).await;
-    assert!(waited.is_ok(), "the connection waits for the peer for ever");
-    drop(stream);
-}
-
 /// A client that answers the server's close but keeps its side open: over HTTP/1.1 the server closes the connection
 /// first (RFC 6455 section 7.1.1), with no wait.
 #[tokio::test]
@@ -585,4 +575,19 @@ async fn the_client_closes_with_the_frame_it_was_given() {
         }
     };
     assert_eq!(tokio::time::timeout(Duration::from_secs(5), closed).await.unwrap(), Some(frame));
+}
+
+mod slow {
+    use super::closing_feed;
+    use std::time::Duration;
+
+    /// The server closes the socket and a client never answers it nor ends its side: the session stops waiting for the
+    /// answer 5 seconds after its close, and the server closes the connection.
+    #[tokio::test]
+    async fn a_connection_ends_after_its_close_though_the_peer_stays() {
+        let (stream, _, ended) = closing_feed().await;
+        let waited = tokio::time::timeout(Duration::from_secs(10), ended.notified()).await;
+        assert!(waited.is_ok(), "the connection waits for the peer for ever");
+        drop(stream);
+    }
 }

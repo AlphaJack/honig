@@ -5,27 +5,22 @@ slow-timeout = { period = "20s", terminate-after = 3 }
 # than the default 200ms to close. nextest then flags it as leaky.
 leak-timeout = "1s"
 
-# Tests that compile crates of their own, and the coverage test, which generates each fixture once per field. They
-# start first, so none of them ends the run.
+# Tests of a second or more live in a `slow` module, and the book tests compile the examples of each page. They start
+# first, so none of them ends the run.
 [[profile.default.overrides]]
-filter = 'test(/^tests::generated_crates::/) | test(=tests::coverage::every_model_field_reaches_the_generated_code_or_is_explained) | test(=tests::schema_suite::generated_types_follow_the_json_schema_test_suite) | test(=the_printed_handlers_compile_where_they_are_pasted) | test(=each_example_writes_the_output_that_its_page_includes) | test(=each_change_of_the_tutorial_writes_what_cargo_prints) | test(=the_tutorial_writes_what_the_shop_and_curl_print) | test(=the_tutorial_writes_the_default_error_body)'
+filter = 'test(/(^|::)slow::/) | binary_id(cargo-honig::book)'
 slow-timeout = { period = "300s", terminate-after = 4 }
 priority = 100
 
 # The tests of each mutant. Without the coverage test, which would add its run to each missed mutant: the `test` job of
 # CI runs it on each PR.
 [profile.mutants]
-default-filter = 'not test(=tests::coverage::every_model_field_reaches_the_generated_code_or_is_explained)'
+default-filter = 'not test(=tests::coverage::slow::every_model_field_reaches_the_generated_code_or_is_explained)'
 
 # Tests of a second or more start last: a fast test that fails cancels the run before they start.
 [[profile.mutants.overrides]]
 filter = '''
-binary_id(cargo-honig::cli) | binary_id(cargo-honig::conventions) | binary_id(cargo-honig::regen)
+test(/(^|::)slow::/) | binary_id(cargo-honig::cli) | binary_id(cargo-honig::conventions) | binary_id(cargo-honig::regen)
 | binary_id(cargo-honig::book) | binary_id(e2e::allocations)
-| (binary_id(cargo-honig) & test(/^tests::(fuzz|reorder|generated_text)::/))
-| test(=tests::compliance::many_schemas_that_apply_each_other_end) | test(=parse::tests::yaml_alias_bomb_is_rejected)
-| test(=asyncapi_price_feed::a_connection_ends_after_its_close_though_the_peer_stays)
-| test(=client::oauth::tests::a_slow_down_waits_five_seconds_more)
-| (package(honig-playground) & test(/^tests::the_scaffold_of_/))
 '''
 priority = -100

@@ -321,6 +321,39 @@ jobs:
           tool: cargo-nextest
       - name: Test
         run: cargo nextest run --workspace --locked --run-ignored all
+      # nextest says nothing when a filter of `.config/nextest.toml` matches no test, as after a test is renamed or moved.
+      - name: Every nextest filter matches a test
+        run: |
+          python3 - <<'EOF'
+          import subprocess, sys, tomllib
+
+          with open(".config/nextest.toml", "rb") as file:
+              profiles = tomllib.load(file)["profile"].values()
+          filters = [o["filter"] for p in profiles for o in p.get("overrides", [])]
+          filters += [p["default-filter"].removeprefix("not ") for p in profiles if "default-filter" in p]
+
+
+          def terms(expr):
+              """The parts of `expr` joined by `|` outside parentheses and regexes."""
+              parts, depth, regex, start = [], 0, False, 0
+              for i, c in enumerate(expr):
+                  if regex:
+                      regex = not (c == "/" and expr[i + 1 : i + 2] == ")")
+                  elif c == "/" and expr[i - 1] == "(":
+                      regex = True
+                  elif c in "()":
+                      depth += 1 if c == "(" else -1
+                  elif c == "|" and depth == 0:
+                      parts.append(expr[start:i])
+                      start = i + 1
+              return [part.strip() for part in parts + [expr[start:]]]
+
+
+          args = ["cargo", "nextest", "list", "--workspace", "--locked", "--run-ignored", "all", "--message-format", "oneline"]
+          dead = [t for f in filters for t in terms(f) if not subprocess.run([*args, "-E", t], capture_output=True, text=True, check=True).stdout.strip()]
+          if dead:
+              sys.exit(f"these filters of .config/nextest.toml match no test: {dead}")
+          EOF
       - name: Doctests
         run: cargo test --workspace --doc --locked
 

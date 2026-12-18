@@ -481,70 +481,6 @@ fn in_parallel<T: Sync, R: Send>(items: &[T], f: impl Fn(&T) -> R + Sync) -> Vec
     done.into_iter().map(|(_, r)| r).collect()
 }
 
-#[test]
-fn every_model_field_reaches_the_generated_code_or_is_explained() {
-    let model = model_fields();
-    let not_emitted: BTreeMap<(String, String), &str> =
-        NOT_EMITTED.iter().map(|(k, f, why)| (((*k).to_owned(), (*f).to_owned()), *why)).collect();
-    let fixtures = fixtures();
-    let prepared = in_parallel(&fixtures, |(_, doc, opts, dir, from_v20)| {
-        let externals = crate::resolve::read_externals(doc, crate::resolve::Base::new(Some(dir)));
-        let base = generate(doc, &externals, opts, *from_v20);
-        (Kinds::of(doc), externals, base)
-    });
-    // (kind, field) to the fixtures that use it, and each field of each fixture to regenerate without it.
-    let mut used: BTreeMap<(String, String), Vec<String>> = BTreeMap::new();
-    let mut tries = vec![];
-    for (fixture, prepared) in fixtures.iter().zip(&prepared) {
-        for (key, paths) in fields(&fixture.1, &prepared.0) {
-            used.entry(key.clone()).or_default().push(fixture.0.clone());
-            tries.push((fixture, prepared, key, paths));
-        }
-    }
-    tries.sort_by_key(|(_, (_, _, base), ..)| base.len());
-    // One field of one fixture per try, so the tries of a large fixture share the cores. A field that one fixture
-    // showed to change the code is not tried again, so `changes` does not depend on the order. The small fixtures go
-    // first: a field they show to change the code is not tried on a large fixture, where one try costs the most.
-    let changes: Mutex<BTreeSet<(String, String)>> = Mutex::new(BTreeSet::new());
-    in_parallel(&tries, |((_, doc, opts, _, from_v20), (_, externals, base), key, paths)| {
-        if changes.lock().unwrap().contains(key) {
-            return;
-        }
-        let mut stripped = doc.clone();
-        for p in paths {
-            if let Some(o) = object_mut(&mut stripped, p) {
-                o.remove(&key.1);
-            }
-        }
-        if generate(&stripped, externals, opts, *from_v20) != *base {
-            changes.lock().unwrap().insert(key.clone());
-        }
-    });
-    let changes = changes.into_inner().unwrap();
-    let mut problems = vec![];
-    for (key, files) in &used {
-        let (k, f) = key;
-        match (model.contains(key), changes.contains(key), not_emitted.get(key)) {
-            (false, ..) => problems.push(format!("{k}.{f}: used by {files:?} but not in the model")),
-            (true, true, Some(_)) => problems.push(format!("{k}.{f}: listed in NOT_EMITTED but changes the code")),
-            (true, false, None) => problems
-                .push(format!("{k}.{f}: removing it changes nothing ({files:?}); emit it or list it in NOT_EMITTED")),
-            (true, true, None) | (true, false, Some(_)) => {}
-        }
-    }
-    for key in &model {
-        if !used.contains_key(key) && !not_emitted.contains_key(key) {
-            problems.push(format!("{}.{}: no fixture uses it; add one or list it in NOT_EMITTED", key.0, key.1));
-        }
-    }
-    for key in not_emitted.keys() {
-        if !model.contains(key) {
-            problems.push(format!("{}.{}: in NOT_EMITTED but not in the model", key.0, key.1));
-        }
-    }
-    assert!(problems.is_empty(), "{} fields to look at:\n{}", problems.len(), problems.join("\n"));
-}
-
 /// The key of each kind of security scheme in a fixture: `basic`, `bearer`, `oauth2`, `oidc`, `mtls`, `api_key` in a
 /// header, `query_key` and `cookie_key`.
 fn kind_key(scheme: &Value) -> &'static str {
@@ -580,4 +516,73 @@ fn a_fixture_names_each_kind_of_security_scheme_one_way() {
         }
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+mod slow {
+    use super::*;
+
+    #[test]
+    fn every_model_field_reaches_the_generated_code_or_is_explained() {
+        let model = model_fields();
+        let not_emitted: BTreeMap<(String, String), &str> =
+            NOT_EMITTED.iter().map(|(k, f, why)| (((*k).to_owned(), (*f).to_owned()), *why)).collect();
+        let fixtures = fixtures();
+        let prepared = in_parallel(&fixtures, |(_, doc, opts, dir, from_v20)| {
+            let externals = crate::resolve::read_externals(doc, crate::resolve::Base::new(Some(dir)));
+            let base = generate(doc, &externals, opts, *from_v20);
+            (Kinds::of(doc), externals, base)
+        });
+        // (kind, field) to the fixtures that use it, and each field of each fixture to regenerate without it.
+        let mut used: BTreeMap<(String, String), Vec<String>> = BTreeMap::new();
+        let mut tries = vec![];
+        for (fixture, prepared) in fixtures.iter().zip(&prepared) {
+            for (key, paths) in fields(&fixture.1, &prepared.0) {
+                used.entry(key.clone()).or_default().push(fixture.0.clone());
+                tries.push((fixture, prepared, key, paths));
+            }
+        }
+        tries.sort_by_key(|(_, (_, _, base), ..)| base.len());
+        // One field of one fixture per try, so the tries of a large fixture share the cores. A field that one fixture
+        // showed to change the code is not tried again, so `changes` does not depend on the order. The small fixtures go
+        // first: a field they show to change the code is not tried on a large fixture, where one try costs the most.
+        let changes: Mutex<BTreeSet<(String, String)>> = Mutex::new(BTreeSet::new());
+        in_parallel(&tries, |((_, doc, opts, _, from_v20), (_, externals, base), key, paths)| {
+            if changes.lock().unwrap().contains(key) {
+                return;
+            }
+            let mut stripped = doc.clone();
+            for p in paths {
+                if let Some(o) = object_mut(&mut stripped, p) {
+                    o.remove(&key.1);
+                }
+            }
+            if generate(&stripped, externals, opts, *from_v20) != *base {
+                changes.lock().unwrap().insert(key.clone());
+            }
+        });
+        let changes = changes.into_inner().unwrap();
+        let mut problems = vec![];
+        for (key, files) in &used {
+            let (k, f) = key;
+            match (model.contains(key), changes.contains(key), not_emitted.get(key)) {
+                (false, ..) => problems.push(format!("{k}.{f}: used by {files:?} but not in the model")),
+                (true, true, Some(_)) => problems.push(format!("{k}.{f}: listed in NOT_EMITTED but changes the code")),
+                (true, false, None) => problems.push(format!(
+                    "{k}.{f}: removing it changes nothing ({files:?}); emit it or list it in NOT_EMITTED"
+                )),
+                (true, true, None) | (true, false, Some(_)) => {}
+            }
+        }
+        for key in &model {
+            if !used.contains_key(key) && !not_emitted.contains_key(key) {
+                problems.push(format!("{}.{}: no fixture uses it; add one or list it in NOT_EMITTED", key.0, key.1));
+            }
+        }
+        for key in not_emitted.keys() {
+            if !model.contains(key) {
+                problems.push(format!("{}.{}: in NOT_EMITTED but not in the model", key.0, key.1));
+            }
+        }
+        assert!(problems.is_empty(), "{} fields to look at:\n{}", problems.len(), problems.join("\n"));
+    }
 }

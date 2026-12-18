@@ -264,18 +264,22 @@ mod tests {
     }
 
     #[test]
-    fn yaml_alias_bomb_is_rejected() {
-        let mut bomb = String::from("a0: &a0 [x,x,x,x,x,x,x,x,x,x]\n");
-        for i in 1..12 {
-            let p = i - 1;
-            bomb.push_str(&format!("a{i}: &a{i} [*a{p},*a{p},*a{p},*a{p},*a{p},*a{p},*a{p},*a{p},*a{p},*a{p}]\n"));
-        }
-        assert!(parse_str(&bomb).is_err());
-    }
-
-    #[test]
     fn yaml_past_the_default_node_budget_parses() {
         let yaml: String = (0..300_000).map(|i| format!("- {i}\n")).collect();
         assert!(parse_str(&yaml).is_ok());
+    }
+
+    mod slow {
+        use super::*;
+
+        #[test]
+        fn yaml_alias_bomb_is_rejected() {
+            let mut bomb = String::from("a0: &a0 [x,x,x,x,x,x,x,x,x,x]\n");
+            for i in 1..12 {
+                let p = i - 1;
+                bomb.push_str(&format!("a{i}: &a{i} [*a{p},*a{p},*a{p},*a{p},*a{p},*a{p},*a{p},*a{p},*a{p},*a{p}]\n"));
+            }
+            assert!(parse_str(&bomb).is_err());
+        }
     }
 }

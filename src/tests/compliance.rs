@@ -1155,26 +1155,6 @@ fn a_ring_of_unions_is_one_type() {
     assert!(types.contains("pub type S1 = S0;") && types.contains("pub type S2 = S0;"), "{types}");
 }
 
-/// A ring of a dozen schemas that apply each other generates, and so does a dozen that are each a union of all
-/// others. A dozen that each apply all others with a `minimum` beside would take the factorial of a dozen copies: an
-/// error, at once.
-#[test]
-fn many_schemas_that_apply_each_other_end() {
-    let to = |i: usize| json!({"$ref": format!("#/components/schemas/S{i}")});
-    let made = |schemas: serde_json::Map<String, Value>| {
-        common::generate(&doc(&json!({}), &json!({"schemas": schemas})), &[], &Options::default())
-    };
-    let ring = (0..12).map(|i| (format!("S{i}"), json!({"anyOf": [to((i + 1) % 12), {"type": "integer"}]})));
-    made(ring.collect()).unwrap_or_else(|d| panic!("{:?}", d.0));
-    let all_others =
-        |i: usize| (0..12).filter(|j| *j != i).map(to).chain([json!({"type": "integer"})]).collect::<Vec<_>>();
-    let unions = (0..12).map(|i| (format!("S{i}"), json!({"anyOf": all_others(i)})));
-    made(unions.collect()).unwrap_or_else(|d| panic!("{:?}", d.0));
-    let clique = (0..12).map(|i| (format!("S{i}"), json!({"anyOf": all_others(i), "minimum": 0})));
-    let Err(d) = made(clique.collect()) else { panic!("a dozen schemas that apply each other generate") };
-    assert!(d.0.iter().any(|d| d.message.contains("too many ways")), "{:?}", d.0);
-}
-
 /// A `$ref` inside a schema with an `$id` resolves against that `$id` (JSON Schema 2020-12 section 8.2.1):
 /// `#/components/schemas/Product` there refers into the schema itself. Where it has no such place, the error names the
 /// `$id` and says what to do.
@@ -1445,5 +1425,29 @@ fn the_checks_of_a_description_follow_a_long_chain_of_references() {
         ["joins items with commas", "#/components/schemas/Product0 and #/components/schemas/Copy0 are the same"]
     {
         assert!(warnings.iter().any(|w| w.contains(found)), "{found} in {warnings:?}");
+    }
+}
+
+mod slow {
+    use super::*;
+
+    /// A ring of a dozen schemas that apply each other generates, and so does a dozen that are each a union of all
+    /// others. A dozen that each apply all others with a `minimum` beside would take the factorial of a dozen copies: an
+    /// error, at once.
+    #[test]
+    fn many_schemas_that_apply_each_other_end() {
+        let to = |i: usize| json!({"$ref": format!("#/components/schemas/S{i}")});
+        let made = |schemas: serde_json::Map<String, Value>| {
+            common::generate(&doc(&json!({}), &json!({"schemas": schemas})), &[], &Options::default())
+        };
+        let ring = (0..12).map(|i| (format!("S{i}"), json!({"anyOf": [to((i + 1) % 12), {"type": "integer"}]})));
+        made(ring.collect()).unwrap_or_else(|d| panic!("{:?}", d.0));
+        let all_others =
+            |i: usize| (0..12).filter(|j| *j != i).map(to).chain([json!({"type": "integer"})]).collect::<Vec<_>>();
+        let unions = (0..12).map(|i| (format!("S{i}"), json!({"anyOf": all_others(i)})));
+        made(unions.collect()).unwrap_or_else(|d| panic!("{:?}", d.0));
+        let clique = (0..12).map(|i| (format!("S{i}"), json!({"anyOf": all_others(i), "minimum": 0})));
+        let Err(d) = made(clique.collect()) else { panic!("a dozen schemas that apply each other generate") };
+        assert!(d.0.iter().any(|d| d.message.contains("too many ways")), "{:?}", d.0);
     }
 }
