@@ -561,7 +561,7 @@ impl api::Api for Shop {
         _: types::Question,
     ) -> Result<types::Received, Close<types::Received>> {
         let mut support = lock(&self.support)?;
-        let full = |_| CloseFrame::new(CloseCode::INTERNAL, "the support desk takes no more questions");
+        let full = |_| CloseFrame::new(CloseCode::INTERNAL_ERROR, "the support desk takes no more questions");
         let id = i64::try_from(support.question_accounts.len()).map_err(full)?;
         support.question_accounts.push(account.0);
         Ok(types::Received::new(id))

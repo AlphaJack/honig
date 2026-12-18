@@ -87,7 +87,7 @@ impl server::Api for Feed {
     ) -> Result<types::SubscriptionStatus, Close<types::SubscriptionStatus>> {
         if message.products.iter().flatten().any(|p| p == RETIRED) {
             let status = types::SubscriptionStatusError::new(format!("{RETIRED} is retired")).into();
-            return Err(Close::after(status, CloseFrame::new(CloseCode::POLICY, "retired product")));
+            return Err(Close::after(status, CloseFrame::new(CloseCode::POLICY_VIOLATION, "retired product")));
         }
         Ok(types::SubscriptionStatusSuccess::new(1, "prices").into())
     }
@@ -208,7 +208,7 @@ async fn a_reply_goes_out_before_the_close_it_comes_with() {
     assert_eq!(serde_json::from_str::<types::FeedServerMessage>(beat).unwrap(), heartbeat().into());
     let status = types::SubscriptionStatusError::new(format!("{RETIRED} is retired"));
     assert_eq!(serde_json::from_str::<types::SubscriptionStatus>(reply).unwrap(), status.into());
-    assert_eq!(socket.close_frame().map(CloseFrame::code), Some(CloseCode::POLICY));
+    assert_eq!(socket.close_frame().map(CloseFrame::code), Some(CloseCode::POLICY_VIOLATION));
 }
 
 /// An operation layer sees the handshake as a request of the socket's operation, so a limit per sender or a timeout
@@ -563,7 +563,7 @@ async fn the_client_closes_with_the_frame_it_was_given() {
         }
     });
     let prices = client(&serve_service(service).await).open_feed().await.unwrap();
-    let frame = CloseFrame::new(CloseCode::NORMAL, "the shop closed for the night");
+    let frame = CloseFrame::new(CloseCode::NORMAL_CLOSURE, "the shop closed for the night");
     prices.close(frame.clone()).await.unwrap();
     let closed = async {
         loop {

@@ -17,7 +17,7 @@ pub fn labels_decode_client_message(
         ::honig::websocket::Message::Binary(_) => {
             Err(
                 ::honig::websocket::CloseFrame::new(
-                    ::honig::websocket::CloseCode::UNSUPPORTED,
+                    ::honig::websocket::CloseCode::UNSUPPORTED_DATA,
                     "no message is binary",
                 ),
             )
@@ -54,7 +54,7 @@ pub fn labels_decode_server_message(
         ::honig::websocket::Message::Text(_) => {
             Err(
                 ::honig::websocket::CloseFrame::new(
-                    ::honig::websocket::CloseCode::UNSUPPORTED,
+                    ::honig::websocket::CloseCode::UNSUPPORTED_DATA,
                     "no message is text",
                 ),
             )

@@ -87,5 +87,5 @@ async fn an_api_error_of_a_method_closes_with_1011() {
     socket.send(Message::Text("A-17 Oak shelf 49.90, solid oak, 180 cm wide".to_owned())).await.unwrap();
     while socket.recv().await.is_some() {}
     let frame = socket.close_frame().unwrap();
-    assert_eq!((frame.code(), frame.reason()), (CloseCode::INTERNAL, "Internal Server Error"));
+    assert_eq!((frame.code(), frame.reason()), (CloseCode::INTERNAL_ERROR, "Internal Server Error"));
 }

@@ -9,22 +9,22 @@ pub struct CloseCode(u16);
 
 impl CloseCode {
     /// `1000`: the purpose of the connection is fulfilled.
-    pub const NORMAL: Self = Self(1000);
+    pub const NORMAL_CLOSURE: Self = Self(1000);
     /// `1001`: the endpoint goes away, such as a server going down.
     pub const GOING_AWAY: Self = Self(1001);
     /// `1002`: the peer broke the protocol.
-    pub const PROTOCOL: Self = Self(1002);
+    pub const PROTOCOL_ERROR: Self = Self(1002);
     /// `1003`: a message of a type that the endpoint does not accept, such as binary where it accepts text.
-    pub const UNSUPPORTED: Self = Self(1003);
+    pub const UNSUPPORTED_DATA: Self = Self(1003);
     /// `1007`: a message that its type does not allow, such as text that is not UTF-8 or JSON that the channel does
     /// not declare.
-    pub const INVALID_DATA: Self = Self(1007);
+    pub const INVALID_FRAME_PAYLOAD_DATA: Self = Self(1007);
     /// `1008`: a message that the endpoint refuses by its policy.
-    pub const POLICY: Self = Self(1008);
+    pub const POLICY_VIOLATION: Self = Self(1008);
     /// `1009`: a message longer than the endpoint accepts.
-    pub const TOO_BIG: Self = Self(1009);
+    pub const MESSAGE_TOO_BIG: Self = Self(1009);
     /// `1011`: the server met a condition that stopped it.
-    pub const INTERNAL: Self = Self(1011);
+    pub const INTERNAL_ERROR: Self = Self(1011);
 
     /// Returns the code `code`, or `None` when no endpoint may send it: `1004` to `1006`, `1015` and codes outside the
     /// ranges of section 7.4.2 never appear on the wire.

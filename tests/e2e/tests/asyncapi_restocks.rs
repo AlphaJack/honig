@@ -104,7 +104,7 @@ async fn a_closed_connection_leaves_the_senders() {
     let mut socket = connect_to(shop.clone(), "/restocks/north").await.unwrap();
     let north = types::RestocksWarehouseWarehouse::North;
     assert!(shop.warehouses.get(&north).is_some());
-    socket.close(CloseFrame::new(CloseCode::NORMAL, "done")).await;
+    socket.close(CloseFrame::new(CloseCode::NORMAL_CLOSURE, "done")).await;
     while socket.recv().await.is_some() {}
     gone(&shop, north).await;
 }
@@ -115,7 +115,7 @@ async fn a_newer_connection_stays_after_the_older_one_closes() {
     let shop = Shop::default();
     let mut older = connect_to(shop.clone(), "/restocks/north").await.unwrap();
     let mut newer = connect_to(shop.clone(), "/restocks/north").await.unwrap();
-    older.close(CloseFrame::new(CloseCode::NORMAL, "replaced")).await;
+    older.close(CloseFrame::new(CloseCode::NORMAL_CLOSURE, "replaced")).await;
     while older.recv().await.is_some() {}
     let north = types::RestocksWarehouseWarehouse::North;
     let sender = shop.warehouses.get(&north).expect("the newer connection is kept");

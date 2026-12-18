@@ -107,14 +107,15 @@ impl Decoder {
     fn header(&self) -> Result<Option<Header>, Violation> {
         let [first, second, ..] = self.buf[..] else { return Ok(None) };
         if first & RSV != 0 {
-            return Err(violation(CloseCode::PROTOCOL, "a reserved bit is set and no extension was agreed"));
+            return Err(violation(CloseCode::PROTOCOL_ERROR, "a reserved bit is set and no extension was agreed"));
         }
-        let opcode = Opcode::from_bits(first & OPCODE).ok_or(violation(CloseCode::PROTOCOL, "a reserved opcode"))?;
+        let opcode =
+            Opcode::from_bits(first & OPCODE).ok_or(violation(CloseCode::PROTOCOL_ERROR, "a reserved opcode"))?;
         let fin = first & FIN != 0;
         let masked = second & MASKED != 0;
         if masked != (self.role == Role::Server) {
             let reason = if masked { "a server frame is masked" } else { "a client frame is not masked" };
-            return Err(violation(CloseCode::PROTOCOL, reason));
+            return Err(violation(CloseCode::PROTOCOL_ERROR, reason));
         }
         let (len, mut start) = match second & LEN {
             LEN_16 => {
@@ -132,13 +133,14 @@ impl Decoder {
             short => (u64::from(short), 2),
         };
         if opcode.is_control() && (!fin || len > MAX_CONTROL as u64) {
-            return Err(violation(CloseCode::PROTOCOL, "a control frame is fragmented or longer than 125 bytes"));
+            return Err(violation(CloseCode::PROTOCOL_ERROR, "a control frame is fragmented or longer than 125 bytes"));
         }
         // A control frame between fragments does not join the message, and the 125 bytes above bound it.
         let so_far = self.partial.as_ref().map_or(0, |p| p.data.len());
         let fits = |len: &usize| opcode.is_control() || so_far.saturating_add(*len) <= self.max_message;
         let len = usize::try_from(len).ok().filter(fits);
-        let len = len.ok_or(violation(CloseCode::TOO_BIG, "the message is longer than this endpoint accepts"))?;
+        let len =
+            len.ok_or(violation(CloseCode::MESSAGE_TOO_BIG, "the message is longer than this endpoint accepts"))?;
         let mask = if masked {
             let Some(key) = self.buf.get(start..start + MASK_LEN).and_then(|key| key.try_into().ok()) else {
                 return Ok(None);
@@ -159,14 +161,17 @@ impl Decoder {
             Opcode::Close => close_frame(&payload).map(|frame| Some(Event::Close(frame))),
             Opcode::Text | Opcode::Binary => {
                 if self.partial.is_some() {
-                    return Err(violation(CloseCode::PROTOCOL, "a new message starts before the last one ended"));
+                    return Err(violation(CloseCode::PROTOCOL_ERROR, "a new message starts before the last one ended"));
                 }
                 let text = header.opcode == Opcode::Text;
                 self.fragment(Partial { text, data: payload, checked: 0 }, header.fin)
             }
             Opcode::Continuation => {
                 let Some(mut partial) = self.partial.take() else {
-                    return Err(violation(CloseCode::PROTOCOL, "a continuation frame without a message to continue"));
+                    return Err(violation(
+                        CloseCode::PROTOCOL_ERROR,
+                        "a continuation frame without a message to continue",
+                    ));
                 };
                 partial.data.extend_from_slice(&payload);
                 self.fragment(partial, header.fin)
@@ -187,8 +192,8 @@ impl Decoder {
         if !partial.text {
             return Ok(Some(Event::Binary(data)));
         }
-        let text =
-            String::from_utf8(data.into()).map_err(|_not_utf8| violation(CloseCode::INVALID_DATA, INVALID_UTF8))?;
+        let text = String::from_utf8(data.into())
+            .map_err(|_not_utf8| violation(CloseCode::INVALID_FRAME_PAYLOAD_DATA, INVALID_UTF8))?;
         Ok(Some(Event::Text(text)))
     }
 }
@@ -202,7 +207,7 @@ fn checked_prefix(data: &[u8], fin: bool) -> Result<usize, Violation> {
     match simdutf8::compat::from_utf8(data) {
         Ok(_) => Ok(data.len()),
         Err(e) if e.error_len().is_none() && !fin => Ok(e.valid_up_to()),
-        Err(_) => Err(violation(CloseCode::INVALID_DATA, INVALID_UTF8)),
+        Err(_) => Err(violation(CloseCode::INVALID_FRAME_PAYLOAD_DATA, INVALID_UTF8)),
     }
 }
 
@@ -212,12 +217,13 @@ fn close_frame(payload: &[u8]) -> Result<Option<CloseFrame>, Violation> {
         return if payload.is_empty() {
             Ok(None)
         } else {
-            Err(violation(CloseCode::PROTOCOL, "a close frame of one byte"))
+            Err(violation(CloseCode::PROTOCOL_ERROR, "a close frame of one byte"))
         };
     };
     let code = CloseCode::new(u16::from_be_bytes(*code))
-        .ok_or_else(|| violation(CloseCode::PROTOCOL, "a close code that no endpoint may send"))?;
-    let reason = std::str::from_utf8(reason).map_err(|_not_utf8| violation(CloseCode::INVALID_DATA, INVALID_UTF8))?;
+        .ok_or_else(|| violation(CloseCode::PROTOCOL_ERROR, "a close code that no endpoint may send"))?;
+    let reason = std::str::from_utf8(reason)
+        .map_err(|_not_utf8| violation(CloseCode::INVALID_FRAME_PAYLOAD_DATA, INVALID_UTF8))?;
     Ok(Some(CloseFrame::new(code, reason)))
 }
 
@@ -270,7 +276,7 @@ mod tests {
     #[test]
     fn an_invalid_byte_fails_before_the_message_ends() {
         let bytes = frames(&[(false, Opcode::Text, &[0xFF])]);
-        assert_eq!(decode_all(&bytes).unwrap_err().code, CloseCode::INVALID_DATA);
+        assert_eq!(decode_all(&bytes).unwrap_err().code, CloseCode::INVALID_FRAME_PAYLOAD_DATA);
     }
 
     #[test]
@@ -281,11 +287,11 @@ mod tests {
             out
         };
         let cases: [(&str, BytesMut, CloseCode); 5] = [
-            ("unmasked", unmasked, CloseCode::PROTOCOL),
-            ("lone continuation", frames(&[(true, Opcode::Continuation, b"x")]), CloseCode::PROTOCOL),
-            ("fragmented ping", frames(&[(false, Opcode::Ping, b"")]), CloseCode::PROTOCOL),
-            ("one-byte close", frames(&[(true, Opcode::Close, &[3])]), CloseCode::PROTOCOL),
-            ("reserved close code", frames(&[(true, Opcode::Close, &[0x03, 0xED])]), CloseCode::PROTOCOL),
+            ("unmasked", unmasked, CloseCode::PROTOCOL_ERROR),
+            ("lone continuation", frames(&[(true, Opcode::Continuation, b"x")]), CloseCode::PROTOCOL_ERROR),
+            ("fragmented ping", frames(&[(false, Opcode::Ping, b"")]), CloseCode::PROTOCOL_ERROR),
+            ("one-byte close", frames(&[(true, Opcode::Close, &[3])]), CloseCode::PROTOCOL_ERROR),
+            ("reserved close code", frames(&[(true, Opcode::Close, &[0x03, 0xED])]), CloseCode::PROTOCOL_ERROR),
         ];
         for (name, bytes, code) in cases {
             assert_eq!(decode_all(&bytes).unwrap_err().code, code, "{name}");
@@ -297,7 +303,7 @@ mod tests {
         let mut decoder = Decoder::new(Role::Server, 4);
         let bytes = frames(&[(true, Opcode::Binary, b"12345")]);
         decoder.feed(Bytes::copy_from_slice(&bytes[..6]));
-        assert_eq!(decoder.next_event().unwrap_err().code, CloseCode::TOO_BIG);
+        assert_eq!(decoder.next_event().unwrap_err().code, CloseCode::MESSAGE_TOO_BIG);
     }
 
     /// A limit under 125 bytes bounds messages only: a close frame with a longer reason still arrives.
@@ -305,7 +311,7 @@ mod tests {
     fn a_control_frame_passes_a_message_limit_under_its_own() {
         let mut decoder = Decoder::new(Role::Server, 4);
         decoder.feed(frames(&[(true, Opcode::Close, b"\x03\xE8the shop closes for the night")]).freeze());
-        let close = CloseFrame::new(CloseCode::NORMAL, "the shop closes for the night");
+        let close = CloseFrame::new(CloseCode::NORMAL_CLOSURE, "the shop closes for the night");
         assert_eq!(decoder.next_event().unwrap(), Some(Event::Close(Some(close))));
     }
 
@@ -327,13 +333,13 @@ mod tests {
         let events = decode_all(&frames(&[(true, Opcode::Ping, &longest)])).unwrap();
         assert_eq!(events, [Event::Ping(Bytes::copy_from_slice(&longest))]);
         let longer = decode_all(&frames(&[(true, Opcode::Ping, &[1; 126])]));
-        assert_eq!(longer.unwrap_err().code, CloseCode::PROTOCOL);
+        assert_eq!(longer.unwrap_err().code, CloseCode::PROTOCOL_ERROR);
     }
 
     #[test]
     fn a_close_frame_gives_its_code_and_reason() {
         let bytes = frames(&[(true, Opcode::Close, b"\x03\xE8bye")]);
-        let close = CloseFrame::new(CloseCode::NORMAL, "bye");
+        let close = CloseFrame::new(CloseCode::NORMAL_CLOSURE, "bye");
         assert_eq!(decode_all(&bytes).unwrap(), [Event::Close(Some(close))]);
     }
 }
