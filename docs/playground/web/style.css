@@ -10,10 +10,10 @@
   --warn-bg: #fff6dc;
   --err: #b42318;
   --err-bg: #fdecea;
-  --t-key: #d73a49;
+  --t-key: #cf222e;
   --t-str: #032f62;
   --t-num: #005cc5;
-  --t-com: #6a737d;
+  --t-com: #636c76;
   --t-meta: #005cc5;
   --t-def: #6f42c1;
   --t-type: #6f42c1;
@@ -446,9 +446,10 @@ button:hover {
 .list li:hover {
   background: var(--panel);
 }
+/* The item selected as the open tab is: the accent marks it, the text keeps its contrast on the tint. */
 .list li[aria-selected="true"] {
   background: var(--accent-soft);
-  color: var(--accent);
+  box-shadow: inset 2px 0 0 var(--accent);
 }
 #items:focus-visible {
   outline: none;
