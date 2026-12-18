@@ -220,7 +220,7 @@ impl<T: Serialize + DeserializeOwned + Send + 'static> Items<T> {
     ///
     /// # Errors
     /// An item of a list does not encode. Or `framing` is `Multipart`, which is only decoded.
-    pub fn into_body(self, framing: Framing) -> Result<Body, ClientError> {
+    pub(crate) fn into_body(self, framing: Framing) -> Result<Body, ClientError> {
         let items = match self.0 {
             Repr::List(v) => {
                 let body = match framing {

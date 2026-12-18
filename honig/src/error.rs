@@ -70,7 +70,7 @@ impl ClientError {
     /// Returns a transport failure from the error of the HTTP client or from a message. The message contains the error
     /// and each of its causes (`error sending request: connection closed before message completed`). The own message of
     /// an HTTP client often says only which step failed.
-    pub fn transport<'e>(e: impl Into<Box<dyn std::error::Error + 'e>>) -> Self {
+    pub(crate) fn transport<'e>(e: impl Into<Box<dyn std::error::Error + 'e>>) -> Self {
         let e = e.into();
         let mut message = e.to_string();
         let mut cause = e.source();

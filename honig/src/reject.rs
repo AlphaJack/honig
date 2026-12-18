@@ -32,7 +32,7 @@ fn reason_phrase(status: u16) -> &'static str {
 impl Rejection {
     /// Returns a response with the status and the headers that the rejection carries. That is `Allow` for 405 and the
     /// headers of the [`ApiError`] that a layer or your handler returned.
-    pub fn response_head(&self) -> Response {
+    pub(crate) fn response_head(&self) -> Response {
         let mut r = crate::message::new_response(self.status());
         match self {
             Self::MethodNotAllowed(allow) => add_header(&mut r, "Allow", allow_header(allow).into()),
@@ -74,7 +74,7 @@ impl Rejection {
     }
 
     /// Returns the response for an [`ApiError`] that carries its own body. It goes out as it is, in `media`.
-    pub fn own_response(&self, media: &'static str) -> Option<Response> {
+    pub(crate) fn own_response(&self, media: &'static str) -> Option<Response> {
         let (Self::Layer(e) | Self::Handler(e)) = self else { return None };
         let bytes = e.body.clone()?;
         let mut r = self.response_head();
@@ -130,7 +130,7 @@ impl Rejection {
 
     /// Returns human-readable detail if there is any. A response that does not encode has none for the client: the
     /// encoder's error is the server's own (RFC 9457 section 5), and the event of the request records it.
-    pub fn detail(&self) -> Option<String> {
+    pub(crate) fn detail(&self) -> Option<String> {
         match self {
             Self::Encode(_) => None,
             Self::Layer(e) | Self::Handler(e) => e.text(),
