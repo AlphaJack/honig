@@ -800,15 +800,22 @@ mod tests {
 
     /// The attempts of [`Session::max_retries`] in the tests of reopening.
     const ATTEMPTS: u32 = 3;
+    /// The wait before the first attempt in the tests of reopening.
+    const RETRY: Duration = Duration::from_millis(1);
 
     /// What a session saw of a server that closes each socket: the messages it received, the close code of each
     /// [`super::ClientError::Reconnected`] in order, and the handshakes that the server saw.
     type Seen = (usize, Vec<Option<CloseCode>>, u32);
 
-    /// Returns what a session sees of a server that accepts each handshake and closes the socket with `1011`, after a
-    /// message on the handshakes that `sends` picks. With `requests` the session receives through
-    /// [`Session::request`], and the server waits for each request.
-    fn reconnect_until_end(sends: fn(u32) -> bool, requests: bool) -> Result<Seen, String> {
+    /// Returns what a session that waits `retry` before it reopens sees of a server that accepts each handshake and
+    /// closes the socket with `code`, after a message on the handshakes that `sends` picks. With `requests` the session
+    /// receives through [`Session::request`], and the server waits for each request.
+    fn reconnect_until_end(
+        sends: fn(u32) -> bool,
+        requests: bool,
+        code: CloseCode,
+        retry: Duration,
+    ) -> Result<Seen, String> {
         crate::block_on(async {
             let handshakes = Arc::new(AtomicU32::new(0));
             let server = {
@@ -827,7 +834,7 @@ mod tests {
                             if sends(handshake) {
                                 let _sent = socket.send(Message::Text(r#"{"sku":"A1"}"#.to_owned())).await;
                             }
-                            socket.close(CloseFrame::new(CloseCode::INTERNAL, "restarting")).await;
+                            socket.close(CloseFrame::new(code, "restarting")).await;
                             while socket.recv().await.is_some() {}
                         }))
                     }
@@ -841,7 +848,7 @@ mod tests {
                 .await
                 .map_err(|e| e.to_string())?
                 .max_retries(ATTEMPTS);
-            session.reconnect.retry = Duration::from_millis(1);
+            session.reconnect.retry = retry;
             let received = async {
                 let mut received = 0;
                 if requests {
@@ -874,7 +881,7 @@ mod tests {
     /// A server that closes each socket before any message ends the session after the attempts of one close.
     #[test]
     fn sockets_that_close_before_a_message_share_the_attempts() {
-        let (received, _, handshakes) = reconnect_until_end(|_| false, false).unwrap();
+        let (received, _, handshakes) = reconnect_until_end(|_| false, false, CloseCode::INTERNAL, RETRY).unwrap();
         assert_eq!(received, 0);
         assert_eq!(handshakes, 1 + ATTEMPTS);
     }
@@ -883,7 +890,8 @@ mod tests {
     /// subscribes again there.
     #[test]
     fn each_reconnect_is_returned_once_with_its_close_code() {
-        let (_, reconnected, handshakes) = reconnect_until_end(|handshake| handshake == 1, false).unwrap();
+        let (_, reconnected, handshakes) =
+            reconnect_until_end(|handshake| handshake == 1, false, CloseCode::INTERNAL, RETRY).unwrap();
         assert_eq!(reconnected, vec![Some(CloseCode::INTERNAL); handshakes as usize - 1]);
     }
 
@@ -891,7 +899,8 @@ mod tests {
     /// `ATTEMPTS` times.
     #[test]
     fn a_message_gives_back_the_attempts() {
-        let (received, _, handshakes) = reconnect_until_end(|handshake| handshake == 1, false).unwrap();
+        let (received, _, handshakes) =
+            reconnect_until_end(|handshake| handshake == 1, false, CloseCode::INTERNAL, RETRY).unwrap();
         assert_eq!(received, 1);
         assert_eq!(handshakes, 2 + ATTEMPTS);
     }
@@ -899,9 +908,206 @@ mod tests {
     /// A reply to a request gives back every attempt too.
     #[test]
     fn a_reply_gives_back_the_attempts() {
-        let (received, _, handshakes) = reconnect_until_end(|handshake| handshake == 1, true).unwrap();
+        let (received, _, handshakes) =
+            reconnect_until_end(|handshake| handshake == 1, true, CloseCode::INTERNAL, RETRY).unwrap();
         assert_eq!(received, 1);
         assert_eq!(handshakes, 2 + ATTEMPTS);
+    }
+
+    /// A socket that the server closes with `1000` ends the session: it does not open again.
+    #[test]
+    fn a_normal_close_ends_the_session() {
+        let (received, reconnected, handshakes) =
+            reconnect_until_end(|_| false, false, CloseCode::NORMAL, RETRY).unwrap();
+        assert_eq!((received, reconnected, handshakes), (0, vec![], 1));
+    }
+
+    /// The wait before each attempt is twice the one before.
+    #[test]
+    fn each_attempt_waits_twice_as_long() {
+        const FIRST: Duration = Duration::from_millis(20);
+        let started = std::time::Instant::now();
+        let (_, _, handshakes) = reconnect_until_end(|_| false, false, CloseCode::INTERNAL, FIRST).unwrap();
+        assert_eq!(handshakes, 1 + ATTEMPTS);
+        assert!(started.elapsed() >= FIRST * 7, "{:?}", started.elapsed());
+    }
+
+    /// Counts the wakes of a future that a test polls by hand.
+    #[derive(Default)]
+    struct Wakes(AtomicU32);
+
+    impl std::task::Wake for Wakes {
+        fn wake(self: Arc<Self>) {
+            self.0.fetch_add(1, Ordering::SeqCst);
+        }
+    }
+
+    /// Polls `future` until it is ready, or pending with no wake left to answer: its output when ready.
+    fn settle<F: Future + Unpin>(future: &mut F, wakes: &Arc<Wakes>) -> Option<F::Output> {
+        let waker = std::task::Waker::from(Arc::clone(wakes));
+        let mut cx = std::task::Context::from_waker(&waker);
+        loop {
+            let before = wakes.0.load(Ordering::SeqCst);
+            if let std::task::Poll::Ready(output) = std::pin::Pin::new(&mut *future).poll(&mut cx) {
+                return Some(output);
+            }
+            if wakes.0.load(Ordering::SeqCst) == before {
+                return None;
+            }
+        }
+    }
+
+    /// A request reads until the updates that wait for `recv` pass the limit of one message, and reads on, woken, each
+    /// time `recv` takes one: it gets its reply once `recv` took enough.
+    #[test]
+    fn a_request_reads_on_as_recv_takes_the_messages_before_it() {
+        const LIMIT: usize = 5 * UPDATE;
+        let server = tower::service_fn(|mut req: crate::Request| async move {
+            let accepted = match crate::websocket::handshake::accept_socket(&mut req) {
+                Ok(accepted) => accepted,
+                Err(refused) => return Ok::<_, Infallible>(refused),
+            };
+            Ok(accepted.open(SERVER_LIMIT, Keepalive::never(), |mut socket| async move {
+                let _request = socket.recv().await;
+                for _ in 0..UPDATES {
+                    let _sent = socket.send(Message::Text("u".repeat(UPDATE))).await;
+                }
+                let _sent = socket.send(Message::Text(r#"{"id":1}"#.to_owned())).await;
+                while socket.recv().await.is_some() {}
+            }))
+        });
+        let request = http::Request::get("http://shop.example.com/orders").body(crate::Body::default()).unwrap();
+        let session = crate::block_on(Session::open(BoxTransport::new(server), Signer::unsigned(request), LIMIT))
+            .unwrap()
+            .no_reconnect();
+        let order = serde_json::json!({"id": 1});
+        let mut reply = Box::pin(session.request::<serde_json::Value, Message>(&order, Some("/id"), Some("/id"), Ok));
+        let wakes = Arc::new(Wakes::default());
+        // Six updates of 100 bytes pass the limit of 500. Each update that `recv` takes lets the request read one
+        // more, and after the tenth the reply.
+        assert!(settle(&mut reply, &wakes).is_none(), "the request read past the limit");
+        for taken in 1..=5 {
+            let before = wakes.0.load(Ordering::SeqCst);
+            assert!(matches!(crate::block_on(session.recv()), Some(Ok(_))));
+            assert!(wakes.0.load(Ordering::SeqCst) > before, "the request is not woken after update {taken}");
+            let replied = settle(&mut reply, &wakes);
+            match taken {
+                5 => assert_eq!(replied.unwrap().unwrap(), serde_json::json!({"id": 1})),
+                _ => assert!(replied.is_none(), "the request read past the limit after update {taken}"),
+            }
+        }
+    }
+
+    /// A request fails once the socket it went out on closes, also when `recv` read the close and opened another.
+    #[test]
+    fn a_request_fails_when_recv_reopens_its_socket() {
+        let handshakes = Arc::new(AtomicU32::new(0));
+        let server = tower::service_fn(move |mut req: crate::Request| {
+            let handshake = handshakes.fetch_add(1, Ordering::SeqCst);
+            async move {
+                let accepted = match crate::websocket::handshake::accept_socket(&mut req) {
+                    Ok(accepted) => accepted,
+                    Err(refused) => return Ok::<_, Infallible>(refused),
+                };
+                Ok(accepted.open(BOTH_LIMIT, Keepalive::never(), move |mut socket| async move {
+                    if handshake == 0 {
+                        let _request = socket.recv().await;
+                        socket.close(CloseFrame::new(CloseCode::INTERNAL, "restarting")).await;
+                    }
+                    while socket.recv().await.is_some() {}
+                }))
+            }
+        });
+        crate::block_on(async {
+            let request = http::Request::get("http://shop.example.com/orders").body(crate::Body::default()).unwrap();
+            let mut session =
+                Session::open(BoxTransport::new(server), Signer::unsigned(request), BOTH_LIMIT).await.unwrap();
+            session.reconnect.retry = RETRY;
+            let order = serde_json::json!({"id": 1});
+            let reply = session.request::<serde_json::Value, Message>(&order, Some("/id"), Some("/id"), Ok);
+            let both = futures_util::future::join(session.recv(), reply);
+            let deadline = crate::transport::sleep(PATIENCE);
+            let (reconnected, reply) = match futures_util::future::select(std::pin::pin!(both), deadline).await {
+                futures_util::future::Either::Left((both, _)) => both,
+                futures_util::future::Either::Right(_) => panic!("the request waits on the new socket"),
+            };
+            assert!(matches!(reconnected, Some(Err(super::ClientError::Reconnected(Some(_))))), "{reconnected:?}");
+            assert!(matches!(reply, Err(super::ClientError::Transport(_))), "{reply:?}");
+        });
+    }
+
+    /// A message sent after the socket closed opens it again and goes out on the new socket.
+    #[test]
+    fn a_send_after_a_close_goes_out_on_a_new_socket() {
+        let handshakes = Arc::new(AtomicU32::new(0));
+        let server = tower::service_fn(move |mut req: crate::Request| {
+            let handshake = handshakes.fetch_add(1, Ordering::SeqCst);
+            async move {
+                let accepted = match crate::websocket::handshake::accept_socket(&mut req) {
+                    Ok(accepted) => accepted,
+                    Err(refused) => return Ok::<_, Infallible>(refused),
+                };
+                Ok(accepted.open(BOTH_LIMIT, Keepalive::never(), move |mut socket| async move {
+                    let received = socket.recv().await;
+                    if handshake == 0 {
+                        socket.close(CloseFrame::new(CloseCode::INTERNAL, "restarting")).await;
+                    } else if let Some(Ok(Message::Text(text))) = received {
+                        let _sent = socket.send(Message::Text(format!("got {text}"))).await;
+                    }
+                    while socket.recv().await.is_some() {}
+                }))
+            }
+        });
+        crate::block_on(async {
+            let request = http::Request::get("http://shop.example.com/stock").body(crate::Body::default()).unwrap();
+            let mut session =
+                Session::open(BoxTransport::new(server), Signer::unsigned(request), BOTH_LIMIT).await.unwrap();
+            session.reconnect.retry = RETRY;
+            let order = serde_json::json!({"sku": "A1"});
+            let refused = session.request::<serde_json::Value, Message>(&order, None, None, Ok).await;
+            assert!(refused.is_err(), "{refused:?}");
+            session.send(Message::Text("restock A1".to_owned())).await.unwrap();
+            assert!(matches!(session.recv().await, Some(Err(super::ClientError::Reconnected(_)))));
+            assert_eq!(session.recv().await.unwrap().unwrap(), Message::Text("got restock A1".to_owned()));
+        });
+    }
+
+    /// A request that gets its reply leaves the other requests waiting for theirs.
+    #[test]
+    fn a_reply_leaves_the_other_requests_waiting() {
+        let server = tower::service_fn(|mut req: crate::Request| async move {
+            let accepted = match crate::websocket::handshake::accept_socket(&mut req) {
+                Ok(accepted) => accepted,
+                Err(refused) => return Ok::<_, Infallible>(refused),
+            };
+            Ok(accepted.open(BOTH_LIMIT, Keepalive::never(), |mut socket| async move {
+                let _requests = (socket.recv().await, socket.recv().await);
+                let _sent = socket.send(Message::Text(r#"{"id":1}"#.to_owned())).await;
+                let _next = socket.recv().await;
+                let _sent = socket.send(Message::Text(r#"{"id":2}"#.to_owned())).await;
+                while socket.recv().await.is_some() {}
+            }))
+        });
+        crate::block_on(async {
+            let request = http::Request::get("http://shop.example.com/orders").body(crate::Body::default()).unwrap();
+            let session =
+                Session::open(BoxTransport::new(server), Signer::unsigned(request), BOTH_LIMIT).await.unwrap();
+            let (first, second) = (serde_json::json!({"id": 1}), serde_json::json!({"id": 2}));
+            let second = session.request::<serde_json::Value, Message>(&second, Some("/id"), Some("/id"), Ok);
+            let first = async {
+                let reply = session.request::<serde_json::Value, Message>(&first, Some("/id"), Some("/id"), Ok).await;
+                session.send(Message::Text("next".to_owned())).await.unwrap();
+                reply
+            };
+            let both = futures_util::future::join(second, first);
+            let deadline = crate::transport::sleep(PATIENCE);
+            let (second, first) = match futures_util::future::select(std::pin::pin!(both), deadline).await {
+                futures_util::future::Either::Left((both, _)) => both,
+                futures_util::future::Either::Right(_) => panic!("a request waits for ever"),
+            };
+            assert_eq!(first.unwrap(), serde_json::json!({"id": 1}));
+            assert_eq!(second.unwrap(), serde_json::json!({"id": 2}));
+        });
     }
 
     /// A client pings a quiet server unless told otherwise.
