@@ -240,3 +240,15 @@ fn an_additional_operation_has_its_callbacks() {
         .collect();
     assert_eq!(callbacks, ["productCopied"]);
 }
+
+/// A parameter of the operation replaces the one of its path item with the same `in` and `name`, also where `in` is
+/// none that Honig knows.
+#[test]
+fn an_operation_parameter_replaces_the_one_of_its_path_item() {
+    let param = |name: &str, location: &str| json!({"name": name, "in": location, "schema": {"type": "string"}});
+    let mut paths = get(&json!({"parameters": [param("sku", "header"), param("lot", "shelf")]}));
+    paths["/p"]["parameters"] = json!([param("SKU", "header"), param("lot", "shelf"), param("lot", "query")]);
+    let (api, _) = api(&paths, &json!({}));
+    let wires: Vec<&str> = api.http.operations[0].params.iter().map(|p| p.wire.as_str()).collect();
+    assert_eq!(wires, ["sku", "lot", "lot"]);
+}

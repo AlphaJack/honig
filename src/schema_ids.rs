@@ -506,16 +506,21 @@ mod tests {
         assert_eq!(dynamic.resource_of(&Pointer::from_escaped("/components/schemas/Ab")), Pointer::from_escaped(""));
     }
 
-    /// Two schemas of one resource may both declare a `$dynamicAnchor`: each site of a generic picks one.
+    /// Two schemas of one resource may both declare a `$dynamicAnchor`: each site of a generic picks one. A plain
+    /// `$anchor` of that name beside one is an error.
     #[test]
     fn two_dynamic_anchors_of_one_name_are_no_error() {
-        let mut doc = json!({"openapi": "3.2.0", "components": {"schemas": {
-            "Page": {"$id": "https://shop.example.com/page", "$defs": {
-                "a": {"$dynamicAnchor": "item"}, "b": {"$dynamicAnchor": "item"}}}
-        }}});
-        let mut diags = crate::diag::Diagnostics::default();
-        rebase(&mut doc, &mut diags);
-        assert!(!diags.has_errors(), "{diags:?}");
+        let refused = |second: &str| {
+            let mut doc = json!({"openapi": "3.2.0", "components": {"schemas": {
+                "Page": {"$id": "https://shop.example.com/page", "$defs": {
+                    "a": {"$dynamicAnchor": "item"}, "b": {second: "item"}}}
+            }}});
+            let mut diags = crate::diag::Diagnostics::default();
+            rebase(&mut doc, &mut diags);
+            diags.has_errors()
+        };
+        assert!(!refused("$dynamicAnchor"));
+        assert!(refused("$anchor"));
     }
 
     /// A `$dynamicRef` to a pointer, or to a plain `$anchor`, is a `$ref`. One beside a `$ref` joins `allOf`.

@@ -214,6 +214,19 @@ mod tests {
         assert!(union(&schema).is_some(), "without `else` the branches are the union");
     }
 
+    /// Conditionals make a union only when each tests the same property for values of its own.
+    #[test]
+    fn conditionals_on_two_properties_or_one_value_are_no_union() {
+        let member = |property: &str, value: &str, then: &str| json!({"if": {"properties": {property: {"const": value}}}, "then": {"required": [then]}});
+        let schema = |members: Value| {
+            json!({"type": "object", "required": ["kind", "region"], "allOf": members,
+                "properties": {"kind": {"type": "string"}, "region": {"type": "string"}}})
+        };
+        assert!(union(&schema(json!([member("kind", "a", "x"), member("kind", "b", "y")]))).is_some());
+        assert!(union(&schema(json!([member("kind", "a", "x"), member("region", "b", "y")]))).is_none());
+        assert!(union(&schema(json!([member("kind", "a", "x"), member("kind", "a", "y")]))).is_none());
+    }
+
     /// A keyword of the `then` that a branch cannot hold leaves the conditional as it is: no limit is dropped.
     #[test]
     fn a_then_with_another_keyword_stays_a_runtime_check() {

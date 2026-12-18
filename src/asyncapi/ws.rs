@@ -746,12 +746,16 @@ components:
             .replace("address: /v1/orders", "address: /v1/{region}/orders")
     }
 
-    /// An address parameter keeps its `default`, which a client may leave it at.
+    /// An address parameter keeps its `default`, which a client may leave it at. One without a `default` has none.
     #[test]
     fn an_address_parameter_keeps_its_default() {
-        let (api, _) = ir(&regional("{enum: [eu, us], default: eu}"));
-        let region = api.http.handshakes[0].params.iter().find(|p| p.wire == "region").unwrap();
-        assert_eq!(region.default, Some(json!("eu")));
+        let text =
+            regional("{enum: [eu, us], default: eu}").replace("/v1/{region}/orders", "/v1/{region}/{shop}/orders");
+        let (api, _) = ir(&text);
+        let default =
+            |wire: &str| api.http.handshakes[0].params.iter().find(|p| p.wire == wire).unwrap().default.clone();
+        assert_eq!(default("region"), Some(json!("eu")));
+        assert_eq!(default("shop"), None);
     }
 
     /// A `default` outside the `enum` of its parameter fails at its pointer.
