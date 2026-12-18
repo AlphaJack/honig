@@ -8,8 +8,8 @@
 use serde_json::{Map, Value, json};
 
 use crate::diag::Diagnostics;
-use crate::json::{Fields, Keyword, Member, Pointer, join, unescape_token};
-use crate::upgrade::Move;
+use crate::json::{Fields, Keyword, Member, Pointer, join, referred_component, unescape_token};
+use crate::upgrade::{Move, moved};
 
 /// A channel: the messages that go over one address.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -273,9 +273,7 @@ impl Reader<'_, '_> {
             let name = item
                 .keyword(Member::Ref)
                 .and_then(Value::as_str)
-                .and_then(|r| r.strip_prefix("#/components/securitySchemes/"))
-                .filter(|n| !n.contains('/'))
-                .map(unescape_token)
+                .and_then(|r| referred_component(r, Member::SecuritySchemes))
                 .or_else(|| self.component_of(item));
             let Some(name) = name else {
                 self.diags.warning(
@@ -608,13 +606,10 @@ impl Reader<'_, '_> {
             return Some(read(name, None));
         }
         let payload = message.keyword(Member::Payload).cloned().unwrap_or_else(|| json!({}));
-        if let Some(target) = payload
-            .keyword(Member::Ref)
-            .and_then(Value::as_str)
-            .and_then(|r| r.strip_prefix("#/components/schemas/"))
-            .filter(|t| !t.contains('/'))
+        if let Some(target) =
+            payload.keyword(Member::Ref).and_then(Value::as_str).and_then(|r| referred_component(r, Member::Schemas))
         {
-            return Some(read(unescape_token(target), None));
+            return Some(read(target, None));
         }
         let schema = self.payload(&payload, &join(&at, Member::Payload.as_str()));
         // A schema of the message's name may be another: the payload then takes the next free number.
@@ -756,13 +751,20 @@ fn upgrade_schema(schema: &mut Value, at: &Pointer, parent: &str, diags: &mut Di
     match schema {
         Value::Object(obj) => {
             if let Some(Value::String(reference)) = obj.get_mut(Keyword::Ref.as_str()) {
-                if let Some(rest) =
-                    reference.strip_prefix("#/components/messages/").and_then(|r| r.strip_suffix("/payload"))
+                let target = reference.strip_prefix('#').map(Pointer::from_escaped).unwrap_or_default();
+                let definitions = join(&Pointer::root(), Keyword::Definitions.as_str());
+                let schemas = join(&join(&Pointer::root(), Member::Components.as_str()), Member::Schemas.as_str());
+                if let Some(message) = target
+                    .parent()
+                    .filter(|_| target.last_token() == Member::Payload.as_str())
+                    .and_then(|m| m.component_key(Member::Messages))
                 {
-                    *reference = format!("#/components/schemas/{rest}");
-                } else if let Some(rest) = reference.strip_prefix("#/definitions/") {
-                    *reference = format!("#/$defs/{rest}");
-                } else if !reference.starts_with("#/components/schemas/") {
+                    *reference = format!("#{}", Pointer::component(Member::Schemas, &message));
+                } else if let Some(defs) =
+                    moved(&target, std::iter::once((&definitions, &join(&Pointer::root(), Keyword::Defs.as_str()))))
+                {
+                    *reference = format!("#{defs}");
+                } else if !target.starts_with(&schemas) || target == schemas {
                     diags.warning(
                         join(at, Keyword::Ref.as_str()),
                         format!(

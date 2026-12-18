@@ -4,7 +4,7 @@ use serde_json::Value;
 
 use super::names::Name;
 use super::types::{Builder, Kind, Leaf, Ty};
-use crate::json::{Category, Fields, Keyword, Member, Pointer, join};
+use crate::json::{Category, Fields, Keyword, Member, Pointer, join, referred_component};
 
 pub(crate) use super::encoding::MediaKind;
 
@@ -171,8 +171,8 @@ pub(crate) fn xml_root(
     let component = schema
         .and_then(|s| s.keyword(Keyword::Ref))
         .and_then(Value::as_str)
-        .and_then(|r| r.strip_prefix("#/components/schemas/"))
-        .map(|c| Name::new(&crate::json::unescape_token(c)));
+        .and_then(|r| referred_component(r, Member::Schemas))
+        .map(|c| Name::new(&c));
     let name = match (xml.name, component) {
         (Some(n), _) => n,
         (None, Some(c)) => c.pascal(),

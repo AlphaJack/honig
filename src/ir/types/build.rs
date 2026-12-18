@@ -742,7 +742,7 @@ impl<'a> Builder<'a> {
             .and_then(|p| pointer(&self.doc.root, p))
             .and_then(|t| t.keyword(Keyword::DynamicAnchor))
             .and_then(Value::as_str)
-            .filter(|a| r.starts_with("#/") || r.strip_prefix('#') == Some(*a))
+            .filter(|a| r.strip_prefix('#').is_some_and(|f| f.starts_with('/') || f == *a))
             .map(String::from);
         (ptr, anchor)
     }

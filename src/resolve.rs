@@ -12,7 +12,7 @@ use serde_json::{Map, Value, json};
 
 use crate::diag::Diagnostics;
 use crate::error::Error;
-use crate::json::{Fields, Keyword, Member, Pointer, escape_token, is_data, join, pointer};
+use crate::json::{Fields, Keyword, Member, Pointer, is_data, join, pointer};
 use crate::walk::{self, Obj, Visit};
 
 /// Can the generator fetch `http(s)` refs: built with `remote-refs` for `x86_64` or `aarch64`?
@@ -518,7 +518,7 @@ impl Inliner<'_, '_> {
                 let ref_at = join(at, Member::Ref.as_str());
                 if self.stack.contains(&key) {
                     let name = self.name(&key);
-                    o.insert("$ref".to_owned(), json!(format!("#/components/schemas/{}", escape_token(&name))));
+                    o.insert("$ref".to_owned(), json!(format!("#{}", Pointer::component(Member::Schemas, &name))));
                     return;
                 }
                 let Some(mut target) = fetch(&r, self.base, &mut self.cache, self.diags, &ref_at) else {
