@@ -1,0 +1,12 @@
+title: Honig
+description: Generates a typed Rust client and server from an AsyncAPI 3.0 or 3.1 description, with WebSocket and HTTP channels.
+links:
+  websiteUrl: https://alphajack.github.io/honig/
+  docsUrl: https://alphajack.github.io/honig/asyncapi.html
+  repoUrl: https://github.com/AlphaJack/honig
+filters:
+  language: Rust
+  technology:
+    - Rust
+  categories:
+    - code-generator
