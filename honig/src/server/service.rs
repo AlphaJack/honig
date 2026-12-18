@@ -468,7 +468,7 @@ where
         Remote::of(&head.headers).adopt(event.span());
         #[cfg(feature = "websocket")]
         if op.socket && !crate::websocket::handshake::origin_allowed(&head) {
-            return refused(config, operation, &method, &event, Rejection::ForeignOrigin, accept_of(&head.headers));
+            return refused(config, operation, &method, &event, Rejection::CrossOrigin, accept_of(&head.headers));
         }
         let Some(mut satisfied) = crate::server::auth::check_auth(&head.headers, raw_query, op.security) else {
             return refused(config, operation, &method, &event, Rejection::Unauthorized, accept_of(&head.headers));
