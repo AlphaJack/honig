@@ -18,8 +18,9 @@ use crate::json::{Fields, Keyword, Member, Pointer, join};
 pub(crate) fn read(channels: &[Channel], openapi: &mut Value, diags: &mut Diagnostics) -> Vec<Placed> {
     let mut schemas =
         openapi[Member::Components.as_str()][Member::Schemas.as_str()].as_object().cloned().unwrap_or_default();
-    let (mut paths, mut placed) = (Map::new(), vec![]);
+    let (mut paths, mut placed, mut warned) = (Map::new(), vec![], vec![]);
     for channel in channels.iter().filter(|c| c.servers.iter().any(Server::is_http)) {
+        let server = server_security(channel, &mut warned, diags);
         let Some(address) = &channel.address else {
             diags.warning(
                 join(&channel.pointer, Member::Address.as_str()),
@@ -62,7 +63,7 @@ pub(crate) fn read(channels: &[Channel], openapi: &mut Value, diags: &mut Diagno
                     json!({ "200": { Member::Description.as_str(): "One item per message.", Member::Content.as_str(): content(&sent, true, diags) } })
                 }
             };
-            if let Some(security) = security(channel, &ops, diags) {
+            if let Some(security) = security(server, &ops, diags) {
                 op[Member::Security.as_str()] = security;
             }
             let source = join(&Pointer::from_escaped("/operations"), &ops[0].key);
@@ -293,11 +294,39 @@ fn parameters(
     out
 }
 
-/// Returns the `security` of the request of `ops` on `channel`: that of its first HTTP server and the one that every
-/// operation of `ops` lists, each alternative of the one with each of the other. Operations of `ops` that list
-/// different `security` warn, and the request checks that of the server.
-fn security(channel: &Channel, ops: &[&Operation], diags: &mut Diagnostics) -> Option<Value> {
-    let server = channel.servers.iter().filter(|s| s.is_http()).find_map(|s| s.security.as_ref());
+/// Returns the `security` of the first HTTP server of `channel` that lists one. Each other HTTP server of `channel`
+/// that lists different `security`, or none, warns once: `warned` keeps the keys of those that did.
+fn server_security<'c>(
+    channel: &'c Channel,
+    warned: &mut Vec<String>,
+    diags: &mut Diagnostics,
+) -> Option<&'c Security> {
+    let http: Vec<&Server> = channel.servers.iter().filter(|s| s.is_http()).collect();
+    let first = http.iter().find_map(|s| s.security.as_ref())?;
+    for other in http.iter().filter(|s| s.security.as_ref().map(|s| &s.schemes) != Some(&first.schemes)) {
+        if warned.contains(&other.key) {
+            continue;
+        }
+        warned.push(other.key.clone());
+        let at = other
+            .security
+            .as_ref()
+            .map_or_else(|| join(&Pointer::from_escaped("/servers"), &other.key), |s| s.pointer.clone());
+        diags.warning(
+            at,
+            format!(
+                "each request checks the `security` at {} of the first server: this server lists other",
+                first.pointer
+            ),
+        );
+    }
+    Some(first)
+}
+
+/// Returns the `security` of the request of `ops`: that of `server` and the one that every operation of `ops` lists,
+/// each alternative of the one with each of the other. Operations of `ops` that list different `security` warn, and
+/// the request checks that of the server.
+fn security(server: Option<&Security>, ops: &[&Operation], diags: &mut Diagnostics) -> Option<Value> {
     let first = ops.first().and_then(|o| o.security.as_ref());
     let operation = if ops.iter().all(|o| o.security.as_ref().map(|s| &s.schemes) == first.map(|s| &s.schemes)) {
         first
@@ -573,5 +602,34 @@ operations:
         let parameters = &openapi["paths"]["/employees"]["get"]["parameters"];
         assert_eq!(parameters[0]["name"], "companyId");
         assert_eq!(parameters[0]["required"], true);
+    }
+
+    /// Every request checks the `security` of the first HTTP server that lists one. Each other HTTP server of the
+    /// channel that lists different `security`, or none, warns once.
+    #[test]
+    fn a_server_with_other_security_warns_once() {
+        let (openapi, diags) = read(
+            r"
+asyncapi: 3.1.0
+info: {title: Shop, version: 1.0.0}
+servers:
+  shop: {host: shop.example.com, protocol: https, security: [{$ref: '#/components/securitySchemes/partner'}]}
+  backoffice: {host: backoffice.example.com, protocol: https, security: [{$ref: '#/components/securitySchemes/staff'}]}
+  intranet: {host: intranet.example.com, protocol: http}
+channels:
+  orders: {address: /orders}
+  returns: {address: /returns}
+operations:
+  placeOrder: {action: receive, channel: {$ref: '#/channels/orders'}}
+  returnOrder: {action: receive, channel: {$ref: '#/channels/returns'}}
+components:
+  securitySchemes:
+    partner: {type: httpApiKey, name: X-Partner-Key, in: header}
+    staff: {type: http, scheme: bearer}
+",
+        );
+        assert_eq!(openapi["paths"]["/orders"]["post"]["security"], json!([{"partner": []}]));
+        let warned: Vec<&str> = diags.iter().map(|d| d.pointer.as_str()).collect();
+        assert_eq!(warned, ["/servers/backoffice/security", "/servers/intranet"]);
     }
 }
