@@ -79,6 +79,8 @@ mod xml;
 #[cfg(feature = "xml")]
 mod xml_tree;
 
+#[cfg(feature = "server")]
+pub use auth::Presented;
 #[cfg(feature = "base64")]
 pub use base64::Base64Url;
 pub use binary::Binary;
