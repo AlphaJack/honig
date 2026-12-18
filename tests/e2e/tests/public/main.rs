@@ -20,8 +20,7 @@ use shop::{AccountId, Shop};
 mod oauth;
 mod orders;
 mod shared;
-#[path = "../support/wide_events.rs"]
-mod wide_events;
+use crate::wide_events;
 
 use self::shared::shop;
 

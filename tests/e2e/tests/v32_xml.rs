@@ -1,7 +1,7 @@
 //! Hand-written checks for the `xml` fixture: 3.2 `nodeType: cdata` and `none`, and XML bodies that are a list or a
 //! value inside one root element.
 
-mod support;
+use crate::support;
 
 use e2e::v32_xml::api::{self, operations as ops, types};
 use honig::__private::Message;

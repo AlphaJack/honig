@@ -10,7 +10,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use futures_util::StreamExt as _;
 
-use crate::{Shop, api};
+use super::{Shop, api};
 
 /// A request of the staff to the catalog.
 fn request(method: &str, uri: &str, if_match: Option<&str>, body: Body) -> honig::Request {

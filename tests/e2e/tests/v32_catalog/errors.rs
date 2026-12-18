@@ -1,6 +1,6 @@
 //! A refused request: its body names the pointer and the rule, never the value that it refuses.
 
-use crate::{Shop, api};
+use super::{Shop, api};
 use honig::Body;
 use honig::http::Request;
 

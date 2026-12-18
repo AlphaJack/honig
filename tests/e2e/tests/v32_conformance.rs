@@ -1,7 +1,7 @@
 //! Spec rules the roundtrip tests cannot see: client and server would agree
 //! with each other while both differ from the spec. Each test cites its rule.
 
-mod support;
+use crate::support;
 
 use honig::__private::new_request;
 use honig::__private::new_response;

@@ -12,8 +12,7 @@ use e2e::v32_validation::api::{self, operations as ops, types};
 use honig::http::StatusCode;
 use serde_json::json;
 
-#[path = "support/wide_events.rs"]
-mod wide_events;
+use crate::wide_events;
 
 /// The customer server. It keeps each body that the import received.
 #[derive(Default)]

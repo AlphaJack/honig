@@ -1,7 +1,7 @@
 //! A non-array `schema` on SSE or JSON Lines types each item. SSE comment
 //! blocks (heartbeats) carry no item.
 
-mod support;
+use crate::support;
 
 use e2e::v32_sse_items::api::Problem;
 use e2e::v32_sse_items::api::{self, operations as ops, types};

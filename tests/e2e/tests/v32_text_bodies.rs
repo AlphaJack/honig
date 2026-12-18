@@ -1,9 +1,8 @@
 //! A text body whose schema has limits: the server decodes it through the type of that schema and the client cannot
 //! build one outside them.
 
-mod support;
-#[path = "support/wide_events.rs"]
-mod wide_events;
+use crate::support;
+use crate::wide_events;
 
 use honig::__private::body_response;
 use honig::__private::new_request;

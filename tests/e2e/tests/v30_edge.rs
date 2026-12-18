@@ -1,6 +1,6 @@
 //! Hand-written checks for the `edge` fixture.
 
-mod support;
+use crate::support;
 
 use assert_matches::assert_matches;
 use honig::__private::new_request;
