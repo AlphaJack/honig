@@ -36,7 +36,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
         with:
           toolchain: "stable"
       - name: Cache cargo registry and target
@@ -45,7 +45,7 @@ jobs:
           # A cache whose key matches is never saved again: a new build command needs a new key.
           shared-key: mutants-all-features
       - name: Install cargo-nextest
-        uses: taiki-e/install-action@9f78f439ff4ba5688fff80825994fe9316579347 # v2.90.17
+        uses: taiki-e/install-action@b1bff72f9b577aab3eca17ec2d85fb5926c2c457 # v2.90.19
         with:
           tool: cargo-nextest
       # The packages and features of the baseline build of cargo-mutants: other features build the dependencies again.
@@ -69,7 +69,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
         with:
           toolchain: "stable"
           components: rust-analyzer
@@ -79,7 +79,7 @@ jobs:
           shared-key: mutants-all-features
           save-if: false
       - name: Install cargo-nextest and cargo-mutants
-        uses: taiki-e/install-action@9f78f439ff4ba5688fff80825994fe9316579347 # v2.90.17
+        uses: taiki-e/install-action@b1bff72f9b577aab3eca17ec2d85fb5926c2c457 # v2.90.19
         with:
           tool: cargo-nextest,cargo-mutants
       - name: Mutate
