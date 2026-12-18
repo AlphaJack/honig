@@ -1,5 +1,6 @@
-# A mutant of the generator or the runtime runs every package's tests: `tests/e2e` exercises both.
-test_workspace = true
+# A mutant of the generator or the runtime runs the tests of the packages that catch mutants: `tests/e2e` exercises
+# both, and the playground builds the scaffold.
+test_package = ["cargo-honig", "honig", "e2e", "honig-playground"]
 
 # Not the generated code of `tests/e2e` and `examples/shop`: an edit to it is stale, so `tests/regen.rs` catches
 # every mutant of it.
