@@ -141,7 +141,7 @@ pub use stream::{Framing, ItemSink, ItemStream, Items, Streamed};
 pub use tower_service::Service;
 pub use trace_context::trace_id;
 pub use transport::browser;
-pub use transport::{MaybeSend, Pending, block_on};
+pub use transport::{BoxFuture, MaybeSend, block_on};
 #[cfg(feature = "url")]
 pub use url;
 #[cfg(feature = "uuid")]
@@ -202,7 +202,7 @@ pub mod __private {
     #[cfg(feature = "server")]
     pub use crate::server::serve::*;
     #[cfg(feature = "server")]
-    pub use crate::server::service::{BoxFuture, CatchUnwind, Operations};
+    pub use crate::server::service::{CatchUnwind, Operations};
     pub use crate::servers::*;
     pub use crate::source::*;
     pub use crate::status::*;

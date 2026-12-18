@@ -38,8 +38,8 @@ impl From<Problem> for ::honig::ApiError {
 }
 pub mod webhooks {
     use ::honig::__private::{
-        Arrived, BoxFuture, Call, OperationSpec, Operations, Routed, Sealed, Spans,
-        Verdict, new_response,
+        Arrived, Call, OperationSpec, Operations, Routed, Sealed, Spans, Verdict,
+        new_response,
     };
     use ::honig::http;
     use super::super::operations as ops;
@@ -139,7 +139,7 @@ pub mod webhooks {
             scheme: &'static str,
             credential: &'r str,
             request: &'r ::honig::Request,
-        ) -> BoxFuture<'r, Result<Verdict<SchemeValue<A>>, ::honig::ApiError>> {
+        ) -> ::honig::BoxFuture<'r, Result<Verdict<SchemeValue<A>>, ::honig::ApiError>> {
             let api = &*self.api;
             Box::pin(async move {
                 match scheme {
@@ -159,7 +159,7 @@ pub mod webhooks {
             self: ::std::sync::Arc<Self>,
             req: ::honig::Request,
             call: OpCall<A>,
-        ) -> BoxFuture<'static, ::honig::Response> {
+        ) -> ::honig::BoxFuture<'static, ::honig::Response> {
             let webhook = self.webhook;
             Box::pin(
                 call

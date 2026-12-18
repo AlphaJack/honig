@@ -28,11 +28,11 @@
     reason = "a map whose values have only read-only properties sends `{}` for each key in a request"
 )]
 pub use ::honig::{
-    ApiError, Base64Url, Body, BuildError, Bytes, Checked, ClientError, DateStr,
-    DateTimeLocalStr, DateTimeStr, Decimal, Decimal128, Decimal128Str, DecimalStr,
-    DurationStr, EmailStr, FullTime, HandlerRequest, HostnameStr, HttpDateStr,
-    IdnEmailStr, IdnHostnameStr, IriReferenceStr, IriStr, JsonPointerStr, Keyword,
-    Operation, RegexStr, Rejection, RelativeJsonPointerStr, Request, Response,
+    ApiError, Base64Url, Body, BoxFuture, BuildError, Bytes, Checked, ClientError,
+    DateStr, DateTimeLocalStr, DateTimeStr, Decimal, Decimal128, Decimal128Str,
+    DecimalStr, DurationStr, EmailStr, FullTime, HandlerRequest, HostnameStr,
+    HttpDateStr, IdnEmailStr, IdnHostnameStr, IriReferenceStr, IriStr, JsonPointerStr,
+    Keyword, Operation, RegexStr, Rejection, RelativeJsonPointerStr, Request, Response,
     SatisfiedSecurity, ServerUrl, Set, TimeLocalStr, Transport, Unset, UriReferenceStr,
     UriTemplateStr, UuidStr, http, ipnet, send, url,
 };

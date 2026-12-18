@@ -19,7 +19,7 @@ use crate::source::BodySource;
 #[cfg(feature = "server")]
 use crate::source::drive;
 use crate::waker::register;
-use crate::{ByteStream, ClientError, Pending};
+use crate::{BoxFuture, ByteStream, ClientError};
 
 /// The bytes after an upgrade, which [`hyper_upgrades`](super::hyper_upgrades) puts beside the body of the request:
 /// the body stays the HTTP body, so a route that opens no socket reads and answers it as usual.
@@ -215,10 +215,10 @@ pub struct Socket {
     /// The close frame of the peer.
     closed: Option<CloseFrame>,
     /// The deadline of the peer's close frame, once this end sent its own.
-    closing: Option<Pending<'static, ()>>,
+    closing: Option<BoxFuture<'static, ()>>,
     keepalive: Keepalive,
     /// The end of the current wait of the keepalive.
-    quiet: Option<Pending<'static, ()>>,
+    quiet: Option<BoxFuture<'static, ()>>,
     /// The peer sent bytes since the current wait began.
     heard: bool,
     /// The current wait is for the answer to a ping.
@@ -573,7 +573,7 @@ pub(crate) fn queue() -> (Writer, Reader) {
 /// The body of the response that drives `session` and carries the frames that it sends.
 #[cfg(feature = "server")]
 struct SessionBody {
-    run: Option<Pending<'static, ()>>,
+    run: Option<BoxFuture<'static, ()>>,
     frames: Reader,
 }
 
@@ -621,7 +621,7 @@ where
     Fut: Future<Output = ()> + MaybeSend + 'static,
 {
     let role = Role::Server;
-    let run: Pending<'static, ()> = Box::pin(session(socket(inbound, out, role, max_message)));
+    let run: BoxFuture<'static, ()> = Box::pin(session(socket(inbound, out, role, max_message)));
     crate::Body::stream(ByteStream::new(SessionBody { run: Some(run), frames }))
 }
 

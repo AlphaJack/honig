@@ -28,9 +28,9 @@
     reason = "a map whose values have only read-only properties sends `{}` for each key in a request"
 )]
 pub use ::honig::{
-    ApiError, Binary, Body, Bytes, ClientError, Credential, Granted, HandlerRequest,
-    Operation, Presents, Rejection, Request, Response, SatisfiedSecurity, ServerUrl, Set,
-    SetCookie, Transport, Undeclared, Unset, http, send,
+    ApiError, Binary, Body, BoxFuture, Bytes, ClientError, Credential, Granted,
+    HandlerRequest, Operation, Presents, Rejection, Request, Response, SatisfiedSecurity,
+    ServerUrl, Set, SetCookie, Transport, Undeclared, Unset, http, send,
 };
 pub mod types;
 pub mod operations;

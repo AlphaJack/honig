@@ -18,7 +18,7 @@ pub trait MaybeSync: Sync {}
 impl<T: Sync + ?Sized> MaybeSync for T {}
 
 /// A future that is `Send` except on `wasm32`.
-pub type Pending<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
+pub type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
 
 /// Returns the time since the first call: a clock that never goes back.
 #[cfg(all(feature = "client", feature = "base64"))]

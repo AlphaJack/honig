@@ -846,7 +846,7 @@ impl Client {
         let again = resendable(&req);
         let declared = move |
             resp,
-        | -> ::honig::Pending<'static, Option<::honig::ClientError>> {
+        | -> ::honig::BoxFuture<'static, Option<::honig::ClientError>> {
             Box::pin(async move {
                 match decode(resp).await {
                     Ok(r) => ops::search::Response::into_result(r).err().map(Into::into),

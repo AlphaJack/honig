@@ -164,7 +164,7 @@ pub(crate) fn only_sequence(op: &Operation) -> bool {
 fn resend(m: &TokenStream) -> TokenStream {
     quote! {
         let again = ::honig::__private::resendable(&req);
-        let declared = move |resp| -> ::honig::Pending<'static, Option<::honig::ClientError>> {
+        let declared = move |resp| -> ::honig::BoxFuture<'static, Option<::honig::ClientError>> {
             Box::pin(async move {
                 match decode(resp).await {
                     Ok(r) => #m::Response::into_result(r).err().map(Into::into),

@@ -3,7 +3,7 @@
 
 use std::future::Future;
 
-use crate::transport::Pending;
+use crate::transport::BoxFuture;
 use crate::{Body, ByteStream, ClientError, Request, Response, transport::MaybeSend, transport::MaybeSync};
 
 /// A client that sends a built `reqwest` request: `reqwest::Client` or a `reqwest-middleware` stack.
@@ -107,7 +107,7 @@ fn response(resp: &reqwest::Response, body: Body) -> Response {
 impl<C: Execute> tower_service::Service<Request> for ReqwestTransport<C> {
     type Response = Response;
     type Error = ClientError;
-    type Future = Pending<'static, Result<Response, ClientError>>;
+    type Future = BoxFuture<'static, Result<Response, ClientError>>;
 
     fn poll_ready(&mut self, _: &mut std::task::Context<'_>) -> std::task::Poll<Result<(), ClientError>> {
         std::task::Poll::Ready(Ok(()))
