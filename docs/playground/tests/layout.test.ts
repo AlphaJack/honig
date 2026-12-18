@@ -66,6 +66,23 @@ test("the header of a narrow screen fits its width", async () => {
   header.remove();
 });
 
+test("a narrow screen gives the code the pane and opens the list over it", async () => {
+  await page.viewport(390, 700);
+  const body = new DOMParser().parseFromString(markup, "text/html").body;
+  const main = document.importNode(body.querySelector("main")!, true);
+  main.style.height = "600px";
+  document.body.append(main);
+  document.body.classList.add("code");
+  const box = (id: string) => main.querySelector(id)!.getBoundingClientRect();
+  const crumb = main.querySelector<HTMLElement>("#crumb")!;
+  expect(Math.round(box("#code").top)).toBe(Math.round(box("#crumb").bottom));
+  expect(box("#list").height).toBe(0);
+  crumb.setAttribute("aria-expanded", "true");
+  expect(box("#list")).toEqual(box("#view"));
+  main.remove();
+  document.body.classList.remove("code");
+});
+
 test("the select all button selects the whole text of its editor", () => {
   const box = Object.assign(document.createElement("div"), {
     style: "width: 360px; height: 200px",
