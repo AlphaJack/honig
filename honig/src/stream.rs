@@ -83,17 +83,6 @@ impl<T> Items<T> {
         Self::stream(Produced::new(producer))
     }
 
-    /// Returns the records that `producer` sends while the response is sent, as [`Items::produce`] does for items:
-    /// items, events with an `id`, comments and `retry` fields.
-    pub fn produce_events<F, Fut>(producer: F) -> Self
-    where
-        T: Send + 'static,
-        F: FnOnce(Sender<Sse<T>>) -> Fut,
-        Fut: Future<Output = ()> + Send + 'static,
-    {
-        Self::events(Produced::new(producer))
-    }
-
     /// Returns the records that `records` produces while the response is sent: items, events with an `id`, comments and
     /// `retry` fields. An empty comment goes out after each quiet 15 seconds: see [`Items::keep_alive`].
     pub fn events<S: Stream<Item = Sse<T>> + Send + 'static>(records: S) -> Self {
@@ -738,6 +727,16 @@ mod tests {
             futures_util::future::Either::Right(_) => None,
         };
         assert!(first.is_some_and(|chunk| chunk.is_ok_and(|c| c.starts_with(b":"))), "no comment within 1 s");
+    }
+
+    /// An event stream after `no_keep_alive` sends nothing while no record comes.
+    #[test]
+    fn an_idle_event_stream_without_keep_alive_stays_quiet() {
+        let idle = Items::<u8>::events(futures_util::stream::pending()).keep_alive(Duration::from_millis(10));
+        let mut body = idle.no_keep_alive().into_body(Framing::Sse).unwrap().into_stream();
+        let waited = std::pin::pin!(crate::transport::sleep(Duration::from_millis(100)));
+        let quiet = crate::block_on(futures_util::future::select(body.next(), waited));
+        assert!(matches!(quiet, futures_util::future::Either::Right(_)), "a comment within 100 ms");
     }
 
     #[test]

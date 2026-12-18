@@ -14,8 +14,8 @@ use crate::{ClientError, Credential, TokenSource};
 /// request. Concurrent requests wait for one renewal and all send the new token. A token without `expires_in` never
 /// expires.
 ///
-/// `renew` gets the token that expires and returns the next one, often with the refresh flow of the scheme. Its error
-/// is the error of the request that waited for it.
+/// A renewal sends the refresh token of the token that expires. Its error is the error of the request that waited for
+/// it.
 pub struct Refreshing {
     /// The token and when it is renewed on the clock of [`now`].
     current: Mutex<(Token, Option<Duration>)>,
@@ -29,7 +29,7 @@ impl<F: Fn(Token) -> BoxFuture<'static, Result<Token, ClientError>> + MaybeSend 
 
 impl Refreshing {
     /// Returns the source that gives `token` until 30 seconds before it expires, then the token that `renew` returns.
-    pub fn new<F, R>(token: Token, renew: F) -> Self
+    pub(crate) fn new<F, R>(token: Token, renew: F) -> Self
     where
         F: Fn(Token) -> R + MaybeSend + MaybeSync + 'static,
         R: Future<Output = Result<Token, ClientError>> + MaybeSend + 'static,

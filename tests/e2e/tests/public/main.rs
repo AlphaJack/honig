@@ -324,7 +324,7 @@ async fn a_cookie_that_a_browser_hides_is_hidden_and_every_other_arrives() {
     let ops::sign_in::Response::NoContent { set_cookie, .. } = signed_in(&[], true).await.unwrap() else {
         panic!("no 204")
     };
-    assert!(set_cookie.is_hidden());
+    assert!(set_cookie.cookies().is_none());
     let two = signed_in(&["session=s; HttpOnly", "seen=1; Expires=Wed, 21 Oct 2026 07:28:00 GMT"], false).await;
     let Ok(ops::sign_in::Response::NoContent { set_cookie, .. }) = two else { panic!("{two:?}") };
     assert_eq!(set_cookie.cookies().map(<[String]>::len), Some(2));
