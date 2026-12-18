@@ -102,6 +102,7 @@ impl<T: DeserializeOwned> ItemStream<T> {
     /// `id`: the server then resumes the stream and does not run the operation again (RFC 9110 9.2.2). Without an `id`
     /// the stream ends where its body ends, and a break is an `Err`.
     #[must_use]
+    #[doc(hidden)]
     pub fn reconnecting<Tr: Transport>(
         self,
         transport: Tr,

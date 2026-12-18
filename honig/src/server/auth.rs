@@ -127,6 +127,7 @@ impl std::fmt::Debug for Basic<'_> {
 impl<'a> Basic<'a> {
     /// Returns the user and the password of `user:password`. A credential without `:` is a user with no password.
     #[must_use]
+    #[doc(hidden)]
     pub fn of(credential: &'a str) -> Self {
         let (user, password) = credential.split_once(':').unwrap_or((credential, ""));
         Self { user, password }

@@ -187,6 +187,7 @@ impl ByteStream {
     }
 
     /// Is a body attached that nothing has moved out?
+    #[doc(hidden)]
     pub fn is_present(&self) -> bool {
         self.0.as_ref().is_some_and(|m| m.lock().is_ok_and(|s| s.is_some()))
     }

@@ -148,6 +148,7 @@ impl<Id: std::fmt::Debug> std::fmt::Debug for Context<Id> {
 impl<Id> Context<Id> {
     /// Creates context of a request for `operation` with the credentials that satisfied
     /// its security requirement.
+    #[doc(hidden)]
     pub fn new(req: crate::Request, operation: Id, satisfied: PresentedCredentials) -> Self {
         Self { request: req, auth: satisfied.auth, operation }
     }

@@ -15,6 +15,7 @@ impl BuildError {
     /// Returns the error of a built value that breaks a rule of its whole schema (`if`/`then`, `not`, ...). Its path is
     /// empty.
     #[must_use]
+    #[doc(hidden)]
     pub fn value(keyword: Keyword, message: String) -> Self {
         Self::of(Violation::new(String::new(), keyword, message))
     }

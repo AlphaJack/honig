@@ -57,6 +57,7 @@ impl PartTypes {
     /// Returns one media type per part. That is the chosen one or else the first of the comma-separated list in
     /// `declared`. Errors: a chosen type that the part does not list or a part that the body does not declare. Ranges
     /// such as `image/*` allow any of their types.
+    #[doc(hidden)]
     pub fn choose<'a>(&'a self, declared: &[(&'a str, &'a str)]) -> Result<Vec<(&'a str, &'a str)>, ClientError> {
         if let Some((part, _)) = self.0.iter().find(|(p, _)| !declared.iter().any(|(d, _)| d == p)) {
             return Err(ClientError::Encode(format!("part `{part}` has no `encoding` with a list of media types")));

@@ -176,6 +176,7 @@ impl Blob {
 
     /// Returns a binary request body as the server received it: arriving when the adapter left it unread in `stream`,
     /// else `body`.
+    #[doc(hidden)]
     pub fn from_request(body: bytes::Bytes, stream: &ByteStream) -> Self {
         match stream.take_source() {
             Some(source) => Self::of(BlobBody::Stream(ByteStream::pinned(source))),
