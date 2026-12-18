@@ -107,7 +107,7 @@ impl From<ApiError> for CloseFrame {
         if let Some(detail) = e.text().or(e.cause) {
             tracing::error!(error.detail = detail, "a method of the WebSocket failed");
         }
-        Self::new(CloseCode::INTERNAL, e.status.canonical_reason().unwrap_or_default())
+        Self::new(CloseCode::INTERNAL_ERROR, e.status.canonical_reason().unwrap_or_default())
     }
 }
 
@@ -126,6 +126,6 @@ mod tests {
     #[test]
     fn an_api_error_closes_without_its_message() {
         let frame = CloseFrame::from(ApiError::from(std::io::Error::other("the stock database is down")));
-        assert_eq!((frame.code(), frame.reason()), (CloseCode::INTERNAL, "Internal Server Error"));
+        assert_eq!((frame.code(), frame.reason()), (CloseCode::INTERNAL_ERROR, "Internal Server Error"));
     }
 }

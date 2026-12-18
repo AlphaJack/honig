@@ -163,7 +163,7 @@ fn decode_fn(name: &proc_macro2::Ident, ty: &proc_macro2::Ident, messages: &[Mes
             }
             None => quote! {
                 ::honig::websocket::Message::#frame(_) => Err(::honig::websocket::CloseFrame::new(
-                    ::honig::websocket::CloseCode::UNSUPPORTED,
+                    ::honig::websocket::CloseCode::UNSUPPORTED_DATA,
                     #refused,
                 )),
             },

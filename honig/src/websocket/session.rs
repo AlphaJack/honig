@@ -37,7 +37,7 @@ const MAX_DOUBLINGS: u32 = 6;
 
 impl Reconnect {
     fn allows(&self, close: Option<&CloseFrame>) -> bool {
-        self.attempts > 0 && close.is_none_or(|c| c.code() != CloseCode::NORMAL)
+        self.attempts > 0 && close.is_none_or(|c| c.code() != CloseCode::NORMAL_CLOSURE)
     }
 }
 
@@ -671,7 +671,7 @@ mod tests {
             let request = http::Request::get("http://shop.example.com/stock").body(crate::Body::default()).unwrap();
             let session = Session::open(BoxTransport::new(server), Signer::unsigned(request), LIMIT).await.unwrap();
             let connect = serde_json::json!({"id": 1, "connect": {"token": "secret"}});
-            let undeclared = |_| Err(CloseFrame::new(CloseCode::INTERNAL, "no message of the channel"));
+            let undeclared = |_| Err(CloseFrame::new(CloseCode::INTERNAL_ERROR, "no message of the channel"));
             let reply = session.request::<Connected, ()>(&connect, Some("/id"), Some("/id"), undeclared);
             let deadline = crate::transport::sleep(PATIENCE);
             match futures_util::future::select(std::pin::pin!(reply), deadline).await {
@@ -881,7 +881,8 @@ mod tests {
     /// A server that closes each socket before any message ends the session after the attempts of one close.
     #[test]
     fn sockets_that_close_before_a_message_share_the_attempts() {
-        let (received, _, handshakes) = reconnect_until_end(|_| false, false, CloseCode::INTERNAL, RETRY).unwrap();
+        let (received, _, handshakes) =
+            reconnect_until_end(|_| false, false, CloseCode::INTERNAL_ERROR, RETRY).unwrap();
         assert_eq!(received, 0);
         assert_eq!(handshakes, 1 + ATTEMPTS);
     }
@@ -891,8 +892,8 @@ mod tests {
     #[test]
     fn each_reconnect_is_returned_once_with_its_close_code() {
         let (_, reconnected, handshakes) =
-            reconnect_until_end(|handshake| handshake == 1, false, CloseCode::INTERNAL, RETRY).unwrap();
-        assert_eq!(reconnected, vec![Some(CloseCode::INTERNAL); handshakes as usize - 1]);
+            reconnect_until_end(|handshake| handshake == 1, false, CloseCode::INTERNAL_ERROR, RETRY).unwrap();
+        assert_eq!(reconnected, vec![Some(CloseCode::INTERNAL_ERROR); handshakes as usize - 1]);
     }
 
     /// A message gives back every attempt: after the message on the second handshake, the session tries again
@@ -900,7 +901,7 @@ mod tests {
     #[test]
     fn a_message_gives_back_the_attempts() {
         let (received, _, handshakes) =
-            reconnect_until_end(|handshake| handshake == 1, false, CloseCode::INTERNAL, RETRY).unwrap();
+            reconnect_until_end(|handshake| handshake == 1, false, CloseCode::INTERNAL_ERROR, RETRY).unwrap();
         assert_eq!(received, 1);
         assert_eq!(handshakes, 2 + ATTEMPTS);
     }
@@ -909,7 +910,7 @@ mod tests {
     #[test]
     fn a_reply_gives_back_the_attempts() {
         let (received, _, handshakes) =
-            reconnect_until_end(|handshake| handshake == 1, true, CloseCode::INTERNAL, RETRY).unwrap();
+            reconnect_until_end(|handshake| handshake == 1, true, CloseCode::INTERNAL_ERROR, RETRY).unwrap();
         assert_eq!(received, 1);
         assert_eq!(handshakes, 2 + ATTEMPTS);
     }
@@ -918,7 +919,7 @@ mod tests {
     #[test]
     fn a_normal_close_ends_the_session() {
         let (received, reconnected, handshakes) =
-            reconnect_until_end(|_| false, false, CloseCode::NORMAL, RETRY).unwrap();
+            reconnect_until_end(|_| false, false, CloseCode::NORMAL_CLOSURE, RETRY).unwrap();
         assert_eq!((received, reconnected, handshakes), (0, vec![], 1));
     }
 
@@ -927,7 +928,7 @@ mod tests {
     fn each_attempt_waits_twice_as_long() {
         const FIRST: Duration = Duration::from_millis(20);
         let started = std::time::Instant::now();
-        let (_, _, handshakes) = reconnect_until_end(|_| false, false, CloseCode::INTERNAL, FIRST).unwrap();
+        let (_, _, handshakes) = reconnect_until_end(|_| false, false, CloseCode::INTERNAL_ERROR, FIRST).unwrap();
         assert_eq!(handshakes, 1 + ATTEMPTS);
         assert!(started.elapsed() >= FIRST * 7, "{:?}", started.elapsed());
     }
@@ -1012,7 +1013,7 @@ mod tests {
                 Ok(accepted.open(BOTH_LIMIT, Keepalive::never(), move |mut socket| async move {
                     if handshake == 0 {
                         let _request = socket.recv().await;
-                        socket.close(CloseFrame::new(CloseCode::INTERNAL, "restarting")).await;
+                        socket.close(CloseFrame::new(CloseCode::INTERNAL_ERROR, "restarting")).await;
                     }
                     while socket.recv().await.is_some() {}
                 }))
@@ -1050,7 +1051,7 @@ mod tests {
                 Ok(accepted.open(BOTH_LIMIT, Keepalive::never(), move |mut socket| async move {
                     let received = socket.recv().await;
                     if handshake == 0 {
-                        socket.close(CloseFrame::new(CloseCode::INTERNAL, "restarting")).await;
+                        socket.close(CloseFrame::new(CloseCode::INTERNAL_ERROR, "restarting")).await;
                     } else if let Some(Ok(Message::Text(text))) = received {
                         let _sent = socket.send(Message::Text(format!("got {text}"))).await;
                     }
