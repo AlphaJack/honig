@@ -149,6 +149,16 @@ impl Pointer {
         Self(format!("{}{}", self.0, rest.0))
     }
 
+    /// Returns the pointer of the entry `key` of `components.<section>`.
+    pub(crate) fn component(section: Member, key: &str) -> Self {
+        join(&join(&join(&Self::root(), Member::Components.as_str()), section.as_str()), key)
+    }
+
+    /// Returns the key of the entry of the map at `map` that the pointer is, unescaped. `None` for any other.
+    pub(crate) fn key_in(&self, map: &Self) -> Option<String> {
+        (self.parent()? == *map).then(|| self.last_token())
+    }
+
     /// Returns the key of the entry of `components.<section>` that the pointer is, unescaped. `None` for any other.
     pub(crate) fn component_key(&self, section: Member) -> Option<String> {
         let mut tokens = self.tokens();
@@ -200,6 +210,11 @@ fn push_token(out: &mut String, token: &str) {
 /// Unescapes one reference token per RFC 6901.
 pub(crate) fn unescape_token(token: &str) -> String {
     token.replace("~1", "/").replace("~0", "~")
+}
+
+/// Returns the key of the entry of `components.<section>` that the local reference `reference` refers to, unescaped.
+pub(crate) fn referred_component(reference: &str, section: Member) -> Option<String> {
+    Pointer::from_escaped(reference.strip_prefix('#')?).component_key(section)
 }
 
 /// Appends a token to a pointer.

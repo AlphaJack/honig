@@ -141,8 +141,9 @@ fn specialize_site(doc: &Doc, o: &Map<String, Value>, ptr: &Pointer) -> Option<M
 /// Returns the anchor that `$dynamicRef` `r` names: `#item`, or the `$dynamicAnchor` of the schema at the pointer that
 /// the `$id` pass writes for a bookended reference (`#/components/schemas/Page/$defs/item`).
 fn anchor_name(doc: &Doc, r: &str) -> Option<String> {
-    if !r.starts_with("#/") {
-        return r.strip_prefix('#').map(String::from);
+    let fragment = r.strip_prefix('#')?;
+    if !fragment.starts_with('/') {
+        return Some(fragment.to_owned());
     }
     let local = doc.local_pointer(r)?;
     let target = pointer(&doc.root, &local)?;

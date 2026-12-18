@@ -8,7 +8,7 @@ use serde_json::{Map, Value, json};
 
 use crate::asyncapi::read::{Channel, Kind, Message, Operation, Reply, Security, Server};
 use crate::diag::Diagnostics;
-use crate::json::{Fields, Keyword, Member, Pointer, escape_token, join};
+use crate::json::{Fields, Keyword, Member, Pointer, join, referred_component};
 
 /// The side of a WebSocket connection an application is. `send` and `receive` are the application's.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -224,8 +224,8 @@ pub(super) fn properties(
     let referred = schema
         .keyword(Keyword::Ref)
         .and_then(Value::as_str)
-        .and_then(|r| r.strip_prefix("#/components/schemas/"))
-        .and_then(|name| schemas.get(&crate::json::unescape_token(name)));
+        .and_then(|r| referred_component(r, Member::Schemas))
+        .and_then(|name| schemas.get(&name));
     let schema = referred.unwrap_or(schema);
     let known =
         [Keyword::Type, Keyword::Properties, Keyword::Required, Keyword::Title, Keyword::Description, Keyword::Comment];
@@ -294,7 +294,7 @@ pub(super) fn path_parameters(
                     let first = chars.next().map(|c| c.to_uppercase().collect::<String>()).unwrap_or_default();
                     let schema = format!("{}{first}{}", channel.key, chars.as_str());
                     schemas.insert(schema.clone(), json!({Keyword::Type.as_str(): "string", Keyword::Enum.as_str(): values}));
-                    json!({ Keyword::Ref.as_str(): format!("#/components/schemas/{}", escape_token(&schema)) })
+                    json!({ Keyword::Ref.as_str(): format!("#{}", Pointer::component(Member::Schemas, &schema)) })
                 }
                 None => json!({Keyword::Type.as_str(): "string"}),
             };
@@ -427,7 +427,7 @@ pub(crate) const MESSAGE_UNIONS: [&str; 2] = ["ClientMessage", "ServerMessage"];
 fn unions(socket: &Socket, schemas: &mut Map<String, Value>) {
     let refs = |names: &mut dyn Iterator<Item = &String>| -> Value {
         let refs: Vec<Value> = names
-            .map(|s| json!({ Keyword::Ref.as_str(): format!("#/components/schemas/{}", escape_token(s)) }))
+            .map(|s| json!({ Keyword::Ref.as_str(): format!("#{}", Pointer::component(Member::Schemas, s)) }))
             .collect();
         json!({ Keyword::OneOf.as_str(): refs })
     };

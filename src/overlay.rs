@@ -11,7 +11,7 @@ use serde_json_path::JsonPath;
 
 use crate::asyncapi::Overlaid;
 use crate::diag::Diagnostics;
-use crate::json::{Fields, Member, Pointer, join, unescape_token};
+use crate::json::{Fields, Member, Pointer, join, referred_component};
 use crate::upgrade::Move;
 
 /// One step from a node to a child.
@@ -222,10 +222,10 @@ fn run(
 /// refers to.
 fn updated_at(action: &Value, at: &Pointer) -> Pointer {
     let reusable =
-        action.keyword(Member::Ref).and_then(Value::as_str).and_then(|r| r.strip_prefix("#/components/actions/"));
+        action.keyword(Member::Ref).and_then(Value::as_str).and_then(|r| referred_component(r, Member::Actions));
     match reusable {
         Some(name) if !action.has(Member::Update) => {
-            let reusable = join(&Pointer::from_escaped("/components/actions"), &unescape_token(name));
+            let reusable = Pointer::component(Member::Actions, &name);
             join(&join(&reusable, Member::Fields.as_str()), Member::Update.as_str())
         }
         _ => join(at, Member::Update.as_str()),
@@ -271,10 +271,10 @@ fn pointer(path: &[Step]) -> Pointer {
 fn resolved(overlay: &Value, action: &Value) -> Result<Map<String, Value>, ActionError> {
     let fields = action.as_object().ok_or(ActionError::NotObject)?;
     let Some(r) = fields.keyword(Member::Ref) else { return Ok(fields.clone()) };
-    let name = r.as_str().and_then(|r| r.strip_prefix("#/components/actions/")).ok_or(ActionError::InvalidRef)?;
+    let name = r.as_str().and_then(|r| referred_component(r, Member::Actions)).ok_or(ActionError::InvalidRef)?;
     let reusable = overlay
-        .pointer(join(&Pointer::from_escaped("/components/actions"), &unescape_token(name)).as_str())
-        .ok_or_else(|| ActionError::NoReusable(name.to_owned()))?;
+        .pointer(Pointer::component(Member::Actions, &name).as_str())
+        .ok_or_else(|| ActionError::NoReusable(name.clone()))?;
     let mut out = reusable.keyword(Member::Fields).and_then(Value::as_object).cloned().unwrap_or_default();
     if out.has(Member::Target) {
         return Err(ActionError::TargetInFields);

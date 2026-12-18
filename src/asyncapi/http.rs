@@ -176,7 +176,7 @@ fn content(messages: &[&Message], stream: bool, diags: &mut Diagnostics) -> Valu
         }
         let schema = match m.kind {
             Kind::Json => {
-                json!({ Keyword::Ref.as_str(): format!("#/components/schemas/{}", crate::json::escape_token(&m.schema)) })
+                json!({ Keyword::Ref.as_str(): format!("#{}", Pointer::component(Member::Schemas, &m.schema)) })
             }
             Kind::Text => json!({ Keyword::Type.as_str(): "string" }),
             Kind::Binary => json!({ Keyword::Type.as_str(): "string", Keyword::Format.as_str(): "binary" }),

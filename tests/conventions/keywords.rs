@@ -126,3 +126,71 @@ fn the_generator_looks_up_keywords_and_members_by_enum() {
         by_string.join("\n")
     );
 }
+
+/// The string literals in one file that spell a reference fragment, as `line: text`.
+#[derive(Default)]
+struct Fragments {
+    found: Vec<String>,
+}
+
+impl Fragments {
+    fn literal(&mut self, s: &syn::LitStr) {
+        if s.value().starts_with("#/") {
+            self.found.push(format!("{}: \"{}\"", s.span().start().line, s.value()));
+        }
+    }
+
+    fn tokens(&mut self, tokens: TokenStream) {
+        for token in tokens {
+            match token {
+                TokenTree::Group(group) => self.tokens(group.stream()),
+                TokenTree::Literal(literal) => {
+                    if let Ok(s) = syn::parse_str::<syn::LitStr>(&literal.to_string()) {
+                        self.literal(&syn::LitStr::new(&s.value(), literal.span()));
+                    }
+                }
+                TokenTree::Ident(_) | TokenTree::Punct(_) => {}
+            }
+        }
+    }
+}
+
+impl<'ast> Visit<'ast> for Fragments {
+    fn visit_item_fn(&mut self, f: &'ast syn::ItemFn) {
+        if !is_test(&f.attrs) {
+            visit::visit_item_fn(self, f);
+        }
+    }
+
+    fn visit_item_mod(&mut self, m: &'ast syn::ItemMod) {
+        if !is_test(&m.attrs) {
+            visit::visit_item_mod(self, m);
+        }
+    }
+
+    fn visit_lit_str(&mut self, s: &'ast syn::LitStr) {
+        self.literal(s);
+    }
+
+    fn visit_macro(&mut self, m: &'ast syn::Macro) {
+        self.tokens(m.tokens.clone());
+    }
+}
+
+#[test]
+fn the_generator_builds_pointers_with_pointer() {
+    let mut files = Vec::new();
+    sources(&root().join("src"), &mut files);
+    let mut fragments = vec![];
+    for (file, text) in files.iter().filter(|(f, _)| !is_test_file(f)) {
+        let mut found = Fragments::default();
+        found.visit_file(&syn::parse_file(text).unwrap());
+        fragments.extend(found.found.into_iter().map(|l| format!("{file}:{l}")));
+    }
+    assert!(
+        fragments.is_empty(),
+        "{} pointers built from text: use `Pointer` (src/json.rs):\n{}",
+        fragments.len(),
+        fragments.join("\n")
+    );
+}

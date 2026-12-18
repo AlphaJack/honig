@@ -243,10 +243,7 @@ impl Cx<'_> {
 
     fn resolve_param<'b>(&'b self, p: &'b Value) -> Option<&'b Value> {
         match p.keyword(Member::Ref).and_then(Value::as_str) {
-            Some(r) => {
-                let name = r.strip_prefix("#/parameters/")?;
-                self.src.keyword(Member::Parameters)?.get(json::unescape_token(name))
-            }
+            Some(r) => self.src.keyword(Member::Parameters)?.get(parameter_key(r)?),
             None => Some(p),
         }
     }
@@ -327,8 +324,8 @@ impl Cx<'_> {
                 Some("body") => {
                     // A $ref to a global body parameter maps to a requestBody ref.
                     if let Some(r) = p.keyword(Member::Ref).and_then(Value::as_str) {
-                        let name = r.trim_start_matches("#/parameters/");
-                        return Some(json!({Member::Ref.as_str(): format!("#/components/requestBodies/{name}")}));
+                        let body = Pointer::component(Member::RequestBodies, &parameter_key(r)?);
+                        return Some(json!({Member::Ref.as_str(): format!("#{body}")}));
                     }
                     let mut rb = body_request(&resolved, consumes);
                     if let Some(name) = resolved.keyword(Member::Name) {
@@ -627,6 +624,11 @@ impl Cx<'_> {
         copy_extensions(d, &mut out);
         Value::Object(out)
     }
+}
+
+/// Returns the key of the entry of the global `parameters` that the local reference `r` refers to.
+fn parameter_key(r: &str) -> Option<String> {
+    Pointer::from_escaped(r.strip_prefix('#')?).key_in(&join(&Pointer::root(), Member::Parameters.as_str()))
 }
 
 /// Returns a 2.0 body parameter as a 3.0 Request Body.

@@ -23,7 +23,7 @@
 use serde_json::{Map, Value, json};
 
 use crate::diag::Diagnostics;
-use crate::json::{Fields, Keyword, Member, Pointer, escape_token, join};
+use crate::json::{Fields, Keyword, Member, Pointer, join};
 use crate::upgrade::Move;
 
 type Obj = Map<String, Value>;
@@ -80,7 +80,7 @@ pub(super) fn upgrade(doc: Value, diags: &mut Diagnostics) -> (Value, Vec<Move>)
             if used.iter().any(|c| c.keyword(Member::Ref).is_some_and(|r| Some(r) == op.pointer("/channel/$ref"))) {
                 operations.insert(
                     key.clone(),
-                    json!({Member::Ref.as_str(): format!("#/components/operations/{}", escape_token(key))}),
+                    json!({Member::Ref.as_str(): format!("#{}", Pointer::component(Member::Operations, key))}),
                 );
             }
         }
@@ -167,7 +167,8 @@ impl Cx<'_> {
         channel.insert(Member::Address.as_str().into(), json!(address));
         if let Some(Value::Array(servers)) = channel.get_mut(Member::Servers.as_str()) {
             for s in servers.iter_mut().filter(|s| s.is_string()) {
-                *s = json!({Member::Ref.as_str(): format!("#/servers/{}", escape_token(s.as_str().unwrap_or_default()))});
+                let server = join(&join(&Pointer::root(), Member::Servers.as_str()), s.as_str().unwrap_or_default());
+                *s = json!({Member::Ref.as_str(): format!("#{server}")});
             }
         }
         if let Some(Value::Object(parameters)) = channel.get_mut(Member::Parameters.as_str()) {
@@ -304,7 +305,7 @@ impl Cx<'_> {
                         out.push(scheme);
                     }
                     _ => out.push(
-                        json!({Member::Ref.as_str(): format!("#/components/securitySchemes/{}", escape_token(name))}),
+                        json!({Member::Ref.as_str(): format!("#{}", Pointer::component(Member::SecuritySchemes, name))}),
                     ),
                 }
             }
