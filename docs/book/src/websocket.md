@@ -45,7 +45,7 @@ Add the file to the `descriptions` of the module:
 {{#include ../../../examples/shop/Cargo.toml:support}}
 ```
 
-The `address` of the channel is a path after the base URL, as the paths of the OpenAPI description are. Honig generates the channels whose server has the protocol `ws` or `wss`. A message is JSON in a text frame unless its `contentType`, or the `defaultContentType` of the description, says otherwise.
+The `address` of the channel is a path after the base URL, as the paths of the OpenAPI description are. A message is JSON in a text frame unless its `contentType`, or the `defaultContentType` of the description, says otherwise.
 
 ## Sign the handshake
 
@@ -59,7 +59,7 @@ The handshake is an HTTP request, so it carries a credential as one does. The se
 {{#include ../../../examples/shop/support.yaml:scheme}}
 ```
 
-The generated server checks the handshake with the same `verify_session` as the HTTP operations: no session gets 401. Honig reads the `http`, `httpApiKey`, `oauth2` and `openIdConnect` schemes. It warns about one that no HTTP request carries, such as a broker's user and password. A browser can't set headers on a WebSocket, so a web page sends a cookie or a token in the query. The shop's cookie is `SameSite=Lax`, so a page of another site can't open the chat as the shopper.
+The generated server checks the handshake with the same `verify_session` as the HTTP operations: no session gets 401. A browser can't set headers on a WebSocket, so a web page sends a cookie or a token in the query.
 
 The handshake is the request of an operation of its own: `SupportSocket` of `ops::Operation`. It passes the operation layers as any request does, so the shop's rate limit counts connections too. A plain `GET` to the address gets `426 Upgrade Required`.
 
