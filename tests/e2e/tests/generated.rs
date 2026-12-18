@@ -48,3 +48,24 @@ mod v32_wide;
 mod v32_xml;
 mod warehouse;
 mod websocket_upgrade;
+
+/// `autotests = false` builds no test file on its own: each is a module here or a test target in `Cargo.toml`.
+#[test]
+#[expect(clippy::disallowed_methods, reason = "lists the test files")]
+fn every_test_file_is_built() {
+    let root = include_str!("generated.rs");
+    let manifest = include_str!("../Cargo.toml");
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests");
+    let mut skipped: Vec<String> = std::fs::read_dir(dir)
+        .unwrap()
+        .map(|entry| entry.unwrap().path())
+        .filter_map(|path| match path.extension() {
+            Some(ext) if ext == "rs" => path.file_stem().map(|stem| stem.to_string_lossy().into_owned()),
+            None if path.join("main.rs").exists() => path.file_name().map(|name| name.to_string_lossy().into_owned()),
+            _ => None,
+        })
+        .filter(|name| !root.contains(&format!("mod {name};")) && !manifest.contains(&format!("name = \"{name}\"")))
+        .collect();
+    skipped.sort();
+    assert!(skipped.is_empty(), "declare these in tests/generated.rs: {skipped:?}");
+}
