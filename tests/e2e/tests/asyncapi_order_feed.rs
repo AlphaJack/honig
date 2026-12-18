@@ -7,6 +7,7 @@ use e2e::asyncapi_order_feed::api::{self, Client, Server, operations as ops, ser
 use futures_util::StreamExt;
 use honig::http::{Request as HttpRequest, StatusCode, header};
 use honig::{Granted, Request};
+use subtle::ConstantTimeEq as _;
 use tower::ServiceExt;
 
 /// The key of a partner.
@@ -39,7 +40,7 @@ impl server::Api for Shop {
     type Clerk = ();
 
     async fn verify_partner(&self, credential: &str, _: &Request) -> Result<Option<()>, api::ApiError> {
-        Ok((credential == KEY).then_some(()))
+        Ok(bool::from(credential.as_bytes().ct_eq(KEY.as_bytes())).then_some(()))
     }
 
     /// `clerk` may place orders.
@@ -48,7 +49,8 @@ impl server::Api for Shop {
         credential: &str,
         _: &Request,
     ) -> Result<Option<Granted<(), ops::ClerkScope>>, api::ApiError> {
-        Ok((credential == "clerk").then(|| Granted::new((), vec![ops::ClerkScope::OrdersWrite])))
+        Ok(bool::from(credential.as_bytes().ct_eq(b"clerk"))
+            .then(|| Granted::new((), vec![ops::ClerkScope::OrdersWrite])))
     }
 
     async fn place_order(

@@ -16,6 +16,7 @@ use hyper::body::Incoming;
 use hyper_util::rt::{TokioExecutor, TokioIo};
 use hyper_util::service::TowerToHyperService;
 use std::convert::Infallible;
+use subtle::ConstantTimeEq as _;
 
 /// The key of a service.
 const KEY: &str = "service-key";
@@ -36,7 +37,7 @@ impl server::Api for Feed {
     type FeedSocket = ();
 
     async fn verify_key(&self, credential: &str, _: &Request) -> Result<Option<()>, api::ApiError> {
-        Ok((credential == KEY).then_some(()))
+        Ok(bool::from(credential.as_bytes().ct_eq(KEY.as_bytes())).then_some(()))
     }
 
     /// `reader` may read the prices, `writer` only change them.

@@ -91,7 +91,7 @@ impl api::Api for Strict {
         Ok(None)
     }
     async fn verify_query_key(&self, key: &str, _: &api::Request) -> Result<Option<&'static str>, api::ApiError> {
-        Ok((key == "k1").then_some("key holder"))
+        Ok(bool::from(key.as_bytes().ct_eq(b"k1")).then_some("key holder"))
     }
     async fn verify_basic_auth(
         &self,
@@ -192,6 +192,7 @@ async fn typed_setters_put_each_credential_where_its_scheme_says() {
 }
 
 use crate::malformed;
+use subtle::ConstantTimeEq as _;
 
 static FIXTURE: malformed::Fixture = malformed::Fixture {
     routes: &[

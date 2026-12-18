@@ -11,6 +11,7 @@ use honig::websocket::{Message, Opening, open};
 use honig::{ClientError, Granted, Request, ReqwestTransport, Response};
 use hyper_util::rt::{TokioExecutor, TokioIo};
 use hyper_util::service::TowerToHyperService;
+use subtle::ConstantTimeEq as _;
 use tracing_subscriber::layer::SubscriberExt as _;
 
 /// The key of a warehouse.
@@ -31,7 +32,7 @@ impl server::Api for Shop {
     type AlertsSocket = ();
 
     async fn verify_warehouse(&self, credential: &str, _: &Request) -> Result<Option<()>, api::ApiError> {
-        Ok((credential == KEY).then_some(()))
+        Ok(bool::from(credential.as_bytes().ct_eq(KEY.as_bytes())).then_some(()))
     }
 
     /// `reader` may read the stock.
@@ -40,7 +41,8 @@ impl server::Api for Shop {
         credential: &str,
         _: &Request,
     ) -> Result<Option<Granted<(), ops::StaffScope>>, api::ApiError> {
-        Ok((credential == "reader").then(|| Granted::new((), vec![ops::StaffScope::StockRead])))
+        Ok(bool::from(credential.as_bytes().ct_eq(b"reader"))
+            .then(|| Granted::new((), vec![ops::StaffScope::StockRead])))
     }
 
     async fn alerts_socket(&self, req: ops::alerts_socket::Request<Self>) -> Result<(), api::ApiError> {
