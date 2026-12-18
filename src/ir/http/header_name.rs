@@ -38,3 +38,15 @@ impl PartialEq<&str> for HeaderName {
         *self == **other
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::HeaderName;
+
+    /// Two spellings of a header name that differ only in ASCII case are one name.
+    #[test]
+    fn header_names_ignore_ascii_case() {
+        assert_eq!(HeaderName::new("X-Request-Id"), HeaderName::new("x-request-id"));
+        assert_ne!(HeaderName::new("X-Request-Id"), HeaderName::new("X-Order-Id"));
+    }
+}

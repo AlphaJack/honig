@@ -433,7 +433,55 @@ mod tests {
             let loaded = crate::load::load_paths_with(&files, overlays, &|p| dir.read(p));
             let errors: Vec<_> = loaded.diagnostics.iter().filter(|d| d.level == crate::diag::Level::Error).collect();
             assert_eq!(errors.len(), clashes, "{errors:?}");
+            assert!(errors.iter().all(|e| e.file.as_deref() == Some("/memory/live.json")), "{errors:?}");
         }
+    }
+
+    /// Paths that differ only in the names of their parameters have one shape. The text after a parameter stays.
+    #[test]
+    fn a_path_shape_empties_only_its_parameters() {
+        assert_eq!(shape("/orders/{orderId}/lines"), shape("/orders/{id}/lines"));
+        assert_eq!(shape("/orders/{id}/lines"), "/orders/{}/lines");
+    }
+
+    /// A schema of another file's `components` is inlined unless that file is one of the inputs. A schema that contains
+    /// itself takes a numbered name when the file or another such schema has its name.
+    #[test]
+    fn an_asyncapi_file_inlines_a_component_of_a_file_it_does_not_merge() {
+        let dir = Files::default();
+        let price = json!({"components": {"schemas": {"Price": {"type": "number", "minimum": 0}}}});
+        write(&dir, "catalog.json", &price);
+        let category = json!({"type": "object", "properties": {
+            "name": {"type": "string"}, "children": {"type": "array", "items": {"$ref": "category.json"}}}});
+        write(&dir, "category.json", &category);
+        let shelf = |file: &str| json!({"type": "object", "properties": {"below": {"$ref": file}}});
+        write(&dir, "north/shelf.json", &shelf("shelf.json"));
+        write(&dir, "south/shelf.json", &shelf("shelf.json"));
+        let messages = json!({
+            "price": {"payload": {"$ref": "catalog.json#/components/schemas/Price"}},
+            "tree": {"payload": {"$ref": "category.json"}},
+            "north": {"payload": {"$ref": "north/shelf.json"}},
+            "south": {"payload": {"$ref": "south/shelf.json"}}
+        });
+        let live = write(
+            &dir,
+            "live.json",
+            &json!({
+                "asyncapi": "3.1.0", "info": {"title": "Catalog", "version": "1"},
+                "servers": {"live": {"host": "shop.example.com", "protocol": "wss"}},
+                "channels": {"catalog": {"address": "/catalog", "messages": messages}},
+                "operations": {"sendCatalog": {"action": "send", "channel": {"$ref": "#/channels/catalog"}}},
+                "components": {"schemas": {"category": {"type": "string"}}}
+            }),
+        );
+        let loaded = crate::load::load_paths_with(&[live], &[], &|p| dir.read(p));
+        assert!(!loaded.diagnostics.has_errors(), "{:?}", loaded.diagnostics);
+        let schemas = &loaded.value.unwrap()["components"]["schemas"];
+        assert_eq!(schemas["price"], json!({"type": "number", "minimum": 0}));
+        assert_eq!(schemas["tree"]["properties"]["children"]["items"]["$ref"], "#/components/schemas/category2");
+        assert_eq!(schemas["category"], json!({"type": "string"}));
+        let below = |message: &str| schemas[message]["properties"]["below"]["$ref"].clone();
+        assert_eq!([below("north"), below("south")], ["#/components/schemas/shelf", "#/components/schemas/shelf2"]);
     }
 
     /// An AsyncAPI file split across files reads as one: a message in another file and a payload schema of a third that
@@ -603,7 +651,8 @@ mod tests {
         }
     }
 
-    /// A callback goes to a URL of the request, so no file's servers reach it.
+    /// A path of `paths` or `components.pathItems` keeps the servers of its file. A callback goes to a URL of the
+    /// request, so no file's servers reach it.
     #[test]
     fn files_on_different_hosts_keep_their_servers() {
         let dir = Files::default();
@@ -611,12 +660,14 @@ mod tests {
         b["servers"] = json!([{"url": "https://media.example.org/v1"}]);
         b["components"]["callbacks"] =
             json!({"Done": {"{$request.body#/done}": {"post": {"responses": {"204": {"description": "ok"}}}}}});
+        b["components"]["pathItems"] = json!({"Thumbnail": {"get": {"responses": {"204": {"description": "ok"}}}}});
         let a = write(&dir, "a.json", &file("/login", "/v3", &json!({"type": "string"})));
         let b = write(&dir, "b.json", &b);
         let mut d = Diagnostics::default();
         let v = merge(&[a, b], &|p| dir.read(p), &mut d).unwrap().0;
         assert_eq!(v["paths"]["/media"]["servers"][0]["url"], "https://media.example.org/v1");
         assert_eq!(v["paths"]["/login"]["servers"][0]["url"], "{scheme}://{host}{basePath}");
+        assert_eq!(v["components"]["pathItems"]["Thumbnail"]["servers"][0]["url"], "https://media.example.org/v1");
         assert!(v["components"]["callbacks"]["Done"]["{$request.body#/done}"].get("servers").is_none(), "{v:#}");
     }
 

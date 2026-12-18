@@ -55,7 +55,11 @@ exclude_re = [
   'honig/src/(finite|path|integral|no_seq)\.rs:.*is_human_readable',
   'honig/src/path\.rs:\d+:\d+: replace <impl de::VariantAccess<.*>::unit_variant -> ',
   # The `apply_overlay` of a build without the default `overlays` feature, which `all_features` turns on.
-  'src/load\.rs:145:\d+: replace apply_overlay with \(\)$',
+  'src/load\.rs:170:\d+: replace apply_overlay -> Messaging with Default::default\(\)$',
+  # The tuple of an implied shape checks its items already: keeping `items` checks them twice, with the same result.
+  'src/ir/checked\.rs:\d+:\d+: delete field items from struct Constraints expression in split_own_checks$',
+  # `root` is `Self::default()`.
+  'src/json\.rs:\d+:\d+: replace Pointer::root -> Self with Default::default\(\)$',
   # `Value::Null` is the default `Value`.
   'src/parse\.rs:\d+:\d+: replace <impl serde::de::Visitor<.*> for UniqueVisitor>::visit_unit -> ',
   # `objects[i..]` also compares each branch with itself, which keeps itself: no tie either way.

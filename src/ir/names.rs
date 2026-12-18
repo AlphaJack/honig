@@ -286,6 +286,7 @@ mod tests {
         assert_eq!(of("+1"), ["plus1"]);
         assert_eq!(of("-1"), ["minus1"]);
         assert_eq!(of("+"), ["plus"]);
+        assert_eq!(of("-"), ["minus"]);
         assert_eq!(of("getAToB"), ["get", "a", "to", "b"]);
         assert_eq!(of("$ref"), ["ref"]);
         assert_eq!(of("h2Stream"), ["h2", "stream"]);

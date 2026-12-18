@@ -429,7 +429,7 @@ pub(crate) fn checked_scalar(o: &serde_json::Map<String, Value>) -> bool {
 pub(super) fn typed_const(o: &serde_json::Map<String, Value>) -> Option<&Value> {
     // `enum` with one value says what `const` does: `enum: [true]` is a flag that may only be `true`.
     let one_value = || match o.keyword(Keyword::Enum)?.as_array()?.as_slice() {
-        [v] if !o.has(Keyword::Const) => Some(v),
+        [v] => Some(v),
         _ => None,
     };
     let c = o.keyword(Keyword::Const).or_else(one_value).filter(|c| !c.is_null())?;

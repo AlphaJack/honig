@@ -378,6 +378,16 @@ mod tests {
         assert!(!needs_checks(&types, &text, &Constraints::default(), 0));
     }
 
+    /// A list of a fixed length needs a check for the keywords of its items.
+    #[test]
+    fn a_fixed_length_list_needs_the_checks_of_its_items() {
+        let types = built(&json!({}));
+        let pair = Ty::Array(Box::new(Ty::Leaf(Leaf::String)), 2);
+        let sku = Constraints { max_length: Some(8), ..Constraints::default() };
+        assert!(needs_checks(&types, &pair, &Constraints { items: Some(Box::new(sku)), ..Constraints::default() }, 0));
+        assert!(!needs_checks(&types, &pair, &Constraints::default(), 0));
+    }
+
     /// Beside an implied shape, keywords of one kind are checked on the value by its kind.
     #[test]
     fn keywords_of_one_kind_beside_an_implied_shape_need_checks() {

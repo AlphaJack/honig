@@ -1079,6 +1079,29 @@ mod tests {
         union(defs, name).variants.iter().map(|v| v.name.key()).collect()
     }
 
+    /// A discriminator picks the variant only when every branch is an object. A string branch keeps the JSON kind.
+    #[test]
+    fn a_discriminator_beside_a_string_branch_picks_by_kind() {
+        let defs = build(&json!({
+            "Card": {"type": "object", "properties": {"kind": {"type": "string"}}},
+            "Voucher": {"type": "string"},
+            "Payment": {"oneOf": [{"$ref": "#/components/schemas/Card"}, {"$ref": "#/components/schemas/Voucher"}],
+                "discriminator": {"propertyName": "kind"}}
+        }));
+        assert_eq!(union(&defs, "Payment").mode, UnionMode::ByKind);
+    }
+
+    /// Variants keep the prefix they share when cutting it leaves one named `other`.
+    #[test]
+    fn variants_keep_their_prefix_rather_than_become_other() {
+        let defs = build(&json!({
+            "PaymentCard": {"type": "object", "properties": {"number": {"type": "string"}}, "required": ["number"]},
+            "PaymentOther": {"type": "object", "properties": {"note": {"type": "string"}}, "required": ["note"]},
+            "Payment": {"oneOf": [{"$ref": "#/components/schemas/PaymentCard"}, {"$ref": "#/components/schemas/PaymentOther"}]}
+        }));
+        assert_eq!(variant_names(&defs, "Payment"), ["PaymentCard", "PaymentOther"]);
+    }
+
     /// Beside `patternProperties` that no struct stores, `additionalProperties` judges only the names that no pattern
     /// matches: the struct stores any value.
     #[test]
@@ -1270,7 +1293,7 @@ mod tests {
         assert_eq!(Kinds::new(&defs).of(&Ty::Named(TypeId(id(&defs, "Code")))), JsonKind::Any);
     }
 
-    /// A kind found while a type is still being built is not remembered: once built, the type has its own.
+    /// A kind found while a type is still being built is not remembered: once built, the type has its own, which is.
     #[test]
     fn a_kind_found_while_building_is_not_remembered() {
         let mut defs = build(
@@ -1282,6 +1305,7 @@ mod tests {
         assert_eq!(Kinds::remembering(&defs, &known).of(&Ty::Named(TypeId(line))), JsonKind::Any);
         defs[product].kind = built;
         assert_eq!(Kinds::remembering(&defs, &known).of(&Ty::Named(TypeId(line))), JsonKind::Object);
+        assert_eq!(known.borrow().get(line).copied().flatten(), Some(JsonKind::Object));
     }
 
     /// The types of untitled inline branches are numbered by the sorted text of their schemas, not by their order.

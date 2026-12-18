@@ -514,6 +514,16 @@ mod tests {
 
     use super::*;
 
+    /// Only an entry of the asked section of `components` has a component key.
+    #[test]
+    fn a_component_key_is_an_entry_of_its_section() {
+        let key = |p: &str| Pointer::from_escaped(p).component_key(Member::Schemas);
+        assert_eq!(key("/components/schemas/Order~1Line").as_deref(), Some("Order/Line"));
+        assert_eq!(key("/components/responses/Order"), None);
+        assert_eq!(key("/paths/schemas/Order"), None);
+        assert_eq!(key("/components/schemas/Order/properties"), None);
+    }
+
     /// A key anywhere inside counts, a value of that text does not. A `default` is data except in `responses`, and a
     /// string schema is text only.
     #[test]

@@ -489,6 +489,17 @@ mod tests {
         assert_eq!(given.iter().count(), 0, "{given:?}");
     }
 
+    /// A `$ref` in `allOf` may require the discriminator property, so it counts as required.
+    #[test]
+    fn a_ref_in_all_of_may_require_the_discriminator() {
+        let optional = |all_of: Value| {
+            let item = json!({"allOf": all_of, "oneOf": [{"type": "object"}]});
+            discriminator_maybe_optional(item.as_object().unwrap(), "kind")
+        };
+        assert!(optional(json!([{"type": "object"}])));
+        assert!(!optional(json!([{"$ref": "#/components/schemas/Base"}])));
+    }
+
     /// An inline `allOf` of one `$ref` and annotations is that `$ref`. A component, two references or a member with
     /// keywords of its own stay as written.
     #[test]
