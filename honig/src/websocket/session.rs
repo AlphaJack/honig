@@ -502,7 +502,7 @@ impl Session {
         answers_at: Option<&str>,
         declared: fn(Message) -> Result<M, CloseFrame>,
     ) -> Result<R, ClientError> {
-        let request = serde_json::to_value(request).map_err(|e| ClientError::Encode(e.to_string()))?;
+        let request = crate::error::to_value(request)?;
         let id = asks_at.and_then(|at| request.pointer(at)).cloned();
         let reply = Arc::new(Mutex::new(None));
         let claim: Claim = {
@@ -679,6 +679,39 @@ mod tests {
                     assert!(matches!(reply, Err(crate::ClientError::Decode { status: None, .. })), "{reply:?}");
                 }
                 futures_util::future::Either::Right(_) => panic!("the request still waits for its reply"),
+            }
+        });
+    }
+
+    /// A request with a number that JSON cannot write fails before it is sent, as a JSON body does.
+    #[test]
+    fn a_request_with_a_number_that_json_cannot_write_is_not_sent() {
+        #[derive(serde::Serialize)]
+        struct Quote {
+            id: u32,
+            price: f64,
+        }
+        crate::block_on(async {
+            let server = tower::service_fn(|mut req: crate::Request| async move {
+                let accepted = match crate::websocket::handshake::accept_socket(&mut req) {
+                    Ok(accepted) => accepted,
+                    Err(refused) => return Ok::<_, Infallible>(refused),
+                };
+                Ok(accepted.open(SERVER_LIMIT, Keepalive::never(), |mut socket| async move {
+                    while socket.recv().await.is_some() {}
+                }))
+            });
+            let request = http::Request::get("http://shop.example.com/stock").body(crate::Body::default()).unwrap();
+            let session = Session::open(BoxTransport::new(server), Signer::unsigned(request), LIMIT).await.unwrap();
+            let quote = Quote { id: 1, price: f64::NAN };
+            let undeclared = |_| Err(CloseFrame::new(CloseCode::INTERNAL_ERROR, "no message of the channel"));
+            let reply = session.request::<serde_json::Value, ()>(&quote, Some("/id"), Some("/id"), undeclared);
+            let deadline = crate::transport::sleep(PATIENCE);
+            match futures_util::future::select(std::pin::pin!(reply), deadline).await {
+                futures_util::future::Either::Left((reply, _)) => {
+                    assert!(matches!(reply, Err(crate::ClientError::Encode(_))), "{reply:?}");
+                }
+                futures_util::future::Either::Right(_) => panic!("the request was sent and waits for its reply"),
             }
         });
     }
