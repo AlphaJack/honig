@@ -201,8 +201,46 @@ impl PlaceOrderBodyQuantitiesItem {
     }
 }
 ::honig::checked_num_impls!(PlaceOrderBodyQuantitiesItem, i64);
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct RequestQuoteBody {
+        pub buyer: String,
+        pub lines: Vec<RequestQuoteBodyLinesItem>,
+    }
+}
+impl RequestQuoteBody {
+    #[must_use]
+    pub fn new(buyer: impl Into<String>, lines: Vec<RequestQuoteBodyLinesItem>) -> Self {
+        Self { buyer: buyer.into(), lines }
+    }
+}
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct RequestQuoteBodyLinesItem {
+        pub sku: String,
+        pub quantity: RequestQuoteBodyLinesItemQuantity,
+    }
+}
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
+#[serde(transparent)]
+pub struct RequestQuoteBodyLinesItemQuantity(pub(super) i64);
+impl TryFrom<i64> for RequestQuoteBodyLinesItemQuantity {
+    type Error = ::honig::BuildError;
+    fn try_from(value: i64) -> Result<Self, ::honig::BuildError> {
+        PlaceOrderBodyQuantitiesItem::try_from(value).map(|v| Self(v.0))
+    }
+}
+impl RequestQuoteBodyLinesItemQuantity {
+    #[must_use]
+    pub const fn new(value: i64) -> Option<Self> {
+        if value >= 1 { Some(Self(value)) } else { None }
+    }
+}
+::honig::checked_num_impls!(RequestQuoteBodyLinesItemQuantity, i64);
 pub mod builders {
-    use ::honig::__private::set_value;
+    use ::honig::__private::{parse_unless_failed, set_value};
     use super::super::types;
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
@@ -609,6 +647,182 @@ pub mod builders {
                 quantities: set_value(self.quantities),
                 gift: self.gift,
             }
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct RequestQuoteBody<Buyer = ::honig::Unset, Lines = ::honig::Unset> {
+        buyer: Option<String>,
+        lines: Option<Vec<types::RequestQuoteBodyLinesItem>>,
+        __state: ::core::marker::PhantomData<(Buyer, Lines)>,
+    }
+    impl RequestQuoteBody {
+        pub const fn new() -> Self {
+            Self {
+                buyer: None,
+                lines: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for RequestQuoteBody {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::RequestQuoteBody {
+        pub fn builder() -> RequestQuoteBody {
+            RequestQuoteBody::new()
+        }
+    }
+    impl<Buyer, Lines> RequestQuoteBody<Buyer, Lines> {
+        fn with_state<BuyerNext, LinesNext>(
+            self,
+        ) -> RequestQuoteBody<BuyerNext, LinesNext> {
+            RequestQuoteBody {
+                buyer: self.buyer,
+                lines: self.lines,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl<Lines> RequestQuoteBody<::honig::Unset, Lines> {
+        pub fn buyer(
+            mut self,
+            value: impl Into<String>,
+        ) -> RequestQuoteBody<::honig::Set<String>, Lines> {
+            self.buyer = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl<Buyer> RequestQuoteBody<Buyer, ::honig::Unset> {
+        pub fn lines(
+            mut self,
+            value: impl Into<Vec<types::RequestQuoteBodyLinesItem>>,
+        ) -> RequestQuoteBody<
+            Buyer,
+            ::honig::Set<Vec<types::RequestQuoteBodyLinesItem>>,
+        > {
+            self.lines = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl RequestQuoteBody<
+        ::honig::Set<String>,
+        ::honig::Set<Vec<types::RequestQuoteBodyLinesItem>>,
+    > {
+        #[must_use]
+        pub fn build(self) -> super::RequestQuoteBody {
+            super::RequestQuoteBody {
+                buyer: set_value(self.buyer),
+                lines: set_value(self.lines),
+            }
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct RequestQuoteBodyLinesItem<
+        Sku = ::honig::Unset,
+        Quantity = ::honig::Unset,
+    > {
+        sku: Option<String>,
+        quantity: Option<types::RequestQuoteBodyLinesItemQuantity>,
+        __error: Option<::honig::BuildError>,
+        __state: ::core::marker::PhantomData<(Sku, Quantity)>,
+    }
+    impl RequestQuoteBodyLinesItem {
+        pub const fn new() -> Self {
+            Self {
+                sku: None,
+                quantity: None,
+                __error: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for RequestQuoteBodyLinesItem {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::RequestQuoteBodyLinesItem {
+        pub fn builder() -> RequestQuoteBodyLinesItem {
+            RequestQuoteBodyLinesItem::new()
+        }
+    }
+    impl<Sku, Quantity> RequestQuoteBodyLinesItem<Sku, Quantity> {
+        fn with_state<SkuNext, QuantityNext>(
+            self,
+        ) -> RequestQuoteBodyLinesItem<SkuNext, QuantityNext> {
+            RequestQuoteBodyLinesItem {
+                sku: self.sku,
+                quantity: self.quantity,
+                __error: self.__error,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl<Quantity> RequestQuoteBodyLinesItem<::honig::Unset, Quantity> {
+        pub fn sku(
+            mut self,
+            value: impl TryInto<String, Error: ::core::fmt::Display>,
+        ) -> RequestQuoteBodyLinesItem<::honig::Checked<String>, Quantity> {
+            let (value, error) = parse_unless_failed("sku", value, self.__error.take());
+            self.__error = error;
+            if let Some(value) = value {
+                self.sku = Some(value);
+            }
+            self.with_state()
+        }
+    }
+    impl<Sku> RequestQuoteBodyLinesItem<Sku, ::honig::Unset> {
+        pub fn quantity(
+            mut self,
+            value: impl TryInto<
+                types::RequestQuoteBodyLinesItemQuantity,
+                Error: ::core::fmt::Display,
+            >,
+        ) -> RequestQuoteBodyLinesItem<
+            Sku,
+            ::honig::Checked<types::RequestQuoteBodyLinesItemQuantity>,
+        > {
+            let (value, error) = parse_unless_failed(
+                "quantity",
+                value,
+                self.__error.take(),
+            );
+            self.__error = error;
+            if let Some(value) = value {
+                self.quantity = Some(value);
+            }
+            self.with_state()
+        }
+    }
+    impl RequestQuoteBodyLinesItem<
+        ::honig::Checked<String>,
+        ::honig::Checked<types::RequestQuoteBodyLinesItemQuantity>,
+    > {
+        pub fn build(
+            self,
+        ) -> Result<super::RequestQuoteBodyLinesItem, ::honig::BuildError> {
+            if let Some(e) = self.__error {
+                return Err(e);
+            }
+            let Some(sku) = self.sku else {
+                return Err(
+                    ::honig::BuildError::value(::honig::Keyword::Required, String::new()),
+                );
+            };
+            let Some(quantity) = self.quantity else {
+                return Err(
+                    ::honig::BuildError::value(::honig::Keyword::Required, String::new()),
+                );
+            };
+            let value = super::RequestQuoteBodyLinesItem {
+                sku,
+                quantity,
+            };
+            Ok(value)
         }
     }
 }

@@ -1,23 +1,24 @@
 //! `multipart/form-data` bodies.
 
+use std::borrow::Cow;
 use std::fmt::Write as _;
 
 use bytes::Bytes;
 use serde::Serialize;
-use serde::de::DeserializeOwned;
-use serde_json::{Map, Value};
+use serde::de::{self, DeserializeOwned};
+use serde_json::Value;
 
-use super::parts::{boundary_of, parts};
+use super::part_value::PartValue;
+use super::parts::{Part, boundary_of, parts};
+use crate::ClientError;
 use crate::base64::base64;
 use crate::binary::{raw_mark, raw_part, raw_parts};
 use crate::error::to_value;
-use crate::json::push_multi;
 #[cfg(feature = "xml")]
 use crate::media::is_xml_media;
 use crate::media::media_essence;
 use crate::params::{key_order, ordered};
 use crate::text::{DecodeError, DecodeSide, push_all};
-use crate::{ClientError, convert::Convert};
 
 const BOUNDARY: &str = concat!(env!("CARGO_PKG_NAME"), "-boundary-7MA4YWxkTrZu0gW");
 
@@ -229,7 +230,7 @@ pub(super) fn media_type(ct: &str) -> Result<&str, ClientError> {
 
 /// Returns `name` for a `Content-Disposition` parameter, escaped as an HTML form escapes it: a quote would end the
 /// parameter and a line break would start a header of its own.
-fn quote(name: &str) -> std::borrow::Cow<'_, str> {
+fn quote(name: &str) -> Cow<'_, str> {
     if name.contains(['"', '\r', '\n']) {
         name.replace('"', "%22").replace('\r', "%0D").replace('\n', "%0A").into()
     } else {
@@ -282,7 +283,7 @@ fn part_value(
         && matches!(x, Value::Object(_) | Value::Array(_))
     {
         let root = path.rsplit('/').find(|s| !s.is_empty() && !s.bytes().all(|b| b.is_ascii_digit())).unwrap_or("item");
-        return Ok((d.to_owned(), crate::xml_tree::xml_document(root, x)?, PartKind::Field));
+        return Ok((d.to_owned(), crate::codec::xml::tree::xml_document(root, x)?, PartKind::Field));
     }
     let (ct, data, file) = match x {
         Value::String(s) => match raw_part(s) {
@@ -319,42 +320,52 @@ pub fn multipart_decode<T: DeserializeOwned, S: DecodeSide>(
 fn multipart_decode_in<T: DeserializeOwned>(content_type: &str, body: &Bytes) -> Result<T, DecodeError> {
     let boundary =
         boundary_of(content_type).ok_or_else(|| DecodeError::malformed(body, "multipart body without boundary"))?;
-    let value = parts_value(body, boundary, 0).map_err(|e| DecodeError::malformed(body, e))?;
-    raw_parts(|| T::deserialize(Convert(value))).map_err(|e| DecodeError::invalid(body, e))
+    let parts = parts(body, boundary).map_err(|e| DecodeError::malformed(body, e))?;
+    let value = parts_of(&parts, 0).map_err(|e| DecodeError::malformed(body, e))?;
+    T::deserialize(value)
+        .or_else(|_| parts_of(&parts, 0).map_or_else(|e| Err(de::Error::custom(e)), |v| T::deserialize(v.explained())))
+        .map_err(|e| DecodeError::invalid(body, e))
 }
 
-/// Returns the parts of a multipart body. That is an object of the named ones or else a list.
-/// A `multipart/*` part is decoded in the same way one level down.
-fn parts_value(body: &Bytes, boundary: &str, depth: usize) -> Result<Value, String> {
-    const JSON: &[u8] = b"json";
-    let mut named = Map::new();
+/// Returns the parts of a multipart body: the named ones, or else a list. A JSON or XML part is lent, not copied.
+fn parts_of<'p>(parts: &'p [Part<'_>], depth: usize) -> Result<PartValue<'p>, String> {
+    let mut named = vec![];
     let mut list = vec![];
-    for part in parts(body, boundary)? {
-        let part_type = part.content_type.unwrap_or("");
-        let nested = is_multipart(part_type).then(|| boundary_of(part_type)).flatten().filter(|_| depth < MAX_NESTING);
-        let value = if let Some(b) = nested {
-            parts_value(&part.data, b, depth + 1)?
-        } else {
-            let textual = part_type.is_empty()
-                || starts_with_ignore_case(part_type, "text/")
-                || part_type.as_bytes().windows(JSON.len()).any(|w| w.eq_ignore_ascii_case(JSON));
-            // A file or a binary part is never text: no UTF-8 pass over its bytes.
-            let text = (textual && part.filename.is_none()).then(|| crate::text::utf8(&part.data)).flatten();
-            match text {
-                Some(text) => Value::String(text.to_owned()),
-                None => Value::String(raw_mark(
-                    &part.data,
-                    part.filename.as_deref(),
-                    Some(part_type).filter(|t| !t.is_empty()),
-                )),
-            }
-        };
-        match part.name {
-            Some(name) => push_multi(&mut named, name.into_owned(), value),
+    for part in parts {
+        let value = part_of(part, depth)?;
+        match &part.name {
+            Some(name) => PartValue::push(&mut named, Cow::Borrowed(name.as_ref()), value),
             None => list.push(value),
         }
     }
-    Ok(if named.is_empty() && !list.is_empty() { Value::Array(list) } else { Value::Object(named) })
+    Ok(if named.is_empty() && !list.is_empty() { PartValue::List(list) } else { PartValue::Named(named) })
+}
+
+/// Returns the value of one part by its media type.
+fn part_of<'p>(part: &'p Part<'_>, depth: usize) -> Result<PartValue<'p>, String> {
+    const JSON: &[u8] = b"json";
+    let part_type = part.content_type.unwrap_or("");
+    if let Some(b) = is_multipart(part_type).then(|| boundary_of(part_type)).flatten().filter(|_| depth < MAX_NESTING) {
+        return parts_value(&part.data, b, depth + 1).map(PartValue::Value);
+    }
+    let json = part_type.as_bytes().windows(JSON.len()).any(|w| w.eq_ignore_ascii_case(JSON));
+    let textual = part_type.is_empty() || starts_with_ignore_case(part_type, "text/") || json;
+    // A file or a binary part is never text: no UTF-8 pass over its bytes.
+    let text = (textual && part.filename.is_none()).then(|| crate::text::utf8(&part.data)).flatten();
+    let mark = || raw_mark(&part.data, part.filename.as_deref(), Some(part_type).filter(|t| !t.is_empty()));
+    Ok(match text {
+        Some(_) if json => PartValue::Json { text: &part.data, whole: false, explain: false },
+        Some(text) => PartValue::Text(text),
+        #[cfg(feature = "xml")]
+        None if is_xml_media(part_type) => PartValue::Xml { text: &part.data, mark: mark() },
+        None => PartValue::Value(Value::String(mark())),
+    })
+}
+
+/// Returns the parts of a nested multipart body as a value, as [`parts_of`] reads them.
+fn parts_value(body: &Bytes, boundary: &str, depth: usize) -> Result<Value, String> {
+    let parts = parts(body, boundary)?;
+    parts_of(&parts, depth).map(PartValue::into_value)
 }
 
 /// Returns the `header` of the first `multipart/form-data` part named `name`.
@@ -464,7 +475,7 @@ mod tests {
             let form = Form { comment: forged(&b), file };
             let (ct, body) = multipart_encode(&form, &[]).unwrap();
             let back: Value = multipart_decode(None, &ct, body.clone()).unwrap();
-            assert_eq!(back.as_object().map(Map::len), Some(2), "{back}");
+            assert_eq!(back.as_object().map(serde_json::Map::len), Some(2), "{back}");
             let back: Form = multipart_decode(None, &ct, body).unwrap();
             assert_eq!(back.comment, form.comment);
             assert_eq!(back.file.bytes, form.file.bytes);
@@ -540,5 +551,35 @@ mod tests {
         let ct = format!("multipart/form-data; boundary={BOUNDARY}");
         let back: Value = multipart_decode(None, &ct, format!("--{BOUNDARY}--\r\n").into_bytes()).unwrap();
         assert_eq!(back, serde_json::json!({}));
+    }
+
+    /// A JSON part decodes as a JSON body does: `3.0` is the integer `3`, and a string is no number. The error quotes
+    /// none of the part.
+    #[test]
+    fn a_json_part_decodes_as_json() {
+        #[derive(Debug, PartialEq, serde::Deserialize)]
+        struct Line {
+            quantity: u32,
+        }
+        #[derive(Debug, PartialEq, serde::Deserialize)]
+        struct Order {
+            buyer: String,
+            lines: Vec<Line>,
+        }
+        let ct = format!("multipart/form-data; boundary={BOUNDARY}");
+        let body = |lines: &str| {
+            format!(
+                "--{BOUNDARY}\r\nContent-Disposition: form-data; name=\"buyer\"\r\n\r\nAnn\r\n--{BOUNDARY}\r\n\
+                 Content-Disposition: form-data; name=\"lines\"\r\nContent-Type: application/json\r\n\r\n{lines}\r\n\
+                 --{BOUNDARY}--\r\n"
+            )
+            .into_bytes()
+        };
+        let order: Order = multipart_decode(None, &ct, body(r#"[{"quantity":3.0}]"#)).unwrap();
+        assert_eq!(order, Order { buyer: "Ann".to_owned(), lines: vec![Line { quantity: 3 }] });
+        for lines in [r#"[{"quantity":"3"}]"#, r#"[{"quantity":3},{"quantity":"Panel lamp"}]"#, r#"[{"quantity":3}"#] {
+            let error = multipart_decode::<Order, _>(None, &ct, body(lines)).unwrap_err().to_string();
+            assert!(!error.contains('"') && !error.contains("lamp"), "{error}");
+        }
     }
 }

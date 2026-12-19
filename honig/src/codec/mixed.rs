@@ -6,12 +6,13 @@ use serde::de::DeserializeOwned;
 use serde_json::Value;
 
 use super::multipart::{assemble, media_type};
+use super::part_value::PartValue;
 use super::parts::{Part, boundary_of, parts, positional_part, transfer_decode};
+use crate::ClientError;
 use crate::binary::{raw_mark, raw_part, raw_parts};
 use crate::error::to_value;
 use crate::media::{json_type, media_essence};
 use crate::text::{DecodeError, DecodeSide, utf8};
-use crate::{ClientError, convert::Convert};
 
 /// Encodes positional multipart: one part per array item.
 ///
@@ -87,15 +88,16 @@ fn mixed_decode_in<T: DeserializeOwned>(
 ) -> Result<T, DecodeError> {
     let boundary =
         boundary_of(content_type).ok_or_else(|| DecodeError::malformed(body, "multipart body without boundary"))?;
-    let mut items = vec![];
-    for part in parts(body, boundary).map_err(|e| DecodeError::malformed(body, e))? {
-        items.push(item(body, &part)?);
-    }
-    if let Some(n) = prefix {
-        let rest = items.split_off(n.min(items.len()));
-        items.push(Value::Array(rest));
-    }
-    raw_parts(|| T::deserialize(Convert(Value::Array(items)))).map_err(|e| DecodeError::invalid(body, e))
+    let parts = parts(body, boundary).map_err(|e| DecodeError::malformed(body, e))?;
+    let value = || {
+        let mut items: Vec<PartValue<'_>> = parts.iter().map(item).collect();
+        if let Some(n) = prefix {
+            let rest = items.split_off(n.min(items.len()));
+            items.push(PartValue::List(rest));
+        }
+        PartValue::List(items)
+    };
+    T::deserialize(value()).or_else(|_| T::deserialize(value().explained())).map_err(|e| refused(body, &parts, e))
 }
 
 /// Decodes one part of a positional multipart body, headers included, as [`mixed_decode`] decodes each part.
@@ -104,25 +106,39 @@ pub(crate) fn mixed_part_decode<T: DeserializeOwned, S: DecodeSide>(side: S, chu
         let bytes = Bytes::copy_from_slice(chunk);
         let mut part = positional_part(&bytes, &bytes).map_err(|e| DecodeError::malformed(chunk, e))?;
         transfer_decode(&mut part).map_err(|e| DecodeError::malformed(chunk, e))?;
-        let value = item(chunk, &part)?;
-        T::deserialize(Convert(value)).map_err(|e| DecodeError::invalid(chunk, e))
+        T::deserialize(item(&part))
+            .or_else(|_| T::deserialize(item(&part).explained()))
+            .map_err(|e| refused(chunk, std::slice::from_ref(&part), e))
     })
     .map_err(|e| side.fail(e))
 }
 
-/// Returns `part` of `body` as the value of an item: JSON, text or raw bytes by its `Content-Type`.
-fn item(body: &[u8], part: &Part<'_>) -> Result<Value, DecodeError> {
+/// Returns `part` as the value of an item: JSON, text or raw bytes by its `Content-Type`.
+fn item<'p>(part: &'p Part<'_>) -> PartValue<'p> {
     let ct = part.content_type.map_or_else(|| "text/plain".to_owned(), |v| v.trim().to_ascii_lowercase());
-    let data = &part.data[..];
-    Ok(if json_type(&ct) {
-        crate::json::from_slice(data).map_err(|e| DecodeError::malformed(body, format!("a JSON part: {e}")))?
-    } else {
-        // A binary part is never text: no UTF-8 pass over its bytes.
-        match ct.starts_with("text/").then(|| utf8(data)).flatten() {
-            Some(text) => Value::String(text.to_owned()),
-            None => Value::String(raw_mark(&part.data, None, Some(ct.as_str()))),
-        }
-    })
+    if json_type(&ct) {
+        return PartValue::Json { text: &part.data, whole: true, explain: false };
+    }
+    // A binary part is never text: no UTF-8 pass over its bytes.
+    match ct.starts_with("text/").then(|| utf8(&part.data)).flatten() {
+        Some(text) => PartValue::Text(text),
+        None => PartValue::Value(Value::String(raw_mark(&part.data, None, Some(ct.as_str())))),
+    }
+}
+
+/// Returns the error of `body`, whose `parts` did not decode: a JSON part that is no JSON is malformed.
+fn refused(body: &[u8], parts: &[Part<'_>], e: impl std::fmt::Display) -> DecodeError {
+    let syntax = parts.iter().filter(|p| p.content_type.is_some_and(json_type)).find_map(|p| {
+        crate::json::reread(&p.data, |d| {
+            <serde::de::IgnoredAny as serde::Deserialize>::deserialize(&mut *d)?;
+            d.end()
+        })
+        .err()
+    });
+    match syntax {
+        Some(syntax) => DecodeError::malformed(body, format!("a JSON part: {syntax}")),
+        None => DecodeError::invalid(body, e),
+    }
 }
 
 #[cfg(test)]
@@ -134,6 +150,15 @@ mod tests {
         let decoded =
             super::mixed_decode::<Vec<serde_json::Value>, _>(Some(400), "multipart/mixed; boundary=b", &body[..], None);
         assert!(decoded.is_err(), "{decoded:?}");
+    }
+
+    /// A JSON part of the wrong type is an error that quotes none of the part.
+    #[test]
+    fn a_json_part_of_another_type_is_not_quoted() {
+        let body = b"--b\r\ncontent-type: application/json\r\n\r\n\"Panel lamp\"\r\n--b--\r\n";
+        let decoded = super::mixed_decode::<Vec<u32>, _>(Some(400), "multipart/mixed; boundary=b", &body[..], None);
+        let error = decoded.unwrap_err().to_string();
+        assert!(!error.contains('"') && !error.contains("lamp"), "{error}");
     }
 
     #[test]
