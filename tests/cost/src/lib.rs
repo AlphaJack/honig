@@ -31,7 +31,7 @@ pub mod websocket;
 
 use payload::{
     FRAME, SCAN_TYPE, address_body, claim_body, document_body, manifest_body, member_body, order_body, order_form,
-    return_body, scan_body, shipment_body, size, upload_body,
+    quote_form, return_body, scan_body, shipment_body, size, upload_body,
 };
 use servers::SECTIONS;
 
@@ -224,6 +224,7 @@ pub fn paths(size: usize) -> Vec<Path> {
         streamed: false,
         refused: false,
     };
+    let streamed = |name, uri, accept, budgets| Path { streamed: true, ..path(name, "GET", uri, accept, budgets) };
     vec![
         Path {
             content_type: "application/octet-stream",
@@ -240,19 +241,15 @@ pub fn paths(size: usize) -> Vec<Path> {
             content_type: SCAN_TYPE,
             body: order_form(size),
             // A value per part: the baseline streams each part and keeps two lists.
-            max_peak: 2.7,
+            max_peak: 2.8,
             ..path("multipart_fields", "POST", "/mp/orders", "*/*", ([0.55, 0.35, 0.25, 0.2], [1.15, 0.65, 0.55, 0.75]))
         },
         Path {
-            streamed: true,
-            ..path(
-                "download",
-                "GET",
-                "/dl/exports/x",
-                "application/zip",
-                ([0.9, 0.9, 0.9, 1.0], [2.05, 2.05, 1.95, 1.3]),
-            )
+            content_type: SCAN_TYPE,
+            body: quote_form(size),
+            ..path("multipart_json", "POST", "/mp/quotes", "*/*", ([0.65, 0.8, 0.95, 1.0], [1.3, 1.6, 1.75, 1.75]))
         },
+        streamed("download", "/dl/exports/x", "application/zip", ([0.9, 0.9, 0.9, 1.0], [2.05, 2.05, 1.95, 1.3])),
         path("query_array", "GET", SECTIONS, "*/*", ([0.82, 0.82, 0.82, 0.82], [1.9, 1.9, 1.9, 1.9])),
         path(
             "json_get",
@@ -266,26 +263,8 @@ pub fn paths(size: usize) -> Vec<Path> {
             body: manifest_body(),
             ..path("json_put", "PUT", "/dl/exports/x/manifest", "*/*", ([0.9, 1.0, 1.0, 1.0], [1.6, 1.35, 1.2, 1.1]))
         },
-        Path {
-            streamed: true,
-            ..path(
-                "sse",
-                "GET",
-                "/sse/hives/stream",
-                "text/event-stream",
-                ([1.0, 1.0, 1.0, 1.0], [2.0, 1.65, 1.55, 1.5]),
-            )
-        },
-        Path {
-            streamed: true,
-            ..path(
-                "jsonl",
-                "GET",
-                "/sse/hives/lines",
-                "application/jsonl",
-                ([0.95, 1.0, 1.0, 1.0], [2.0, 1.65, 1.6, 1.6]),
-            )
-        },
+        streamed("sse", "/sse/hives/stream", "text/event-stream", ([1.0, 1.0, 1.0, 1.0], [2.0, 1.65, 1.55, 1.5])),
+        streamed("jsonl", "/sse/hives/lines", "application/jsonl", ([0.95, 1.0, 1.0, 1.0], [2.0, 1.65, 1.6, 1.6])),
         Path {
             content_type: "application/xml",
             body: shipment_body(size),

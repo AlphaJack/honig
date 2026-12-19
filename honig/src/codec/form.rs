@@ -24,7 +24,7 @@ use crate::{
 fn form_field_text(v: &Value, media: Option<&str>) -> Result<String, ClientError> {
     match media {
         #[cfg(feature = "xml")]
-        Some(m) if is_xml_media(m) => crate::xml_tree::xml_fields(v),
+        Some(m) if is_xml_media(m) => crate::codec::xml::tree::xml_fields(v),
         Some(m) if json_type(m) => Ok(v.to_string()),
         _ => Ok(form_scalar(v)),
     }
@@ -35,7 +35,7 @@ fn typed_field(field: &mut Value, media: &str) -> Result<(), String> {
     let read = |s: &str| -> Result<Value, String> {
         match media {
             #[cfg(feature = "xml")]
-            xml if is_xml_media(xml) => crate::xml_tree::xml_fields_value(s),
+            xml if is_xml_media(xml) => crate::codec::xml::tree::xml_fields_value(s),
             json if json_type(json) => crate::json::from_slice(s.as_bytes()).map_err(|e| e.to_string()),
             _ => Ok(Value::String(s.to_owned())),
         }

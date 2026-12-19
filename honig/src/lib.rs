@@ -74,8 +74,6 @@ mod violation;
 mod waker;
 #[cfg(feature = "websocket")]
 pub mod websocket;
-#[cfg(feature = "xml")]
-mod xml_tree;
 
 #[cfg(feature = "server")]
 pub use auth::Presented;
@@ -174,6 +172,8 @@ pub mod __private {
     pub use crate::client::oauth::*;
     #[cfg(feature = "client")]
     pub use crate::client::transport::*;
+    #[cfg(feature = "xml")]
+    pub use crate::codec::xml::tree::*;
     pub use crate::codec::*;
     pub use crate::coerce::*;
     pub use crate::error::to_value;
@@ -212,8 +212,6 @@ pub mod __private {
     pub use crate::trace_context::*;
     pub use crate::transport::*;
     pub use crate::unique_keys::UniqueKeys;
-    #[cfg(feature = "xml")]
-    pub use crate::xml_tree::*;
     pub use futures_core::Stream;
 }
 

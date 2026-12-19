@@ -61,6 +61,13 @@ impl v32_multipart::api::Api for Scans {
         std::hint::black_box(req.params.body.skus.len() + req.params.body.quantities.len());
         Ok(v32_multipart::api::operations::place_order::Response::NoContent)
     }
+    async fn request_quote(
+        &self,
+        req: v32_multipart::api::operations::request_quote::Request,
+    ) -> Result<v32_multipart::api::operations::request_quote::Response, v32_multipart::api::ApiError> {
+        std::hint::black_box(req.params.body.lines.len());
+        Ok(v32_multipart::api::operations::request_quote::Response::NoContent)
+    }
 }
 
 struct Files;
@@ -360,6 +367,34 @@ async fn baseline_order_form(mut form: Multipart) -> StatusCode {
         return StatusCode::BAD_REQUEST;
     }
     std::hint::black_box((buyer, gift, skus.len() + quantities.len()));
+    StatusCode::NO_CONTENT
+}
+
+/// A line of a quote, checked as the generated side checks it.
+#[derive(serde::Deserialize)]
+struct QuoteLine {
+    #[expect(dead_code, reason = "decoded for its cost")]
+    sku: String,
+    quantity: i64,
+}
+
+/// Reads the `buyer` part and decodes the `lines` part once with sonic-rs.
+async fn baseline_quote_form(mut form: Multipart) -> StatusCode {
+    let (mut buyer, mut lines) = (None, None);
+    while let Ok(Some(field)) = form.next_field().await {
+        let name = field.name().unwrap_or_default().to_owned();
+        let Ok(bytes) = field.bytes().await else { return StatusCode::BAD_REQUEST };
+        match name.as_str() {
+            "buyer" => buyer = String::from_utf8(bytes.to_vec()).ok(),
+            "lines" => match sonic_rs::from_slice::<Vec<QuoteLine>>(&bytes) {
+                Ok(l) if l.iter().all(|l| l.quantity >= 1) => lines = Some(l),
+                _ => return StatusCode::BAD_REQUEST,
+            },
+            _ => {}
+        }
+    }
+    let (Some(buyer), Some(lines)) = (buyer, lines) else { return StatusCode::BAD_REQUEST };
+    std::hint::black_box((buyer, lines.len()));
     StatusCode::NO_CONTENT
 }
 
@@ -713,7 +748,13 @@ async fn baseline_claim(headers: axum::http::HeaderMap, body: Bytes) -> StatusCo
 /// The hand-rolled baselines on the same paths, nested under the same prefixes: nesting costs axum a few allocations.
 pub fn baseline() -> Router {
     Router::new()
-        .nest("/mp", Router::new().route("/scans", post(baseline_scan)).route("/orders", post(baseline_order_form)))
+        .nest(
+            "/mp",
+            Router::new()
+                .route("/scans", post(baseline_scan))
+                .route("/orders", post(baseline_order_form))
+                .route("/quotes", post(baseline_quote_form)),
+        )
         .nest("/up", Router::new().route("/files/{name}", put(baseline_put)))
         .nest(
             "/dl",

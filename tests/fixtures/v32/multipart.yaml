@@ -96,6 +96,31 @@ paths:
                 quantities: {type: array, items: {type: integer, minimum: 1}}
       responses:
         "204": {description: Placed.}
+  /quotes:
+    post:
+      operationId: requestQuote
+      requestBody:
+        required: true
+        description: The lines travel as one JSON part. The time bench sends more lines as it grows.
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [buyer, lines]
+              properties:
+                buyer: {type: string}
+                lines:
+                  type: array
+                  items:
+                    type: object
+                    required: [sku, quantity]
+                    properties:
+                      sku: {type: string}
+                      quantity: {type: integer, minimum: 1}
+            encoding:
+              lines: {contentType: application/json}
+      responses:
+        "204": {description: Quoted.}
   /deploy:
     post:
       operationId: deploy

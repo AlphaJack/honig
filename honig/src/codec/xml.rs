@@ -10,8 +10,9 @@ use crate::coerce::CoerceError;
 use crate::text::{DecodeError, DecodeSide};
 
 mod stream;
+pub(crate) mod tree;
 
-use crate::xml_tree::{Role, Root, Xml, XmlNode, XmlShape, parse};
+use tree::{Role, Root, Xml, XmlNode, XmlShape, parse};
 
 /// Decodes an XML body: a response with its status, or a request.
 /// Errors: the body is not well-formed XML or does not match the type.

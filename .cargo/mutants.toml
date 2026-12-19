@@ -111,14 +111,14 @@ exclude_re = [
   # The two halves of a fingerprint do not overlap: `|` and `^` join them alike.
   'honig/src/canonical\.rs:\d+:\d+: replace \| with \^ in Fingerprint::finish$',
   # A field comes once: no two fields of a body have one index in the shape.
-  'honig/src/xml_tree/encode\.rs:\d+:\d+: replace > with >= in after$',
+  'honig/src/codec/xml/tree/encode\.rs:\d+:\d+: replace > with >= in after$',
   # One text field per shape: the text is written in order or not streamed, with the same bytes.
-  'honig/src/xml_tree/encode\.rs:421:42: delete ! in ',
+  'honig/src/codec/xml/tree/encode\.rs:421:42: delete ! in ',
   # An inline object writes neither its attributes nor the properties that its shape does not list.
-  'honig/src/xml_tree/encode\.rs:\d+:\d+: replace match guard ordered\.inline( && f\.attribute\(\))? with false in ',
+  'honig/src/codec/xml/tree/encode\.rs:\d+:\d+: replace match guard ordered\.inline( && f\.attribute\(\))? with false in ',
   # `Ok(())` already, and a stop that no caller writes out.
-  'honig/src/xml_tree/encode\.rs:\d+:\d+: replace <impl SerializeSeq for Items<.*>::end -> Result with Ok\(Default',
-  'honig/src/xml_tree/encode\.rs:\d+:\d+: replace <impl fmt::Display for Stop>::fmt ',
+  'honig/src/codec/xml/tree/encode\.rs:\d+:\d+: replace <impl SerializeSeq for Items<.*>::end -> Result with Ok\(Default',
+  'honig/src/codec/xml/tree/encode\.rs:\d+:\d+: replace <impl fmt::Display for Stop>::fmt ',
   # CDATA without a `\r` has nothing to normalize: the owned copy contains the same text.
   'honig/src/codec/xml/stream\.rs:\d+:\d+: replace match guard c\.contains\(.\\r.\) with true in ',
   # A shape of 128 fields or more: none is that big.
@@ -146,12 +146,12 @@ exclude_re = [
   # A style without a delimiter separates header items with the comma that `simple` writes.
   'honig/src/params/encode\.rs:\d+:\d+: replace match guard enc\.style\.delimiter\(\)\.is_some\(\) with true in encode_header_value$',
   # `next` only orders the search for a field: a field comes once, so it is found either way.
-  'honig/src/xml_tree/encode\.rs:\d+:\d+: replace \+ with \* in Fields<.*>::field$',
+  'honig/src/codec/xml/tree/encode\.rs:\d+:\d+: replace \+ with \* in Fields<.*>::field$',
   # The index finds the field that the scan finds: it and the claims that it gives only save the scan.
-  'honig/src/xml_tree\.rs:\d+:\d+: replace Elements::indexed -> .* with None$',
-  'honig/src/xml_tree\.rs:\d+:\d+: replace && with \|\| in Claims::of$',
+  'honig/src/codec/xml/tree\.rs:\d+:\d+: replace Elements::indexed -> .* with None$',
+  'honig/src/codec/xml/tree\.rs:\d+:\d+: replace && with \|\| in Claims::of$',
   # Without a `nodeType: none` field no element is inlined: the guard only saves the search for one.
-  'honig/src/xml_tree\.rs:\d+:\d+: replace Elements::inlined_none -> bool with false$',
+  'honig/src/codec/xml/tree\.rs:\d+:\d+: replace Elements::inlined_none -> bool with false$',
   # `poll_ready` is always ready: `Poll::from(Ok(()))` is `Poll::Ready(Ok(()))`.
   'honig/src/(server/service|client/adapters/tower)\.rs:\d+:\d+: replace <impl Service<.*>::poll_ready -> .* with Poll::from\(Ok\(\(\)\)\)$',
   # `Ok(Default::default())` is `Ok(())`.
