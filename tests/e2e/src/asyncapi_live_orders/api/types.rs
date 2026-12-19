@@ -80,7 +80,7 @@ impl serde::Serialize for OrdersClientMessage {
 }
 impl<'de> serde::Deserialize<'de> for OrdersClientMessage {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::members(d)?;
+        let v = Content::exact(d)?;
         match v.tag("type").as_deref() {
             Some("subscribe") => v.decode_into(Self::Subscribe),
             Some("track") => v.decode_into(Self::Track),

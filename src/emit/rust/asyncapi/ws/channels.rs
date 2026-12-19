@@ -2,11 +2,13 @@
 //! messages of each channel, with the functions that turn them into frames and back for each side that is generated.
 //! JSON messages are the unions of `types.rs` and go through Honig's own functions.
 
+use std::collections::BTreeSet;
+
 use proc_macro2::TokenStream;
 use quote::quote;
 
 use crate::asyncapi::read::{Kind, Message, Operation};
-use crate::asyncapi::ws::{Role, Socket};
+use crate::asyncapi::ws::{MESSAGE_UNIONS, Role, Socket};
 use crate::emit::rust::names::{pascal_with, snake_with};
 use crate::emit::rust::space::Space;
 use crate::emit::rust::syntax::{ident, lit, pascal_ident, snake_ident, type_ident};
@@ -42,6 +44,11 @@ pub(crate) fn schema_type(name: &str, types: &TokenStream, space: &Space<'_>) ->
         .find(|d| d.pointer.as_ref().and_then(|p| p.component_key(Member::Schemas)).as_deref() == Some(name))?;
     let name = type_ident(&def.name);
     Some(quote!(#types::#name))
+}
+
+/// Returns the schema keys of the unions of each socket's JSON messages.
+pub(crate) fn message_unions(api: &Api) -> BTreeSet<String> {
+    api.messaging.sockets.iter().flat_map(|s| MESSAGE_UNIONS.map(|u| format!("{}{u}", s.key))).collect()
 }
 
 /// Returns the type of the messages `messages` of `channel` that one side sends, `suffix` naming it: the union of
