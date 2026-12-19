@@ -14,6 +14,7 @@ mod imp;
 #[path = "json/plain.rs"]
 mod imp;
 
+use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
@@ -62,6 +63,18 @@ pub(crate) fn to_vec<T: Serialize + ?Sized>(v: &T, finite: bool) -> Result<Vec<u
 /// Errors: `v` does not encode.
 pub fn to_string<T: Serialize + ?Sized>(v: &T) -> Result<String, String> {
     imp::to_string(v)
+}
+
+/// Returns `v` as a JSON value. With `finite`, a float JSON cannot write is an error.
+/// Errors: `v` does not encode.
+pub(crate) fn to_value<T: Serialize + ?Sized>(v: &T, finite: bool) -> Result<Value, serde_json::Error> {
+    if finite { serde_json::to_value(crate::finite::Finite(v)) } else { serde_json::to_value(v) }
+}
+
+/// Returns `T` decoded from a JSON value.
+/// Errors: the value does not fit `T`.
+pub(crate) fn from_value<T: DeserializeOwned>(v: Value) -> Result<T, serde_json::Error> {
+    serde_json::from_value(v)
 }
 
 /// Returns the text that a value of a format writes: what its length and `pattern` are checked on.

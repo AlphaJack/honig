@@ -6,7 +6,6 @@ use serde::Serialize;
 use serde_json::Value;
 
 use crate::checks::Violation;
-use crate::finite::Finite;
 
 /// Client-side error of a generated operation call.
 #[derive(Debug)]
@@ -318,7 +317,7 @@ pub enum Rejection {
 
 /// Converts a value to JSON. Failures become [`ClientError::Encode`].
 pub fn to_value<T: Serialize + ?Sized>(v: &T) -> Result<Value, ClientError> {
-    serde_json::to_value(Finite(v)).map_err(|e| ClientError::Encode(e.to_string()))
+    crate::json::to_value(v, true).map_err(|e| ClientError::Encode(e.to_string()))
 }
 
 #[cfg(test)]

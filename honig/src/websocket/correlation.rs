@@ -34,7 +34,7 @@ pub fn decode_correlated<T: DeserializeOwned>(
 #[doc(hidden)]
 pub fn encode_correlated<T: Serialize>(reply: &T, at: &str, id: Option<Value>) -> Result<Message, CloseFrame> {
     let internal = |e: &dyn std::fmt::Display| CloseFrame::new(CloseCode::INTERNAL_ERROR, e.to_string());
-    let mut value = serde_json::to_value(reply).map_err(|e| internal(&e))?;
+    let mut value = crate::json::to_value(reply, false).map_err(|e| internal(&e))?;
     if let Some(id) = id {
         set(&mut value, at, id);
     }

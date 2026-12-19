@@ -55,7 +55,7 @@ pub fn serialize_tagged<T: Serialize + ?Sized, S: serde::Serializer>(
     tag: &str,
     s: S,
 ) -> Result<S::Ok, S::Error> {
-    let mut j = serde_json::to_value(v).map_err(serde::ser::Error::custom)?;
+    let mut j = crate::json::to_value(v, false).map_err(serde::ser::Error::custom)?;
     if let Value::Object(m) = &mut j {
         m.insert(property.to_owned(), Value::String(tag.to_owned()));
     }
@@ -505,7 +505,7 @@ fn repeats(mut keys: Vec<String>) -> bool {
 /// Returns the canonical JSON of `x`: equal for items that `uniqueItems` treats as equal. `None` when it does not
 /// encode.
 pub(crate) fn unique_key<T: Serialize>(x: &T) -> Option<String> {
-    serde_json::to_value(x).ok().map(|v| crate::canonical::text(&v))
+    crate::json::to_value(x, false).ok().map(|v| crate::canonical::text(&v))
 }
 
 /// Returns 16 bytes that stand for the canonical JSON of `x`, hashed as it is serialized. Two keyed hashes make a
