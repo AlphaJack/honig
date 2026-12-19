@@ -1,6 +1,6 @@
 //! The generated servers and the hand-rolled baselines on the same paths.
 
-use crate::payload::{LIMIT, READY_BYTES, SIZE, chunks, hive, items, manifest};
+use crate::payload::{LIMIT, READY_BYTES, SIZE, chunks, hive, hive_update, items, manifest};
 use crate::{BENCH_SIZES, Path, Serves};
 use honig::Blob;
 use std::sync::atomic::Ordering;
@@ -139,7 +139,8 @@ impl v32_sse_items::api::Api for Hives {
         &self,
         _: v32_sse_items::api::operations::hive_updates::Request,
     ) -> Result<v32_sse_items::api::operations::hive_updates::Response, v32_sse_items::api::ApiError> {
-        unused()
+        let items = v32_sse_items::api::Items::stream(futures_util::stream::iter((0..items()).map(hive_update)));
+        Ok(v32_sse_items::api::operations::hive_updates::Response::Ok(items))
     }
     async fn support_stream(
         &self,
@@ -379,20 +380,20 @@ async fn baseline_replace(headers: axum::http::HeaderMap, body: Bytes) -> Status
     StatusCode::NO_CONTENT
 }
 
-/// A feed of the items as `content_type`: the items already produced go out as one chunk, each written by `item`
-/// after `before` and followed by `after`.
-fn feed(content_type: &'static str, before: &'static [u8], after: &'static [u8]) -> Response {
-    let mut hives = futures_util::stream::iter((0..items()).map(hive));
+/// A feed of the items as `content_type`: the items already produced go out as one chunk, each written by `write`.
+fn feed(
+    content_type: &'static str,
+    write: impl Fn(&mut Vec<u8>, usize) -> Result<(), sonic_rs::Error> + Send + 'static,
+) -> Response {
+    let mut hives = futures_util::stream::iter(0..items());
     let chunks = futures_util::stream::poll_fn(move |cx| {
         let mut chunk = Vec::new();
         while chunk.len() < READY_BYTES {
             match hives.poll_next_unpin(cx) {
-                std::task::Poll::Ready(Some(h)) => {
-                    chunk.extend_from_slice(before);
-                    if let Err(e) = sonic_rs::to_writer(&mut chunk, &h) {
+                std::task::Poll::Ready(Some(i)) => {
+                    if let Err(e) = write(&mut chunk, i) {
                         return std::task::Poll::Ready(Some(Err(e)));
                     }
-                    chunk.extend_from_slice(after);
                 }
                 std::task::Poll::Pending if chunk.is_empty() => return std::task::Poll::Pending,
                 // The items ended, or the next is not ready: what is gathered goes now.
@@ -404,12 +405,44 @@ fn feed(content_type: &'static str, before: &'static [u8], after: &'static [u8])
     ([(header::CONTENT_TYPE, content_type)], Body::from_stream(chunks)).into_response()
 }
 
+/// Writes `before`, the hive `i` as JSON and `after`.
+fn hive_between(
+    before: &'static [u8],
+    after: &'static [u8],
+) -> impl Fn(&mut Vec<u8>, usize) -> Result<(), sonic_rs::Error> {
+    move |chunk, i| {
+        chunk.extend_from_slice(before);
+        sonic_rs::to_writer(&mut *chunk, &hive(i))?;
+        chunk.extend_from_slice(after);
+        Ok(())
+    }
+}
+
 async fn baseline_events() -> Response {
-    feed("text/event-stream", b"data: ", b"\n\n")
+    feed("text/event-stream", hive_between(b"data: ", b"\n\n"))
 }
 
 async fn baseline_lines() -> Response {
-    feed("application/jsonl", b"", b"\n")
+    feed("application/jsonl", hive_between(b"", b"\n"))
+}
+
+/// Writes the update `i` field by field: its `id`, then its `data` as JSON.
+async fn baseline_updates() -> Response {
+    feed("text/event-stream", |chunk, i| {
+        let update = hive_update(i);
+        if let Some(id) = &update.id {
+            chunk.extend_from_slice(b"id: ");
+            chunk.extend_from_slice(id.as_bytes());
+            chunk.push(b'\n');
+        }
+        if let Some(data) = &update.data {
+            chunk.extend_from_slice(b"data: ");
+            sonic_rs::to_writer(&mut *chunk, data)?;
+            chunk.push(b'\n');
+        }
+        chunk.push(b'\n');
+        Ok(())
+    })
 }
 
 /// The `sh:shipment` root, its namespace declared on it, as the generated side writes it.
@@ -664,7 +697,10 @@ pub fn baseline() -> Router {
         )
         .nest(
             "/sse",
-            Router::new().route("/hives/stream", get(baseline_events)).route("/hives/lines", get(baseline_lines)),
+            Router::new()
+                .route("/hives/stream", get(baseline_events))
+                .route("/hives/lines", get(baseline_lines))
+                .route("/hives/updates", get(baseline_updates)),
         )
         .nest("/xml", Router::new().route("/shipments", post(baseline_book)))
         .nest(

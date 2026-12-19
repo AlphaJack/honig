@@ -35,12 +35,17 @@ pub(crate) fn sse_write<T: Serialize>(out: &mut Vec<u8>, item: &T) -> Result<(),
         out.extend_from_slice(b"\n\n");
         return Ok(());
     }
+    if declared.is_some_and(Shape::is_event) {
+        item.serialize(EventFields(out)).map_err(|e| ClientError::Encode(e.to_string()))?;
+        out.push(b'\n');
+        return Ok(());
+    }
     match to_value(item)? {
         // An item shaped like an event is written field by field. It has only
         // `data`, `event`, `id` and `retry` (3.2 section 4.14.5). Any other item
         // is the data of the event as JSON. Every `text/event-stream` parser
         // ignores other field names. `EventSource` does too.
-        Value::Object(o) if declared.map_or_else(|| o.keys().all(|k| is_event_key(k)), Shape::is_event) => {
+        Value::Object(o) if declared.is_none() && o.keys().all(|k| is_event_key(k)) => {
             for (k, v) in o {
                 let text = match v {
                     Value::Null => continue,
@@ -461,6 +466,150 @@ impl Serializer for FieldNames {
     }
 }
 
+/// Writes a struct of event fields field by field: a string as it is, a field that is `None` not at all, and any
+/// other value as JSON.
+struct EventFields<'a>(&'a mut Vec<u8>);
+
+/// A field that does not encode, or ([`FieldText`]) a value that is no text.
+#[derive(Debug)]
+enum EncodeError {
+    NotText,
+    Failed(String),
+}
+
+impl fmt::Display for EncodeError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::NotText => f.write_str("a value that is no text"),
+            Self::Failed(e) => f.write_str(e),
+        }
+    }
+}
+impl std::error::Error for EncodeError {}
+impl serde::ser::Error for EncodeError {
+    fn custom<M: fmt::Display>(m: M) -> Self {
+        Self::Failed(m.to_string())
+    }
+}
+
+/// The error of an item that [`struct_shape`] found to be a struct and that then writes itself as something else.
+fn no_struct() -> EncodeError {
+    EncodeError::Failed("an item of event fields is no struct".to_owned())
+}
+
+impl serde::ser::SerializeStruct for EventFields<'_> {
+    type Ok = ();
+    type Error = EncodeError;
+    fn serialize_field<T: Serialize + ?Sized>(&mut self, key: &'static str, v: &T) -> Result<(), EncodeError> {
+        match v.serialize(FieldText { out: self.0, key }) {
+            Err(EncodeError::NotText) => {}
+            written => return written,
+        }
+        // JSON text has no line break: it is one line, and an `id` or `event` of it needs no check.
+        push_text(self.0, &[key, ": "]);
+        crate::json::to_writer(self.0, v, true).map_err(EncodeError::Failed)?;
+        self.0.push(b'\n');
+        Ok(())
+    }
+    fn end(self) -> Result<(), EncodeError> {
+        Ok(())
+    }
+}
+
+impl Serializer for EventFields<'_> {
+    type Ok = ();
+    type Error = EncodeError;
+    type SerializeSeq = serde::ser::Impossible<(), EncodeError>;
+    type SerializeTuple = serde::ser::Impossible<(), EncodeError>;
+    type SerializeTupleStruct = serde::ser::Impossible<(), EncodeError>;
+    type SerializeTupleVariant = serde::ser::Impossible<(), EncodeError>;
+    type SerializeMap = serde::ser::Impossible<(), EncodeError>;
+    type SerializeStruct = Self;
+    type SerializeStructVariant = serde::ser::Impossible<(), EncodeError>;
+
+    scalar_serializers!(refuse!((), EncodeError, no_struct();));
+    empty_serializers!(refuse!((), EncodeError, no_struct();));
+    refuse!((), EncodeError, no_struct(); serialize_f32(v: f32), serialize_f64(v: f64));
+
+    fn serialize_some<T: Serialize + ?Sized>(self, _: &T) -> Result<(), EncodeError> {
+        Err(no_struct())
+    }
+    fn serialize_newtype_struct<T: Serialize + ?Sized>(self, _: &'static str, _: &T) -> Result<(), EncodeError> {
+        Err(no_struct())
+    }
+    fn serialize_newtype_variant<T: Serialize + ?Sized>(
+        self,
+        _: &'static str,
+        _: u32,
+        _: &'static str,
+        _: &T,
+    ) -> Result<(), EncodeError> {
+        Err(no_struct())
+    }
+    refuse_compound!(no_struct(); seq tuple tuple_struct tuple_variant map struct_variant);
+    fn serialize_struct(self, _: &'static str, _: usize) -> Result<Self, EncodeError> {
+        Ok(self)
+    }
+}
+
+/// Writes one event field whose value is a string, or skips one that is `None`. Any other value is
+/// [`EncodeError::NotText`]: it is written as JSON.
+struct FieldText<'a> {
+    out: &'a mut Vec<u8>,
+    key: &'static str,
+}
+
+impl Serializer for FieldText<'_> {
+    type Ok = ();
+    type Error = EncodeError;
+    type SerializeSeq = serde::ser::Impossible<(), EncodeError>;
+    type SerializeTuple = serde::ser::Impossible<(), EncodeError>;
+    type SerializeTupleStruct = serde::ser::Impossible<(), EncodeError>;
+    type SerializeTupleVariant = serde::ser::Impossible<(), EncodeError>;
+    type SerializeMap = serde::ser::Impossible<(), EncodeError>;
+    type SerializeStruct = serde::ser::Impossible<(), EncodeError>;
+    type SerializeStructVariant = serde::ser::Impossible<(), EncodeError>;
+
+    refuse!((), EncodeError, EncodeError::NotText;
+        serialize_bool(v: bool), serialize_i8(v: i8), serialize_i16(v: i16), serialize_i32(v: i32),
+        serialize_i64(v: i64), serialize_i128(v: i128), serialize_u8(v: u8), serialize_u16(v: u16),
+        serialize_u32(v: u32), serialize_u64(v: u64), serialize_u128(v: u128), serialize_f32(v: f32),
+        serialize_f64(v: f64), serialize_bytes(v: &[u8]), serialize_unit_struct(name: &'static str),
+    );
+    refuse_compound!(EncodeError::NotText; seq tuple tuple_struct tuple_variant map struct struct_variant);
+
+    fn serialize_str(self, v: &str) -> Result<(), EncodeError> {
+        push_field(self.out, self.key, v).map_err(|e| EncodeError::Failed(e.to_string()))
+    }
+    fn serialize_char(self, v: char) -> Result<(), EncodeError> {
+        self.serialize_str(&v.to_string())
+    }
+    fn serialize_unit_variant(self, _: &'static str, _: u32, variant: &'static str) -> Result<(), EncodeError> {
+        self.serialize_str(variant)
+    }
+    fn serialize_none(self) -> Result<(), EncodeError> {
+        Ok(())
+    }
+    fn serialize_unit(self) -> Result<(), EncodeError> {
+        Ok(())
+    }
+    fn serialize_some<T: Serialize + ?Sized>(self, v: &T) -> Result<(), EncodeError> {
+        v.serialize(self)
+    }
+    fn serialize_newtype_struct<T: Serialize + ?Sized>(self, _: &'static str, v: &T) -> Result<(), EncodeError> {
+        v.serialize(self)
+    }
+    fn serialize_newtype_variant<T: Serialize + ?Sized>(
+        self,
+        _: &'static str,
+        _: u32,
+        _: &'static str,
+        _: &T,
+    ) -> Result<(), EncodeError> {
+        Err(EncodeError::NotText)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use assert_matches::assert_matches;
@@ -480,6 +629,34 @@ mod tests {
             String::from_utf8(body).unwrap(),
             "data: {\"tile\":\"a\",\"rows\":1}\n\ndata: {\"tile\":\"b\\nc\",\"rows\":2}\n\n"
         );
+    }
+
+    /// A struct of event fields is written field by field: a string or a unit variant as it is, a field that is `None`
+    /// not at all, any other value as JSON on one line. An `id` with a line break is an error.
+    #[test]
+    fn a_struct_of_event_fields_writes_each_field() {
+        #[derive(serde::Serialize)]
+        enum Kind {
+            #[serde(rename = "restock")]
+            Restock,
+        }
+        #[derive(serde::Serialize)]
+        struct Stock {
+            sku: &'static str,
+            count: u32,
+        }
+        #[derive(serde::Serialize)]
+        struct Update {
+            id: Option<&'static str>,
+            event: Kind,
+            data: Stock,
+            retry: u64,
+        }
+        let update = Update { id: None, event: Kind::Restock, data: Stock { sku: "a\nb", count: 2 }, retry: 5 };
+        let body = String::from_utf8(sse_encode(&[update]).unwrap()).unwrap();
+        assert_eq!(body, "event: restock\ndata: {\"sku\":\"a\\nb\",\"count\":2}\nretry: 5\n\n");
+        let broken = Update { id: Some("a\nb"), event: Kind::Restock, data: Stock { sku: "", count: 0 }, retry: 0 };
+        assert_matches!(sse_encode(&[broken]), Err(ClientError::Encode(_)));
     }
 
     /// A struct whose JSON has a field of the wrong type gets the error of that field, not of the fields of the event.
