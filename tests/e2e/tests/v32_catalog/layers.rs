@@ -152,10 +152,11 @@ impl api::Api for Named {
 
     async fn verify_bearer(
         &self,
-        _: &str,
+        token: &str,
         _: &api::Request,
     ) -> Result<Option<Granted<(), ops::BearerScope>>, api::ApiError> {
-        Ok(None)
+        let staff = bool::from(token.as_bytes().ct_eq(shop::TOKEN.as_bytes()));
+        Ok(staff.then(|| Granted::new((), vec![ops::BearerScope::Staff])))
     }
 
     not_here!(
@@ -252,33 +253,33 @@ impl e2e::v32_scopes::api::Api for Orders {
 
     async fn list_orders(
         &self,
-        _: e2e::v32_scopes::api::operations::list_orders::Request<Self>,
+        req: e2e::v32_scopes::api::operations::list_orders::Request<Self>,
     ) -> Result<e2e::v32_scopes::api::operations::list_orders::Response, api::ApiError> {
-        Ok(e2e::v32_scopes::api::operations::list_orders::Response::NoContent)
+        Ok(e2e::v32_scopes::api::operations::list_orders::Response::Ok(req.params.lang.unwrap_or_default()))
     }
     async fn create_order(
         &self,
-        _: e2e::v32_scopes::api::operations::create_order::Request<Self>,
+        req: e2e::v32_scopes::api::operations::create_order::Request<Self>,
     ) -> Result<e2e::v32_scopes::api::operations::create_order::Response, api::ApiError> {
-        Ok(e2e::v32_scopes::api::operations::create_order::Response::NoContent)
+        Ok(e2e::v32_scopes::api::operations::create_order::Response::Ok(req.params.lang.unwrap_or_default()))
     }
     async fn list_refunds(
         &self,
-        _: e2e::v32_scopes::api::operations::list_refunds::Request<Self>,
+        req: e2e::v32_scopes::api::operations::list_refunds::Request<Self>,
     ) -> Result<e2e::v32_scopes::api::operations::list_refunds::Response, api::ApiError> {
-        Ok(e2e::v32_scopes::api::operations::list_refunds::Response::NoContent)
+        Ok(e2e::v32_scopes::api::operations::list_refunds::Response::Ok(req.params.lang.unwrap_or_default()))
     }
     async fn create_refund(
         &self,
-        _: e2e::v32_scopes::api::operations::create_refund::Request<Self>,
+        req: e2e::v32_scopes::api::operations::create_refund::Request<Self>,
     ) -> Result<e2e::v32_scopes::api::operations::create_refund::Response, api::ApiError> {
-        Ok(e2e::v32_scopes::api::operations::create_refund::Response::NoContent)
+        Ok(e2e::v32_scopes::api::operations::create_refund::Response::Ok(req.params.lang.unwrap_or_default()))
     }
     async fn open(
         &self,
-        _: e2e::v32_scopes::api::operations::open::Request,
+        req: e2e::v32_scopes::api::operations::open::Request,
     ) -> Result<e2e::v32_scopes::api::operations::open::Response, api::ApiError> {
-        Ok(e2e::v32_scopes::api::operations::open::Response::NoContent)
+        Ok(e2e::v32_scopes::api::operations::open::Response::Ok(req.params.lang.unwrap_or_default()))
     }
 }
 
@@ -313,7 +314,7 @@ async fn one_tower_layer_serves_any_api() {
     assert_eq!(get(catalog, "/api/internal/v1/products").await.status(), 200);
     let mut req = new_request("GET", "/orders".to_owned(), vec![]).unwrap();
     req.headers_mut().append("authorization", HeaderValue::from_static("Bearer read"));
-    assert_eq!(orders.handle(req).await.status().as_u16(), 204);
+    assert_eq!(orders.handle(req).await.status().as_u16(), 200);
     let seen: Vec<(&str, u32)> = counts.lock().unwrap().iter().map(|(k, v)| (*k, *v)).collect();
     assert_eq!(seen, [("list_orders", 1), ("list_products", 1)]);
 }

@@ -45,34 +45,42 @@ impl api::Api for Server {
         req: ops::list_orders::Request<Self>,
     ) -> Result<ops::list_orders::Response, api::ApiError> {
         // A secured operation with one scheme gets the value of that scheme itself, not an `Option` or an enum.
-        if req.security == "revoked" {
-            Err(api::ApiError::from(Problem::new(StatusCode::UNAUTHORIZED, "the req.security was revoked")))
-        } else {
-            Ok(ops::list_orders::Response::NoContent)
-        }
+        unrevoked(&req.security)?;
+        Ok(ops::list_orders::Response::Ok(req.params.lang.unwrap_or_default()))
     }
     async fn create_order(
         &self,
-        _: ops::create_order::Request<Self>,
+        req: ops::create_order::Request<Self>,
     ) -> Result<ops::create_order::Response, api::ApiError> {
-        Ok(ops::create_order::Response::NoContent)
+        unrevoked(&req.security)?;
+        Ok(ops::create_order::Response::Ok(req.params.lang.unwrap_or_default()))
     }
     async fn list_refunds(
         &self,
-        _: ops::list_refunds::Request<Self>,
+        req: ops::list_refunds::Request<Self>,
     ) -> Result<ops::list_refunds::Response, api::ApiError> {
-        Ok(ops::list_refunds::Response::NoContent)
+        unrevoked(&req.security)?;
+        Ok(ops::list_refunds::Response::Ok(req.params.lang.unwrap_or_default()))
     }
     async fn create_refund(
         &self,
-        _: ops::create_refund::Request<Self>,
+        req: ops::create_refund::Request<Self>,
     ) -> Result<ops::create_refund::Response, api::ApiError> {
-        Ok(ops::create_refund::Response::NoContent)
+        unrevoked(&req.security)?;
+        Ok(ops::create_refund::Response::Ok(req.params.lang.unwrap_or_default()))
     }
-    async fn open(&self, _: ops::open::Request) -> Result<ops::open::Response, api::ApiError> {
+    async fn open(&self, req: ops::open::Request) -> Result<ops::open::Response, api::ApiError> {
         // An operation without `security` sees no sender.
-        Ok(ops::open::Response::NoContent)
+        Ok(ops::open::Response::Ok(req.params.lang.unwrap_or_default()))
     }
+}
+
+/// Refuses the token `revoked`, which the identity provider still grants.
+fn unrevoked(token: &str) -> Result<(), api::ApiError> {
+    if token == "revoked" {
+        return Err(api::ApiError::from(Problem::new(StatusCode::UNAUTHORIZED, "the token was revoked")));
+    }
+    Ok(())
 }
 
 async fn answer(method: &'static str, path: &str, token: Option<&str>) -> api::Response {
@@ -89,14 +97,14 @@ async fn send(method: &'static str, path: &str, token: Option<&str>) -> u16 {
 
 #[tokio::test]
 async fn either_permission_passes_an_or_requirement() {
-    assert_eq!(send("GET", "/orders", Some("read")).await, 204);
-    assert_eq!(send("GET", "/orders", Some("write")).await, 204, "the second requirement counts too");
+    assert_eq!(send("GET", "/orders", Some("read")).await, 200);
+    assert_eq!(send("GET", "/orders", Some("write")).await, 200, "the second requirement counts too");
     assert_eq!(send("GET", "/orders", Some("admin")).await, 403);
 }
 
 #[tokio::test]
 async fn a_single_requirement_needs_its_permission() {
-    assert_eq!(send("POST", "/orders", Some("write")).await, 204);
+    assert_eq!(send("POST", "/orders", Some("write")).await, 200);
     assert_eq!(send("POST", "/orders", Some("read")).await, 403);
 }
 
@@ -116,7 +124,7 @@ async fn a_missing_permission_is_403_with_insufficient_scope() {
 /// `refunds`, `refunds.read` and `refunds.read-all` are three scopes: a prefix grants nothing more.
 #[tokio::test]
 async fn dotted_scopes_that_share_a_prefix_stay_apart() {
-    assert_eq!(send("GET", "/refunds", Some("refunds.read-all")).await, 204);
+    assert_eq!(send("GET", "/refunds", Some("refunds.read-all")).await, 200);
     assert_eq!(send("POST", "/refunds", Some("refunds.read-all")).await, 403);
 }
 
@@ -141,13 +149,15 @@ async fn a_missing_token_is_401_before_any_layer() {
     assert_eq!(reached.load(Ordering::Relaxed), 0);
     let mut signed = new_request("GET", "/orders".to_owned(), vec![]).unwrap();
     signed.headers_mut().append("authorization", HeaderValue::from_static("Bearer read"));
-    assert_eq!(service.handle(signed).await.status(), StatusCode::NO_CONTENT);
+    assert_eq!(service.handle(signed).await.status(), StatusCode::OK);
     assert_eq!(reached.load(Ordering::Relaxed), 1, "a request with its token reaches the layer");
 }
 
 #[tokio::test]
 async fn an_operation_without_security_needs_no_scope() {
-    assert_eq!(send("GET", "/public", None).await, 204);
+    assert_eq!(send("GET", "/public", None).await, 200);
+    let answer = answer("GET", "/public?lang=de", None).await;
+    assert_eq!(answer.body().bytes(), b"\"de\"", "the language that the request asks for");
 }
 
 #[test]
@@ -167,9 +177,9 @@ fn scopes_roundtrip_their_names() {
 
 #[tokio::test]
 async fn each_operation_takes_the_caller_its_security_asks_for() {
-    assert_eq!(send("GET", "/orders", Some("read")).await, 204, "the sender reaches a secured operation");
+    assert_eq!(send("GET", "/orders", Some("read")).await, 200, "the sender reaches a secured operation");
     assert_eq!(send("GET", "/orders", Some("anon")).await, 401, "nobody does not");
-    assert_eq!(send("GET", "/public", None).await, 204, "a public operation needs nobody");
+    assert_eq!(send("GET", "/public", None).await, 200, "a public operation needs nobody");
 }
 
 /// RFC 9110 section 15.5.2: a 401 carries a challenge for the operation's schemes. That applies to the one the server

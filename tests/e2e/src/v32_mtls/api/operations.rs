@@ -85,8 +85,9 @@ impl<A: Schemes> SchemeValue<A> {
 }
 pub mod private {
     use ::honig::__private::{
-        ClientCredentials, EncodeResponse, apply_auth, new_request, new_response,
-        response_parts, unexpected_status,
+        ClientCredentials, EncodeResponse, JsonText, apply_auth, body_response,
+        check_media_of, json_decode, json_encode_unchecked, new_request, response_parts,
+        unexpected_status,
     };
     use ::honig::http;
     pub const NAME: &str = "private";
@@ -94,13 +95,13 @@ pub mod private {
     pub const PATH: &str = "/private";
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub enum Response {
-        /// Done.
-        NoContent,
+        /// Who sent the request.
+        Ok(String),
     }
     impl std::fmt::Display for Response {
         fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
             match self {
-                Self::NoContent => f.write_str("status 204 (NoContent)"),
+                Self::Ok(body) => write!(f, "status 200 (Ok): {}", JsonText(body)),
             }
         }
     }
@@ -108,10 +109,14 @@ pub mod private {
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]
-        pub fn into_result(self) -> Result<(), ErrorResponse> {
+        pub fn into_result(self) -> Result<String, ErrorResponse> {
             match self {
-                Self::NoContent => Ok(()),
+                Self::Ok(body) => Ok(body),
             }
+        }
+        #[must_use]
+        pub const fn ok(body: String) -> Self {
+            Self::Ok(body)
         }
     }
     pub type Security<A> = <A as super::Schemes>::Mtls;
@@ -124,6 +129,11 @@ pub mod private {
         path.push_str("/private");
         let query = Vec::new();
         let mut req = new_request("GET", path, query)?;
+        req.headers_mut()
+            .append(
+                http::header::ACCEPT,
+                http::HeaderValue::from_static("application/json"),
+            );
         apply_auth(
             &mut req,
             credentials.values(),
@@ -136,8 +146,10 @@ pub mod private {
         resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = response_parts(resp);
-        if head.status == http::StatusCode::NO_CONTENT {
-            Ok(Response::NoContent)
+        let status = head.status.as_u16();
+        if head.status == http::StatusCode::OK {
+            check_media_of(&head, &body, &["application/json"])?;
+            json_decode(Some(status), &body).map(Response::Ok)
         } else {
             unexpected_status(head, body)
         }
@@ -158,15 +170,22 @@ pub mod private {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let Self::NoContent = &self;
-            Ok(new_response(http::StatusCode::NO_CONTENT))
+            let Self::Ok(body) = &self;
+            Ok(
+                body_response(
+                    http::StatusCode::OK,
+                    "application/json",
+                    json_encode_unchecked(body)?,
+                ),
+            )
         }
     }
 }
 pub mod token {
     use ::honig::__private::{
-        ClientCredentials, EncodeResponse, apply_auth, new_request, new_response,
-        response_parts, unexpected_status,
+        ClientCredentials, EncodeResponse, JsonText, apply_auth, body_response,
+        check_media_of, json_decode, json_encode_unchecked, new_request, response_parts,
+        unexpected_status,
     };
     use ::honig::http;
     pub const NAME: &str = "token";
@@ -174,13 +193,13 @@ pub mod token {
     pub const PATH: &str = "/token";
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub enum Response {
-        /// Done.
-        NoContent,
+        /// Who sent the request.
+        Ok(String),
     }
     impl std::fmt::Display for Response {
         fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
             match self {
-                Self::NoContent => f.write_str("status 204 (NoContent)"),
+                Self::Ok(body) => write!(f, "status 200 (Ok): {}", JsonText(body)),
             }
         }
     }
@@ -188,10 +207,14 @@ pub mod token {
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]
-        pub fn into_result(self) -> Result<(), ErrorResponse> {
+        pub fn into_result(self) -> Result<String, ErrorResponse> {
             match self {
-                Self::NoContent => Ok(()),
+                Self::Ok(body) => Ok(body),
             }
+        }
+        #[must_use]
+        pub const fn ok(body: String) -> Self {
+            Self::Ok(body)
         }
     }
     pub type Security<A> = <A as super::Schemes>::Bearer;
@@ -204,6 +227,11 @@ pub mod token {
         path.push_str("/token");
         let query = Vec::new();
         let mut req = new_request("GET", path, query)?;
+        req.headers_mut()
+            .append(
+                http::header::ACCEPT,
+                http::HeaderValue::from_static("application/json"),
+            );
         apply_auth(
             &mut req,
             credentials.values(),
@@ -216,8 +244,10 @@ pub mod token {
         resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = response_parts(resp);
-        if head.status == http::StatusCode::NO_CONTENT {
-            Ok(Response::NoContent)
+        let status = head.status.as_u16();
+        if head.status == http::StatusCode::OK {
+            check_media_of(&head, &body, &["application/json"])?;
+            json_decode(Some(status), &body).map(Response::Ok)
         } else {
             unexpected_status(head, body)
         }
@@ -238,15 +268,22 @@ pub mod token {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let Self::NoContent = &self;
-            Ok(new_response(http::StatusCode::NO_CONTENT))
+            let Self::Ok(body) = &self;
+            Ok(
+                body_response(
+                    http::StatusCode::OK,
+                    "application/json",
+                    json_encode_unchecked(body)?,
+                ),
+            )
         }
     }
 }
 pub mod keyed {
     use ::honig::__private::{
-        ClientCredentials, EncodeResponse, apply_auth, new_request, new_response,
-        response_parts, unexpected_status,
+        ClientCredentials, EncodeResponse, JsonText, apply_auth, body_response,
+        check_media_of, json_decode, json_encode_unchecked, new_request, response_parts,
+        unexpected_status,
     };
     use ::honig::http;
     pub const NAME: &str = "keyed";
@@ -254,13 +291,13 @@ pub mod keyed {
     pub const PATH: &str = "/keyed";
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub enum Response {
-        /// Done.
-        NoContent,
+        /// Who sent the request.
+        Ok(String),
     }
     impl std::fmt::Display for Response {
         fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
             match self {
-                Self::NoContent => f.write_str("status 204 (NoContent)"),
+                Self::Ok(body) => write!(f, "status 200 (Ok): {}", JsonText(body)),
             }
         }
     }
@@ -268,10 +305,14 @@ pub mod keyed {
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]
-        pub fn into_result(self) -> Result<(), ErrorResponse> {
+        pub fn into_result(self) -> Result<String, ErrorResponse> {
             match self {
-                Self::NoContent => Ok(()),
+                Self::Ok(body) => Ok(body),
             }
+        }
+        #[must_use]
+        pub const fn ok(body: String) -> Self {
+            Self::Ok(body)
         }
     }
     pub struct Security<A: super::Schemes> {
@@ -300,6 +341,11 @@ pub mod keyed {
         path.push_str("/keyed");
         let query = Vec::new();
         let mut req = new_request("GET", path, query)?;
+        req.headers_mut()
+            .append(
+                http::header::ACCEPT,
+                http::HeaderValue::from_static("application/json"),
+            );
         apply_auth(
             &mut req,
             credentials.values(),
@@ -312,8 +358,10 @@ pub mod keyed {
         resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = response_parts(resp);
-        if head.status == http::StatusCode::NO_CONTENT {
-            Ok(Response::NoContent)
+        let status = head.status.as_u16();
+        if head.status == http::StatusCode::OK {
+            check_media_of(&head, &body, &["application/json"])?;
+            json_decode(Some(status), &body).map(Response::Ok)
         } else {
             unexpected_status(head, body)
         }
@@ -339,8 +387,14 @@ pub mod keyed {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let Self::NoContent = &self;
-            Ok(new_response(http::StatusCode::NO_CONTENT))
+            let Self::Ok(body) = &self;
+            Ok(
+                body_response(
+                    http::StatusCode::OK,
+                    "application/json",
+                    json_encode_unchecked(body)?,
+                ),
+            )
         }
     }
 }

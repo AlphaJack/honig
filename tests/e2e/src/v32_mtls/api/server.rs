@@ -254,6 +254,7 @@ type OpCall<A> = Call<
 >;
 static PRIVATE_OP: OperationSpec = OperationSpec {
     security: ops::SECURITY_0,
+    produces: &["application/json"],
     ..::honig::op!(ops::private)
 };
 async fn private<A: Api>(
@@ -269,6 +270,7 @@ async fn private<A: Api>(
 }
 static TOKEN_OP: OperationSpec = OperationSpec {
     security: ops::SECURITY_1,
+    produces: &["application/json"],
     ..::honig::op!(ops::token)
 };
 async fn token<A: Api>(
@@ -284,6 +286,7 @@ async fn token<A: Api>(
 }
 static KEYED_OP: OperationSpec = OperationSpec {
     security: ops::SECURITY_2,
+    produces: &["application/json"],
     ..::honig::op!(ops::keyed)
 };
 async fn keyed<A: Api>(

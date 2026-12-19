@@ -6,20 +6,24 @@ paths:
       operationId: private
       security: [{mtls: []}]
       responses:
-        "204": {description: Done.}
+        "200": {$ref: "#/components/responses/Sender"}
   /token:
     get:
       operationId: token
       security: [{bearer: []}]
       responses:
-        "204": {description: Done.}
+        "200": {$ref: "#/components/responses/Sender"}
   /keyed:
     get:
       operationId: keyed
       security: [{query_key: [], basic-auth: []}]
       responses:
-        "204": {description: Done.}
+        "200": {$ref: "#/components/responses/Sender"}
 components:
+  responses:
+    Sender:
+      description: Who sent the request.
+      content: {application/json: {schema: {type: string}}}
   securitySchemes:
     mtls: {type: mutualTLS}
     bearer: {type: http, scheme: bearer}
