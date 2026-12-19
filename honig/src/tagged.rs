@@ -753,6 +753,11 @@ impl<'de> Deserializer<'de> for Content<'de> {
         if let Self::Raw(text) = self {
             return stream(text, |d| d.deserialize_newtype_struct(name, v));
         }
+        // A buffered object or array answers a request for a raw value as itself, so a checked type's checks see
+        // every member of it.
+        if name == crate::raw_value::RAW_VALUE && matches!(self, Self::Map(_) | Self::Seq(_)) {
+            return self.deserialize_any(v);
+        }
         v.visit_newtype_struct(self)
     }
 
@@ -851,6 +856,9 @@ impl<'de> Deserializer<'de> for &Content<'de> {
     ) -> Result<V::Value, serde_json::Error> {
         if let Content::Raw(text) = self {
             return Content::Raw(text).deserialize_newtype_struct(name, v);
+        }
+        if name == crate::raw_value::RAW_VALUE && matches!(self, Content::Map(_) | Content::Seq(_)) {
+            return self.deserialize_any(v);
         }
         v.visit_newtype_struct(self)
     }
@@ -985,6 +993,9 @@ impl<'de> Deserializer<'de> for Probe<'_, 'de> {
         if let Content::Raw(text) = self.0 {
             return Content::Raw(text).deserialize_newtype_struct(name, v).map_err(NoMatch::from);
         }
+        if name == crate::raw_value::RAW_VALUE && matches!(self.0, Content::Map(_) | Content::Seq(_)) {
+            return self.deserialize_any(v);
+        }
         v.visit_newtype_struct(self)
     }
 
@@ -1061,6 +1072,17 @@ mod tests {
     }
 
     const BODY: &str = r#"{"amount": 12345678901234567.89}"#;
+
+    /// A checked value inside a buffered one reads that value with every member, those its type drops included.
+    #[test]
+    fn read_once_inside_a_buffered_value_gives_every_member() {
+        let text = r#"[{"sku": "kb-01", "quantity": 2}]"#;
+        let parsed = Content::parse(text).unwrap();
+        let (_, json) = read_once::<_, Vec<IgnoredAny>>(&parsed).unwrap();
+        assert_eq!(json.map(Content::into_value), Some(serde_json::from_str(text).unwrap()));
+        let (_, json) = read_once::<_, Vec<IgnoredAny>>(Content::parse(text).unwrap()).unwrap();
+        assert_eq!(json.map(Content::into_value), Some(serde_json::from_str(text).unwrap()));
+    }
 
     /// A branch keeps the members that it declares, or every one when it keeps the rest, whether the value is buffered
     /// or raw text.
