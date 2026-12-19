@@ -1920,6 +1920,7 @@ version = "0.0.0"
 dependencies = [
  "e2e",
  "honig",
+ "serde",
  "serde_json",
  "sonic-rs",
 ]

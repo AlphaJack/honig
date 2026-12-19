@@ -9,6 +9,24 @@ unsafe impl GlobalAlloc for C {
     unsafe fn dealloc(&self, p: *mut u8, l: Layout) { unsafe { System.dealloc(p, l) } }
 }
 #[global_allocator] static A: C = C;
+use e2e::asyncapi_live_orders::api::types::Track;
+macro_rules! union {
+    ($n:ident, $buf:ident) => {
+        enum $n { A(Subscribe), B(Track) }
+        impl<'de> serde::Deserialize<'de> for $n {
+            fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+                let v = Content::$buf(d)?;
+                match v.tag("type").as_deref() {
+                    Some("subscribe") => v.decode_into(Self::A),
+                    Some("track") => v.decode_into(Self::B),
+                    _ => Err(serde::de::Error::custom("no variant")),
+                }
+            }
+        }
+    };
+}
+union!(ByExact, exact);
+union!(ByMembers, members);
 const M: &[u8] = br#"{"type":"subscribe","orderId":"A-17"}"#;
 fn run(name: &str, f: impl Fn() -> bool) {
     let a = N.load(Relaxed); assert!(f(), "{name}"); let per = N.load(Relaxed) - a;
@@ -19,6 +37,8 @@ fn run(name: &str, f: impl Fn() -> bool) {
 fn main() {
     let m = std::hint::black_box(M);
     run("union: honig from_slice", || honig::__private::from_slice::<OrdersClientMessage>(m).is_ok());
+    run("union exact: honig from_slice", || matches!(honig::__private::from_slice::<ByExact>(m), Ok(ByExact::A(_))));
+    run("union members: honig from_slice", || matches!(honig::__private::from_slice::<ByMembers>(m), Ok(ByMembers::A(_))));
     run("union: fits only", || honig::__private::fits::<OrdersClientMessage>(m).is_some());
     run("union: sonic direct", || sonic_rs::from_slice::<OrdersClientMessage>(m).is_ok());
     run("union: serde direct", || serde_json::from_slice::<OrdersClientMessage>(m).is_ok());
