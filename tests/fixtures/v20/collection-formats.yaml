@@ -52,6 +52,8 @@ paths:
   /keys:
     get:
       operationId: listKeys
+      parameters:
+        - {name: limit, in: query, required: true, type: integer, minimum: 1, description: The most keys to list.}
       responses:
         "200": {description: ok, schema: {type: array, items: {$ref: "#/definitions/Key"}}}
 definitions:

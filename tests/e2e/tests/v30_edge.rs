@@ -66,53 +66,59 @@ fn spec_defaults_fill_absent_values() {
     assert_eq!(ops::list_orders::Params::default().limit, 20);
 }
 
+/// The one credential of each scheme.
+const TOKEN: &str = "t";
+
+/// Records the `limit` of the last list of orders and each document that a client uploads.
 #[derive(Default)]
-struct Seen(Mutex<Option<i32>>);
+struct Seen {
+    limit: Mutex<Option<i32>>,
+    documents: Mutex<Vec<String>>,
+}
 
 impl api::Api for Seen {
     type Bearer = ();
     type ApiKey = ();
     type Tenant = ();
 
-    async fn verify_bearer(&self, _: &str, _: &api::Request) -> Result<Option<()>, api::ApiError> {
-        Ok(Some(()))
+    async fn verify_bearer(&self, token: &str, _: &api::Request) -> Result<Option<()>, api::ApiError> {
+        Ok((token == TOKEN).then_some(()))
     }
-    async fn verify_api_key(&self, _: &str, _: &api::Request) -> Result<Option<()>, api::ApiError> {
-        Ok(Some(()))
+    async fn verify_api_key(&self, key: &str, _: &api::Request) -> Result<Option<()>, api::ApiError> {
+        Ok((key == TOKEN).then_some(()))
     }
-    async fn verify_tenant(&self, _: &str, _: &api::Request) -> Result<Option<()>, api::ApiError> {
-        Ok(Some(()))
+    async fn verify_tenant(&self, tenant: &str, _: &api::Request) -> Result<Option<()>, api::ApiError> {
+        Ok((tenant == TOKEN).then_some(()))
     }
 
     async fn list_orders(
         &self,
         req: ops::list_orders::Request<Self>,
     ) -> Result<ops::list_orders::Response, api::ApiError> {
-        if let Ok(mut s) = self.0.lock() {
+        if let Ok(mut s) = self.limit.lock() {
             *s = Some(req.params.limit.get());
         }
         Err(api::ApiError::new(StatusCode::IM_A_TEAPOT, &types::Problem::new("seen", StatusCode::IM_A_TEAPOT.as_u16())))
     }
     async fn create_order(
         &self,
-        _: ops::create_order::Request<Self>,
+        req: ops::create_order::Request<Self>,
     ) -> Result<ops::create_order::Response, api::ApiError> {
-        Err(api::ApiError::new(StatusCode::IM_A_TEAPOT, &types::Problem::new("seen", StatusCode::IM_A_TEAPOT.as_u16())))
+        let sent = req.params.body;
+        let order = types::Order::builder().status(sent.status).total(sent.total).vehicle(sent.vehicle).build()?;
+        Ok(ops::create_order::Response::Created(Box::new(order)))
     }
-    async fn get_order(&self, _: ops::get_order::Request<Self>) -> Result<ops::get_order::Response, api::ApiError> {
-        Err(api::ApiError::new(
-            StatusCode::NOT_IMPLEMENTED,
-            &types::Problem::new("not used by this test", StatusCode::NOT_IMPLEMENTED.as_u16()),
-        ))
+    async fn get_order(&self, req: ops::get_order::Request<Self>) -> Result<ops::get_order::Response, api::ApiError> {
+        let missing = format!("no order {}", req.params.order_id);
+        Ok(ops::get_order::Response::NotFound(types::Problem::new(missing, StatusCode::NOT_FOUND.as_u16())))
     }
     async fn upload_document(
         &self,
-        _: ops::upload_document::Request<Self>,
+        req: ops::upload_document::Request<Self>,
     ) -> Result<ops::upload_document::Response, api::ApiError> {
-        Err(api::ApiError::new(
-            StatusCode::NOT_IMPLEMENTED,
-            &types::Problem::new("not used by this test", StatusCode::NOT_IMPLEMENTED.as_u16()),
-        ))
+        let document = format!("{:?} of {}", req.params.body.kind, req.params.order_id);
+        self.documents.lock().unwrap().push(document);
+        Ok(ops::upload_document::Response::NoContent)
     }
     async fn cookie_form_fa(
         &self,
@@ -174,7 +180,7 @@ async fn the_server_applies_parameter_defaults() {
     let mut req = new_request("GET", "/orders".to_owned(), vec![]).unwrap();
     req.headers_mut().append("authorization", HeaderValue::try_from("Bearer t".to_owned()).unwrap());
     api::Server::new(Arc::clone(&seen)).into_service().handle(req).await;
-    assert_eq!(*seen.0.lock().unwrap(), Some(20));
+    assert_eq!(*seen.limit.lock().unwrap(), Some(20));
 }
 
 #[tokio::test]
@@ -203,12 +209,34 @@ async fn the_client_leaves_out_a_parameter_at_its_default() {
     assert_eq!(*sent.lock().unwrap(), ["/orders", "/orders?limit=5", "/orders?sort=oldest"]);
 }
 
+/// The status of the answer to an order with `body`.
 async fn create_order(body: &serde_json::Value) -> u16 {
     let mut req = new_request("POST", "/orders".to_owned(), vec![]).unwrap();
     req.headers_mut().append("authorization", HeaderValue::try_from("Bearer t".to_owned()).unwrap());
     req.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
     *req.body_mut() = Body::from(serde_json::to_vec(body).unwrap());
     api::Server::new(Seen::default()).into_service().handle(req).await.status().as_u16()
+}
+
+/// The created order is the one that the request sent, a missing order names its ID, and an upload is kept with its
+/// order.
+#[tokio::test]
+async fn each_order_operation_answers_from_its_request() {
+    let seen = Arc::new(Seen::default());
+    let client = api::Client::new("", api::Server::new(Arc::clone(&seen)).into_service()).unwrap().with_bearer(TOKEN);
+    let sent: types::OrderRequest = serde_json::from_value(
+        json!({"status":"draft","total":{"amountCents":250,"currency":"EUR"},"vehicle":{"kind":"car","seats":2}}),
+    )
+    .unwrap();
+    let created = client.create_order(sent).await.unwrap();
+    assert_matches!(created, ops::create_order::Response::Created(order) if order.total.amount_cents == 250);
+    let id = "00000000-0000-0000-0000-000000000001";
+    let missing = client.get_order(ops::get_order::Params::builder().order_id(id).build().unwrap()).await.unwrap();
+    assert_matches!(missing, ops::get_order::Response::NotFound(p) if p.title == format!("no order {id}"));
+    let document = types::UploadDocumentBody::new(vec![1, 2], types::UploadDocumentBodyKind::Invoice);
+    let upload = ops::upload_document::Params::builder().order_id(id).body(document).build().unwrap();
+    client.upload_document(upload).await.unwrap();
+    assert_eq!(*seen.documents.lock().unwrap(), [format!("Invoice of {id}")]);
 }
 
 #[tokio::test]
@@ -218,8 +246,8 @@ async fn a_number_with_a_zero_fraction_is_an_integer() {
             &json!({"status":"draft","total":{"amountCents":cents,"currency":"EUR"},"vehicle":{"kind":"car","seats":2}}),
         ).await
     };
-    // JSON Schema 2020-12: 1.0 is an integer. 418: the handler ran.
-    assert_eq!(order(json!(1.0)).await, 418);
+    // JSON Schema 2020-12: 1.0 is an integer. 201: the handler ran.
+    assert_eq!(order(json!(1.0)).await, 201);
     assert_eq!(order(json!(1.5)).await, 400);
 }
 
@@ -229,8 +257,8 @@ async fn a_branch_that_takes_any_value_lets_any_value_through() {
     for discount in [json!(null), json!({"amountCents": 5, "currency": "EUR"}), json!("SUMMER")] {
         let mut body = order.clone();
         body["discount"] = discount.clone();
-        // 418: the handler ran. 400 would be a violation.
-        assert_eq!(create_order(&body).await, 418, "discount {discount}");
+        // 201: the handler ran. 400 would be a violation.
+        assert_eq!(create_order(&body).await, 201, "discount {discount}");
     }
 }
 

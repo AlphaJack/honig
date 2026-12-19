@@ -5,17 +5,20 @@ paths:
   /products:
     get:
       operationId: listProducts
+      parameters: [{$ref: '#/components/parameters/Name'}]
       responses:
         '200': {description: A page of products., content: {application/json: {schema: {$ref: '#/components/schemas/ProductPage'}}}}
   /tags:
     get:
       operationId: tagTree
+      parameters: [{$ref: '#/components/parameters/Name'}]
       responses:
         '200': {description: A tree of tags., content: {application/json: {schema: {$ref: '#/components/schemas/StringTree'}}}}
   # An inline binding with an `$id` of its own, of a generic with an `$id` of its own.
   /orders:
     get:
       operationId: orderPage
+      parameters: [{$ref: '#/components/parameters/Name'}]
       responses:
         '200':
           description: A page of orders.
@@ -28,9 +31,12 @@ paths:
   /any:
     get:
       operationId: anyPage
+      parameters: [{$ref: '#/components/parameters/Name'}]
       responses:
         '200': {description: "Unbound, the generic's default.", content: {application/json: {schema: {$ref: '#/components/schemas/Page'}}}}
 components:
+  parameters:
+    Name: {name: name, in: query, required: true, description: The name that the answer carries., schema: {type: string}}
   schemas:
     Resource:
       $id: https://example.com/schemas/resource

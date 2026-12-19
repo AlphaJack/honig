@@ -1,45 +1,62 @@
 //! How much memory the future of one request takes: `ApiService::call` boxes it, so each request copies it into the
 //! heap once.
 
-use e2e::v32_download::api::{self, ApiError, operations};
+use e2e::v32_download::api::{self, ApiError, Blob, operations};
 use tower::Service as _;
 
+/// The one export, at `/exports/x`, which has no thumbnail.
 struct Exports;
 
-fn unused<T>() -> Result<T, ApiError> {
-    Err(ApiError::from(api::Problem::new(http::StatusCode::INTERNAL_SERVER_ERROR, "not called")))
-}
+/// The ID of the one export.
+const EXPORT: &str = "x";
+
+/// The sections of the export.
+const SECTIONS: [&str; 2] = ["a", "b"];
 
 impl api::Api for Exports {
     async fn get_export(
         &self,
-        _: operations::get_export::Request,
+        req: operations::get_export::Request,
     ) -> Result<operations::get_export::Response, ApiError> {
-        unused()
+        if req.params.id != EXPORT {
+            return Ok(operations::get_export::Response::NotFound);
+        }
+        Ok(operations::get_export::Response::Ok(Blob::from(SECTIONS.join("\n").into_bytes())))
     }
     async fn get_manifest(
         &self,
-        _: operations::get_manifest::Request,
+        req: operations::get_manifest::Request,
     ) -> Result<operations::get_manifest::Response, ApiError> {
-        unused()
+        if req.params.id != EXPORT {
+            return Ok(operations::get_manifest::Response::NotFound);
+        }
+        let body = SECTIONS.map(str::to_owned).to_vec();
+        Ok(operations::get_manifest::Response::Ok { body, etag: None, last_modified: None })
     }
     async fn replace_manifest(
         &self,
-        _: operations::replace_manifest::Request,
+        req: operations::replace_manifest::Request,
     ) -> Result<operations::replace_manifest::Response, ApiError> {
-        unused()
+        if req.params.id != EXPORT || req.params.body != SECTIONS {
+            return Ok(operations::replace_manifest::Response::PreconditionFailed);
+        }
+        Ok(operations::replace_manifest::Response::NoContent)
     }
     async fn count_sections(
         &self,
-        _: operations::count_sections::Request,
+        req: operations::count_sections::Request,
     ) -> Result<operations::count_sections::Response, ApiError> {
+        if req.params.id != EXPORT || !req.params.names.iter().all(|name| SECTIONS.contains(&name.as_str())) {
+            return Err(ApiError::from(api::Problem::new(http::StatusCode::NOT_FOUND, "no such section")));
+        }
         Ok(operations::count_sections::Response::NoContent)
     }
     async fn get_thumbnail(
         &self,
-        _: operations::get_thumbnail::Request,
+        req: operations::get_thumbnail::Request,
     ) -> Result<operations::get_thumbnail::Response, ApiError> {
-        unused()
+        let missing = format!("export {} has no thumbnail", req.params.id);
+        Err(ApiError::from(api::Problem::new(http::StatusCode::NOT_FOUND, &missing)))
     }
 }
 

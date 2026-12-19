@@ -1,10 +1,12 @@
 openapi: 3.2.0
 info: {title: Conditional, version: "1"}
 paths:
-  /a: {post: {operationId: a, requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/Discriminated'}}}}, responses: {'204': {description: ok}}}}
-  /b: {post: {operationId: b, requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/Notify'}}}}, responses: {'204': {description: ok}}}}
-  /c: {post: {operationId: c, requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ConstOneOf'}}}}, responses: {'204': {description: ok}}}}
+  /a: {post: {operationId: a, requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/Discriminated'}}}}, responses: {'200': {$ref: '#/components/responses/Recipient'}}}}
+  /b: {post: {operationId: b, requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/Notify'}}}}, responses: {'200': {$ref: '#/components/responses/Recipient'}}}}
+  /c: {post: {operationId: c, requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ConstOneOf'}}}}, responses: {'200': {$ref: '#/components/responses/Recipient'}}}}
 components:
+  responses:
+    Recipient: {description: The address that the notification goes to., content: {application/json: {schema: {type: string}}}}
   schemas:
     EmailRequest: {type: object, required: [type, email], properties: {type: {type: string, enum: [email]}, email: {type: string, format: email}}}
     SmsRequest: {type: object, required: [type, phone], properties: {type: {type: string, enum: [sms]}, phone: {type: string}}}

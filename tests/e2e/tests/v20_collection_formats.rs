@@ -45,8 +45,9 @@ impl api::Api for Seen {
         Ok(ops::rows::Response::NoContent)
     }
 
-    async fn list_keys(&self, _: ops::list_keys::Request) -> Result<ops::list_keys::Response, api::ApiError> {
-        Ok(ops::list_keys::Response::Ok(keys()))
+    async fn list_keys(&self, req: ops::list_keys::Request) -> Result<ops::list_keys::Response, api::ApiError> {
+        let limit = usize::try_from(req.params.limit.get())?;
+        Ok(ops::list_keys::Response::Ok(keys().into_iter().take(limit).collect()))
     }
 }
 
@@ -98,8 +99,11 @@ async fn form_data_parameters_arrive_as_a_multipart_body() {
 /// A 2.0 response `schema` becomes the typed body the client decodes.
 #[tokio::test]
 async fn a_response_schema_is_the_typed_body() {
-    let got = served(&Arc::new(Seen::default())).list_keys().await;
+    let client = served(&Arc::new(Seen::default()));
+    let got = client.list_keys(ops::list_keys::Params::builder().limit(2).build().unwrap()).await;
     assert_eq!(got.ok(), Some(ops::list_keys::Response::Ok(keys())));
+    let first = client.list_keys(ops::list_keys::Params::builder().limit(1).build().unwrap()).await;
+    assert_eq!(first.ok(), Some(ops::list_keys::Response::Ok(keys()[..1].to_vec())), "the limit of the request");
 }
 
 /// Swagger 2.0 has no `nullable`. So an optional property that a service sends as `null` decodes as absent. A required

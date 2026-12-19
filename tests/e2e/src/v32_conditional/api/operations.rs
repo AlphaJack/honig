@@ -9,8 +9,9 @@ pub enum Operation {
 pub mod a {
     use ::honig::__private::{
         ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Incoming,
-        IntoArg, Message, apply_auth, check_media, json_decode, json_encode_unchecked,
-        new_request, new_response, response_parts, unexpected_status,
+        IntoArg, JsonText, Message, apply_auth, body_response, check_media,
+        check_media_of, json_decode, json_encode_unchecked, new_request, response_parts,
+        unexpected_status,
     };
     use ::honig::http;
     use super::super::types;
@@ -82,13 +83,13 @@ pub mod a {
     }
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub enum Response {
-        /// ok
-        NoContent,
+        /// The address that the notification goes to.
+        Ok(String),
     }
     impl std::fmt::Display for Response {
         fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
             match self {
-                Self::NoContent => f.write_str("status 204 (NoContent)"),
+                Self::Ok(body) => write!(f, "status 200 (Ok): {}", JsonText(body)),
             }
         }
     }
@@ -96,10 +97,14 @@ pub mod a {
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]
-        pub fn into_result(self) -> Result<(), ErrorResponse> {
+        pub fn into_result(self) -> Result<String, ErrorResponse> {
             match self {
-                Self::NoContent => Ok(()),
+                Self::Ok(body) => Ok(body),
             }
+        }
+        #[must_use]
+        pub const fn ok(body: String) -> Self {
+            Self::Ok(body)
         }
     }
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
@@ -115,6 +120,11 @@ pub mod a {
         path.push_str("/a");
         let query = Vec::new();
         let mut req = new_request("POST", path, query)?;
+        req.headers_mut()
+            .append(
+                http::header::ACCEPT,
+                http::HeaderValue::from_static("application/json"),
+            );
         Message::set_body(&mut req, "application/json", json_encode_unchecked(&p.body)?);
         apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
@@ -123,8 +133,10 @@ pub mod a {
         resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = response_parts(resp);
-        if head.status == http::StatusCode::NO_CONTENT {
-            Ok(Response::NoContent)
+        let status = head.status.as_u16();
+        if head.status == http::StatusCode::OK {
+            check_media_of(&head, &body, &["application/json"])?;
+            json_decode(Some(status), &body).map(Response::Ok)
         } else {
             unexpected_status(head, body)
         }
@@ -145,16 +157,23 @@ pub mod a {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let Self::NoContent = &self;
-            Ok(new_response(http::StatusCode::NO_CONTENT))
+            let Self::Ok(body) = &self;
+            Ok(
+                body_response(
+                    http::StatusCode::OK,
+                    "application/json",
+                    json_encode_unchecked(body)?,
+                ),
+            )
         }
     }
 }
 pub mod b {
     use ::honig::__private::{
         ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Incoming,
-        IntoArg, Message, apply_auth, check_media, json_decode, json_encode_unchecked,
-        new_request, new_response, response_parts, unexpected_status,
+        IntoArg, JsonText, Message, apply_auth, body_response, check_media,
+        check_media_of, json_decode, json_encode_unchecked, new_request, response_parts,
+        unexpected_status,
     };
     use ::honig::http;
     use super::super::types;
@@ -226,13 +245,13 @@ pub mod b {
     }
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub enum Response {
-        /// ok
-        NoContent,
+        /// The address that the notification goes to.
+        Ok(String),
     }
     impl std::fmt::Display for Response {
         fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
             match self {
-                Self::NoContent => f.write_str("status 204 (NoContent)"),
+                Self::Ok(body) => write!(f, "status 200 (Ok): {}", JsonText(body)),
             }
         }
     }
@@ -240,10 +259,14 @@ pub mod b {
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]
-        pub fn into_result(self) -> Result<(), ErrorResponse> {
+        pub fn into_result(self) -> Result<String, ErrorResponse> {
             match self {
-                Self::NoContent => Ok(()),
+                Self::Ok(body) => Ok(body),
             }
+        }
+        #[must_use]
+        pub const fn ok(body: String) -> Self {
+            Self::Ok(body)
         }
     }
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
@@ -259,6 +282,11 @@ pub mod b {
         path.push_str("/b");
         let query = Vec::new();
         let mut req = new_request("POST", path, query)?;
+        req.headers_mut()
+            .append(
+                http::header::ACCEPT,
+                http::HeaderValue::from_static("application/json"),
+            );
         Message::set_body(&mut req, "application/json", json_encode_unchecked(&p.body)?);
         apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
@@ -267,8 +295,10 @@ pub mod b {
         resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = response_parts(resp);
-        if head.status == http::StatusCode::NO_CONTENT {
-            Ok(Response::NoContent)
+        let status = head.status.as_u16();
+        if head.status == http::StatusCode::OK {
+            check_media_of(&head, &body, &["application/json"])?;
+            json_decode(Some(status), &body).map(Response::Ok)
         } else {
             unexpected_status(head, body)
         }
@@ -289,16 +319,23 @@ pub mod b {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let Self::NoContent = &self;
-            Ok(new_response(http::StatusCode::NO_CONTENT))
+            let Self::Ok(body) = &self;
+            Ok(
+                body_response(
+                    http::StatusCode::OK,
+                    "application/json",
+                    json_encode_unchecked(body)?,
+                ),
+            )
         }
     }
 }
 pub mod c {
     use ::honig::__private::{
         ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Incoming,
-        IntoArg, Message, apply_auth, check_media, json_decode, json_encode_unchecked,
-        new_request, new_response, response_parts, unexpected_status,
+        IntoArg, JsonText, Message, apply_auth, body_response, check_media,
+        check_media_of, json_decode, json_encode_unchecked, new_request, response_parts,
+        unexpected_status,
     };
     use ::honig::http;
     use super::super::types;
@@ -370,13 +407,13 @@ pub mod c {
     }
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub enum Response {
-        /// ok
-        NoContent,
+        /// The address that the notification goes to.
+        Ok(String),
     }
     impl std::fmt::Display for Response {
         fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
             match self {
-                Self::NoContent => f.write_str("status 204 (NoContent)"),
+                Self::Ok(body) => write!(f, "status 200 (Ok): {}", JsonText(body)),
             }
         }
     }
@@ -384,10 +421,14 @@ pub mod c {
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]
-        pub fn into_result(self) -> Result<(), ErrorResponse> {
+        pub fn into_result(self) -> Result<String, ErrorResponse> {
             match self {
-                Self::NoContent => Ok(()),
+                Self::Ok(body) => Ok(body),
             }
+        }
+        #[must_use]
+        pub const fn ok(body: String) -> Self {
+            Self::Ok(body)
         }
     }
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
@@ -403,6 +444,11 @@ pub mod c {
         path.push_str("/c");
         let query = Vec::new();
         let mut req = new_request("POST", path, query)?;
+        req.headers_mut()
+            .append(
+                http::header::ACCEPT,
+                http::HeaderValue::from_static("application/json"),
+            );
         Message::set_body(&mut req, "application/json", json_encode_unchecked(&p.body)?);
         apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
@@ -411,8 +457,10 @@ pub mod c {
         resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = response_parts(resp);
-        if head.status == http::StatusCode::NO_CONTENT {
-            Ok(Response::NoContent)
+        let status = head.status.as_u16();
+        if head.status == http::StatusCode::OK {
+            check_media_of(&head, &body, &["application/json"])?;
+            json_decode(Some(status), &body).map(Response::Ok)
         } else {
             unexpected_status(head, body)
         }
@@ -433,8 +481,14 @@ pub mod c {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let Self::NoContent = &self;
-            Ok(new_response(http::StatusCode::NO_CONTENT))
+            let Self::Ok(body) = &self;
+            Ok(
+                body_response(
+                    http::StatusCode::OK,
+                    "application/json",
+                    json_encode_unchecked(body)?,
+                ),
+            )
         }
     }
 }
