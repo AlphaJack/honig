@@ -224,7 +224,7 @@ fn lamp_numbered(id: i64) -> Result<types::Product, api::BuildError> {
 impl api::Api for Products {
     type Bearer = ();
     type ApiKey = String;
-    type Oauth2 = ();
+    type Oauth2 = String;
 
     fn error_response(rejection: api::RejectedRequest) -> api::Response {
         rejection.response()
@@ -238,10 +238,10 @@ impl api::Api for Products {
     }
     async fn verify_oauth2(
         &self,
-        _: &str,
+        token: &str,
         _: &api::Request,
-    ) -> Result<Option<Granted<(), ops::Oauth2Scope>>, api::ApiError> {
-        Ok(Some(Granted::new((), vec![ops::Oauth2Scope::Read, ops::Oauth2Scope::Write])))
+    ) -> Result<Option<Granted<String, ops::Oauth2Scope>>, api::ApiError> {
+        Ok(Some(Granted::new(token.to_owned(), vec![ops::Oauth2Scope::Read, ops::Oauth2Scope::Write])))
     }
 
     async fn submit_form(
@@ -252,8 +252,11 @@ impl api::Api for Products {
         Ok(ops::submit_form::Response::NoContent)
     }
 
-    async fn get_blob(&self, _: ops::get_blob::Request<Self>) -> Result<ops::get_blob::Response, api::ApiError> {
-        Ok(ops::get_blob::Response::Ok { body: vec![1, 2, 3].into(), etag: Some("\"1\"".to_owned()) })
+    async fn get_blob(&self, req: ops::get_blob::Request<Self>) -> Result<ops::get_blob::Response, api::ApiError> {
+        // The blob of an id is its bytes, and its version their count.
+        let bytes = req.params.id.into_bytes();
+        let etag = format!("\"{}\"", bytes.len());
+        Ok(ops::get_blob::Response::Ok { body: bytes.into(), etag: Some(etag) })
     }
 
     async fn put_blob(&self, req: ops::put_blob::Request<Self>) -> Result<ops::put_blob::Response, api::ApiError> {
@@ -405,79 +408,95 @@ impl api::Api for Products {
 
     async fn search_jars(
         &self,
-        _: ops::search_jars::Request<Self>,
+        req: ops::search_jars::Request<Self>,
     ) -> Result<ops::search_jars::Response, api::ApiError> {
-        Err(not_implemented())
+        let ops::search_jars::Params { organic, raw, local, sealed } = req.params;
+        let flags = [("organic", organic), ("raw", raw), ("local", local), ("sealed", sealed)];
+        let found = flags.map(|(name, on)| (name.to_owned(), [(on.to_string(), vec![i64::from(on)])].into()));
+        Ok(ops::search_jars::Response::Ok(found.into()))
     }
 
     async fn stream_product_links(
         &self,
-        _: ops::stream_product_links::Request<Self>,
+        req: ops::stream_product_links::Request<Self>,
     ) -> Result<ops::stream_product_links::Response, api::ApiError> {
-        Err(not_implemented())
+        let url = format!("https://shop.example.com/{}/acacia", req.params.category);
+        let link = api::url::Url::parse(&url)?;
+        Ok(ops::stream_product_links::Response::Ok(vec![link].into()))
     }
 
     async fn create_receipt(
         &self,
-        _: ops::create_receipt::Request<Self>,
+        req: ops::create_receipt::Request<Self>,
     ) -> Result<ops::create_receipt::Response, api::ApiError> {
-        Err(not_implemented())
+        let receipt = types::Receipt::new(format!("R{}-1", req.params.register));
+        Ok(ops::create_receipt::Response::Created(receipt))
     }
 
     async fn create_receipt_draft(
         &self,
-        _: ops::create_receipt_draft::Request<Self>,
+        req: ops::create_receipt_draft::Request<Self>,
     ) -> Result<ops::create_receipt_draft::Response, api::ApiError> {
-        Err(not_implemented())
+        let fields = req.params.body.map_or_default(|d| d.additional_properties);
+        let mut draft = types::ReceiptDraft::new("D-1");
+        draft.additional_properties = fields;
+        Ok(ops::create_receipt_draft::Response::Created(draft))
     }
 
     async fn get_order_notes(
         &self,
-        _: ops::get_order_notes::Request<Self>,
+        req: ops::get_order_notes::Request<Self>,
     ) -> Result<ops::get_order_notes::Response, api::ApiError> {
-        Err(not_implemented())
+        self.keep(&req.params);
+        Ok(ops::get_order_notes::Response::NoContent)
     }
 
     async fn add_order_note(
         &self,
-        _: ops::add_order_note::Request<Self>,
+        req: ops::add_order_note::Request<Self>,
     ) -> Result<ops::add_order_note::Response, api::ApiError> {
-        Err(not_implemented())
+        self.keep(&req.params);
+        Ok(ops::add_order_note::Response::NoContent)
     }
 
     async fn replace_order_lines(
         &self,
-        _: ops::replace_order_lines::Request<Self>,
+        req: ops::replace_order_lines::Request<Self>,
     ) -> Result<ops::replace_order_lines::Response, api::ApiError> {
-        Err(not_implemented())
+        self.keep(&req.params);
+        Ok(ops::replace_order_lines::Response::NoContent)
     }
 
     async fn amend_order_lines(
         &self,
-        _: ops::amend_order_lines::Request<Self>,
+        req: ops::amend_order_lines::Request<Self>,
     ) -> Result<ops::amend_order_lines::Response, api::ApiError> {
-        Err(not_implemented())
+        self.keep(&req.params);
+        Ok(ops::amend_order_lines::Response::NoContent)
     }
 
     async fn get_order_status(
         &self,
-        _: ops::get_order_status::Request<Self>,
+        req: ops::get_order_status::Request<Self>,
     ) -> Result<ops::get_order_status::Response, api::ApiError> {
-        Err(not_implemented())
+        let x_channel = if req.params.order_id < WEB_ORDERS { types::Channel::Store } else { types::Channel::Web };
+        Ok(ops::get_order_status::Response::NoContent { x_channel })
     }
 
     async fn get_order_history(
         &self,
-        _: ops::get_order_history::Request<Self>,
+        req: ops::get_order_history::Request<Self>,
     ) -> Result<ops::get_order_history::Response, api::ApiError> {
-        Err(not_implemented())
+        self.keep(&req.params);
+        Ok(ops::get_order_history::Response::NoContent)
     }
 
     async fn get_order_summary(
         &self,
-        _: ops::get_order_summary::Request<Self>,
+        req: ops::get_order_summary::Request<Self>,
     ) -> Result<ops::get_order_summary::Response, api::ApiError> {
-        Err(not_implemented())
+        let summary = types::GetOrderSummaryOk::builder().label(req.params.order_id.to_string()).build();
+        Ok(ops::get_order_summary::Response::Ok(summary))
     }
 
     async fn get_order_invoice(
@@ -488,67 +507,107 @@ impl api::Api for Products {
         Ok(ops::get_order_invoice::Response::Ok(ops::get_order_invoice::OkBody::Json(invoice)))
     }
 
-    async fn copy_order(&self, _: ops::copy_order::Request<Self>) -> Result<ops::copy_order::Response, api::ApiError> {
-        Err(not_implemented())
+    async fn copy_order(
+        &self,
+        req: ops::copy_order::Request<Self>,
+    ) -> Result<ops::copy_order::Response, api::ApiError> {
+        self.keep(&req.params);
+        Ok(ops::copy_order::Response::NoContent)
     }
 
     async fn get_reservation_cancellation(
         &self,
-        _: ops::get_reservation_cancellation::Request<Self>,
+        req: ops::get_reservation_cancellation::Request<Self>,
     ) -> Result<ops::get_reservation_cancellation::Response, api::ApiError> {
-        Err(not_implemented())
+        let summary = types::WarehouseInventoryReservationCancellationConfirmationSummary::builder()
+            .reservation(req.params.id)
+            .build();
+        Ok(ops::get_reservation_cancellation::Response::Ok(summary))
     }
 
     async fn export_orders(
         &self,
-        _: ops::export_orders::Request<Self>,
+        req: ops::export_orders::Request<Self>,
     ) -> Result<ops::export_orders::Response, api::ApiError> {
-        Err(not_implemented())
+        let since = lamp_numbered(req.params.since)?;
+        let status = ops::export_orders::SuccessfulStatus::OK;
+        Ok(ops::export_orders::Response::Successful { status, body: vec![since].into() })
     }
 
     async fn create_tasting(
         &self,
-        _: ops::create_tasting::Request<Self>,
+        req: ops::create_tasting::Request<Self>,
     ) -> Result<ops::create_tasting::Response, api::ApiError> {
-        Err(not_implemented())
+        let judges = req.params.body.and_then(|b| b.judges).unwrap_or_default();
+        let signed = judges.into_keys().map(|judge| (judge, types::TastingJudgesValue::builder().build()));
+        let tasting = types::Tasting::builder().judges(signed.collect::<std::collections::BTreeMap<_, _>>()).build();
+        Ok(ops::create_tasting::Response::Created(tasting))
     }
 
-    async fn move_(&self, _: ops::move_::Request<Self>) -> Result<ops::move_::Response, api::ApiError> {
-        Err(not_implemented())
+    async fn move_(&self, req: ops::move_::Request<Self>) -> Result<ops::move_::Response, api::ApiError> {
+        let label = format!("jar {}", req.params.id).into_bytes();
+        Ok(ops::move_::Response::Ok(label.into()))
     }
 
-    async fn match_(&self, _: ops::match_::Request<Self>) -> Result<ops::match_::Response, api::ApiError> {
-        Err(not_implemented())
+    async fn match_(&self, req: ops::match_::Request<Self>) -> Result<ops::match_::Response, api::ApiError> {
+        self.keep(&req.params);
+        Ok(ops::match_::Response::Ok(types::Listing::new()))
     }
 
-    async fn get_stock(&self, _: ops::get_stock::Request<Self>) -> Result<ops::get_stock::Response, api::ApiError> {
-        Err(not_implemented())
+    async fn get_stock(&self, req: ops::get_stock::Request<Self>) -> Result<ops::get_stock::Response, api::ApiError> {
+        self.keep(&req.params);
+        Ok(ops::get_stock::Response::Ok(types::Stock::builder().jars(4).build()))
     }
 
-    async fn get_report(&self, _: ops::get_report::Request<Self>) -> Result<ops::get_report::Response, api::ApiError> {
-        Err(not_implemented())
+    async fn get_report(
+        &self,
+        req: ops::get_report::Request<Self>,
+    ) -> Result<ops::get_report::Response, api::ApiError> {
+        let id = req.params.id;
+        let body = match req.params.media_type {
+            ops::get_report::MediaType::Json => {
+                ops::get_report::OkBody::Json(types::SalesReport::new(format!("store {id}")))
+            }
+            ops::get_report::MediaType::HalJson => ops::get_report::OkBody::HalJson(
+                types::GetReportOk::builder().self_link(format!("/reports/{id}")).build(),
+            ),
+        };
+        Ok(ops::get_report::Response::Ok(Box::new(body)))
     }
 
     async fn get_catalog(
         &self,
-        _: ops::get_catalog::Request<Self>,
+        req: ops::get_catalog::Request<Self>,
     ) -> Result<ops::get_catalog::Response, api::ApiError> {
-        Err(not_implemented())
+        self.keep(&req.params);
+        Ok(ops::get_catalog::Response::NoContent)
     }
 
     async fn get_catalog_params(
         &self,
-        _: ops::get_catalog_params::Request<Self>,
+        req: ops::get_catalog_params::Request<Self>,
     ) -> Result<ops::get_catalog_params::Response, api::ApiError> {
-        Err(not_implemented())
+        self.keep(&req.params);
+        Ok(ops::get_catalog_params::Response::NoContent)
     }
 
-    async fn add_note(&self, _: ops::add_note::Request<Self>) -> Result<ops::add_note::Response, api::ApiError> {
-        Err(not_implemented())
+    async fn add_note(&self, req: ops::add_note::Request<Self>) -> Result<ops::add_note::Response, api::ApiError> {
+        Ok(ops::add_note::Response::created(req.params.body, Some(1), None))
     }
 
-    async fn find_box(&self, _: ops::find_box::Request<Self>) -> Result<ops::find_box::Response, api::ApiError> {
-        Err(not_implemented())
+    async fn find_box(&self, req: ops::find_box::Request<Self>) -> Result<ops::find_box::Response, api::ApiError> {
+        let ops::find_box::Params { width, height, depth, weight, color, shelf, row, bin } = req.params;
+        let found = types::Box_::builder()
+            .width(width)
+            .height(height)
+            .depth(depth)
+            .weight(weight)
+            .color(color)
+            .shelf(shelf)
+            .row(row)
+            .bin(bin)
+            .build();
+        Ok(ops::find_box::Response::Ok(found))
     }
 
     async fn ping(&self, req: ops::ping::Request<Self>) -> Result<ops::ping::Response, api::ApiError> {
@@ -556,14 +615,45 @@ impl api::Api for Products {
         Err(not_implemented())
     }
 
-    async fn archive(&self, _: ops::archive::Request<Self>) -> Result<ops::archive::Response, api::ApiError> {
-        Err(not_implemented())
+    async fn archive(&self, req: ops::archive::Request<Self>) -> Result<ops::archive::Response, api::ApiError> {
+        self.keep(&req.params);
+        Ok(ops::archive::Response::NoContent)
     }
 
-    async fn unarchive(&self, _: ops::unarchive::Request<Self>) -> Result<ops::unarchive::Response, api::ApiError> {
-        Err(not_implemented())
+    async fn unarchive(&self, req: ops::unarchive::Request<Self>) -> Result<ops::unarchive::Response, api::ApiError> {
+        self.keep(&req.params);
+        Ok(ops::unarchive::Response::NoContent)
     }
 }
+
+/// Each answer carries what its request sent: a path, a query, a body or the media type that the client accepts.
+#[tokio::test]
+async fn each_operation_answers_from_its_request() {
+    let products = Arc::new(Products::default());
+    let client = served(&products);
+    let receipt = client.create_receipt(ops::create_receipt::Params::builder().register(3)).await;
+    assert_eq!(receipt.ok(), Some(ops::create_receipt::Response::Created(types::Receipt::new("R3-1"))));
+    let summary = client.get_order_summary(ops::get_order_summary::Params::builder().order_id(7)).await;
+    let label = types::GetOrderSummaryOk::builder().label("7").build();
+    assert_eq!(summary.ok(), Some(ops::get_order_summary::Response::Ok(label)));
+    for (order_id, channel) in [(5, types::Channel::Store), (WEB_ORDERS, types::Channel::Web)] {
+        let status = client.get_order_status(order_id).await;
+        assert_eq!(status.ok(), Some(ops::get_order_status::Response::NoContent { x_channel: channel }));
+    }
+    let copy = ops::copy_order::Params::builder().order_id(9).build();
+    let copied = client.copy_order(&copy).await;
+    assert_eq!(copied.ok(), Some(ops::copy_order::Response::NoContent));
+    assert_eq!(products.last(), Some(copy));
+    let report = client.get_report(5).await.map(ops::get_report::Response::into_result);
+    let Ok(Ok(body)) = report else { panic!("the report: {report:?}") };
+    assert_eq!(*body, ops::get_report::OkBody::Json(types::SalesReport::new("store 5")));
+    let label = client.move_("A1".to_owned()).await;
+    let Ok(ops::move_::Response::Ok(label)) = label else { panic!("the label: {label:?}") };
+    assert_eq!(label.collect().await.ok(), Some(b"jar A1".to_vec()));
+}
+
+/// The first order placed on the web: the orders before it were placed in a store.
+const WEB_ORDERS: i64 = 1000;
 
 /// A token that `bearer` refuses and `oauth2` accepts.
 const REFUSED_BEARER: &str = "oauth2 only";
@@ -579,10 +669,10 @@ async fn an_alternative_of_two_schemes_passes_each_its_value() {
     let answer = client.ping().await;
     assert!(matches!(answer, Ok(ops::ping::Response::Default { .. })), "{answer:?}");
     let passed = products.last::<ops::ping::Security<Products>>();
-    let Some(ops::ping::Security::ApiKeyAndOauth2 { api_key, oauth2: () }) = passed else {
+    let Some(ops::ping::Security::ApiKeyAndOauth2 { api_key, oauth2 }) = passed else {
         panic!("the API key and the token: {passed:?}")
     };
-    assert_eq!(api_key, "k1");
+    assert_eq!((api_key.as_str(), oauth2.as_str()), ("k1", REFUSED_BEARER));
 }
 
 /// A client whose requests reach `products` through the API server.
@@ -790,10 +880,10 @@ async fn a_blob_goes_to_its_own_server_and_back() {
 #[tokio::test]
 async fn a_blob_with_its_etag_is_not_modified() {
     let client = served(&Arc::new(Products::default()));
-    let got = client.get_blob(ops::get_blob::Server::Regional, ops::get_blob::Params::new("1")).await;
+    let got = client.get_blob(ops::get_blob::Server::Regional, ops::get_blob::Params::new("abc")).await;
     let Ok(ops::get_blob::Response::Ok { body, etag }) = got else { panic!("the blob: {got:?}") };
-    assert_eq!((body.collect().await.ok(), etag.as_deref()), (Some(vec![1, 2, 3]), Some("\"1\"")));
-    let current = ops::get_blob::Params::new("1").if_none_match("\"1\"");
+    assert_eq!((body.collect().await.ok(), etag.as_deref()), (Some(b"abc".to_vec()), Some("\"3\"")));
+    let current = ops::get_blob::Params::new("abc").if_none_match("\"3\"");
     let got = client.get_blob(ops::get_blob::Server::Regional, current).await;
     assert!(matches!(got, Ok(ops::get_blob::Response::NotModified { .. })), "{got:?}");
 }
@@ -1581,7 +1671,11 @@ async fn a_streamed_item_has_its_format_checked() {
             resp
         }),
     );
-    let streamed = client.unwrap().stream_product_links().await.unwrap();
+    let streamed = client
+        .unwrap()
+        .stream_product_links(ops::stream_product_links::Params::builder().category("honey"))
+        .await
+        .unwrap();
     let Streamed::Stream(mut links) = streamed else { panic!("the answer is the stream") };
     assert_eq!(links.recv().await.unwrap().unwrap().as_str(), "https://example.com/a");
     assert!(links.recv().await.unwrap().is_err());

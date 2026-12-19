@@ -115,6 +115,7 @@ paths:
   /product-links:
     get:
       operationId: streamProductLinks
+      parameters: [{name: category, in: query, required: true, schema: {type: string}}]
       responses:
         "200":
           description: A link to each product, as it is found.
@@ -262,6 +263,7 @@ paths:
   /orders/export:
     get:
       operationId: exportOrders
+      parameters: [{name: since, in: query, required: true, schema: {type: integer}}]
       responses:
         2XX: {description: The orders., content: {application/jsonl: {itemSchema: {$ref: '#/components/schemas/Product'}}}}
   # A required query parameter with one allowed value: the client sends it without an argument.
@@ -276,6 +278,7 @@ paths:
   /receipts:
     post:
       operationId: createReceipt
+      parameters: [{name: register, in: query, required: true, schema: {type: integer}}]
       description: Records a receipt of the shop.
       requestBody: {content: {application/json: {schema: {$ref: '#/components/schemas/Receipt'}}}}
       responses:
@@ -324,6 +327,7 @@ paths:
   /stock:
     get:
       operationId: getStock
+      parameters: [{name: sku, in: query, required: true, schema: {type: string}}]
       responses:
         "200":
           description: The jars in stock.
@@ -360,6 +364,7 @@ paths:
     get: {operationId: ping, tags: [Tags]}
   # The same inline error schema twice: one type, the other an alias of it, one `From` impl between them.
   /archive:
+    parameters: [{name: sku, in: query, required: true, schema: {type: string}}]
     post:
       operationId: archive
       responses:
@@ -470,6 +475,7 @@ paths:
   /orders/summary:
     get:
       operationId: getOrderSummary
+      parameters: [{name: orderId, in: query, required: true, schema: {type: integer}}]
       responses:
         '200':
           description: The summary.
@@ -493,6 +499,7 @@ paths:
   /orders/copy:
     get:
       operationId: copyOrder
+      parameters: [{name: orderId, in: query, required: true, schema: {type: integer}}]
       responses:
         '204':
           description: The copy.

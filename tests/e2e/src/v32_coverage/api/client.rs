@@ -432,6 +432,7 @@ impl Client {
     }
     pub async fn stream_product_links(
         &self,
+        p: impl IntoArg<'_, ops::stream_product_links::Params>,
     ) -> Result<
         ::honig::Streamed<
             ::honig::ItemStream<::honig::url::Url>,
@@ -445,6 +446,7 @@ impl Client {
             .await?;
         let mut req = ops::stream_product_links::encode_request(
                 &self.base_url,
+                p,
                 &credentials,
             )?
             .map(::honig::Body::new);
@@ -899,6 +901,7 @@ impl Client {
     }
     pub async fn export_orders(
         &self,
+        p: impl IntoArg<'_, ops::export_orders::Params>,
     ) -> Result<
         ::honig::Streamed<
             ::honig::ItemStream<types::Product>,
@@ -910,7 +913,11 @@ impl Client {
             .credentials
             .resolve(ops::SECURITY_0, ops::Operation::ExportOrders)
             .await?;
-        let mut req = ops::export_orders::encode_request(&self.base_url, &credentials)?
+        let mut req = ops::export_orders::encode_request(
+                &self.base_url,
+                p,
+                &credentials,
+            )?
             .map(::honig::Body::new);
         propagate_trace(&mut req);
         let limit = self.max_pattern_time;
@@ -1192,9 +1199,13 @@ impl Client {
             )
             .await
     }
-    pub async fn archive(&self) -> Result<ops::archive::Response, ::honig::ClientError> {
+    pub async fn archive(
+        &self,
+        p: impl IntoArg<'_, ops::archive::Params>,
+    ) -> Result<ops::archive::Response, ::honig::ClientError> {
         let encode = |credentials: &Credentials| ops::archive::encode_request(
             &self.base_url,
+            p,
             credentials,
         );
         self.call(
@@ -1207,9 +1218,11 @@ impl Client {
     }
     pub async fn unarchive(
         &self,
+        p: impl IntoArg<'_, ops::unarchive::Params>,
     ) -> Result<ops::unarchive::Response, ::honig::ClientError> {
         let encode = |credentials: &Credentials| ops::unarchive::encode_request(
             &self.base_url,
+            p,
             credentials,
         );
         self.call(
@@ -1359,9 +1372,11 @@ impl Client {
     }
     pub async fn get_order_summary(
         &self,
+        p: impl IntoArg<'_, ops::get_order_summary::Params>,
     ) -> Result<ops::get_order_summary::Response, ::honig::ClientError> {
         let encode = |credentials: &Credentials| ops::get_order_summary::encode_request(
             &self.base_url,
+            p,
             credentials,
         );
         self.call(
@@ -1391,9 +1406,11 @@ impl Client {
     }
     pub async fn copy_order(
         &self,
+        p: impl IntoArg<'_, ops::copy_order::Params>,
     ) -> Result<ops::copy_order::Response, ::honig::ClientError> {
         let encode = |credentials: &Credentials| ops::copy_order::encode_request(
             &self.base_url,
+            p,
             credentials,
         );
         self.call(
