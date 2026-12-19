@@ -197,6 +197,27 @@ fn documented_examples_decode() {
             r#"{"kind":"text","text":"file"}"#,
             value::<types::Note>,
         ),
+        (
+            "/paths/~1products~1search/get/parameters/0/schema/default",
+            r#""en""#,
+            param::<String>,
+        ),
+        (
+            "/paths/~1products~1search/get/parameters/1/schema/default",
+            r#""""#,
+            param::<String>,
+        ),
+        (
+            "/paths/~1products~1search/get/parameters/2/schema/default",
+            r#""HONEY""#,
+            param::<types::GetProductsSearchSku>,
+        ),
+        (
+            "/paths/~1products~1search/get/parameters/3/schema/default",
+            r#""food""#,
+            param::<types::GetProductsSearchCategory>,
+        ),
+        ("/paths/~1products~1search/get/parameters/4/schema/default", "20", param::<i64>),
     ];
     mismatches.extend(examples.iter().filter_map(|&(at, text, check)| check(at, text)));
     let got = serde_json::from_str::<Vec<String>>(r#"["a","b"]"#)

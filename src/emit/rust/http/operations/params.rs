@@ -15,10 +15,23 @@ use crate::emit::rust::space::Space;
 use crate::emit::rust::syntax::{
     builder_setter, converts, doc_opt, ident, is_unit_ty, lit, mentions, pascal_ident, snake_ident, ty,
 };
-use crate::emit::rust::types::parses;
+use crate::emit::rust::types::{owns_text, parses};
 use crate::ir::http::{Location, Operation, Param};
 use crate::ir::names::Name;
 use crate::ir::types::{Kind, Leaf, Ty};
+
+/// Returns what the params builder starts optional parameter `p` at. A default that calls `to_owned` waits until
+/// `build` needs it, and an empty string is the `Default`: clippy refuses both as an argument of `unwrap_or`.
+fn builder_start(space: &Space<'_>, p: &Param) -> Start {
+    let start = param_start(space, p);
+    match &p.default {
+        Some(serde_json::Value::String(s)) if s.is_empty() && *space.types.unalias(&p.ty) == Ty::Leaf(Leaf::String) => {
+            Start::Default
+        }
+        Some(d) if owns_text(space, &p.ty, d) => Start::Call(quote!(|| #start)),
+        Some(_) | None => Start::Value(start),
+    }
+}
 
 /// Returns an argument of `Params::new`: it accepts anything that converts into it when [`converts`].
 fn new_arg(space: &Space<'_>, p: &Param) -> TokenStream {
@@ -206,7 +219,7 @@ pub(crate) fn params_builder(space: &Space<'_>, op: &Operation) -> Option<TokenS
             Member::new(&p.name, ty(space, &p.ty, true), &p.wire)
                 .deprecated(p.deprecated)
                 .unit(is_unit_ty(space, &p.ty))
-                .optional(Start::Value(param_start(space, p)))
+                .optional(builder_start(space, p))
         });
     }
     if let Some((false, t)) = &body {

@@ -104,6 +104,15 @@ pub(super) fn literal_expr(space: &Space<'_>, t: &Ty, v: &serde_json::Value, qua
     })
 }
 
+/// Does the [`default_expr`] of `v` of type `t` call `to_owned`? Code that may not need the value calls it in a closure.
+pub(crate) fn owns_text(space: &Space<'_>, t: &Ty, v: &serde_json::Value) -> bool {
+    let t = space.types.unalias(t);
+    let checked = |c: &Checked| c.base == Ty::Leaf(Leaf::String) && !length_only(c);
+    v.is_string()
+        && (*t == Ty::Leaf(Leaf::String)
+            || matches!(t, Ty::Named(id) if matches!(&space.types.get(*id).kind, Kind::Checked(c) if checked(c))))
+}
+
 /// Returns the struct `id` with the property values `values`, as a struct literal. A property left out takes its own
 /// default or none. `None` when a value is no literal or the struct keeps undeclared properties.
 fn struct_literal(

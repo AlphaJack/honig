@@ -418,6 +418,19 @@ paths:
         "200":
           description: The box.
           content: {application/json: {schema: {$ref: '#/components/schemas/Box'}}}
+  # Defaults that allocate: the params builder computes one only when the caller leaves it out.
+  /products/search:
+    get:
+      parameters:
+        - {name: lang, in: query, schema: {type: string, default: en}}
+        - {name: brand, in: query, schema: {type: string, default: ""}}
+        - {name: sku, in: query, schema: {type: string, pattern: '^[A-Z]+$', default: HONEY}}
+        - {name: category, in: query, schema: {type: string, maxLength: 16, default: food}}
+        - {name: limit, in: query, schema: {type: integer, default: 20}}
+      responses:
+        "200":
+          description: The search as the server read it.
+          content: {application/json: {schema: {$ref: '#/components/schemas/ProductSearch'}}}
   # Links whose `links` module refers to `types` through one thing each, or not at all.
   /orders/{orderId}/notes:
     post:
@@ -542,6 +555,10 @@ components:
     BoxSize: {type: integer, enum: [10, 20, 30]}
     StockShelf: {type: object, required: [row, kind], properties: {row: {type: integer}, bin: {type: integer, default: 1}, kind: {const: shelf}}}
     PackingLimits: {type: object, properties: {weight: {type: integer}}, maxProperties: 1}
+    ProductSearch:
+      type: object
+      required: [lang, brand, sku, category, limit]
+      properties: {lang: {type: string}, brand: {type: string}, sku: {type: string}, category: {type: string}, limit: {type: integer}}
     # Required properties named like the builder and like a prelude type: their type parameters take other names.
     Voucher:
       type: object

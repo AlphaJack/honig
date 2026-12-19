@@ -315,6 +315,20 @@ impl api::Api for Products {
         Ok(ops::copy_products::Response::NoContent)
     }
 
+    async fn get_products_search(
+        &self,
+        req: ops::get_products_search::Request<Self>,
+    ) -> Result<ops::get_products_search::Response, api::ApiError> {
+        let found = types::ProductSearch::builder()
+            .lang(req.params.lang)
+            .brand(req.params.brand)
+            .sku(req.params.sku.as_str())
+            .category(req.params.category.as_str())
+            .limit(req.params.limit)
+            .build();
+        Ok(ops::get_products_search::Response::Ok(found))
+    }
+
     async fn list_beta_orders(
         &self,
         req: ops::list_beta_orders::Request<Self>,
@@ -655,6 +669,21 @@ async fn a_parameter_with_one_value_is_sent_without_an_argument() {
     let got = served(&products).list_beta_orders(sent.clone()).await;
     assert_eq!(got.ok(), Some(ops::list_beta_orders::Response::NoContent));
     assert_eq!(products.last(), Some(sent));
+}
+
+/// The params builder fills in each default that the caller leaves out, and keeps each value it sets.
+#[tokio::test]
+async fn a_query_parameter_left_out_arrives_as_its_default() {
+    let products = Arc::new(Products::default());
+    let client = served(&products);
+    let omitted = ops::get_products_search::Params::builder().build().unwrap_or_else(|e| panic!("{e}"));
+    let filled = types::ProductSearch::builder().lang("en").brand("").sku("HONEY").category("food").limit(20).build();
+    let got = client.get_products_search(omitted).await.ok();
+    assert_eq!(got, Some(ops::get_products_search::Response::Ok(filled)));
+    let sent = ops::get_products_search::Params::builder().lang("de").brand("Acme").sku("JAM").category("spreads");
+    let sent = sent.limit(5).build().unwrap_or_else(|e| panic!("{e}"));
+    let kept = types::ProductSearch::builder().lang("de").brand("Acme").sku("JAM").category("spreads").limit(5).build();
+    assert_eq!(client.get_products_search(sent).await.ok(), Some(ops::get_products_search::Response::Ok(kept)));
 }
 
 /// A text query string is the query: indexed brackets, which OpenAPI does not define, reach the server as pairs.

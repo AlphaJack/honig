@@ -529,6 +529,17 @@ impl TryFrom<PackingLimitsProperties> for PackingLimits {
     }
 }
 ::honig::checked_impls!(PackingLimits, PackingLimitsProperties);
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct ProductSearch {
+        pub lang: String,
+        pub brand: String,
+        pub sku: String,
+        pub category: String,
+        pub limit: i64,
+    }
+}
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct Voucher(pub(super) VoucherProperties);
@@ -9076,6 +9087,58 @@ impl AddNoteCreatedXTags {
         Self { a: None, b: None }
     }
 }
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
+#[serde(transparent)]
+pub struct GetProductsSearchSku(pub(super) String);
+impl GetProductsSearchSku {
+    pub const PATTERN: &'static str = "^[A-Z]+$";
+}
+impl TryFrom<String> for GetProductsSearchSku {
+    type Error = ::honig::BuildError;
+    fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
+        collect_violations(|out| {
+                check_pattern(
+                    out,
+                    &InstanceLocation::Root,
+                    {
+                        static RE: Pattern = Pattern::new(GetProductsSearchSku::PATTERN);
+                        &RE
+                    },
+                    value.as_str(),
+                );
+            })
+            .map(|()| Self(value))
+    }
+}
+::honig::checked_str_impls!(GetProductsSearchSku);
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
+#[serde(transparent)]
+pub struct GetProductsSearchCategory(pub(super) ::std::borrow::Cow<'static, str>);
+impl TryFrom<String> for GetProductsSearchCategory {
+    type Error = ::honig::BuildError;
+    fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
+        collect_violations(|out| {
+                let n = (value.as_str()).chars().count();
+                check_len(
+                    out,
+                    &InstanceLocation::Root,
+                    n,
+                    None,
+                    Some(16),
+                    Counted::Characters,
+                );
+            })
+            .map(|()| Self(value.into()))
+    }
+}
+impl GetProductsSearchCategory {
+    #[must_use]
+    pub const fn from_static(value: &'static str) -> Option<Self> {
+        let n = char_count(value) as u64;
+        if n <= 16u64 { Some(Self(::std::borrow::Cow::Borrowed(value))) } else { None }
+    }
+}
+::honig::checked_str_impls!(GetProductsSearchCategory);
 ::honig::object! {
     #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
@@ -14470,6 +14533,152 @@ pub mod builders {
                 weight: self.weight,
             };
             super::PackingLimits::try_from(value)
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct ProductSearch<
+        Lang = ::honig::Unset,
+        Brand = ::honig::Unset,
+        Sku = ::honig::Unset,
+        Category = ::honig::Unset,
+        Limit = ::honig::Unset,
+    > {
+        lang: Option<String>,
+        brand: Option<String>,
+        sku: Option<String>,
+        category: Option<String>,
+        limit: Option<i64>,
+        __state: ::core::marker::PhantomData<(Lang, Brand, Sku, Category, Limit)>,
+    }
+    impl ProductSearch {
+        pub const fn new() -> Self {
+            Self {
+                lang: None,
+                brand: None,
+                sku: None,
+                category: None,
+                limit: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for ProductSearch {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::ProductSearch {
+        pub fn builder() -> ProductSearch {
+            ProductSearch::new()
+        }
+    }
+    impl<
+        Lang,
+        Brand,
+        Sku,
+        Category,
+        Limit,
+    > ProductSearch<Lang, Brand, Sku, Category, Limit> {
+        fn with_state<LangNext, BrandNext, SkuNext, CategoryNext, LimitNext>(
+            self,
+        ) -> ProductSearch<LangNext, BrandNext, SkuNext, CategoryNext, LimitNext> {
+            ProductSearch {
+                lang: self.lang,
+                brand: self.brand,
+                sku: self.sku,
+                category: self.category,
+                limit: self.limit,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl<
+        Brand,
+        Sku,
+        Category,
+        Limit,
+    > ProductSearch<::honig::Unset, Brand, Sku, Category, Limit> {
+        pub fn lang(
+            mut self,
+            value: impl Into<String>,
+        ) -> ProductSearch<::honig::Set<String>, Brand, Sku, Category, Limit> {
+            self.lang = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl<
+        Lang,
+        Sku,
+        Category,
+        Limit,
+    > ProductSearch<Lang, ::honig::Unset, Sku, Category, Limit> {
+        pub fn brand(
+            mut self,
+            value: impl Into<String>,
+        ) -> ProductSearch<Lang, ::honig::Set<String>, Sku, Category, Limit> {
+            self.brand = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl<
+        Lang,
+        Brand,
+        Category,
+        Limit,
+    > ProductSearch<Lang, Brand, ::honig::Unset, Category, Limit> {
+        pub fn sku(
+            mut self,
+            value: impl Into<String>,
+        ) -> ProductSearch<Lang, Brand, ::honig::Set<String>, Category, Limit> {
+            self.sku = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl<
+        Lang,
+        Brand,
+        Sku,
+        Limit,
+    > ProductSearch<Lang, Brand, Sku, ::honig::Unset, Limit> {
+        pub fn category(
+            mut self,
+            value: impl Into<String>,
+        ) -> ProductSearch<Lang, Brand, Sku, ::honig::Set<String>, Limit> {
+            self.category = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl<
+        Lang,
+        Brand,
+        Sku,
+        Category,
+    > ProductSearch<Lang, Brand, Sku, Category, ::honig::Unset> {
+        pub fn limit(
+            mut self,
+            value: impl Into<i64>,
+        ) -> ProductSearch<Lang, Brand, Sku, Category, ::honig::Set<i64>> {
+            self.limit = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl ProductSearch<
+        ::honig::Set<String>,
+        ::honig::Set<String>,
+        ::honig::Set<String>,
+        ::honig::Set<String>,
+        ::honig::Set<i64>,
+    > {
+        #[must_use]
+        pub fn build(self) -> super::ProductSearch {
+            super::ProductSearch {
+                lang: set_value(self.lang),
+                brand: set_value(self.brand),
+                sku: set_value(self.sku),
+                category: set_value(self.category),
+                limit: set_value(self.limit),
+            }
         }
     }
     #[derive(Debug)]
