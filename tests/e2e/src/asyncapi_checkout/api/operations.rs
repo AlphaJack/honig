@@ -256,17 +256,81 @@ pub mod place_order {
         }
     }
 }
-/// Follows the receipts of the shop.
+/// Follows the receipts of an order.
 pub mod follow_receipts {
     use ::honig::__private::{
-        ClientCredentials, EncodeResponse, apply_auth, new_request, new_response,
-        set_items,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
+        Serialization, Style, apply_auth, encode_path, new_request, new_response,
+        path_param, set_items,
     };
     use ::honig::http;
     use super::super::types;
     pub const NAME: &str = "follow_receipts";
     pub const METHOD: &str = "GET";
-    pub const PATH: &str = "/receipts";
+    pub const PATH: &str = "/receipts/{orderId}";
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct Params {
+        /// The order that the receipts are of.
+        pub order_id: String,
+    }
+    impl Params {
+        #[must_use]
+        pub fn new(order_id: impl Into<String>) -> Self {
+            Self { order_id: order_id.into() }
+        }
+    }
+    pub mod builders {
+        use ::honig::__private::set_value;
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<OrderId = ::honig::Unset> {
+            order_id: Option<String>,
+            __state: ::core::marker::PhantomData<(OrderId,)>,
+        }
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    order_id: None,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
+            }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl<OrderId> Params<OrderId> {
+            fn with_state<OrderIdNext>(self) -> Params<OrderIdNext> {
+                Params {
+                    order_id: self.order_id,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Params<::honig::Unset> {
+            pub fn order_id(
+                mut self,
+                value: impl Into<String>,
+            ) -> Params<::honig::Set<String>> {
+                self.order_id = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl Params<::honig::Set<String>> {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    order_id: set_value(self.order_id),
+                }
+            }
+        }
+    }
     #[derive(Debug, Clone, PartialEq)]
     pub enum Response {
         /// One item per message.
@@ -295,13 +359,28 @@ pub mod follow_receipts {
             Self::Ok(body)
         }
     }
-    pub type Request = ::honig::HandlerRequest<(), (), super::Operation>;
-    pub fn encode_request(
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
+    ::honig::value_arg!(String;);
+    ::honig::built_arg!(String);
+    pub fn encode_request<'p>(
         base_url: &str,
+        p: impl IntoArg<'p, Params>,
         credentials: &impl ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
+        let p = IntoArg::into_arg(p);
         let mut path = String::from(base_url);
-        path.push_str("/receipts");
+        path.push_str("/receipts/");
+        path.push_str(
+            &encode_path(
+                "orderId",
+                &p.order_id,
+                Serialization {
+                    style: Style::Simple,
+                    explode: false,
+                    allow_reserved: true,
+                },
+            )?,
+        );
         let query = Vec::new();
         let mut req = new_request("GET", path, query)?;
         req.headers_mut()
@@ -311,6 +390,16 @@ pub mod follow_receipts {
             );
         apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
+    }
+    impl DecodeRequest for Params {
+        fn decode_request(
+            incoming: DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let DecoderInput { captures, .. } = incoming;
+            Ok(Self {
+                order_id: path_param(captures, 0, Style::Simple, "/path/orderId")?,
+            })
+        }
     }
     impl EncodeResponse for Response {
         fn encode_response(

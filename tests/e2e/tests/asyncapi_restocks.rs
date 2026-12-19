@@ -23,7 +23,8 @@ struct Restocks {
 
 impl server::Api for Shop {
     type RestocksWarehouseSocket = Restocks;
-    type NotesSocket = ();
+    /// The warehouse that sends the notes.
+    type NotesWarehouseSocket = String;
 
     async fn restocks_warehouse_socket(
         &self,
@@ -42,17 +43,17 @@ impl server::Api for Shop {
             .map_err(|closed| CloseFrame::new(CloseCode::GOING_AWAY, closed.to_string()))
     }
 
-    async fn notes_socket(&self, _: ops::notes_socket::Request) -> Result<(), api::ApiError> {
+    async fn notes_warehouse_socket(&self, req: ops::notes_warehouse_socket::Request) -> Result<String, api::ApiError> {
+        Ok(req.params.warehouse)
+    }
+
+    async fn receive_note_note(&self, warehouse: &mut String, message: String) -> Result<(), CloseFrame> {
+        self.passed(format!("{warehouse} note: {message}"));
         Ok(())
     }
 
-    async fn receive_note_note(&self, (): &mut (), message: String) -> Result<(), CloseFrame> {
-        self.passed(format!("note: {message}"));
-        Ok(())
-    }
-
-    async fn receive_note_photo(&self, (): &mut (), message: Bytes) -> Result<(), CloseFrame> {
-        self.passed(format!("photo of {} bytes", message.len()));
+    async fn receive_note_photo(&self, warehouse: &mut String, message: Bytes) -> Result<(), CloseFrame> {
+        self.passed(format!("{warehouse} photo of {} bytes", message.len()));
         Ok(())
     }
 }
@@ -155,7 +156,7 @@ async fn a_newer_connection_stays_after_the_older_one_closes() {
 #[tokio::test]
 async fn a_note_and_a_photo_go_to_their_own_methods() {
     let (sent, mut received) = tokio::sync::mpsc::unbounded_channel();
-    let mut socket = connect_to(Shop { notes: Some(sent), ..Shop::default() }, "/notes").await.unwrap();
+    let mut socket = connect_to(Shop { notes: Some(sent), ..Shop::default() }, "/notes/north").await.unwrap();
     socket.send(Message::Text("Two boxes dented".to_owned())).await.unwrap();
     socket.send(Message::Binary(Bytes::from_static(b"jpeg"))).await.unwrap();
     let both = async { [received.recv().await, received.recv().await] };
@@ -163,5 +164,5 @@ async fn a_note_and_a_photo_go_to_their_own_methods() {
         passed = both => passed,
         () = async { while socket.recv().await.is_some() {} } => panic!("the connection ended"),
     };
-    assert_eq!(passed, [Some("note: Two boxes dented".to_owned()), Some("photo of 4 bytes".to_owned())]);
+    assert_eq!(passed, [Some("north note: Two boxes dented".to_owned()), Some("north photo of 4 bytes".to_owned())]);
 }

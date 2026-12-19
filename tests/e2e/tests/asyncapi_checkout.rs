@@ -26,9 +26,10 @@ impl server::Api for Shop {
 
     async fn follow_receipts(
         &self,
-        _: ops::follow_receipts::Request,
+        req: ops::follow_receipts::Request,
     ) -> Result<ops::follow_receipts::Response, api::ApiError> {
-        Ok(ops::follow_receipts::Response::Ok(api::Items::from(vec![types::Receipt::new("O-A-17", 49.9)])))
+        let receipt = types::Receipt::new(req.params.order_id, 49.9);
+        Ok(ops::follow_receipts::Response::Ok(api::Items::from(vec![receipt])))
     }
 }
 
@@ -67,7 +68,9 @@ async fn each_reply_has_the_status_code_of_its_binding() {
 #[tokio::test]
 async fn a_received_message_streams_as_json_lines() {
     let client = Client::new("", Server::new(Shop).into_service()).unwrap();
-    let Ok(api::Streamed::Stream(receipts)) = client.follow_receipts().await else { panic!("no stream") };
+    let Ok(api::Streamed::Stream(receipts)) = client.follow_receipts("O-B-2".to_owned()).await else {
+        panic!("no stream")
+    };
     let receipts: Vec<types::Receipt> = receipts.map(Result::unwrap).collect().await;
-    assert_eq!(receipts, [types::Receipt::new("O-A-17", 49.9)]);
+    assert_eq!(receipts, [types::Receipt::new("O-B-2", 49.9)], "the receipt of the order in the address");
 }

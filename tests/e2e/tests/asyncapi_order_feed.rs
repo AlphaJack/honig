@@ -21,10 +21,13 @@ struct Shop {
     followed: Arc<Mutex<Vec<ops::follow_order::Params>>>,
 }
 
-/// `A-17`, with `quantity` of it in stock.
-fn level(quantity: i64) -> types::StockLevel {
+/// The product of the tests.
+const PRODUCT: &str = "A-17";
+
+/// `product`, with `quantity` of it in stock.
+fn level(product: &str, quantity: i64) -> types::StockLevel {
     types::StockLevel::builder()
-        .product_id("A-17")
+        .product_id(product)
         .quantity(types::StockLevelQuantity::new(quantity).unwrap())
         .build()
         .unwrap()
@@ -72,8 +75,7 @@ impl server::Api for Shop {
     ) -> Result<ops::follow_order::Response, api::ApiError> {
         let order_id = req.params.order_id.clone();
         self.followed.lock().unwrap().push(req.params);
-        let shipped =
-            types::Shipped { type_: types::ShippedType {}, order_id: order_id.clone(), carrier: "parcel".to_owned() };
+        let shipped = types::Shipped::builder().order_id(order_id.clone()).carrier("parcel").build();
         let events = vec![
             types::FollowOrderOkItem::Packed(types::Packed::new(order_id)),
             types::FollowOrderOkItem::Shipped(shipped),
@@ -83,16 +85,16 @@ impl server::Api for Shop {
 
     async fn list_offers(
         &self,
-        _: ops::list_offers::Request<Self>,
+        req: ops::list_offers::Request<Self>,
     ) -> Result<ops::list_offers::Response, api::ApiError> {
-        Ok(ops::list_offers::Response::Ok(api::Items::from(vec![level(4)])))
+        Ok(ops::list_offers::Response::Ok(api::Items::from(vec![level(&req.params.product_id, 4)])))
     }
 
     async fn watch_stock(
         &self,
-        _: ops::watch_stock::Request<Self>,
+        req: ops::watch_stock::Request<Self>,
     ) -> Result<ops::watch_stock::Response, api::ApiError> {
-        let events = [3, 2].map(|n| types::WatchStockOkItem { data: Some(level(n)) });
+        let events = [3, 2].map(|n| types::WatchStockOkItem::builder().data(level(&req.params.product_id, n)).build());
         Ok(ops::watch_stock::Response::Ok(api::Items::from(events.to_vec())))
     }
 }
@@ -104,8 +106,11 @@ async fn a_received_message_is_a_request_and_its_reply_the_response() {
     let shop = Shop::default();
     let client = client(shop.clone());
     for (key, ahead) in [("order-0042", 0), ("order-0043", 1)] {
-        let order =
-            types::Order::builder().product_id("A-17").quantity(types::OrderQuantity::new(2).unwrap()).build().unwrap();
+        let order = types::Order::builder()
+            .product_id(PRODUCT)
+            .quantity(types::OrderQuantity::new(2).unwrap())
+            .build()
+            .unwrap();
         let params = ops::place_order::Params::builder().idempotency_key(key).body(order).build().unwrap();
         let Ok(ops::place_order::Response::Ok { body, x_queue_position }) = client.place_order(params).await else {
             panic!("no reply")
@@ -134,25 +139,32 @@ async fn sent_messages_stream_as_json_lines() {
 #[tokio::test]
 async fn an_event_stream_message_is_the_data_of_an_event() {
     let client = client(Shop::default());
-    let Ok(api::Streamed::Stream(events)) = client.watch_stock().await else { panic!("no stream") };
+    let params = ops::watch_stock::Params::builder().product_id(PRODUCT);
+    let Ok(api::Streamed::Stream(events)) = client.watch_stock(params).await else { panic!("no stream") };
     let levels: Vec<Option<types::StockLevel>> = events.take(2).map(|e| e.unwrap().data).collect().await;
-    assert_eq!(levels, [Some(level(3)), Some(level(2))]);
+    assert_eq!(levels, [Some(level(PRODUCT, 3)), Some(level(PRODUCT, 2))]);
 }
 
 /// An address with a character that a URL path refuses is served at the path with it percent-encoded, and the
 /// client calls that path.
 #[tokio::test]
 async fn an_address_with_brackets_is_percent_encoded() {
-    let request = HttpRequest::get("/v1/offers/%5Bweekly%5D")
+    let request = HttpRequest::get("/v1/offers/%5Bweekly%5D?productId=B-2")
         .header("host", "shop.example.com")
         .header("x-partner-key", KEY)
         .body(http_body_util::Empty::<bytes::Bytes>::new())
         .unwrap();
     let resp = Server::new(Shop::default()).into_service().oneshot(request).await.unwrap();
     assert_eq!(resp.status(), StatusCode::OK);
-    let Ok(api::Streamed::Stream(offers)) = client(Shop::default()).list_offers().await else { panic!("no stream") };
+    let body = http_body_util::BodyExt::collect(resp.into_body()).await.unwrap().to_bytes();
+    let offer: types::StockLevel = serde_json::from_slice(body.trim_ascii_end()).unwrap();
+    assert_eq!(offer, level("B-2", 4), "the offer of the product in the query");
+    let params = ops::list_offers::Params::builder().product_id(PRODUCT);
+    let Ok(api::Streamed::Stream(offers)) = client(Shop::default()).list_offers(params).await else {
+        panic!("no stream")
+    };
     let offers: Vec<types::StockLevel> = offers.map(Result::unwrap).collect().await;
-    assert_eq!(offers, [level(4)]);
+    assert_eq!(offers, [level(PRODUCT, 4)]);
 }
 
 /// The key of the server alone places no order: the operation asks for a token too.

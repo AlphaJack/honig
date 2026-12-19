@@ -44,7 +44,10 @@ channels:
           http:
             statusCode: 422
   receipts:
-    address: /receipts
+    address: /receipts/{orderId}
+    parameters:
+      orderId:
+        description: The order that the receipts are of.
     messages:
       receipt:
         payload:
@@ -63,6 +66,6 @@ operations:
       messages: [{$ref: '#/channels/orders/messages/placed'}, {$ref: '#/channels/orders/messages/rejected'}]
   followReceipts:
     action: receive
-    summary: Follows the receipts of the shop.
+    summary: Follows the receipts of an order.
     channel: {$ref: '#/channels/receipts'}
     messages: [{$ref: '#/channels/receipts/messages/receipt'}]

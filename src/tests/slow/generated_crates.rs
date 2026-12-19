@@ -107,45 +107,50 @@ fn a_binary_socket_server_builds_without_warnings() {
     assert!(built.status.success(), "{}", String::from_utf8_lossy(&built.stderr));
 }
 
-/// `main.rs` of the socket server: it answers each label text with no image and each print with its SKU.
-const BINARY_SOCKET_SERVER: &str = r"//! A server of the shelf labels.
+/// `main.rs` of the socket server: it answers each label text with its bytes and each print with its store and SKU.
+const BINARY_SOCKET_SERVER: &str = r#"//! A server of the shelf labels.
 mod api;
 
 use std::future::{Future, ready};
+
+use honig::websocket::{CloseCode, CloseFrame};
 
 /// The shop.
 struct Printer;
 
 impl api::Api for Printer {
-    type LabelsSocket = ();
+    type LabelsSocket = api::operations::labels_socket::Sender;
 
     fn labels_socket(
         &self,
-        _: api::operations::labels_socket::Request,
-    ) -> impl Future<Output = Result<(), api::ApiError>> + Send {
-        ready(Ok(()))
+        req: api::operations::labels_socket::Request,
+    ) -> impl Future<Output = Result<api::operations::labels_socket::Sender, api::ApiError>> + Send {
+        ready(Ok(req.sender))
     }
 
-    fn receive_label_text(
+    async fn receive_label_text(
         &self,
-        (): &mut (),
-        _: String,
-    ) -> impl Future<Output = Result<(), honig::websocket::CloseFrame>> + Send {
-        ready(Ok(()))
+        sender: &mut api::operations::labels_socket::Sender,
+        text: String,
+    ) -> Result<(), CloseFrame> {
+        sender
+            .send_label_image(honig::Bytes::from(text))
+            .await
+            .map_err(|closed| CloseFrame::new(CloseCode::GOING_AWAY, closed.to_string()))
     }
 
-    type PrintsSocket = ();
+    type PrintsSocket = String;
 
     fn prints_socket(
         &self,
-        _: api::operations::prints_socket::Request,
-    ) -> impl Future<Output = Result<(), api::ApiError>> + Send {
-        ready(Ok(()))
+        req: api::operations::prints_socket::Request,
+    ) -> impl Future<Output = Result<String, api::ApiError>> + Send {
+        ready(Ok(req.params.store))
     }
 
     fn receive_print(
         &self,
-        (): &mut (),
+        store: &mut String,
         print: api::types::Print,
     ) -> impl Future<
         Output = Result<
@@ -153,14 +158,15 @@ impl api::Api for Printer {
             honig::websocket::Close<api::channels::PrintsServerMessage>,
         >,
     > + Send {
-        ready(Ok(api::channels::PrintsServerMessage::Printed(honig::Bytes::from(print.sku))))
+        let label = format!("{store} {}", print.sku);
+        ready(Ok(api::channels::PrintsServerMessage::Printed(honig::Bytes::from(label))))
     }
 }
 
 fn main() {
     let _server = api::Server::new(Printer);
 }
-";
+"#;
 
 /// `main.rs` of the strict binary: its `Api` serves no operation and refuses every credential.
 const STRICT_BINARY: &str = r"//! A server of the coverage description.

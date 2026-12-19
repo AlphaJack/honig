@@ -24,6 +24,9 @@ const KEY: &str = "service-key";
 /// A product that the feed no longer carries.
 const RETIRED: &str = "MUG-0";
 
+/// The price of every product that the feed carries.
+const PRICE: f64 = 12.5;
+
 /// Records who opened each connection. With `restarting` the first connection goes away, as on a deploy.
 #[derive(Clone, Default)]
 struct Feed {
@@ -69,16 +72,22 @@ impl server::Api for Feed {
         Ok(())
     }
 
-    async fn receive_ping(&self, (): &mut (), _: types::Ping) -> Result<types::Pong, Close<types::Pong>> {
-        Ok(types::Pong::new())
+    /// The pong carries back when the client sent the ping. The server copies the `reqid` itself.
+    async fn receive_ping(&self, (): &mut (), ping: types::Ping) -> Result<types::Pong, Close<types::Pong>> {
+        let mut pong = types::Pong::new();
+        pong.sent_at = ping.sent_at;
+        Ok(pong)
     }
 
+    /// The price of each product of the subscription.
     async fn subscribe(
         &self,
         (): &mut (),
-        _: types::Subscribe,
+        message: types::Subscribe,
     ) -> Result<types::SubscribeReply, Close<types::SubscribeReply>> {
-        Ok(types::PriceInfo::new().into())
+        let mut info = types::PriceInfo::new();
+        info.data = message.products.map(|products| products.into_iter().map(|p| (p, PRICE.into())).collect());
+        Ok(info.into())
     }
 
     /// A retired product gets the error status, then the close: the feed carries it no more.
@@ -149,8 +158,9 @@ async fn a_reply_comes_back_with_the_id_of_its_request() {
     let prices = client.open_feed().await.unwrap();
     let mut ping = types::Ping::new();
     ping.reqid = Some(7);
+    ping.sent_at = Some(1_700_000_000_000);
     let pong = prices.receive_ping(ping).await.unwrap();
-    assert_eq!(pong.reqid, Some(7));
+    assert_eq!((pong.reqid, pong.sent_at), (Some(7), Some(1_700_000_000_000)));
     let pushed = prices.recv().await.unwrap().unwrap();
     assert_eq!(pushed, heartbeat().into());
 }
@@ -174,9 +184,11 @@ async fn a_reply_on_another_channel_is_one_of_its_messages() {
     let prices = client.open_feed().await.unwrap();
     let mut subscribe = types::Subscribe::new();
     subscribe.reqid = Some(9);
+    subscribe.products = Some(vec!["MUG-1".to_owned()]);
     let reply = prices.subscribe(subscribe).await.unwrap();
     let mut info = types::PriceInfo::new();
     info.reqid = Some(9);
+    info.data = Some(std::collections::BTreeMap::from([("MUG-1".to_owned(), PRICE.into())]));
     assert_eq!(reply, info.into());
 }
 

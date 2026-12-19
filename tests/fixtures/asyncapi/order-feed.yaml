@@ -64,10 +64,26 @@ operations:
     action: send
     summary: Streams the offers of the week.
     channel: {$ref: '#/channels/offers'}
+    bindings:
+      http:
+        method: GET
+        query:
+          type: object
+          required: [productId]
+          properties:
+            productId: {type: string, description: The product that the offers are of.}
   watchStock:
     action: send
     summary: Streams each change of the stock.
     channel: {$ref: '#/channels/stock'}
+    bindings:
+      http:
+        method: GET
+        query:
+          type: object
+          required: [productId]
+          properties:
+            productId: {type: string, description: The product to watch.}
 components:
   securitySchemes:
     partner:

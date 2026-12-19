@@ -84,9 +84,10 @@ impl Client {
             )
             .await
     }
-    /// Follows the receipts of the shop.
+    /// Follows the receipts of an order.
     pub async fn follow_receipts(
         &self,
+        p: impl IntoArg<'_, ops::follow_receipts::Params>,
     ) -> Result<
         ::honig::Streamed<
             ::honig::ItemStream<types::Receipt>,
@@ -98,7 +99,11 @@ impl Client {
             .credentials
             .resolve(&[], ops::Operation::FollowReceipts)
             .await?;
-        let mut req = ops::follow_receipts::encode_request(&self.base_url, &credentials)?
+        let mut req = ops::follow_receipts::encode_request(
+                &self.base_url,
+                p,
+                &credentials,
+            )?
             .map(::honig::Body::new);
         propagate_trace(&mut req);
         let limit = self.max_pattern_time;
