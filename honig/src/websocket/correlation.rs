@@ -2,10 +2,11 @@
 
 use std::convert::Infallible;
 
-use serde::Serialize;
 use serde::de::DeserializeOwned;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use super::capture::{self, member};
 use super::pointer::{pointer, unescape};
 use super::{CloseCode, CloseFrame, Message};
 use crate::member::WithMember;
@@ -23,6 +24,11 @@ pub fn decode_correlated<T: DeserializeOwned>(
         Message::Text(text) => text.as_bytes(),
         Message::Binary(bytes) => bytes,
     };
+    if at.iter().all(|at| member(at).is_some())
+        && let Some((decoded, id)) = capture::decode(bytes, at)
+    {
+        return Ok((decoded, id.and_then(|id| Value::deserialize(&id).ok())));
+    }
     let invalid = |e: &dyn std::fmt::Display| CloseFrame::new(CloseCode::INVALID_FRAME_PAYLOAD_DATA, e.to_string());
     let decoded = crate::json::from_slice(bytes).map_err(|e| invalid(&e))?;
     Ok((decoded, at.iter().find_map(|at| pointer(bytes, at))))
@@ -35,7 +41,7 @@ pub fn decode_correlated<T: DeserializeOwned>(
 #[doc(hidden)]
 pub fn encode_correlated<T: Serialize>(reply: &T, at: &str, id: Option<Value>) -> Result<Message, CloseFrame> {
     let internal = |e: &dyn std::fmt::Display| CloseFrame::new(CloseCode::INTERNAL_ERROR, e.to_string());
-    let text = match (id, at.strip_prefix('/').filter(|name| !name.contains('/'))) {
+    let text = match (id, member(at)) {
         (Some(id), Some(name)) => {
             crate::json::to_string(&WithMember { value: reply, name: &unescape(name), member: &id })
         }
@@ -101,7 +107,7 @@ fn set(value: &mut Value, at: &str, id: Value) {
 mod tests {
     use serde_json::{Value, json};
 
-    use super::{Message, decode_correlated, decode_json, encode_correlated};
+    use super::{Message, decode_correlated, decode_json, encode_correlated, pointer};
 
     /// A message decodes as a body does: `3.0` is the integer `3`, as JSON Schema says.
     #[test]
@@ -114,6 +120,39 @@ mod tests {
         assert_eq!(decode_json::<Restock>(message).unwrap(), Restock { quantity: 3 });
         let message = Message::Text(r#"{"quantity":3.5}"#.to_owned());
         assert!(decode_json::<Restock>(message).is_err());
+    }
+
+    /// One pass finds the ID that the pointer finds: escaped, the first of a repeated member, a field of the message
+    /// too, the first pointer of several, nested, absent. A message that fails decodes with the same error.
+    #[test]
+    fn the_id_is_the_value_at_the_first_pointer() {
+        #[derive(serde::Deserialize, Debug, PartialEq)]
+        struct Subscribe {
+            #[serde(rename = "requestId")]
+            request_id: Option<u32>,
+            sku: String,
+        }
+        let cases: [(&str, &[&str]); 6] = [
+            (r#"{"sku":"MUG-1","requestId":7.0}"#, &["/requestId"]),
+            (r#"{"sku":"MUG-1","request/id~":"r-1","requestId":7}"#, &["/request~1id~0", "/requestId"]),
+            (r#"{"requestId":7,"sku":"MUG-1","id":[8]}"#, &["/id", "/requestId"]),
+            (r#"{"sku":"MUG-1","meta":{"id":3}}"#, &["/meta/id"]),
+            (r#"{"sku":"MUG-1"}"#, &["/requestId"]),
+            (r#"[{"sku":"MUG-1"}]"#, &["/0"]),
+        ];
+        for (text, at) in cases {
+            let message = Message::Text(text.to_owned());
+            let expected = at.iter().find_map(|at| pointer(text.as_bytes(), at));
+            match crate::json::from_slice::<Subscribe>(text.as_bytes()) {
+                Ok(decoded) => assert_eq!(decode_correlated(&message, at).unwrap(), (decoded, expected), "{text}"),
+                Err(_) => assert_eq!(
+                    decode_correlated::<Subscribe>(&message, at).unwrap_err(),
+                    decode_json::<Subscribe>(message).unwrap_err()
+                ),
+            }
+        }
+        let repeated = Message::Text(r#"{"id":1,"id":2}"#.to_owned());
+        assert_eq!(decode_correlated::<Value>(&repeated, &["/id"]).unwrap().1, Some(json!(1)));
     }
 
     /// The ID of a request lands on its reply, whose own value it replaces or which lacked one.
