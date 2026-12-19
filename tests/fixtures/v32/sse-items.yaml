@@ -1,9 +1,11 @@
 openapi: 3.2.0
 info: {title: SSE items, version: "1"}
 paths:
-  /hives/stream:
+  /hives/{hive}/stream:
     get:
       operationId: hiveStream
+      parameters:
+        - {name: hive, in: path, required: true, schema: {type: string}}
       responses:
         "200":
           description: One event per hive update (no itemSchema).
@@ -12,9 +14,11 @@ paths:
               schema: {$ref: "#/components/schemas/HiveEvent"}
         "409":
           description: The Last-Event-ID of a reconnection is unknown.
-  /hives/lines:
+  /hives/{hive}/lines:
     get:
       operationId: hiveLines
+      parameters:
+        - {name: hive, in: path, required: true, schema: {type: string}}
       responses:
         "200":
           description: One line per hive update.
@@ -38,9 +42,11 @@ paths:
                 properties:
                   id: {type: string}
                   data: {type: object}
-  /support/stream:
+  /support/{ticket}/stream:
     post:
       operationId: supportStream
+      parameters:
+        - {name: ticket, in: path, required: true, schema: {type: integer}}
       responses:
         "200":
           description: "Untyped events (`schema: {}`)."
@@ -67,6 +73,8 @@ paths:
   /hives/top:
     get:
       operationId: hiveTop
+      parameters:
+        - {name: limit, in: query, required: true, schema: {type: integer, minimum: 1}}
       responses:
         "200":
           description: At most two hives.

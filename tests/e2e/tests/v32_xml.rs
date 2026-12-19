@@ -34,7 +34,7 @@ fn cdata_and_inline_nodes_on_the_wire() {
 }
 
 /// Stores nothing: answers `create_shipment` with the shipment it got, in the media type `Accept` chose, and keeps that
-/// media type. Lists the parcels and counts the labels it gets. Answers `get_shipment` with the shared `NotFound`.
+/// media type. Lists the parcels up to the limit asked and counts the labels it gets. Answers `get_shipment` with the shared `NotFound`.
 #[derive(Default)]
 struct Shipments(std::sync::Mutex<Option<ops::create_shipment::MediaType>>);
 
@@ -61,8 +61,12 @@ impl api::Api for Shipments {
         Ok(ops::create_shipment::Response::Created(req.params.body))
     }
 
-    async fn list_parcels(&self, _: ops::list_parcels::Request) -> Result<ops::list_parcels::Response, api::ApiError> {
-        Ok(ops::list_parcels::Response::Ok(parcels()))
+    async fn list_parcels(
+        &self,
+        req: ops::list_parcels::Request,
+    ) -> Result<ops::list_parcels::Response, api::ApiError> {
+        let limit = req.params.limit.map_or(usize::MAX, |l| usize::try_from(l.get()).expect("a small limit"));
+        Ok(ops::list_parcels::Response::Ok(parcels().into_iter().take(limit).collect()))
     }
 
     async fn label_parcels(
@@ -231,8 +235,10 @@ async fn a_list_and_a_value_travel_inside_their_root_element() {
 async fn the_client_sends_and_reads_a_list_and_a_value() {
     let service = api::Server::new(Shipments::default()).into_service();
     let client = api::Client::new("", support::loopback(move |req| service.handle(req))).unwrap();
-    let listed = client.list_parcels().await.unwrap();
+    let listed = client.list_parcels(ops::list_parcels::Params::builder().build().unwrap()).await.unwrap();
     assert_eq!(listed, ops::list_parcels::Response::Ok(parcels()));
+    let first = client.list_parcels(ops::list_parcels::Params::builder().limit(1).build().unwrap()).await.unwrap();
+    assert_eq!(first, ops::list_parcels::Response::Ok(parcels()[..1].to_vec()));
     let labels = vec!["fragile".to_owned(), "this side up".to_owned(), String::new()];
     let labelled = client.label_parcels(ops::label_parcels::Params::new(labels)).await.unwrap();
     assert_eq!(labelled, ops::label_parcels::Response::Ok(3));
@@ -246,7 +252,7 @@ async fn the_client_sends_and_reads_a_list_and_a_value() {
         }),
     )
     .unwrap()
-    .list_parcels()
+    .list_parcels(ops::list_parcels::Params::builder().build().unwrap())
     .await
     .unwrap();
     assert_eq!(other, ops::list_parcels::Response::Ok(vec![types::Parcel::new("Honeycomb")]));

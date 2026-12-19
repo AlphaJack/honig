@@ -48,6 +48,7 @@ impl Client {
     }
     pub async fn hive_stream(
         &self,
+        p: impl IntoArg<'_, ops::hive_stream::Params>,
     ) -> Result<
         ::honig::Streamed<
             ::honig::ItemStream<types::HiveEvent>,
@@ -59,7 +60,7 @@ impl Client {
             .credentials
             .resolve(&[], ops::Operation::HiveStream)
             .await?;
-        let mut req = ops::hive_stream::encode_request(&self.base_url, &credentials)?
+        let mut req = ops::hive_stream::encode_request(&self.base_url, p, &credentials)?
             .map(::honig::Body::new);
         propagate_trace(&mut req);
         let limit = self.max_pattern_time;
@@ -117,6 +118,7 @@ impl Client {
     }
     pub async fn hive_lines(
         &self,
+        p: impl IntoArg<'_, ops::hive_lines::Params>,
     ) -> Result<
         ::honig::Streamed<
             ::honig::ItemStream<types::HiveEvent>,
@@ -128,7 +130,7 @@ impl Client {
             .credentials
             .resolve(&[], ops::Operation::HiveLines)
             .await?;
-        let mut req = ops::hive_lines::encode_request(&self.base_url, &credentials)?
+        let mut req = ops::hive_lines::encode_request(&self.base_url, p, &credentials)?
             .map(::honig::Body::new);
         propagate_trace(&mut req);
         let limit = self.max_pattern_time;
@@ -236,6 +238,7 @@ impl Client {
     }
     pub async fn support_stream(
         &self,
+        p: impl IntoArg<'_, ops::support_stream::Params>,
     ) -> Result<
         ::honig::Streamed<
             ::honig::ItemStream<std::collections::BTreeMap<String, serde_json::Value>>,
@@ -247,7 +250,11 @@ impl Client {
             .credentials
             .resolve(&[], ops::Operation::SupportStream)
             .await?;
-        let mut req = ops::support_stream::encode_request(&self.base_url, &credentials)?
+        let mut req = ops::support_stream::encode_request(
+                &self.base_url,
+                p,
+                &credentials,
+            )?
             .map(::honig::Body::new);
         propagate_trace(&mut req);
         let limit = self.max_pattern_time;
@@ -334,6 +341,7 @@ impl Client {
     }
     pub async fn hive_top(
         &self,
+        p: impl IntoArg<'_, ops::hive_top::Params>,
     ) -> Result<
         ::honig::Streamed<
             ::honig::ItemStream<types::HiveEvent>,
@@ -342,7 +350,7 @@ impl Client {
         ::honig::ClientError,
     > {
         let credentials = self.credentials.resolve(&[], ops::Operation::HiveTop).await?;
-        let mut req = ops::hive_top::encode_request(&self.base_url, &credentials)?
+        let mut req = ops::hive_top::encode_request(&self.base_url, p, &credentials)?
             .map(::honig::Body::new);
         propagate_trace(&mut req);
         let limit = self.max_pattern_time;

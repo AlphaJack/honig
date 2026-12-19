@@ -3966,6 +3966,34 @@ impl CustomerNote2 {
     }
 }
 ::honig::checked_str_impls!(CustomerNote2);
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
+#[serde(transparent)]
+pub struct GetModeHour(pub(super) i64);
+impl TryFrom<i64> for GetModeHour {
+    type Error = ::honig::BuildError;
+    fn try_from(value: i64) -> Result<Self, ::honig::BuildError> {
+        collect_violations(|out| {
+                check_range(
+                    out,
+                    &InstanceLocation::Root,
+                    value,
+                    Bounds {
+                        min: Some(0),
+                        max: Some(23),
+                        ..Bounds::NONE
+                    },
+                );
+            })
+            .map(|()| Self(value))
+    }
+}
+impl GetModeHour {
+    #[must_use]
+    pub const fn new(value: i64) -> Option<Self> {
+        if value >= 0 && value <= 23 { Some(Self(value)) } else { None }
+    }
+}
+::honig::checked_num_impls!(GetModeHour, i64, usize);
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum GetModeOk {
     On,

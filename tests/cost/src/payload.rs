@@ -28,8 +28,12 @@ pub(crate) fn chunks() -> impl Iterator<Item = Vec<u8>> + Send {
     (0..n.div_ceil(FRAME)).map(move |i| vec![7; FRAME.min(n - i * FRAME)])
 }
 
-pub(crate) fn hive(i: usize) -> v32_sse_items::api::types::HiveEvent {
-    v32_sse_items::api::types::HiveEvent::new(format!("t{i}"), i64::try_from(i).unwrap_or_default())
+/// The hive whose updates the streamed paths send.
+pub(crate) const HIVE: &str = "north";
+
+/// The `i`th update of hive `name`.
+pub(crate) fn hive(name: &str, i: usize) -> v32_sse_items::api::types::HiveEvent {
+    v32_sse_items::api::types::HiveEvent::new(name, i64::try_from(i).unwrap_or_default())
 }
 
 /// The update `i` of `hive` with an `id`: an event written field by field.

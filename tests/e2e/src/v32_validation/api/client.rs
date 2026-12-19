@@ -66,9 +66,11 @@ impl Client {
     }
     pub async fn get_mode(
         &self,
+        p: impl IntoArg<'_, ops::get_mode::Params>,
     ) -> Result<ops::get_mode::Response, ::honig::ClientError> {
         let encode = |credentials: &Credentials| ops::get_mode::encode_request(
             &self.base_url,
+            p,
             credentials,
         );
         self.call(&[], ops::Operation::GetMode, encode, ops::get_mode::decode_response)

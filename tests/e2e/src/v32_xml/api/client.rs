@@ -83,9 +83,11 @@ impl Client {
     }
     pub async fn list_parcels(
         &self,
+        p: impl IntoArg<'_, ops::list_parcels::Params>,
     ) -> Result<ops::list_parcels::Response, ::honig::ClientError> {
         let encode = |credentials: &Credentials| ops::list_parcels::encode_request(
             &self.base_url,
+            p,
             credentials,
         );
         self.call(

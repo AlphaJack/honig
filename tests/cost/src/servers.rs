@@ -1,6 +1,8 @@
 //! The generated servers and the hand-rolled baselines on the same paths.
 
-use crate::payload::{LIMIT, READY_BYTES, SIZE, chunks, gift_tags, hive, hive_update, items, manifest, return_records};
+use crate::payload::{
+    HIVE, LIMIT, READY_BYTES, SIZE, chunks, gift_tags, hive, hive_update, items, manifest, return_records,
+};
 use crate::{BENCH_SIZES, Path, Serves, WHOLE_PEAK};
 use honig::Blob;
 use std::sync::atomic::Ordering;
@@ -19,27 +21,28 @@ use e2e::{v32_download, v32_multipart, v32_sse_items, v32_uploads, v32_validatio
 pub(crate) const SECTIONS: &str =
     "/dl/exports/x/sections?names=summary,photos,prices,stock,orders,returns,reviews,shipping";
 
-fn unused<T>() -> Result<T, v32_multipart::api::ApiError> {
-    Err(v32_multipart::api::ApiError::from(v32_multipart::api::Problem::new(
-        StatusCode::INTERNAL_SERVER_ERROR,
-        "not in the sweep",
-    )))
-}
+/// The one export that the download paths serve: any other id is not found.
+const EXPORT: &str = "x";
+
+/// The hours in which the shop takes orders.
+const OPENING_HOURS: std::ops::Range<i64> = 8..20;
 
 struct Scans;
 
 impl v32_multipart::api::Api for Scans {
     async fn upload(
         &self,
-        _: v32_multipart::api::operations::upload::Request,
+        req: v32_multipart::api::operations::upload::Request,
     ) -> Result<v32_multipart::api::operations::upload::Response, v32_multipart::api::ApiError> {
-        unused()
+        std::hint::black_box(req.params.body);
+        Ok(v32_multipart::api::operations::upload::Response::Created)
     }
     async fn put_icon(
         &self,
-        _: v32_multipart::api::operations::put_icon::Request,
+        req: v32_multipart::api::operations::put_icon::Request,
     ) -> Result<v32_multipart::api::operations::put_icon::Response, v32_multipart::api::ApiError> {
-        unused()
+        std::hint::black_box(req.params.body);
+        Ok(v32_multipart::api::operations::put_icon::Response::NoContent)
     }
     async fn upload_scan(
         &self,
@@ -50,9 +53,10 @@ impl v32_multipart::api::Api for Scans {
     }
     async fn deploy(
         &self,
-        _: v32_multipart::api::operations::deploy::Request,
+        req: v32_multipart::api::operations::deploy::Request,
     ) -> Result<v32_multipart::api::operations::deploy::Response, v32_multipart::api::ApiError> {
-        unused()
+        std::hint::black_box(req.params.body);
+        Ok(v32_multipart::api::operations::deploy::Response::NoContent)
     }
     async fn place_order(
         &self,
@@ -95,15 +99,21 @@ struct Exports;
 impl v32_download::api::Api for Exports {
     async fn get_export(
         &self,
-        _: v32_download::api::operations::get_export::Request,
+        req: v32_download::api::operations::get_export::Request,
     ) -> Result<v32_download::api::operations::get_export::Response, v32_download::api::ApiError> {
+        if req.params.id != EXPORT {
+            return Ok(v32_download::api::operations::get_export::Response::NotFound);
+        }
         let blob = Blob::stream(futures_util::stream::iter(chunks()));
         Ok(v32_download::api::operations::get_export::Response::Ok(blob))
     }
     async fn get_manifest(
         &self,
-        _: v32_download::api::operations::get_manifest::Request,
+        req: v32_download::api::operations::get_manifest::Request,
     ) -> Result<v32_download::api::operations::get_manifest::Response, v32_download::api::ApiError> {
+        if req.params.id != EXPORT {
+            return Ok(v32_download::api::operations::get_manifest::Response::NotFound);
+        }
         Ok(v32_download::api::operations::get_manifest::Response::Ok {
             body: manifest(),
             etag: None,
@@ -126,9 +136,16 @@ impl v32_download::api::Api for Exports {
     }
     async fn get_thumbnail(
         &self,
-        _: v32_download::api::operations::get_thumbnail::Request,
+        req: v32_download::api::operations::get_thumbnail::Request,
     ) -> Result<v32_download::api::operations::get_thumbnail::Response, v32_download::api::ApiError> {
-        unused()
+        if req.params.id != EXPORT {
+            return Err(v32_download::api::ApiError::from(v32_download::api::Problem::new(
+                StatusCode::NOT_FOUND,
+                "no such export",
+            )));
+        }
+        let preview = Blob::stream(futures_util::stream::iter(chunks().take(1))).with_media_type("image/png");
+        Ok(v32_download::api::operations::get_thumbnail::Response::Ok(preview))
     }
 }
 
@@ -137,16 +154,20 @@ struct Hives;
 impl v32_sse_items::api::Api for Hives {
     async fn hive_stream(
         &self,
-        _: v32_sse_items::api::operations::hive_stream::Request,
+        req: v32_sse_items::api::operations::hive_stream::Request,
     ) -> Result<v32_sse_items::api::operations::hive_stream::Response, v32_sse_items::api::ApiError> {
-        let items = v32_sse_items::api::Items::stream(futures_util::stream::iter((0..items()).map(hive)));
+        let name = req.params.hive;
+        let items =
+            v32_sse_items::api::Items::stream(futures_util::stream::iter((0..items()).map(move |i| hive(&name, i))));
         Ok(v32_sse_items::api::operations::hive_stream::Response::Ok(items))
     }
     async fn hive_lines(
         &self,
-        _: v32_sse_items::api::operations::hive_lines::Request,
+        req: v32_sse_items::api::operations::hive_lines::Request,
     ) -> Result<v32_sse_items::api::operations::hive_lines::Response, v32_sse_items::api::ApiError> {
-        let items = v32_sse_items::api::Items::stream(futures_util::stream::iter((0..items()).map(hive)));
+        let name = req.params.hive;
+        let items =
+            v32_sse_items::api::Items::stream(futures_util::stream::iter((0..items()).map(move |i| hive(&name, i))));
         Ok(v32_sse_items::api::operations::hive_lines::Response::Ok(items))
     }
     async fn hive_updates(
@@ -160,21 +181,28 @@ impl v32_sse_items::api::Api for Hives {
     }
     async fn support_stream(
         &self,
-        _: v32_sse_items::api::operations::support_stream::Request,
+        req: v32_sse_items::api::operations::support_stream::Request,
     ) -> Result<v32_sse_items::api::operations::support_stream::Response, v32_sse_items::api::ApiError> {
-        unused()
+        let event = [("ticket".to_owned(), serde_json::Value::from(req.params.ticket))].into();
+        Ok(v32_sse_items::api::operations::support_stream::Response::Ok(v32_sse_items::api::Items::from(vec![event])))
     }
     async fn hive_batch(
         &self,
-        _: v32_sse_items::api::operations::hive_batch::Request,
+        mut req: v32_sse_items::api::operations::hive_batch::Request,
     ) -> Result<v32_sse_items::api::operations::hive_batch::Response, v32_sse_items::api::ApiError> {
-        unused()
+        while let Some(hive) = req.params.body.next().await {
+            std::hint::black_box(hive?);
+        }
+        Ok(v32_sse_items::api::operations::hive_batch::Response::NoContent)
     }
     async fn hive_top(
         &self,
-        _: v32_sse_items::api::operations::hive_top::Request,
+        req: v32_sse_items::api::operations::hive_top::Request,
     ) -> Result<v32_sse_items::api::operations::hive_top::Response, v32_sse_items::api::ApiError> {
-        unused()
+        let top = (0..usize::try_from(req.params.limit.get()).unwrap_or_default()).map(|i| hive(HIVE, i));
+        Ok(v32_sse_items::api::operations::hive_top::Response::Ok(v32_sse_items::api::Items::from(
+            top.collect::<Vec<_>>(),
+        )))
     }
 }
 
@@ -194,31 +222,29 @@ impl v32_xml::api::Api for Shipments {
 
     async fn list_parcels(
         &self,
-        _: v32_xml::api::operations::list_parcels::Request,
+        req: v32_xml::api::operations::list_parcels::Request,
     ) -> Result<v32_xml::api::operations::list_parcels::Response, v32_xml::api::ApiError> {
-        unused()
+        let count = req.params.limit.map_or(1, |limit| usize::try_from(limit.get()).unwrap_or_default());
+        let parcels = (0..count).map(|i| v32_xml::api::types::Parcel::builder().name(format!("Parcel {i}")).build());
+        Ok(v32_xml::api::operations::list_parcels::Response::Ok(parcels.collect()))
     }
 
     async fn label_parcels(
         &self,
-        _: v32_xml::api::operations::label_parcels::Request,
+        req: v32_xml::api::operations::label_parcels::Request,
     ) -> Result<v32_xml::api::operations::label_parcels::Response, v32_xml::api::ApiError> {
-        unused()
+        Ok(v32_xml::api::operations::label_parcels::Response::Ok(
+            i64::try_from(req.params.body.len()).unwrap_or_default(),
+        ))
     }
 
     async fn get_shipment(
         &self,
-        _: v32_xml::api::operations::get_shipment::Request,
+        req: v32_xml::api::operations::get_shipment::Request,
     ) -> Result<v32_xml::api::operations::get_shipment::Response, v32_xml::api::ApiError> {
-        unused()
+        let problem = v32_xml::api::types::Problem::new(format!("no shipment {}", req.params.id));
+        Ok(v32_xml::api::operations::get_shipment::Response::NotFound(problem))
     }
-}
-
-fn not_here<T>() -> Result<T, v32_validation::api::ApiError> {
-    Err(v32_validation::api::ApiError::new(
-        StatusCode::INTERNAL_SERVER_ERROR,
-        &v32_validation::api::types::Refusal::new("not in the sweep"),
-    ))
 }
 
 struct Members;
@@ -230,32 +256,40 @@ impl v32_validation::api::Api for Members {
 
     async fn create_customer(
         &self,
-        _: v32_validation::api::operations::create_customer::Request,
+        req: v32_validation::api::operations::create_customer::Request,
     ) -> Result<v32_validation::api::operations::create_customer::Response, v32_validation::api::ApiError> {
-        not_here()
+        Ok(v32_validation::api::operations::create_customer::Response::Created(Box::new(req.params.body)))
     }
     async fn get_mode(
         &self,
-        _: v32_validation::api::operations::get_mode::Request,
+        req: v32_validation::api::operations::get_mode::Request,
     ) -> Result<v32_validation::api::operations::get_mode::Response, v32_validation::api::ApiError> {
-        not_here()
+        let mode = if OPENING_HOURS.contains(&req.params.hour.get()) {
+            v32_validation::api::types::GetModeOk::On
+        } else {
+            v32_validation::api::types::GetModeOk::Off
+        };
+        Ok(v32_validation::api::operations::get_mode::Response::Ok(mode))
     }
     async fn create_shipment(
         &self,
-        _: v32_validation::api::operations::create_shipment::Request,
+        req: v32_validation::api::operations::create_shipment::Request,
     ) -> Result<v32_validation::api::operations::create_shipment::Response, v32_validation::api::ApiError> {
-        not_here()
+        std::hint::black_box(req.params.body);
+        Ok(v32_validation::api::operations::create_shipment::Response::Created)
     }
     async fn login(
         &self,
-        _: v32_validation::api::operations::login::Request,
+        req: v32_validation::api::operations::login::Request,
     ) -> Result<v32_validation::api::operations::login::Response, v32_validation::api::ApiError> {
-        not_here()
+        let login = v32_validation::api::types::Login::builder().user(req.params.body.user).token("t0k").build();
+        Ok(v32_validation::api::operations::login::Response::Created(login))
     }
     async fn add_customer(
         &self,
-        _: v32_validation::api::operations::add_customer::Request,
+        req: v32_validation::api::operations::add_customer::Request,
     ) -> Result<v32_validation::api::operations::add_customer::Response, v32_validation::api::ApiError> {
+        std::hint::black_box(req.params.body);
         Ok(v32_validation::api::operations::add_customer::Response::Created)
     }
     async fn add_address(
@@ -267,15 +301,17 @@ impl v32_validation::api::Api for Members {
     }
     async fn add_badge(
         &self,
-        _: v32_validation::api::operations::add_badge::Request,
+        req: v32_validation::api::operations::add_badge::Request,
     ) -> Result<v32_validation::api::operations::add_badge::Response, v32_validation::api::ApiError> {
-        not_here()
+        std::hint::black_box(req.params.body);
+        Ok(v32_validation::api::operations::add_badge::Response::Created)
     }
     async fn add_closed(
         &self,
-        _: v32_validation::api::operations::add_closed::Request,
+        req: v32_validation::api::operations::add_closed::Request,
     ) -> Result<v32_validation::api::operations::add_closed::Response, v32_validation::api::ApiError> {
-        not_here()
+        std::hint::black_box(req.params.body);
+        Ok(v32_validation::api::operations::add_closed::Response::Created)
     }
     async fn place_order(
         &self,
@@ -428,12 +464,18 @@ async fn baseline_put(body: Body) -> Response {
     json(&serde_json::json!({"bytes": bytes, "chunks": chunks}))
 }
 
-async fn baseline_export() -> Response {
+async fn baseline_export(axum::extract::Path(id): axum::extract::Path<String>) -> Response {
+    if id != EXPORT {
+        return StatusCode::NOT_FOUND.into_response();
+    }
     let body = Body::from_stream(futures_util::stream::iter(chunks().map(Ok::<_, std::io::Error>)));
     ([(header::CONTENT_TYPE, "application/zip")], body).into_response()
 }
 
-async fn baseline_manifest() -> Response {
+async fn baseline_manifest(axum::extract::Path(id): axum::extract::Path<String>) -> Response {
+    if id != EXPORT {
+        return StatusCode::NOT_FOUND.into_response();
+    }
     json(&manifest())
 }
 
@@ -500,25 +542,26 @@ fn feed(
     ([(header::CONTENT_TYPE, content_type)], Body::from_stream(chunks)).into_response()
 }
 
-/// Writes `before`, the hive `i` as JSON and `after`.
+/// Writes `before`, the update `i` of hive `name` as JSON and `after`.
 fn hive_between(
+    name: String,
     before: &'static [u8],
     after: &'static [u8],
 ) -> impl Fn(&mut Vec<u8>, usize) -> Result<(), sonic_rs::Error> {
     move |chunk, i| {
         chunk.extend_from_slice(before);
-        sonic_rs::to_writer(&mut *chunk, &hive(i))?;
+        sonic_rs::to_writer(&mut *chunk, &hive(&name, i))?;
         chunk.extend_from_slice(after);
         Ok(())
     }
 }
 
-async fn baseline_events() -> Response {
-    feed("text/event-stream", hive_between(b"data: ", b"\n\n"))
+async fn baseline_events(axum::extract::Path(name): axum::extract::Path<String>) -> Response {
+    feed("text/event-stream", hive_between(name, b"data: ", b"\n\n"))
 }
 
-async fn baseline_lines() -> Response {
-    feed("application/jsonl", hive_between(b"", b"\n"))
+async fn baseline_lines(axum::extract::Path(name): axum::extract::Path<String>) -> Response {
+    feed("application/jsonl", hive_between(name, b"", b"\n"))
 }
 
 /// Writes each update of the hive field by field: its `id`, then its `data` as JSON.
@@ -837,8 +880,8 @@ pub fn baseline() -> Router {
         .nest(
             "/sse",
             Router::new()
-                .route("/hives/stream", get(baseline_events))
-                .route("/hives/lines", get(baseline_lines))
+                .route("/hives/{hive}/stream", get(baseline_events))
+                .route("/hives/{hive}/lines", get(baseline_lines))
                 .route("/hives/{hive}/updates", get(baseline_updates)),
         )
         .nest("/xml", Router::new().route("/shipments", post(baseline_book)))
