@@ -67,25 +67,21 @@ impl From<Problem> for ::honig::ApiError {
 static METHODS: &[&[(&str, Operation)]] = &[
     &[("GET", Operation::HiveStream)],
     &[("GET", Operation::HiveLines)],
-    &[("GET", Operation::HiveUpdates)],
     &[("POST", Operation::SupportStream)],
     &[("POST", Operation::HiveBatch)],
     &[("GET", Operation::HiveTop)],
+    &[("GET", Operation::HiveUpdates)],
 ];
 static ROUTES: &[Node] = &[
-    node(&[("hives", 1), ("support", 5)], &[], Node::NONE, Node::NONE),
-    node(
-        &[("top", 8), ("batch", 7), ("lines", 3), ("stream", 2), ("updates", 4)],
-        &[],
-        Node::NONE,
-        Node::NONE,
-    ),
+    node(&[("hives", 1), ("support", 4)], &[], Node::NONE, Node::NONE),
+    node(&[("top", 7), ("batch", 6), ("lines", 3), ("stream", 2)], &[], 8, Node::NONE),
     node(&[], &[], Node::NONE, 0),
     node(&[], &[], Node::NONE, 1),
+    node(&[("stream", 5)], &[], Node::NONE, Node::NONE),
     node(&[], &[], Node::NONE, 2),
-    node(&[("stream", 6)], &[], Node::NONE, Node::NONE),
     node(&[], &[], Node::NONE, 3),
     node(&[], &[], Node::NONE, 4),
+    node(&[("updates", 9)], &[], Node::NONE, Node::NONE),
     node(&[], &[], Node::NONE, 5),
 ];
 pub struct Routes<A>(std::sync::Arc<A>);

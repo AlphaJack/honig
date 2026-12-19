@@ -21,9 +21,11 @@ paths:
           content:
             application/jsonl:
               schema: {$ref: "#/components/schemas/HiveEvent"}
-  /hives/updates:
+  /hives/{hive}/updates:
     get:
       operationId: hiveUpdates
+      parameters:
+        - {name: hive, in: path, required: true, schema: {type: string}}
       responses:
         "200":
           description: >-
