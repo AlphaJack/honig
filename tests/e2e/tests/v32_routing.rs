@@ -7,6 +7,9 @@ use honig::http::header::{ACCEPT, HOST};
 
 use e2e::v32_routing::api::{self, operations as ops};
 
+/// The language of an answer to a request that asks for none.
+const DEFAULT_LANG: &str = "en";
+
 /// `heavy`: `search_orders` keeps a large buffer across an `await` as the state of a real handler can.
 struct Server {
     heavy: bool,
@@ -25,12 +28,12 @@ impl api::Api for Server {
     }
     async fn receipt_in_one_media(
         &self,
-        _: ops::receipt_in_one_media::Request,
+        req: ops::receipt_in_one_media::Request,
     ) -> Result<ops::receipt_in_one_media::Response, api::ApiError> {
-        Ok(ops::receipt_in_one_media::Response::Ok(api::types::Receipt::new()))
+        Ok(ops::receipt_in_one_media::Response::Ok(receipt(req.params.id)))
     }
-    async fn own_receipt(&self, _: ops::own_receipt::Request) -> Result<ops::own_receipt::Response, api::ApiError> {
-        Ok(ops::own_receipt::Response::Ok(api::types::Receipt::new()))
+    async fn own_receipt(&self, req: ops::own_receipt::Request) -> Result<ops::own_receipt::Response, api::ApiError> {
+        Ok(ops::own_receipt::Response::Ok(receipt(req.params.id)))
     }
     async fn search_orders(
         &self,
@@ -45,11 +48,14 @@ impl api::Api for Server {
         }
         Ok(ops::search_orders::Response::NoContent)
     }
-    async fn update_order(&self, _: ops::update_order::Request) -> Result<ops::update_order::Response, api::ApiError> {
-        Ok(ops::update_order::Response::NoContent)
+    async fn update_order(
+        &self,
+        req: ops::update_order::Request,
+    ) -> Result<ops::update_order::Response, api::ApiError> {
+        Ok(ops::update_order::Response::Ok(req.params.id))
     }
-    async fn status_at(&self, _: ops::status_at::Request) -> Result<ops::status_at::Response, api::ApiError> {
-        Ok(ops::status_at::Response::NoContent)
+    async fn status_at(&self, req: ops::status_at::Request) -> Result<ops::status_at::Response, api::ApiError> {
+        Ok(ops::status_at::Response::Ok(req.params.lang.unwrap_or_else(|| DEFAULT_LANG.to_owned())))
     }
     async fn status_by_key(
         &self,
@@ -57,8 +63,8 @@ impl api::Api for Server {
     ) -> Result<ops::status_by_key::Response, api::ApiError> {
         Ok(ops::status_by_key::Response::Ok(req.params.key))
     }
-    async fn latest_meta(&self, _: ops::latest_meta::Request) -> Result<ops::latest_meta::Response, api::ApiError> {
-        Ok(ops::latest_meta::Response::NoContent)
+    async fn latest_meta(&self, req: ops::latest_meta::Request) -> Result<ops::latest_meta::Response, api::ApiError> {
+        Ok(ops::latest_meta::Response::Ok(req.params.lang.unwrap_or_else(|| DEFAULT_LANG.to_owned())))
     }
     async fn file_raw(&self, req: ops::file_raw::Request) -> Result<ops::file_raw::Response, api::ApiError> {
         Ok(ops::file_raw::Response::Ok(req.params.dir))
@@ -68,9 +74,9 @@ impl api::Api for Server {
     }
     async fn mix_literal_tail(
         &self,
-        _: ops::mix_literal_tail::Request,
+        req: ops::mix_literal_tail::Request,
     ) -> Result<ops::mix_literal_tail::Response, api::ApiError> {
-        Ok(ops::mix_literal_tail::Response::NoContent)
+        Ok(ops::mix_literal_tail::Response::Ok(req.params.a))
     }
     async fn mix_mixed_tail(
         &self,
@@ -78,9 +84,17 @@ impl api::Api for Server {
     ) -> Result<ops::mix_mixed_tail::Response, api::ApiError> {
         Ok(ops::mix_mixed_tail::Response::Ok(format!("{}|{}|{}", req.params.a, req.params.b, req.params.c)))
     }
-    async fn mix_var_tail(&self, _: ops::mix_var_tail::Request) -> Result<ops::mix_var_tail::Response, api::ApiError> {
-        Ok(ops::mix_var_tail::Response::Accepted)
+    async fn mix_var_tail(
+        &self,
+        req: ops::mix_var_tail::Request,
+    ) -> Result<ops::mix_var_tail::Response, api::ApiError> {
+        Ok(ops::mix_var_tail::Response::Accepted(format!("{}|{}", req.params.a, req.params.c)))
     }
+}
+
+/// The receipt `id`, or one without an id.
+fn receipt(id: Option<i64>) -> api::types::Receipt {
+    id.map_or_else(api::types::Receipt::new, |id| api::types::Receipt::builder().id(id).build())
 }
 
 async fn send(method: &'static str, path: &str) -> api::Response {
@@ -185,8 +199,10 @@ async fn encoded_unreserved_characters_match_literals() {
 #[tokio::test]
 async fn each_template_still_reaches_its_operation() {
     assert_eq!(send("GET", "/orders/search").await.status().as_u16(), 204);
-    assert_eq!(send("POST", "/orders/o1").await.status().as_u16(), 204);
-    assert_eq!(send("GET", "/status/@").await.status().as_u16(), 204);
+    let r = send("POST", "/orders/o1").await;
+    assert_eq!((r.status().as_u16(), r.body().bytes()), (200, &b"\"o1\""[..]));
+    let r = send("GET", "/status/@?lang=de").await;
+    assert_eq!((r.status().as_u16(), r.body().bytes()), (200, &b"\"de\""[..]));
     let r = send("GET", "/status/k1").await;
     assert_eq!((r.status().as_u16(), r.body().bytes()), (200, &b"\"k1\""[..]));
     assert_eq!(send("GET", "/nowhere").await.status().as_u16(), 404);
@@ -207,7 +223,8 @@ async fn requests_under_a_server_base_path_are_routed() {
 
 #[tokio::test]
 async fn a_literal_dead_end_falls_back_to_the_variable_beside_it() {
-    assert_eq!(send("GET", "/files/latest/meta").await.status().as_u16(), 204);
+    let r = send("GET", "/files/latest/meta").await;
+    assert_eq!((r.status().as_u16(), r.body().bytes()), (200, &b"\"en\""[..]), "the default language");
     let r = send("GET", "/files/latest/raw").await;
     assert_eq!(
         (r.status().as_u16(), r.body().bytes()),
@@ -239,8 +256,10 @@ async fn among_mixed_siblings_the_most_specific_template_wins() {
     // although `{a}.json` comes first among the siblings.
     let r = send("GET", "/m/f.json/y-1").await;
     assert_eq!((r.status().as_u16(), r.body().bytes()), (200, &b"\"f|json|1\""[..]));
-    assert_eq!(send("GET", "/m/f.json/x").await.status().as_u16(), 204);
-    assert_eq!(send("GET", "/m/f.json/z").await.status().as_u16(), 202);
+    let r = send("GET", "/m/f.json/x").await;
+    assert_eq!((r.status().as_u16(), r.body().bytes()), (200, &b"\"f\""[..]));
+    let r = send("GET", "/m/f.json/z").await;
+    assert_eq!((r.status().as_u16(), r.body().bytes()), (202, &b"\"f|z\""[..]));
 }
 
 /// Generic tower layers fit between routing and the operations: their `BoxError` becomes an `ApiError`.
@@ -331,7 +350,9 @@ async fn a_server_without_a_client_answers_with_shared_and_own_responses() {
         ("/api/v1/receipts/both", "text/plain", "r-1"),
         ("/api/v1/receipts/both", "application/json", "{}"),
         ("/api/v1/receipts/one", "application/json", "{}"),
+        ("/api/v1/receipts/one?id=7", "application/json", r#"{"id":7}"#),
         ("/api/v1/receipts/own", "application/json", "{}"),
+        ("/api/v1/receipts/own?id=8", "application/json", r#"{"id":8}"#),
     ];
     for (path, accept, body) in receipts {
         let mut req = new_request("GET", path.to_owned(), vec![]).unwrap();

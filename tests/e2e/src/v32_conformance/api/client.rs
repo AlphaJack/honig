@@ -85,18 +85,24 @@ impl Client {
             )
             .await
     }
-    pub async fn open(&self) -> Result<ops::open::Response, ::honig::ClientError> {
+    pub async fn open(
+        &self,
+        p: impl IntoArg<'_, ops::open::Params>,
+    ) -> Result<ops::open::Response, ::honig::ClientError> {
         let encode = |credentials: &Credentials| ops::open::encode_request(
             &self.base_url,
+            p,
             credentials,
         );
         self.call(&[], ops::Operation::Open, encode, ops::open::decode_response).await
     }
     pub async fn inherits(
         &self,
+        p: impl IntoArg<'_, ops::inherits::Params>,
     ) -> Result<ops::inherits::Response, ::honig::ClientError> {
         let encode = |credentials: &Credentials| ops::inherits::encode_request(
             &self.base_url,
+            p,
             credentials,
         );
         self.call(
@@ -107,9 +113,13 @@ impl Client {
             )
             .await
     }
-    pub async fn ping(&self) -> Result<ops::ping::Response, ::honig::ClientError> {
+    pub async fn ping(
+        &self,
+        p: impl IntoArg<'_, ops::ping::Params>,
+    ) -> Result<ops::ping::Response, ::honig::ClientError> {
         let encode = |credentials: &Credentials| ops::ping::encode_request(
             &self.base_url,
+            p,
             credentials,
         );
         self.call(&[], ops::Operation::Ping, encode, ops::ping::decode_response).await
@@ -133,9 +143,11 @@ impl Client {
     }
     pub async fn delete_archive(
         &self,
+        p: impl IntoArg<'_, ops::delete_archive::Params>,
     ) -> Result<ops::delete_archive::Response, ::honig::ClientError> {
         let encode = |credentials: &Credentials| ops::delete_archive::encode_request(
             &self.base_url,
+            p,
             credentials,
         );
         self.call(
