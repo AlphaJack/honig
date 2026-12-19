@@ -120,3 +120,26 @@ fn draft_04_boolean_exclusive_bounds_still_bound_in_v31() {
     .expect("upgrades");
     assert_eq!(up["components"]["schemas"]["N"], json!({"type": "integer", "exclusiveMinimum": 1}));
 }
+
+/// Draft 7 section 8.3: "All other properties in a "$ref" object MUST be ignored." 2019-09 applies them.
+#[test]
+fn draft_07_ignores_what_stands_beside_a_ref() {
+    let upgraded = |draft: &str| {
+        let mut diags = crate::diag::Diagnostics::default();
+        let lines = json!({"$ref": "#/components/schemas/Lines", "maxItems": 2, "description": "The lines"});
+        let schemas = json!({"schemas": {
+            "Order": {"$schema": draft, "type": "object", "properties": {"lines": lines}},
+            "Lines": {"type": "array", "items": {"type": "string"}}
+        }});
+        let (up, _) =
+            crate::upgrade::to_v32(common::spec("3.1.0", &json!({}), &schemas), &mut diags).expect("upgrades");
+        let warnings: Vec<String> = diags.0.iter().map(|d| d.pointer.to_string()).collect();
+        (up["components"]["schemas"]["Order"]["properties"]["lines"].clone(), warnings)
+    };
+    let (lines, warnings) = upgraded("http://json-schema.org/draft-07/schema#");
+    assert_eq!(lines, json!({"$ref": "#/components/schemas/Lines", "description": "The lines"}));
+    assert_eq!(warnings, ["/components/schemas/Order/properties/lines/maxItems"]);
+    let (lines, warnings) = upgraded("https://json-schema.org/draft/2019-09/schema");
+    assert_eq!(lines["maxItems"], json!(2));
+    assert!(warnings.is_empty(), "{warnings:?}");
+}
