@@ -84,6 +84,7 @@ pub enum Operation {
     Unarchive,
     AddNote,
     FindBox,
+    GetProductsSearch,
     GetOrderNotes,
     AddOrderNote,
     ReplaceOrderLines,
@@ -9580,6 +9581,426 @@ pub mod find_box {
                     .and_then(|text| from_text(text, "/query/row"))?,
                 bin: query_text(query, "bin", "/query/bin")
                     .and_then(|text| from_text(text, "/query/bin"))?,
+            })
+        }
+    }
+    impl EncodeResponse for Response {
+        fn encode_response(
+            self,
+            _: usize,
+        ) -> Result<::honig::Response, ::honig::ClientError> {
+            let Self::Ok(body) = &self;
+            Ok(
+                body_response(
+                    http::StatusCode::OK,
+                    "application/json",
+                    json_encode_unchecked(body)?,
+                ),
+            )
+        }
+    }
+}
+pub mod get_products_search {
+    use ::honig::__private::{
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Explode, IntoArg,
+        JsonText, Serialization, Shape, Style, apply_auth, body_response, check_media_of,
+        decode_query, encode_query, from_param, json_decode, json_encode_unchecked,
+        new_request, response_parts, unexpected_status,
+    };
+    use ::honig::http;
+    use super::super::types;
+    pub const NAME: &str = "get_products_search";
+    pub const METHOD: &str = "GET";
+    pub const PATH: &str = "/products/search";
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct Params {
+        pub lang: String,
+        pub brand: String,
+        pub sku: types::GetProductsSearchSku,
+        pub category: types::GetProductsSearchCategory,
+        pub limit: i64,
+    }
+    impl Params {
+        #[must_use]
+        pub fn new() -> Self {
+            Self {
+                lang: "en".to_owned(),
+                brand: String::new(),
+                sku: types::GetProductsSearchSku("HONEY".to_owned()),
+                category: types::GetProductsSearchCategory(
+                    ::std::borrow::Cow::Borrowed("food"),
+                ),
+                limit: 20i64,
+            }
+        }
+        #[must_use]
+        pub fn lang(mut self, value: impl Into<String>) -> Self {
+            self.lang = value.into();
+            self
+        }
+        #[must_use]
+        pub fn brand(mut self, value: impl Into<String>) -> Self {
+            self.brand = value.into();
+            self
+        }
+        #[must_use]
+        pub fn sku(mut self, value: types::GetProductsSearchSku) -> Self {
+            self.sku = value;
+            self
+        }
+        #[must_use]
+        pub fn category(mut self, value: types::GetProductsSearchCategory) -> Self {
+            self.category = value;
+            self
+        }
+        #[must_use]
+        pub fn limit(mut self, value: impl Into<i64>) -> Self {
+            self.limit = value.into();
+            self
+        }
+    }
+    ::honig::default_from_new!(Params);
+    pub mod builders {
+        use ::honig::__private::parse_unless_failed;
+        use super::types;
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params {
+            lang: Option<String>,
+            brand: Option<String>,
+            sku: Option<types::GetProductsSearchSku>,
+            category: Option<types::GetProductsSearchCategory>,
+            limit: Option<i64>,
+            __error: Option<::honig::BuildError>,
+            __state: ::core::marker::PhantomData<()>,
+        }
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    lang: None,
+                    brand: None,
+                    sku: None,
+                    category: None,
+                    limit: None,
+                    __error: None,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
+            }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl Params {
+            pub fn lang(
+                mut self,
+                value: impl TryInto<String, Error: ::core::fmt::Display>,
+            ) -> Self {
+                let (value, error) = parse_unless_failed(
+                    "lang",
+                    value,
+                    self.__error.take(),
+                );
+                self.__error = error;
+                if let Some(value) = value {
+                    self.lang = Some(value);
+                }
+                self
+            }
+            pub fn brand(
+                mut self,
+                value: impl TryInto<String, Error: ::core::fmt::Display>,
+            ) -> Self {
+                let (value, error) = parse_unless_failed(
+                    "brand",
+                    value,
+                    self.__error.take(),
+                );
+                self.__error = error;
+                if let Some(value) = value {
+                    self.brand = Some(value);
+                }
+                self
+            }
+            pub fn sku(
+                mut self,
+                value: impl TryInto<
+                    types::GetProductsSearchSku,
+                    Error: ::core::fmt::Display,
+                >,
+            ) -> Self {
+                let (value, error) = parse_unless_failed(
+                    "sku",
+                    value,
+                    self.__error.take(),
+                );
+                self.__error = error;
+                if let Some(value) = value {
+                    self.sku = Some(value);
+                }
+                self
+            }
+            pub fn category(
+                mut self,
+                value: impl TryInto<
+                    types::GetProductsSearchCategory,
+                    Error: ::core::fmt::Display,
+                >,
+            ) -> Self {
+                let (value, error) = parse_unless_failed(
+                    "category",
+                    value,
+                    self.__error.take(),
+                );
+                self.__error = error;
+                if let Some(value) = value {
+                    self.category = Some(value);
+                }
+                self
+            }
+            pub fn limit(
+                mut self,
+                value: impl TryInto<i64, Error: ::core::fmt::Display>,
+            ) -> Self {
+                let (value, error) = parse_unless_failed(
+                    "limit",
+                    value,
+                    self.__error.take(),
+                );
+                self.__error = error;
+                if let Some(value) = value {
+                    self.limit = Some(value);
+                }
+                self
+            }
+            pub fn build(self) -> Result<super::Params, ::honig::BuildError> {
+                if let Some(e) = self.__error {
+                    return Err(e);
+                }
+                let value = super::Params {
+                    lang: self.lang.unwrap_or_else(|| "en".to_owned()),
+                    brand: self.brand.unwrap_or_default(),
+                    sku: self
+                        .sku
+                        .unwrap_or_else(|| types::GetProductsSearchSku(
+                            "HONEY".to_owned(),
+                        )),
+                    category: self
+                        .category
+                        .unwrap_or(
+                            types::GetProductsSearchCategory(
+                                ::std::borrow::Cow::Borrowed("food"),
+                            ),
+                        ),
+                    limit: self.limit.unwrap_or(20i64),
+                };
+                Ok(value)
+            }
+        }
+    }
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// The search as the server read it.
+        Ok(types::ProductSearch),
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::Ok(body) => write!(f, "status 200 (Ok): {}", JsonText(body)),
+            }
+        }
+    }
+    impl std::error::Error for Response {}
+    pub type ErrorResponse = std::convert::Infallible;
+    impl Response {
+        #[must_use]
+        pub fn into_result(self) -> Result<types::ProductSearch, ErrorResponse> {
+            match self {
+                Self::Ok(body) => Ok(body),
+            }
+        }
+        #[must_use]
+        pub const fn ok(body: types::ProductSearch) -> Self {
+            Self::Ok(body)
+        }
+    }
+    pub enum Security<A: super::Schemes> {
+        Anonymous,
+        Bearer(A::Bearer),
+        ApiKeyAndOauth2 { api_key: A::ApiKey, oauth2: A::Oauth2 },
+    }
+    impl<A: super::Schemes> Clone for Security<A> {
+        fn clone(&self) -> Self {
+            match self {
+                Self::Anonymous => Self::Anonymous,
+                Self::Bearer(v0) => Self::Bearer(v0.clone()),
+                Self::ApiKeyAndOauth2 { api_key, oauth2 } => {
+                    Self::ApiKeyAndOauth2 {
+                        api_key: api_key.clone(),
+                        oauth2: oauth2.clone(),
+                    }
+                }
+            }
+        }
+    }
+    impl<A: super::Schemes> std::fmt::Debug for Security<A> {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.write_str(
+                match self {
+                    Self::Anonymous => "Anonymous",
+                    Self::Bearer(..) => "Bearer",
+                    Self::ApiKeyAndOauth2 { .. } => "ApiKeyAndOauth2",
+                },
+            )
+        }
+    }
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
+    pub fn encode_request<'p>(
+        base_url: &str,
+        p: impl IntoArg<'p, Params>,
+        credentials: &impl ClientCredentials,
+    ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
+        let p = IntoArg::into_arg(p);
+        let mut path = String::from(base_url);
+        path.push_str("/products/search");
+        let mut query: Vec<String> = Vec::new();
+        let default = "en".to_owned();
+        if p.lang != default {
+            encode_query(&mut query, "lang", &p.lang, Serialization::FORM)?;
+        }
+        let default = String::new();
+        if p.brand != default {
+            encode_query(&mut query, "brand", &p.brand, Serialization::FORM)?;
+        }
+        let default = types::GetProductsSearchSku("HONEY".to_owned());
+        if p.sku != default {
+            encode_query(&mut query, "sku", &p.sku, Serialization::FORM)?;
+        }
+        let default = types::GetProductsSearchCategory(
+            ::std::borrow::Cow::Borrowed("food"),
+        );
+        if p.category != default {
+            encode_query(&mut query, "category", &p.category, Serialization::FORM)?;
+        }
+        let default = 20i64;
+        if p.limit != default {
+            encode_query(&mut query, "limit", &p.limit, Serialization::FORM)?;
+        }
+        let mut req = new_request("GET", path, query)?;
+        req.headers_mut()
+            .append(
+                http::header::ACCEPT,
+                http::HeaderValue::from_static("application/json"),
+            );
+        apply_auth(
+            &mut req,
+            credentials.values(),
+            super::SECURITY_0,
+            credentials.with(),
+        )?;
+        Ok(req.map(|body| body.into_parts().0))
+    }
+    pub fn decode_response(
+        resp: http::Response<::honig::Bytes>,
+    ) -> Result<Response, ::honig::ClientError> {
+        let (head, body, _) = response_parts(resp);
+        let status = head.status.as_u16();
+        if head.status == http::StatusCode::OK {
+            check_media_of(&head, &body, &["application/json"])?;
+            json_decode(Some(status), &body).map(Response::Ok)
+        } else {
+            unexpected_status(head, body)
+        }
+    }
+    #[must_use]
+    pub fn security<A: super::Schemes>(
+        passed: Option<::honig::SecurityRequirement<super::SchemeValue<A>>>,
+    ) -> Option<Security<A>> {
+        let Some(passed) = passed else { return Some(Security::Anonymous) };
+        let mut values = passed.values.into_iter();
+        match passed.alternative {
+            1 => Some(Security::Bearer(values.next()?.bearer()?)),
+            2 => {
+                Some(Security::ApiKeyAndOauth2 {
+                    api_key: values.next()?.api_key()?,
+                    oauth2: values.next()?.oauth2()?,
+                })
+            }
+            _ => None,
+        }
+    }
+    impl DecodeRequest for Params {
+        fn decode_request(
+            incoming: DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let DecoderInput { query, .. } = incoming;
+            Ok(Self {
+                lang: from_param(
+                    decode_query(
+                            query,
+                            "lang",
+                            "/query/lang",
+                            Style::Form,
+                            Shape::Primitive,
+                            Explode(true),
+                        )?
+                        .or_else(|| Some(serde_json::Value::String("en".to_owned()))),
+                    "/query/lang",
+                )?,
+                brand: from_param(
+                    decode_query(
+                            query,
+                            "brand",
+                            "/query/brand",
+                            Style::Form,
+                            Shape::Primitive,
+                            Explode(true),
+                        )?
+                        .or_else(|| Some(serde_json::Value::String(String::new()))),
+                    "/query/brand",
+                )?,
+                sku: from_param(
+                    decode_query(
+                            query,
+                            "sku",
+                            "/query/sku",
+                            Style::Form,
+                            Shape::Primitive,
+                            Explode(true),
+                        )?
+                        .or_else(|| Some(serde_json::Value::String("HONEY".to_owned()))),
+                    "/query/sku",
+                )?,
+                category: from_param(
+                    decode_query(
+                            query,
+                            "category",
+                            "/query/category",
+                            Style::Form,
+                            Shape::Primitive,
+                            Explode(true),
+                        )?
+                        .or_else(|| Some(serde_json::Value::String("food".to_owned()))),
+                    "/query/category",
+                )?,
+                limit: from_param(
+                    decode_query(
+                            query,
+                            "limit",
+                            "/query/limit",
+                            Style::Form,
+                            Shape::Primitive,
+                            Explode(true),
+                        )?
+                        .or_else(|| Some(serde_json::Value::from(20i64))),
+                    "/query/limit",
+                )?,
             })
         }
     }

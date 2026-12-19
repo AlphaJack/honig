@@ -1268,6 +1268,23 @@ impl Client {
             )
             .await
     }
+    pub async fn get_products_search(
+        &self,
+        p: impl IntoArg<'_, ops::get_products_search::Params>,
+    ) -> Result<ops::get_products_search::Response, ::honig::ClientError> {
+        let encode = |credentials: &Credentials| ops::get_products_search::encode_request(
+            &self.base_url,
+            p,
+            credentials,
+        );
+        self.call(
+                ops::SECURITY_0,
+                ops::Operation::GetProductsSearch,
+                encode,
+                ops::get_products_search::decode_response,
+            )
+            .await
+    }
     pub async fn get_order_notes(
         &self,
         p: impl IntoArg<'_, ops::get_order_notes::Params>,

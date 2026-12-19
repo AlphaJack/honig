@@ -42,7 +42,7 @@ enum Slot {
 pub(crate) enum Start {
     /// A constant expression.
     Value(TokenStream),
-    /// The value that a function without arguments returns: the path of the function.
+    /// The value that a function without arguments returns: the path of the function or a closure.
     Call(TokenStream),
     /// `Default::default()`.
     Default,
