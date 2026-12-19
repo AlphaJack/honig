@@ -71,7 +71,6 @@ pub(crate) fn stream_method(
     // Each item has the text of its library formats checked before the library parses it, as on the server.
     let multipart = seq.iter().any(|(_, _, kind, _)| *kind == MediaKind::MultipartMixed);
     let validated = holds(space, item).filter(|_| !multipart).map(|h| quote!(.validated::<#h>()));
-    // `minItems`, `maxItems` and `uniqueItems` of the sequence apply to the items as they arrive.
     let limits = op.responses[ri].contents.iter().find(|c| c.kind.is_sequence()).map(|c| c.item_limits);
     let validated = match limits.and_then(crate::emit::rust::http::codec::item_limits) {
         Some(l) => Some(quote!(#validated.limited(#l))),

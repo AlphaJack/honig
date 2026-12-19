@@ -185,8 +185,7 @@ impl<C: ClientCredentials + Clone> ClientCredentials for Cow<'_, C> {
     }
 }
 
-/// Applies the first requirement whose schemes all have credentials. `with` pairs each scheme by name with the client
-/// method that sets its credential.
+/// Applies the first requirement whose schemes all have credentials.
 ///
 /// An empty requirement (`{}`) means that credentials are optional. It sends none. So it is the last resort and the
 /// credentials that you configured are sent.

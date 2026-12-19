@@ -402,8 +402,8 @@ impl<'a> Builder<'a> {
                 &name.and(&Name::new("Content")),
             )));
         }
-        // `properties` or `items` without `type`: they apply to objects or arrays only, and any other value is valid
-        // too (2020-12 section 7.6.1). One variant stores the shape, `Other` the rest.
+        // `properties` or `items` without `type` (2020-12 section 7.6.1): one variant stores the shape, `Other` the
+        // rest.
         if let Some(kind) = inferred_kind(o) {
             let mut union = self.multi_type(o, &[kind], ptr, name);
             if let Kind::Union(u) = &mut union {

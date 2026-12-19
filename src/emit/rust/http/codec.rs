@@ -272,7 +272,7 @@ fn form_decode_styles(c: &Content) -> Vec<TokenStream> {
         .collect()
 }
 
-/// Returns form fields whose `encoding.contentType` is XML or JSON. They travel in that syntax.
+/// Returns the `types` argument of `runtime::form_encode_with` and `runtime::form_decode_with`.
 fn form_types(c: &Content) -> Vec<TokenStream> {
     c.encoding
         .iter()

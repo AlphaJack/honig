@@ -514,9 +514,8 @@ fn hook_variants<'a>(hooks: &[&'a Operation]) -> Vec<(&'a Operation, proc_macro2
         .collect()
 }
 
-/// Returns the handler of one operation: its `::honig::__private::OperationSpec` and what `::honig::__private::serve` calls to decode, run and encode
-/// it. Does the server answer `Range` for `op`? Yes for a `GET` whose success response is binary. Not if it declares a
-/// `206` (or `2XX`) or a `Range` parameter. Then its handler answers ranges itself.
+/// Returns whether the server answers `Range` for `op` (`runtime::server::range`). Not when `op` declares a `206` (or
+/// `2XX`) or a `Range` parameter: then its handler answers ranges itself.
 fn serves_ranges(op: &Operation) -> bool {
     let own_206 = op.responses.iter().any(|r| {
         matches!(r.status, Status::Code(c) if c == StatusCode::PARTIAL_CONTENT) || r.status == Status::Range(2)
