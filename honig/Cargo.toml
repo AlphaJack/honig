@@ -61,7 +61,7 @@ tracing = { version = "0.1", optional = true, default-features = false, features
 opentelemetry = { version = "0.33", optional = true, default-features = false, features = ["trace"] }
 tracing-opentelemetry = { version = "0.34", optional = true, default-features = false }
 # The types of string formats. Generated code refers to them through honig.
-jiff = { version = "1", optional = true, default-features = false, features = ["std", "serde"] }
+jiff = { version = "1", optional = true, default-features = false, features = ["std", "serde", "perf-inline"] }
 uuid = { version = "1", optional = true, features = ["serde"] }
 url = { version = "2", optional = true, features = ["serde"] }
 ipnet = { version = "2", optional = true, features = ["serde"] }
