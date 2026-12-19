@@ -1341,13 +1341,70 @@ pub mod append_blob {
 }
 pub mod stream_product_links {
     use ::honig::__private::{
-        ClientCredentials, EncodeResponse, apply_auth, new_request, new_response,
-        set_items,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
+        Serialization, apply_auth, encode_query, from_text, new_request, new_response,
+        query_text, set_items,
     };
     use ::honig::http;
     pub const NAME: &str = "stream_product_links";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/product-links";
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct Params {
+        pub category: String,
+    }
+    pub mod builders {
+        use ::honig::__private::set_value;
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<Category = ::honig::Unset> {
+            category: Option<String>,
+            __state: ::core::marker::PhantomData<(Category,)>,
+        }
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    category: None,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
+            }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl<Category> Params<Category> {
+            fn with_state<CategoryNext>(self) -> Params<CategoryNext> {
+                Params {
+                    category: self.category,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Params<::honig::Unset> {
+            pub fn category(
+                mut self,
+                value: impl Into<String>,
+            ) -> Params<::honig::Set<String>> {
+                self.category = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl Params<::honig::Set<String>> {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    category: set_value(self.category),
+                }
+            }
+        }
+    }
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub enum Response {
         /// A link to each product, as it is found.
@@ -1406,14 +1463,18 @@ pub mod stream_product_links {
             )
         }
     }
-    pub type Request<A> = ::honig::HandlerRequest<(), Security<A>, super::Operation>;
-    pub fn encode_request(
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
+    ::honig::built_arg!(String);
+    pub fn encode_request<'p>(
         base_url: &str,
+        p: impl IntoArg<'p, Params>,
         credentials: &impl ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
+        let p = IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/product-links");
-        let query = Vec::new();
+        let mut query: Vec<String> = Vec::new();
+        encode_query(&mut query, "category", &p.category, Serialization::FORM)?;
         let mut req = new_request("GET", path, query)?;
         req.headers_mut()
             .append(
@@ -1443,6 +1504,17 @@ pub mod stream_product_links {
                 })
             }
             _ => None,
+        }
+    }
+    impl DecodeRequest for Params {
+        fn decode_request(
+            incoming: DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let DecoderInput { query, .. } = incoming;
+            Ok(Self {
+                category: query_text(query, "category", "/query/category")
+                    .and_then(|text| from_text(text, "/query/category"))?,
+            })
         }
     }
     impl EncodeResponse for Response {
@@ -5378,14 +5450,68 @@ pub mod search_jars {
 }
 pub mod export_orders {
     use ::honig::__private::{
-        ClientCredentials, EncodeResponse, StatusSet, apply_auth, new_request,
-        new_response, set_items,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
+        Serialization, StatusSet, apply_auth, encode_query, from_text, new_request,
+        new_response, query_text, set_items,
     };
     use ::honig::http;
     use super::super::types;
     pub const NAME: &str = "export_orders";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/orders/export";
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct Params {
+        pub since: i64,
+    }
+    pub mod builders {
+        use ::honig::__private::set_value;
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<Since = ::honig::Unset> {
+            since: Option<i64>,
+            __state: ::core::marker::PhantomData<(Since,)>,
+        }
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    since: None,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
+            }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl<Since> Params<Since> {
+            fn with_state<SinceNext>(self) -> Params<SinceNext> {
+                Params {
+                    since: self.since,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Params<::honig::Unset> {
+            pub fn since(mut self, value: impl Into<i64>) -> Params<::honig::Set<i64>> {
+                self.since = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl Params<::honig::Set<i64>> {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    since: set_value(self.since),
+                }
+            }
+        }
+    }
     #[derive(Debug, Clone, PartialEq)]
     pub enum Response {
         /// The orders.
@@ -5454,14 +5580,18 @@ pub mod export_orders {
             )
         }
     }
-    pub type Request<A> = ::honig::HandlerRequest<(), Security<A>, super::Operation>;
-    pub fn encode_request(
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
+    ::honig::built_arg!(i64);
+    pub fn encode_request<'p>(
         base_url: &str,
+        p: impl IntoArg<'p, Params>,
         credentials: &impl ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
+        let p = IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/orders/export");
-        let query = Vec::new();
+        let mut query: Vec<String> = Vec::new();
+        encode_query(&mut query, "since", &p.since, Serialization::FORM)?;
         let mut req = new_request("GET", path, query)?;
         req.headers_mut()
             .append(
@@ -5491,6 +5621,17 @@ pub mod export_orders {
                 })
             }
             _ => None,
+        }
+    }
+    impl DecodeRequest for Params {
+        fn decode_request(
+            incoming: DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let DecoderInput { query, .. } = incoming;
+            Ok(Self {
+                since: query_text(query, "since", "/query/since")
+                    .and_then(|text| from_text(text, "/query/since"))?,
+            })
         }
     }
     impl EncodeResponse for Response {
@@ -5695,9 +5836,9 @@ pub mod list_beta_orders {
 pub mod create_receipt {
     use ::honig::__private::{
         ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Incoming,
-        IntoArg, JsonText, Message, apply_auth, body_response, check_media,
-        check_media_of, json_decode, json_encode_unchecked, new_request, response_parts,
-        unexpected_status,
+        IntoArg, JsonText, Message, Serialization, apply_auth, body_response,
+        check_media, check_media_of, encode_query, from_text, json_decode,
+        json_encode_unchecked, new_request, query_text, response_parts, unexpected_status,
     };
     use ::honig::http;
     use super::super::types;
@@ -5706,31 +5847,23 @@ pub mod create_receipt {
     pub const PATH: &str = "/receipts";
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub struct Params {
+        pub register: i64,
         pub body: Option<types::ReceiptRequest>,
     }
-    impl Params {
-        #[must_use]
-        pub const fn new() -> Self {
-            Self { body: None }
-        }
-        #[must_use]
-        pub fn body(mut self, value: impl Into<types::ReceiptRequest>) -> Self {
-            self.body = Some(value.into());
-            self
-        }
-    }
-    ::honig::default_from_new!(Params);
     pub mod builders {
+        use ::honig::__private::set_value;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params {
+        pub struct Params<Register = ::honig::Unset> {
+            register: Option<i64>,
             body: Option<types::ReceiptRequest>,
-            __state: ::core::marker::PhantomData<()>,
+            __state: ::core::marker::PhantomData<(Register,)>,
         }
         impl Params {
             pub const fn new() -> Self {
                 Self {
+                    register: None,
                     body: None,
                     __state: ::core::marker::PhantomData,
                 }
@@ -5746,14 +5879,37 @@ pub mod create_receipt {
                 Params::new()
             }
         }
-        impl Params {
+        impl<Register> Params<Register> {
+            fn with_state<RegisterNext>(self) -> Params<RegisterNext> {
+                Params {
+                    register: self.register,
+                    body: self.body,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Params<::honig::Unset> {
+            pub fn register(
+                mut self,
+                value: impl Into<i64>,
+            ) -> Params<::honig::Set<i64>> {
+                self.register = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl<Register> Params<Register> {
             pub fn body(mut self, value: impl Into<types::ReceiptRequest>) -> Self {
                 self.body = Some(value.into());
                 self
             }
+        }
+        impl Params<::honig::Set<i64>> {
             #[must_use]
             pub fn build(self) -> super::Params {
-                super::Params { body: self.body }
+                super::Params {
+                    register: set_value(self.register),
+                    body: self.body,
+                }
             }
         }
     }
@@ -5816,7 +5972,7 @@ pub mod create_receipt {
         }
     }
     pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
-    ::honig::built_arg!();
+    ::honig::built_arg!(i64);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl IntoArg<'p, Params>,
@@ -5825,7 +5981,8 @@ pub mod create_receipt {
         let p = IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/receipts");
-        let query = Vec::new();
+        let mut query: Vec<String> = Vec::new();
+        encode_query(&mut query, "register", &p.register, Serialization::FORM)?;
         let mut req = new_request("POST", path, query)?;
         req.headers_mut()
             .append(
@@ -5880,9 +6037,11 @@ pub mod create_receipt {
         fn decode_request(
             incoming: DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let DecoderInput { request: req, body, .. } = incoming;
+            let DecoderInput { request: req, query, body, .. } = incoming;
             check_media(Message::content_type(req), &["application/json"])?;
             Ok(Self {
+                register: query_text(query, "register", "/query/register")
+                    .and_then(|text| from_text(text, "/query/register"))?,
                 body: if body.is_empty()
                     && Message::header(req, "content-type").is_none()
                 {
@@ -7059,8 +7218,9 @@ pub mod match_ {
 pub mod get_stock {
     use ::honig::__private::{
         ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg, Message,
-        apply_auth, check_media_of, json_decode, json_encode_unchecked, new_request,
-        new_response, response_parts, unexpected_status,
+        Serialization, apply_auth, check_media_of, encode_query, from_text, json_decode,
+        json_encode_unchecked, new_request, new_response, query_text, response_parts,
+        unexpected_status,
     };
     use ::honig::http;
     use super::super::types;
@@ -7069,6 +7229,7 @@ pub mod get_stock {
     pub const PATH: &str = "/stock";
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub struct Params {
+        pub sku: String,
         pub media_type: MediaType,
     }
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -7093,20 +7254,59 @@ pub mod get_stock {
             }
         }
     }
-    impl Params {
-        #[must_use]
-        pub const fn new() -> Self {
-            Self {
-                media_type: MediaType::ALL[0],
+    pub mod builders {
+        use ::honig::__private::set_value;
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<Sku = ::honig::Unset> {
+            sku: Option<String>,
+            __state: ::core::marker::PhantomData<(Sku,)>,
+        }
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    sku: None,
+                    __state: ::core::marker::PhantomData,
+                }
             }
         }
-        #[must_use]
-        pub const fn media_type(mut self, value: MediaType) -> Self {
-            self.media_type = value;
-            self
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
+            }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl<Sku> Params<Sku> {
+            fn with_state<SkuNext>(self) -> Params<SkuNext> {
+                Params {
+                    sku: self.sku,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Params<::honig::Unset> {
+            pub fn sku(
+                mut self,
+                value: impl Into<String>,
+            ) -> Params<::honig::Set<String>> {
+                self.sku = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl Params<::honig::Set<String>> {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    sku: set_value(self.sku),
+                    media_type: super::MediaType::ALL[0],
+                }
+            }
         }
     }
-    ::honig::default_from_new!(Params);
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub enum Response {
         /// The jars in stock.
@@ -7164,6 +7364,7 @@ pub mod get_stock {
         }
     }
     pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
+    ::honig::built_arg!(String);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl IntoArg<'p, Params>,
@@ -7172,7 +7373,8 @@ pub mod get_stock {
         let p = IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/stock");
-        let query = Vec::new();
+        let mut query: Vec<String> = Vec::new();
+        encode_query(&mut query, "sku", &p.sku, Serialization::FORM)?;
         let mut req = new_request("GET", path, query)?;
         req.headers_mut()
             .append(
@@ -7231,8 +7433,10 @@ pub mod get_stock {
         fn decode_request(
             incoming: DecoderInput<'_>,
         ) -> Result<Self, ::honig::Rejection> {
-            let DecoderInput { media, .. } = incoming;
+            let DecoderInput { query, media, .. } = incoming;
             Ok(Self {
+                sku: query_text(query, "sku", "/query/sku")
+                    .and_then(|text| from_text(text, "/query/sku"))?,
                 media_type: MediaType::from_index(media),
             })
         }
@@ -8110,15 +8314,72 @@ pub mod ping {
 }
 pub mod archive {
     use ::honig::__private::{
-        ClientCredentials, EncodeResponse, JsonText, apply_auth, body_response,
-        check_media_of, json_decode, json_encode_unchecked, new_request, new_response,
-        response_parts, unexpected_status,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
+        JsonText, Serialization, apply_auth, body_response, check_media_of, encode_query,
+        from_text, json_decode, json_encode_unchecked, new_request, new_response,
+        query_text, response_parts, unexpected_status,
     };
     use ::honig::http;
     use super::super::types;
     pub const NAME: &str = "archive";
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "/archive";
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct Params {
+        pub sku: String,
+    }
+    pub mod builders {
+        use ::honig::__private::set_value;
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<Sku = ::honig::Unset> {
+            sku: Option<String>,
+            __state: ::core::marker::PhantomData<(Sku,)>,
+        }
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    sku: None,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
+            }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl<Sku> Params<Sku> {
+            fn with_state<SkuNext>(self) -> Params<SkuNext> {
+                Params {
+                    sku: self.sku,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Params<::honig::Unset> {
+            pub fn sku(
+                mut self,
+                value: impl Into<String>,
+            ) -> Params<::honig::Set<String>> {
+                self.sku = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl Params<::honig::Set<String>> {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    sku: set_value(self.sku),
+                }
+            }
+        }
+    }
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub enum Response {
         /// Archived.
@@ -8210,14 +8471,18 @@ pub mod archive {
             )
         }
     }
-    pub type Request<A> = ::honig::HandlerRequest<(), Security<A>, super::Operation>;
-    pub fn encode_request(
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
+    ::honig::built_arg!(String);
+    pub fn encode_request<'p>(
         base_url: &str,
+        p: impl IntoArg<'p, Params>,
         credentials: &impl ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
+        let p = IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/archive");
-        let query = Vec::new();
+        let mut query: Vec<String> = Vec::new();
+        encode_query(&mut query, "sku", &p.sku, Serialization::FORM)?;
         let mut req = new_request("POST", path, query)?;
         req.headers_mut()
             .append(
@@ -8263,6 +8528,17 @@ pub mod archive {
             _ => None,
         }
     }
+    impl DecodeRequest for Params {
+        fn decode_request(
+            incoming: DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let DecoderInput { query, .. } = incoming;
+            Ok(Self {
+                sku: query_text(query, "sku", "/query/sku")
+                    .and_then(|text| from_text(text, "/query/sku"))?,
+            })
+        }
+    }
     impl EncodeResponse for Response {
         fn encode_response(
             self,
@@ -8285,15 +8561,72 @@ pub mod archive {
 }
 pub mod unarchive {
     use ::honig::__private::{
-        ClientCredentials, EncodeResponse, JsonText, apply_auth, body_response,
-        check_media_of, json_decode, json_encode_unchecked, new_request, new_response,
-        response_parts, unexpected_status,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
+        JsonText, Serialization, apply_auth, body_response, check_media_of, encode_query,
+        from_text, json_decode, json_encode_unchecked, new_request, new_response,
+        query_text, response_parts, unexpected_status,
     };
     use ::honig::http;
     use super::super::types;
     pub const NAME: &str = "unarchive";
     pub const METHOD: &str = "DELETE";
     pub const PATH: &str = "/archive";
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct Params {
+        pub sku: String,
+    }
+    pub mod builders {
+        use ::honig::__private::set_value;
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<Sku = ::honig::Unset> {
+            sku: Option<String>,
+            __state: ::core::marker::PhantomData<(Sku,)>,
+        }
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    sku: None,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
+            }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl<Sku> Params<Sku> {
+            fn with_state<SkuNext>(self) -> Params<SkuNext> {
+                Params {
+                    sku: self.sku,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Params<::honig::Unset> {
+            pub fn sku(
+                mut self,
+                value: impl Into<String>,
+            ) -> Params<::honig::Set<String>> {
+                self.sku = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl Params<::honig::Set<String>> {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    sku: set_value(self.sku),
+                }
+            }
+        }
+    }
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub enum Response {
         /// Restored.
@@ -8385,14 +8718,18 @@ pub mod unarchive {
             )
         }
     }
-    pub type Request<A> = ::honig::HandlerRequest<(), Security<A>, super::Operation>;
-    pub fn encode_request(
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
+    ::honig::built_arg!(String);
+    pub fn encode_request<'p>(
         base_url: &str,
+        p: impl IntoArg<'p, Params>,
         credentials: &impl ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
+        let p = IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/archive");
-        let query = Vec::new();
+        let mut query: Vec<String> = Vec::new();
+        encode_query(&mut query, "sku", &p.sku, Serialization::FORM)?;
         let mut req = new_request("DELETE", path, query)?;
         req.headers_mut()
             .append(
@@ -8436,6 +8773,17 @@ pub mod unarchive {
                 })
             }
             _ => None,
+        }
+    }
+    impl DecodeRequest for Params {
+        fn decode_request(
+            incoming: DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let DecoderInput { query, .. } = incoming;
+            Ok(Self {
+                sku: query_text(query, "sku", "/query/sku")
+                    .and_then(|text| from_text(text, "/query/sku"))?,
+            })
         }
     }
     impl EncodeResponse for Response {
@@ -10659,15 +11007,72 @@ pub mod get_order_history {
 }
 pub mod get_order_summary {
     use ::honig::__private::{
-        ClientCredentials, EncodeResponse, JsonText, apply_auth, body_response,
-        check_media_of, json_decode, json_encode_unchecked, new_request, response_parts,
-        unexpected_status,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
+        JsonText, Serialization, apply_auth, body_response, check_media_of, encode_query,
+        from_text, json_decode, json_encode_unchecked, new_request, query_text,
+        response_parts, unexpected_status,
     };
     use ::honig::http;
     use super::super::types;
     pub const NAME: &str = "get_order_summary";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/orders/summary";
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct Params {
+        pub order_id: i64,
+    }
+    pub mod builders {
+        use ::honig::__private::set_value;
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<OrderId = ::honig::Unset> {
+            order_id: Option<i64>,
+            __state: ::core::marker::PhantomData<(OrderId,)>,
+        }
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    order_id: None,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
+            }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl<OrderId> Params<OrderId> {
+            fn with_state<OrderIdNext>(self) -> Params<OrderIdNext> {
+                Params {
+                    order_id: self.order_id,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Params<::honig::Unset> {
+            pub fn order_id(
+                mut self,
+                value: impl Into<i64>,
+            ) -> Params<::honig::Set<i64>> {
+                self.order_id = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl Params<::honig::Set<i64>> {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    order_id: set_value(self.order_id),
+                }
+            }
+        }
+    }
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub enum Response {
         /// The summary.
@@ -10724,7 +11129,8 @@ pub mod get_order_summary {
             )
         }
     }
-    pub type Request<A> = ::honig::HandlerRequest<(), Security<A>, super::Operation>;
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
+    ::honig::built_arg!(i64);
     pub mod links {
         use ::honig::__private::link_value;
         use super::super::super::types;
@@ -10751,13 +11157,16 @@ pub mod get_order_summary {
             })
         }
     }
-    pub fn encode_request(
+    pub fn encode_request<'p>(
         base_url: &str,
+        p: impl IntoArg<'p, Params>,
         credentials: &impl ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
+        let p = IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/orders/summary");
-        let query = Vec::new();
+        let mut query: Vec<String> = Vec::new();
+        encode_query(&mut query, "orderId", &p.order_id, Serialization::FORM)?;
         let mut req = new_request("GET", path, query)?;
         req.headers_mut()
             .append(
@@ -10799,6 +11208,17 @@ pub mod get_order_summary {
                 })
             }
             _ => None,
+        }
+    }
+    impl DecodeRequest for Params {
+        fn decode_request(
+            incoming: DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let DecoderInput { query, .. } = incoming;
+            Ok(Self {
+                order_id: query_text(query, "orderId", "/query/orderId")
+                    .and_then(|text| from_text(text, "/query/orderId"))?,
+            })
         }
     }
     impl EncodeResponse for Response {
@@ -11104,13 +11524,70 @@ pub mod get_order_invoice {
 }
 pub mod copy_order {
     use ::honig::__private::{
-        ClientCredentials, EncodeResponse, apply_auth, new_request, new_response,
-        response_parts, unexpected_status,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
+        Serialization, apply_auth, encode_query, from_text, new_request, new_response,
+        query_text, response_parts, unexpected_status,
     };
     use ::honig::http;
     pub const NAME: &str = "copy_order";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/orders/copy";
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct Params {
+        pub order_id: i64,
+    }
+    pub mod builders {
+        use ::honig::__private::set_value;
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<OrderId = ::honig::Unset> {
+            order_id: Option<i64>,
+            __state: ::core::marker::PhantomData<(OrderId,)>,
+        }
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    order_id: None,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
+            }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl<OrderId> Params<OrderId> {
+            fn with_state<OrderIdNext>(self) -> Params<OrderIdNext> {
+                Params {
+                    order_id: self.order_id,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Params<::honig::Unset> {
+            pub fn order_id(
+                mut self,
+                value: impl Into<i64>,
+            ) -> Params<::honig::Set<i64>> {
+                self.order_id = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl Params<::honig::Set<i64>> {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    order_id: set_value(self.order_id),
+                }
+            }
+        }
+    }
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub enum Response {
         /// The copy.
@@ -11163,7 +11640,8 @@ pub mod copy_order {
             )
         }
     }
-    pub type Request<A> = ::honig::HandlerRequest<(), Security<A>, super::Operation>;
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
+    ::honig::built_arg!(i64);
     pub mod links {
         use super::super::super::types;
         #[must_use]
@@ -11184,13 +11662,16 @@ pub mod copy_order {
             }
         }
     }
-    pub fn encode_request(
+    pub fn encode_request<'p>(
         base_url: &str,
+        p: impl IntoArg<'p, Params>,
         credentials: &impl ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
+        let p = IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/orders/copy");
-        let query = Vec::new();
+        let mut query: Vec<String> = Vec::new();
+        encode_query(&mut query, "orderId", &p.order_id, Serialization::FORM)?;
         let mut req = new_request("GET", path, query)?;
         apply_auth(
             &mut req,
@@ -11225,6 +11706,17 @@ pub mod copy_order {
                 })
             }
             _ => None,
+        }
+    }
+    impl DecodeRequest for Params {
+        fn decode_request(
+            incoming: DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let DecoderInput { query, .. } = incoming;
+            Ok(Self {
+                order_id: query_text(query, "orderId", "/query/orderId")
+                    .and_then(|text| from_text(text, "/query/orderId"))?,
+            })
         }
     }
     impl EncodeResponse for Response {
