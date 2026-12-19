@@ -254,6 +254,29 @@ impl LooseCounts {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(transparent)]
 pub struct CategoryTree(pub Vec<Self>);
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct PriceRule {
+        pub price: i64,
+        /// The rule when this one does not apply
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "not_null"
+        )]
+        pub otherwise: Option<PriceRuleOtherwise>,
+    }
+}
+impl PriceRule {
+    #[must_use]
+    pub fn new(price: impl Into<i64>) -> Self {
+        Self {
+            price: price.into(),
+            otherwise: None,
+        }
+    }
+}
 #[deprecated]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
 pub struct LegacyChannel;
@@ -6526,6 +6549,29 @@ impl OrderLineBatch2 {
 }
 ::honig::checked_json!(OrderLineBatch2, OrderLineBatch2Variants);
 ::honig::checked_impls!(OrderLineBatch2, OrderLineBatch2Variants);
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct PriceRuleOtherwise {
+        pub price: i64,
+        /// The rule when this one does not apply
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "not_null"
+        )]
+        pub otherwise: Option<Box<Self>>,
+    }
+}
+impl PriceRuleOtherwise {
+    #[must_use]
+    pub fn new(price: impl Into<i64>) -> Self {
+        Self {
+            price: price.into(),
+            otherwise: None,
+        }
+    }
+}
 ::honig::object! {
     #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
@@ -14241,6 +14287,62 @@ pub mod builders {
                 note: self.note,
             };
             super::ProductTag::try_from(value)
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct PriceRule<Price = ::honig::Unset> {
+        price: Option<i64>,
+        otherwise: Option<types::PriceRuleOtherwise>,
+        __state: ::core::marker::PhantomData<(Price,)>,
+    }
+    impl PriceRule {
+        pub const fn new() -> Self {
+            Self {
+                price: None,
+                otherwise: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for PriceRule {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::PriceRule {
+        pub fn builder() -> PriceRule {
+            PriceRule::new()
+        }
+    }
+    impl<Price> PriceRule<Price> {
+        fn with_state<PriceNext>(self) -> PriceRule<PriceNext> {
+            PriceRule {
+                price: self.price,
+                otherwise: self.otherwise,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl PriceRule<::honig::Unset> {
+        pub fn price(mut self, value: impl Into<i64>) -> PriceRule<::honig::Set<i64>> {
+            self.price = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl<Price> PriceRule<Price> {
+        pub fn otherwise(mut self, value: impl Into<types::PriceRuleOtherwise>) -> Self {
+            self.otherwise = Some(value.into());
+            self
+        }
+    }
+    impl PriceRule<::honig::Set<i64>> {
+        #[must_use]
+        pub fn build(self) -> super::PriceRule {
+            super::PriceRule {
+                price: set_value(self.price),
+                otherwise: self.otherwise,
+            }
         }
     }
     #[derive(Debug)]
@@ -73210,6 +73312,68 @@ pub mod builders {
         #[must_use]
         pub fn build(self) -> super::Lease {
             super::Lease { ttl: self.ttl }
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct PriceRuleOtherwise<Price = ::honig::Unset> {
+        price: Option<i64>,
+        otherwise: Option<Box<types::PriceRuleOtherwise>>,
+        __state: ::core::marker::PhantomData<(Price,)>,
+    }
+    impl PriceRuleOtherwise {
+        pub const fn new() -> Self {
+            Self {
+                price: None,
+                otherwise: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for PriceRuleOtherwise {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::PriceRuleOtherwise {
+        pub fn builder() -> PriceRuleOtherwise {
+            PriceRuleOtherwise::new()
+        }
+    }
+    impl<Price> PriceRuleOtherwise<Price> {
+        fn with_state<PriceNext>(self) -> PriceRuleOtherwise<PriceNext> {
+            PriceRuleOtherwise {
+                price: self.price,
+                otherwise: self.otherwise,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl PriceRuleOtherwise<::honig::Unset> {
+        pub fn price(
+            mut self,
+            value: impl Into<i64>,
+        ) -> PriceRuleOtherwise<::honig::Set<i64>> {
+            self.price = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl<Price> PriceRuleOtherwise<Price> {
+        pub fn otherwise(
+            mut self,
+            value: impl Into<Box<types::PriceRuleOtherwise>>,
+        ) -> Self {
+            self.otherwise = Some(value.into());
+            self
+        }
+    }
+    impl PriceRuleOtherwise<::honig::Set<i64>> {
+        #[must_use]
+        pub fn build(self) -> super::PriceRuleOtherwise {
+            super::PriceRuleOtherwise {
+                price: set_value(self.price),
+                otherwise: self.otherwise,
+            }
         }
     }
     #[derive(Debug)]

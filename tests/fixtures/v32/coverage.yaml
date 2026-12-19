@@ -518,6 +518,13 @@ components:
     SmallQuantity: {type: integer, maximum: 1.5}
     LooseCounts: {type: array, unevaluatedItems: {type: integer}}
     CategoryTree: {type: array, items: {$ref: '#/components/schemas/CategoryTree'}}
+    # A `$ref` with a sibling that refers back to its own schema: the copy beside the sibling refers to itself.
+    PriceRule:
+      type: object
+      required: [price]
+      properties:
+        price: {type: integer}
+        otherwise: {$ref: '#/components/schemas/PriceRule', type: object, description: The rule when this one does not apply}
     LegacyChannel: {type: string, enum: [fax], deprecated: true}
     # Values that share a first word: their variants do too, which clippy's `enum_variant_names` faults in a binary.
     StockState: {type: string, enum: [in_stock, in_transit, in_store]}

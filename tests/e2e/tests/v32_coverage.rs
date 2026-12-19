@@ -1654,6 +1654,22 @@ fn constants_and_self_references_decode_their_values() {
     assert_eq!(serde_json::to_value(&tree).unwrap(), json!([[], [[]]]));
 }
 
+/// A `$ref` with a sibling that refers back to its own schema decodes as deep as the value goes, and each level keeps
+/// the checks of the schema.
+#[test]
+fn a_ref_with_a_sibling_refers_back_to_itself() {
+    let chain = |innermost: serde_json::Value| {
+        (1..60).fold(innermost, |otherwise, price| json!({"price": price, "otherwise": otherwise}))
+    };
+    let rules = chain(json!({"price": 0}));
+    let rule: types::PriceRule = serde_json::from_value(rules.clone()).unwrap();
+    assert_eq!(serde_json::to_value(&rule).unwrap(), rules);
+    assert!(
+        serde_json::from_value::<types::PriceRule>(chain(json!({}))).is_err(),
+        "`price` is required at every level"
+    );
+}
+
 /// The length of a format's text is checked where its library is off.
 #[test]
 fn the_length_of_a_formatted_text_is_checked() {
