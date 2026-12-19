@@ -3,7 +3,6 @@
 
 use crate::support;
 
-use e2e::v32_sse_items::api::Problem;
 use e2e::v32_sse_items::api::{self, operations as ops, types};
 use futures_util::StreamExt;
 use honig::__private::new_response;
@@ -69,32 +68,40 @@ struct Hives {
 }
 
 impl Hives {
-    /// Sends one hive at once and keeps the stream open until `release` lets the second go.
-    fn one_then_held(&self) -> api::Items<types::HiveEvent> {
+    /// Sends one reading of hive `name` at once and keeps the stream open until `release` lets the second go.
+    fn one_then_held(&self, name: String) -> api::Items<types::HiveEvent> {
         let release = Arc::clone(&self.release);
+        let first = hive(&name, 1);
         let held = futures_util::stream::once(async move {
             release.notified().await;
-            hive("b", 2)
+            hive(&name, 2)
         });
-        api::Items::stream(futures_util::stream::once(async { hive("a", 1) }).chain(held))
+        api::Items::stream(futures_util::stream::once(async { first }).chain(held))
     }
 }
 
 impl api::Api for Hives {
-    async fn hive_stream(&self, _: ops::hive_stream::Request) -> Result<ops::hive_stream::Response, api::ApiError> {
-        Ok(ops::hive_stream::Response::Ok(self.one_then_held()))
+    async fn hive_stream(&self, req: ops::hive_stream::Request) -> Result<ops::hive_stream::Response, api::ApiError> {
+        Ok(ops::hive_stream::Response::Ok(self.one_then_held(req.params.hive)))
     }
-    async fn hive_lines(&self, _: ops::hive_lines::Request) -> Result<ops::hive_lines::Response, api::ApiError> {
-        Ok(ops::hive_lines::Response::Ok(self.one_then_held()))
+    async fn hive_lines(&self, req: ops::hive_lines::Request) -> Result<ops::hive_lines::Response, api::ApiError> {
+        Ok(ops::hive_lines::Response::Ok(self.one_then_held(req.params.hive)))
     }
-    async fn hive_updates(&self, _: ops::hive_updates::Request) -> Result<ops::hive_updates::Response, api::ApiError> {
-        Err(api::ApiError::from(Problem::new(StatusCode::NOT_IMPLEMENTED, "not reached")))
+    async fn hive_updates(
+        &self,
+        req: ops::hive_updates::Request,
+    ) -> Result<ops::hive_updates::Response, api::ApiError> {
+        let hive = req.params.hive;
+        let data = std::collections::BTreeMap::from([("hive".to_owned(), serde_json::Value::from(hive.as_str()))]);
+        let update = types::HiveUpdatesOkItem::builder().id(hive).data(data).build();
+        Ok(ops::hive_updates::Response::Ok(api::Items::from(vec![update])))
     }
     async fn support_stream(
         &self,
-        _: ops::support_stream::Request,
+        req: ops::support_stream::Request,
     ) -> Result<ops::support_stream::Response, api::ApiError> {
-        Err(api::ApiError::from(Problem::new(StatusCode::NOT_IMPLEMENTED, "not reached")))
+        let event = [("ticket".to_owned(), serde_json::Value::from(req.params.ticket))].into();
+        Ok(ops::support_stream::Response::Ok(api::Items::from(vec![event])))
     }
     /// Decodes the hive readings of a JSON Lines body one at a time. An item that does not parse, or one past a limit
     /// of the sequence, is an `Err`, and `?` refuses the request.
@@ -107,9 +114,10 @@ impl api::Api for Hives {
         tracing::debug!(jars, "hives received");
         Ok(ops::hive_batch::Response::NoContent)
     }
-    async fn hive_top(&self, _: ops::hive_top::Request) -> Result<ops::hive_top::Response, api::ApiError> {
-        // Three hives where the description allows two: the server sends what its code produces.
-        Ok(ops::hive_top::Response::Ok(api::Items::from(vec![hive("a", 1), hive("b", 2), hive("c", 3)])))
+    async fn hive_top(&self, req: ops::hive_top::Request) -> Result<ops::hive_top::Response, api::ApiError> {
+        // As many hives as asked, even where the description allows two: the server sends what its code produces.
+        let top = (1..=req.params.limit.get()).map(|jars| hive(&format!("h{jars}"), jars));
+        Ok(ops::hive_top::Response::Ok(api::Items::from(top.collect::<Vec<_>>())))
     }
 }
 
@@ -130,7 +138,8 @@ async fn a_sequence_is_held_to_its_item_limits_on_both_sides() {
         assert!(refused.contains("400") && refused.contains(why), "{refused}");
     }
     let read = (async {
-        let Ok(api::Streamed::Stream(mut items)) = client.hive_top().await else { panic!("the stream") };
+        let three = ops::hive_top::Params::builder().limit(3).build().unwrap();
+        let Ok(api::Streamed::Stream(mut items)) = client.hive_top(three).await else { panic!("the stream") };
         let mut read = vec![];
         while let Some(item) = items.next().await {
             read.push(item.map_err(|e| e.to_string()));
@@ -139,7 +148,7 @@ async fn a_sequence_is_held_to_its_item_limits_on_both_sides() {
     })
     .await;
     assert_eq!(read.len(), 3, "{read:?}");
-    assert_eq!(read[1], Ok(hive("b", 2)));
+    assert_eq!(read[1], Ok(hive("h2", 2)));
     assert!(read[2].as_ref().is_err_and(|e| e.contains("at most 2 items allowed")), "{read:?}");
 }
 
@@ -176,7 +185,7 @@ async fn a_declared_error_on_a_reconnection_is_typed() {
         std::future::ready(resp)
     });
     let client = api::Client::new("", transport).unwrap();
-    let Ok(api::Streamed::Stream(mut items)) = client.hive_stream().await else { panic!("the stream") };
+    let Ok(api::Streamed::Stream(mut items)) = client.hive_stream("a".to_owned()).await else { panic!("the stream") };
     assert_eq!(items.next().await.map(Result::unwrap), Some(hive("a", 1)));
     let Some(Err(api::ClientError::ErrorResponse { status, response })) = items.next().await else {
         panic!("the 409 of the reconnection")
@@ -200,14 +209,31 @@ async fn each_event_arrives_while_its_stream_stays_open() {
     let router = axum::Router::new().fallback_service(api::Server::new(hives).into_service());
     tokio::spawn(async move { axum::serve(listener, router).await });
     let client = api::Client::new(base_url, ReqwestTransport::new()).unwrap();
-    let Ok(Ok(api::Streamed::Stream(sse))) = tokio::time::timeout(HELD, client.hive_stream()).await else {
+    let Ok(Ok(api::Streamed::Stream(sse))) = tokio::time::timeout(HELD, client.hive_stream("a".to_owned())).await
+    else {
         panic!("the head of the SSE stream, while the second hive is held")
     };
     first_while_held(sse, &release).await;
-    let Ok(Ok(api::Streamed::Stream(lines))) = tokio::time::timeout(HELD, client.hive_lines()).await else {
+    let Ok(Ok(api::Streamed::Stream(lines))) = tokio::time::timeout(HELD, client.hive_lines("a".to_owned())).await
+    else {
         panic!("the head of the JSON Lines stream, while the second hive is held")
     };
     first_while_held(lines, &release).await;
+}
+
+/// The hive and the ticket of a request reach the events that answer it.
+#[tokio::test]
+async fn an_event_answers_from_its_request() {
+    let client = api::Client::new("", api::Server::new(Hives::default()).into_service()).unwrap();
+    let Ok(api::Streamed::Stream(updates)) = client.hive_updates("north".to_owned()).await else {
+        panic!("the updates")
+    };
+    let updates: Vec<_> = updates.no_reconnect().map(Result::unwrap).collect().await;
+    let data = std::collections::BTreeMap::from([("hive".to_owned(), serde_json::json!("north"))]);
+    assert_eq!(updates, [types::HiveUpdatesOkItem::builder().id("north").data(data).build()]);
+    let Ok(api::Streamed::Stream(events)) = client.support_stream(7).await else { panic!("the support events") };
+    let events: Vec<_> = events.no_reconnect().map(Result::unwrap).collect().await;
+    assert_eq!(events, [[("ticket".to_owned(), serde_json::json!(7))].into()]);
 }
 
 /// How long a test waits for what must arrive while the server holds the next hive.
@@ -218,7 +244,7 @@ async fn first_while_held(mut items: api::ItemStream<types::HiveEvent>, release:
     let first = tokio::time::timeout(HELD, items.next()).await.expect("the first hive, held");
     assert_eq!(first.map(Result::unwrap), Some(hive("a", 1)));
     release.notify_one();
-    assert_eq!(items.next().await.map(Result::unwrap), Some(hive("b", 2)));
+    assert_eq!(items.next().await.map(Result::unwrap), Some(hive("a", 2)));
 }
 
 /// A server that answers `200` with `media` and 64 chunks of 1 KiB of spaces. `sent` counts the chunks.
@@ -260,9 +286,14 @@ async fn ends_past_the_limit(mut items: api::ItemStream<types::HiveEvent>, sent:
 #[tokio::test]
 async fn an_item_past_the_limit_of_the_client_ends_the_stream() {
     let sent = Arc::new(AtomicUsize::new(0));
-    let Ok(api::Streamed::Stream(events)) = endless("text/event-stream", &sent).hive_stream().await else { panic!() };
+    let Ok(api::Streamed::Stream(events)) = endless("text/event-stream", &sent).hive_stream("a".to_owned()).await
+    else {
+        panic!()
+    };
     ends_past_the_limit(events, &sent).await;
     let sent = Arc::new(AtomicUsize::new(0));
-    let Ok(api::Streamed::Stream(lines)) = endless("application/jsonl", &sent).hive_lines().await else { panic!() };
+    let Ok(api::Streamed::Stream(lines)) = endless("application/jsonl", &sent).hive_lines("a".to_owned()).await else {
+        panic!()
+    };
     ends_past_the_limit(lines, &sent).await;
 }

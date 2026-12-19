@@ -20,6 +20,7 @@ paths:
   /parcels:
     get:
       operationId: listParcels
+      parameters: [{name: limit, in: query, schema: {type: integer, minimum: 1}}]
       responses:
         "200":
           description: The parcels that wait for a label.

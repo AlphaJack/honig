@@ -278,11 +278,11 @@ pub async fn head(c: &Head, trip: Kind) -> Result<Seen, String> {
                 return Err("precondition failed".to_owned());
             }
         },
-        Kind::Sse => match c.sse.hive_stream().await.map_err(failed)? {
+        Kind::Sse => match c.sse.hive_stream(crate::payload::HIVE.to_owned()).await.map_err(failed)? {
             Streamed::Stream(items) => Seen::Hives(streamed_hives(items).await?),
             Streamed::Whole(_) => return Err("a whole response".to_owned()),
         },
-        Kind::Jsonl => match c.sse.hive_lines().await.map_err(failed)? {
+        Kind::Jsonl => match c.sse.hive_lines(crate::payload::HIVE.to_owned()).await.map_err(failed)? {
             Streamed::Stream(items) => Seen::Hives(streamed_hives(items).await?),
             Streamed::Whole(_) => return Err("a whole response".to_owned()),
         },
@@ -370,11 +370,11 @@ pub async fn base(c: &Base, trip: Kind) -> Result<Seen, String> {
             Seen::Done
         }
         Kind::Sse => {
-            let body = call(r, get("/sse/hives/stream", "text/event-stream"), 200).await?;
+            let body = call(r, get("/sse/hives/north/stream", "text/event-stream"), 200).await?;
             hives(body.split(|&b| b == b'\n').filter_map(|line| line.strip_prefix(b"data: ")))?
         }
         Kind::Jsonl => {
-            let body = call(r, get("/sse/hives/lines", "application/jsonl"), 200).await?;
+            let body = call(r, get("/sse/hives/north/lines", "application/jsonl"), 200).await?;
             hives(body.split(|&b| b == b'\n').filter(|line| !line.is_empty()))?
         }
         Kind::Xml => {

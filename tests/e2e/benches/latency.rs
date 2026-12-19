@@ -9,10 +9,10 @@ use std::time::{Duration, Instant};
 
 use axum::response::IntoResponse;
 use axum::response::sse::{Event, Sse};
-use e2e::v32_sse_items::api::{self, Problem, operations as ops, types::HiveEvent};
+use e2e::v32_sse_items::api::{self, operations as ops, types, types::HiveEvent};
 use futures_util::{Stream, StreamExt};
 use honig::ReqwestTransport;
-use honig::http::{StatusCode, header};
+use honig::http::header;
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
 
 /// Events timed per side and framing.
@@ -20,47 +20,57 @@ const EVENTS: usize = 2_000;
 /// Events sent first and not timed: the connection and the caches warm up.
 const WARMUP: usize = 200;
 
+/// The hive whose updates the bench sends and the client follows.
+const HIVE: &str = "north";
+
 /// The events that the handler sends, from the bench.
 type Feed = Arc<Mutex<Option<UnboundedReceiver<HiveEvent>>>>;
 
-/// The events of `feed` as they come. The first request takes them.
-fn events(feed: &Feed) -> impl Stream<Item = HiveEvent> + Send + 'static {
+/// The events of `feed` for hive `name` as they come. The first request takes them.
+fn events(feed: &Feed, name: String) -> impl Stream<Item = HiveEvent> + Send + 'static {
     let rx = feed.lock().ok().and_then(|mut f| f.take());
-    futures_util::stream::unfold(rx, |rx| async move {
+    let all = futures_util::stream::unfold(rx, |rx| async move {
         let mut rx = rx?;
         rx.recv().await.map(|e| (e, Some(rx)))
-    })
+    });
+    all.filter(move |e| std::future::ready(e.hive == name))
 }
 
 /// Answers the two streamed operations with the events of the bench.
 struct Hives(Feed);
 
-/// The answer of an operation that the bench does not call.
-fn unused() -> api::ApiError {
-    api::ApiError::from(Problem::new(StatusCode::NOT_IMPLEMENTED, "not benched"))
-}
-
 impl api::Api for Hives {
-    async fn hive_stream(&self, _: ops::hive_stream::Request) -> Result<ops::hive_stream::Response, api::ApiError> {
-        Ok(ops::hive_stream::Response::Ok(api::Items::stream(events(&self.0))))
+    async fn hive_stream(&self, req: ops::hive_stream::Request) -> Result<ops::hive_stream::Response, api::ApiError> {
+        Ok(ops::hive_stream::Response::Ok(api::Items::stream(events(&self.0, req.params.hive))))
     }
-    async fn hive_lines(&self, _: ops::hive_lines::Request) -> Result<ops::hive_lines::Response, api::ApiError> {
-        Ok(ops::hive_lines::Response::Ok(api::Items::stream(events(&self.0))))
+    async fn hive_lines(&self, req: ops::hive_lines::Request) -> Result<ops::hive_lines::Response, api::ApiError> {
+        Ok(ops::hive_lines::Response::Ok(api::Items::stream(events(&self.0, req.params.hive))))
     }
-    async fn hive_updates(&self, _: ops::hive_updates::Request) -> Result<ops::hive_updates::Response, api::ApiError> {
-        Err(unused())
+    async fn hive_updates(
+        &self,
+        req: ops::hive_updates::Request,
+    ) -> Result<ops::hive_updates::Response, api::ApiError> {
+        let hive = req.params.hive;
+        let data = std::collections::BTreeMap::from([("hive".to_owned(), serde_json::Value::from(hive.as_str()))]);
+        let update = types::HiveUpdatesOkItem::builder().id(hive).data(data).build();
+        Ok(ops::hive_updates::Response::Ok(api::Items::from(vec![update])))
     }
     async fn support_stream(
         &self,
-        _: ops::support_stream::Request,
+        req: ops::support_stream::Request,
     ) -> Result<ops::support_stream::Response, api::ApiError> {
-        Err(unused())
+        let event = [("ticket".to_owned(), serde_json::Value::from(req.params.ticket))].into();
+        Ok(ops::support_stream::Response::Ok(api::Items::from(vec![event])))
     }
-    async fn hive_batch(&self, _: ops::hive_batch::Request) -> Result<ops::hive_batch::Response, api::ApiError> {
-        Err(unused())
+    async fn hive_batch(&self, mut req: ops::hive_batch::Request) -> Result<ops::hive_batch::Response, api::ApiError> {
+        while let Some(hive) = req.params.body.next().await {
+            std::hint::black_box(hive?);
+        }
+        Ok(ops::hive_batch::Response::NoContent)
     }
-    async fn hive_top(&self, _: ops::hive_top::Request) -> Result<ops::hive_top::Response, api::ApiError> {
-        Err(unused())
+    async fn hive_top(&self, req: ops::hive_top::Request) -> Result<ops::hive_top::Response, api::ApiError> {
+        let top = (0..req.params.limit.get()).map(|jars| HiveEvent::new(HIVE, jars));
+        Ok(ops::hive_top::Response::Ok(api::Items::from(top.collect::<Vec<_>>())))
     }
 }
 
@@ -69,16 +79,16 @@ fn baseline(feed: Feed) -> axum::Router {
     let sse_feed = Arc::clone(&feed);
     axum::Router::new()
         .route(
-            "/hives/stream",
-            axum::routing::get(move || {
-                let events = events(&sse_feed).map(|h| Ok::<_, Infallible>(Event::default().data(json(&h))));
+            "/hives/{hive}/stream",
+            axum::routing::get(move |axum::extract::Path(hive): axum::extract::Path<String>| {
+                let events = events(&sse_feed, hive).map(|h| Ok::<_, Infallible>(Event::default().data(json(&h))));
                 std::future::ready(Sse::new(events).into_response())
             }),
         )
         .route(
-            "/hives/lines",
-            axum::routing::get(move || {
-                let lines = events(&feed).map(|h| Ok::<_, Infallible>(format!("{}\n", json(&h))));
+            "/hives/{hive}/lines",
+            axum::routing::get(move |axum::extract::Path(hive): axum::extract::Path<String>| {
+                let lines = events(&feed, hive).map(|h| Ok::<_, Infallible>(format!("{}\n", json(&h))));
                 let body = axum::body::Body::from_stream(lines);
                 std::future::ready(([(header::CONTENT_TYPE, "application/jsonl")], body).into_response())
             }),
@@ -115,8 +125,8 @@ impl Framing {
 
     const fn path(self) -> &'static str {
         match self {
-            Self::Sse => "/hives/stream",
-            Self::Lines => "/hives/lines",
+            Self::Sse => "/hives/north/stream",
+            Self::Lines => "/hives/north/lines",
         }
     }
 
@@ -135,7 +145,7 @@ async fn times(send: &UnboundedSender<HiveEvent>, mut next: impl AsyncFnMut() ->
     for i in 0..WARMUP + EVENTS {
         let jars = i64::try_from(i).unwrap_or_default();
         let started = Instant::now();
-        send.send(HiveEvent::new(format!("h{i}"), jars)).expect("the handler listens");
+        send.send(HiveEvent::new(HIVE, jars)).expect("the handler listens");
         let received = next().await;
         let elapsed = started.elapsed();
         assert_eq!(received.jars, jars, "the events arrive in order");
@@ -153,11 +163,11 @@ async fn generated(framing: Framing) -> Vec<Duration> {
     let router = axum::Router::new().fallback_service(server.into_service());
     let client = api::Client::new(serve(router).await, ReqwestTransport::new()).expect("a client");
     let mut items = match framing {
-        Framing::Sse => match client.hive_stream().await {
+        Framing::Sse => match client.hive_stream(HIVE.to_owned()).await {
             Ok(api::Streamed::Stream(items)) => items,
             other => panic!("the SSE stream: {other:?}"),
         },
-        Framing::Lines => match client.hive_lines().await {
+        Framing::Lines => match client.hive_lines(HIVE.to_owned()).await {
             Ok(api::Streamed::Stream(items)) => items,
             other => panic!("the JSON Lines stream: {other:?}"),
         },

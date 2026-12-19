@@ -5,6 +5,7 @@ paths:
   /mode:
     get:
       operationId: getMode
+      parameters: [{name: hour, in: query, required: true, schema: {type: integer, minimum: 0, maximum: 23}}]
       responses:
         "200":
           description: The mode

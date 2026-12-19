@@ -8,9 +8,11 @@ use std::error::Error;
 
 use axum::Router;
 use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
+use axum::http::StatusCode;
 use axum::http::{Request, Response};
+use axum::response::IntoResponse;
 use axum::routing::any;
-use e2e::asyncapi_live_orders::api::{ApiError, Server, operations, server, types};
+use e2e::asyncapi_live_orders::api::{ApiError, Problem, Server, operations, server, types};
 use honig::websocket::hyper::Handoff;
 use honig::websocket::{Close, CloseFrame};
 use hyper::body::{Body, Incoming};
@@ -56,6 +58,9 @@ pub const SIZE: usize = SUBSCRIBE.len();
 const MASKED_SIZE: u8 = 0x80 | SIZE as u8;
 const _: () = assert!(SIZE <= 125);
 
+/// The languages that the shop writes order statuses in.
+const LOCALES: [&str; 2] = ["en", "de"];
+
 /// Answers each subscription with the order as packed.
 #[derive(Clone, Copy, Debug)]
 struct Shop;
@@ -63,8 +68,12 @@ struct Shop;
 impl server::Api for Shop {
     type OrdersSocket = ();
 
-    async fn orders_socket(&self, _req: operations::orders_socket::Request) -> Result<(), ApiError> {
-        Ok(())
+    async fn orders_socket(&self, req: operations::orders_socket::Request) -> Result<(), ApiError> {
+        if LOCALES.contains(&req.params.locale.as_str()) {
+            Ok(())
+        } else {
+            Err(ApiError::from(Problem::new(StatusCode::BAD_REQUEST, "no order statuses in this locale")))
+        }
     }
 
     async fn receive_subscribe(
@@ -75,7 +84,8 @@ impl server::Api for Shop {
         Ok(types::Subscribed::new(message.order_id, types::SubscribedStatus::Packed))
     }
 
-    async fn receive_track(&self, (): &mut (), _: types::Track) -> Result<(), CloseFrame> {
+    async fn receive_track(&self, (): &mut (), message: types::Track) -> Result<(), CloseFrame> {
+        std::hint::black_box(message.order_id);
         Ok(())
     }
 }
@@ -99,7 +109,14 @@ struct Subscribed {
     request_id: Option<i64>,
 }
 
-async fn orders(upgrade: WebSocketUpgrade) -> axum::response::Response {
+async fn orders(
+    axum::extract::RawQuery(query): axum::extract::RawQuery,
+    upgrade: WebSocketUpgrade,
+) -> axum::response::Response {
+    let locale = query.as_deref().and_then(|q| q.split('&').find_map(|pair| pair.strip_prefix("locale=")));
+    if !locale.is_some_and(|l| LOCALES.contains(&l)) {
+        return StatusCode::BAD_REQUEST.into_response();
+    }
     upgrade.on_upgrade(answer)
 }
 

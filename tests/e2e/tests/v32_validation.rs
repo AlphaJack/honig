@@ -14,10 +14,15 @@ use serde_json::json;
 
 use crate::wide_events;
 
-/// The customer server. It keeps each body that the import received.
+/// The customer server. It keeps each body that it accepts.
 #[derive(Default)]
 struct Customers {
     imported: Mutex<Vec<ops::add_customer::Body>>,
+    shipments: Mutex<Vec<types::Shipment>>,
+    addresses: Mutex<Vec<types::AddAddressBody>>,
+    badges: Mutex<Vec<Option<ops::add_badge::Body>>>,
+    closed: Mutex<Vec<ops::add_closed::Body>>,
+    orders: Mutex<Vec<types::Order>>,
     documents: Mutex<Vec<types::Document>>,
     returns: Mutex<Vec<types::Return>>,
     claims: Mutex<Vec<types::Claim>>,
@@ -198,13 +203,15 @@ impl api::Api for Customers {
         let reply = types::Login::builder().user(user).token("t0k").build();
         Ok(ops::login::Response::Created(reply))
     }
-    async fn get_mode(&self, _: ops::get_mode::Request) -> Result<ops::get_mode::Response, api::ApiError> {
-        Ok(ops::get_mode::Response::Ok(types::GetModeOk::On))
+    async fn get_mode(&self, req: ops::get_mode::Request) -> Result<ops::get_mode::Response, api::ApiError> {
+        let open = OPENING_HOURS.contains(&req.params.hour.get());
+        Ok(ops::get_mode::Response::Ok(if open { types::GetModeOk::On } else { types::GetModeOk::Off }))
     }
     async fn create_shipment(
         &self,
-        _: ops::create_shipment::Request,
+        req: ops::create_shipment::Request,
     ) -> Result<ops::create_shipment::Response, api::ApiError> {
+        self.shipments.lock().unwrap().push(req.params.body);
         Ok(ops::create_shipment::Response::Created)
     }
     async fn create_customer(
@@ -228,16 +235,20 @@ impl api::Api for Customers {
         }
         Ok(ops::add_customer::Response::Created)
     }
-    async fn add_address(&self, _: ops::add_address::Request) -> Result<ops::add_address::Response, api::ApiError> {
+    async fn add_address(&self, req: ops::add_address::Request) -> Result<ops::add_address::Response, api::ApiError> {
+        self.addresses.lock().unwrap().push(req.params.body);
         Ok(ops::add_address::Response::Created)
     }
-    async fn add_badge(&self, _: ops::add_badge::Request) -> Result<ops::add_badge::Response, api::ApiError> {
+    async fn add_badge(&self, req: ops::add_badge::Request) -> Result<ops::add_badge::Response, api::ApiError> {
+        self.badges.lock().unwrap().push(req.params.body);
         Ok(ops::add_badge::Response::Created)
     }
-    async fn add_closed(&self, _: ops::add_closed::Request) -> Result<ops::add_closed::Response, api::ApiError> {
+    async fn add_closed(&self, req: ops::add_closed::Request) -> Result<ops::add_closed::Response, api::ApiError> {
+        self.closed.lock().unwrap().push(req.params.body);
         Ok(ops::add_closed::Response::Created)
     }
-    async fn place_order(&self, _: ops::place_order::Request) -> Result<ops::place_order::Response, api::ApiError> {
+    async fn place_order(&self, req: ops::place_order::Request) -> Result<ops::place_order::Response, api::ApiError> {
+        self.orders.lock().unwrap().push(req.params.body);
         Ok(ops::place_order::Response::Created)
     }
     async fn submit_document(
@@ -269,10 +280,47 @@ impl api::Api for Customers {
 }
 
 async fn post(path: &str, media: &str, body: Vec<u8>) -> api::Response {
+    post_to(&Arc::default(), path, media, body).await
+}
+
+/// Sends a request to a server of `customers`, which keeps what it accepts.
+async fn post_to(customers: &Arc<Customers>, path: &str, media: &str, body: Vec<u8>) -> api::Response {
     let mut req = new_request("POST", path.to_owned(), vec![]).unwrap();
     req.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::try_from(media.to_owned()).unwrap());
     *req.body_mut() = Body::from(body);
-    api::Server::new(Customers::default()).into_service().handle(req).await
+    api::Server::new(Arc::clone(customers)).into_service().handle(req).await
+}
+
+/// An address form and an order reach their handlers whole.
+#[tokio::test]
+async fn an_address_and_an_order_are_kept_as_sent() {
+    let customers = Arc::default();
+    let form = b"name=Alice&tags=gift,fragile&address%5Bstreet%5D=1+Market+Square&address%5Bpostcode%5D=10115";
+    let r = post_to(&customers, "/customers/addresses", "application/x-www-form-urlencoded", form.to_vec()).await;
+    assert_eq!(r.status().as_u16(), 201, "{}", String::from_utf8_lossy(r.body().bytes()));
+    let addresses = customers.addresses.lock().unwrap().clone();
+    let kept: Vec<_> = addresses.iter().map(|a| (a.name.as_str(), a.address.postcode.as_str())).collect();
+    assert_eq!(kept, [("Alice", "10115")]);
+    let order = json!({
+        "buyer": {"name": "Anne", "address": {"street": "1 Market Square", "postcode": "10115"}},
+        "lines": [{"sku": "SKU-0001", "quantity": 2, "price": {"cents": 1900, "currency": "EUR"}}]
+    });
+    let r = post_to(&customers, "/orders", "application/json", serde_json::to_vec(&order).unwrap()).await;
+    assert_eq!(r.status().as_u16(), 201, "{}", String::from_utf8_lossy(r.body().bytes()));
+    let orders = customers.orders.lock().unwrap().clone();
+    assert_eq!(orders.iter().map(|o| serde_json::to_value(o).unwrap()).collect::<Vec<_>>(), [order]);
+}
+
+/// The hours in which the shop is in its `on` mode.
+const OPENING_HOURS: std::ops::Range<i64> = 8..20;
+
+/// The mode follows the hour that the request asks about.
+#[tokio::test]
+async fn the_mode_follows_the_hour_asked() {
+    let client = api::Client::new("", api::Server::new(Customers::default()).into_service()).unwrap();
+    let at = async |hour: i64| client.get_mode(ops::get_mode::Params::builder().hour(hour).build().unwrap()).await;
+    assert_eq!(at(9).await.unwrap(), ops::get_mode::Response::Ok(types::GetModeOk::On));
+    assert_eq!(at(22).await.unwrap(), ops::get_mode::Response::Ok(types::GetModeOk::Off));
 }
 
 /// A body declared with several media types is checked whichever one arrives.
@@ -316,8 +364,13 @@ async fn a_customer_sent_as_a_form_arrives_whole() {
 #[tokio::test]
 async fn untyped_keywords_of_a_body_enum_are_checked_without_read_only_fields() {
     let body = |v: serde_json::Value| serde_json::to_vec(&v).unwrap();
-    let ok = post("/badges", "application/json", body(json!({"label":"gold","holders":["owner","ann"]}))).await;
+    let customers = Arc::default();
+    let badge = json!({"label":"gold","holders":["owner","ann"]});
+    let ok = post_to(&customers, "/badges", "application/json", body(badge.clone())).await;
     assert_eq!(ok.status().as_u16(), 201, "{:?}", violations(&ok));
+    let kept = customers.badges.lock().unwrap().clone();
+    let Some(ops::add_badge::Body::Json(kept)) = kept.first().cloned().flatten() else { panic!("{kept:?}") };
+    assert_eq!(serde_json::to_value(kept).unwrap(), badge);
     let refused = post("/badges", "application/json", body(json!({"label":"gold","holders":["ann"]}))).await;
     assert_eq!(refused.status().as_u16(), 400, "{}", String::from_utf8_lossy(refused.body().bytes()));
     let v = violations(&refused).join("\n");
@@ -526,7 +579,16 @@ fn an_object_that_allows_no_property_accepts_only_the_empty_object() {
 #[tokio::test]
 async fn a_schema_without_type_still_checks_and_an_invalid_default_is_not_filled_in() {
     let base = json!({"kind":"domestic","parcels":[{"fragile":true}]});
-    assert_eq!(shipment(&base).await.status().as_u16(), 201, "no `label`: its invalid default is not filled in");
+    let customers = Arc::default();
+    let created = post_to(&customers, "/shipments", "application/json", serde_json::to_vec(&base).unwrap()).await;
+    assert_eq!(created.status().as_u16(), 201, "no `label`: its invalid default is not filled in");
+    let kept = customers.shipments.lock().unwrap().clone();
+    let filled = json!({"kind":"domestic","label":"none","parcels":[{"fragile":true}]});
+    assert_eq!(
+        kept.iter().map(|s| serde_json::to_value(s).unwrap()).collect::<Vec<_>>(),
+        [filled],
+        "the default fills `label`"
+    );
     let mut low = base.clone();
     low["rating"] = json!(0);
     assert_eq!(shipment(&low).await.status().as_u16(), 400, "`minimum: 1` applies to a number without `type`");
@@ -795,8 +857,19 @@ async fn a_closed_object_refuses_unknown_fields_in_every_media_type() {
         ("application/xml", "<closed><name>a</name></closed>", "<closed><name>a</name><extra>b</extra></closed>"),
     ];
     for (media, ok, extra) in cases {
-        let r = post("/closed", media, ok.as_bytes().to_vec()).await;
+        let customers = Arc::default();
+        let r = post_to(&customers, "/closed", media, ok.as_bytes().to_vec()).await;
         assert_eq!(r.status().as_u16(), 201, "{media}: {}", String::from_utf8_lossy(r.body().bytes()));
+        let kept = customers.closed.lock().unwrap().clone();
+        let names: Vec<_> = kept
+            .into_iter()
+            .map(|b| match b {
+                ops::add_closed::Body::Json(c)
+                | ops::add_closed::Body::XWwwFormUrlencoded(c)
+                | ops::add_closed::Body::Xml(c) => c.name,
+            })
+            .collect();
+        assert_eq!(names, ["a"], "{media}");
         let r = post("/closed", media, extra.as_bytes().to_vec()).await;
         assert_eq!(
             r.status().as_u16(),

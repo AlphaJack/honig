@@ -196,14 +196,85 @@ pub mod create_shipment {
 }
 pub mod list_parcels {
     use ::honig::__private::{
-        ClientCredentials, JsonText, Placement, XmlField, XmlNode, XmlShape, apply_auth,
-        check_media_of, new_request, response_parts, unexpected_status, xml_decode_root,
+        ClientCredentials, IntoArg, JsonText, Placement, Serialization, XmlField,
+        XmlNode, XmlShape, apply_auth, check_media_of, encode_query, new_request,
+        response_parts, unexpected_status, xml_decode_root,
     };
     use ::honig::http;
     use super::super::types;
     pub const NAME: &str = "list_parcels";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/parcels";
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct Params {
+        pub limit: Option<types::ListParcelsLimit>,
+    }
+    impl Params {
+        #[must_use]
+        pub const fn new() -> Self {
+            Self { limit: None }
+        }
+        #[must_use]
+        pub fn limit(mut self, value: types::ListParcelsLimit) -> Self {
+            self.limit = Some(value);
+            self
+        }
+    }
+    ::honig::default_from_new!(Params);
+    pub mod builders {
+        use ::honig::__private::parse_unless_failed;
+        use super::types;
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params {
+            limit: Option<types::ListParcelsLimit>,
+            __error: Option<::honig::BuildError>,
+            __state: ::core::marker::PhantomData<()>,
+        }
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    limit: None,
+                    __error: None,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
+            }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl Params {
+            pub fn limit(
+                mut self,
+                value: impl TryInto<types::ListParcelsLimit, Error: ::core::fmt::Display>,
+            ) -> Self {
+                let (value, error) = parse_unless_failed(
+                    "limit",
+                    value,
+                    self.__error.take(),
+                );
+                self.__error = error;
+                if let Some(value) = value {
+                    self.limit = Some(value);
+                }
+                self
+            }
+            pub fn build(self) -> Result<super::Params, ::honig::BuildError> {
+                if let Some(e) = self.__error {
+                    return Err(e);
+                }
+                let value = super::Params { limit: self.limit };
+                Ok(value)
+            }
+        }
+    }
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub enum Response {
         /// The parcels that wait for a label.
@@ -230,13 +301,16 @@ pub mod list_parcels {
             Self::Ok(body)
         }
     }
-    pub fn encode_request(
+    pub fn encode_request<'p>(
         base_url: &str,
+        p: impl IntoArg<'p, Params>,
         credentials: &impl ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
+        let p = IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/parcels");
-        let query = Vec::new();
+        let mut query: Vec<String> = Vec::new();
+        encode_query(&mut query, "limit", &p.limit, Serialization::FORM)?;
         let mut req = new_request("GET", path, query)?;
         req.headers_mut()
             .append(

@@ -258,14 +258,19 @@ pub fn paths(size: usize) -> Vec<Path> {
             body: manifest_body(),
             ..path("json_put", "PUT", "/dl/exports/x/manifest", "*/*", ([0.9, 1.0, 1.0, 1.0], [1.6, 1.35, 1.2, 1.1]))
         },
-        streamed("sse", "/sse/hives/stream", "text/event-stream", ([1.0, 1.0, 1.0, 1.0], [2.0, 1.65, 1.55, 1.5])),
+        streamed("sse", "/sse/hives/north/stream", "text/event-stream", ([1.0, 1.0, 1.0, 1.0], [2.0, 1.65, 1.55, 1.5])),
         streamed(
             "sse_events",
             "/sse/hives/north/updates",
             "text/event-stream",
             ([0.95, 1.0, 1.0, 1.0], [2.2, 1.6, 1.6, 1.6]),
         ),
-        streamed("jsonl", "/sse/hives/lines", "application/jsonl", ([0.95, 1.0, 1.0, 1.0], [2.0, 1.65, 1.6, 1.6])),
+        streamed(
+            "jsonl",
+            "/sse/hives/north/lines",
+            "application/jsonl",
+            ([0.95, 1.0, 1.0, 1.0], [2.0, 1.65, 1.6, 1.6]),
+        ),
         Path {
             content_type: "application/xml",
             body: shipment_body(size),
