@@ -518,6 +518,13 @@ components:
     SmallQuantity: {type: integer, maximum: 1.5}
     LooseCounts: {type: array, unevaluatedItems: {type: integer}}
     CategoryTree: {type: array, items: {$ref: '#/components/schemas/CategoryTree'}}
+    # A `oneOf` beside `patternProperties` and `additionalProperties: false`: each branch takes the names a pattern allows.
+    LabelTemplate:
+      type: object
+      properties: {path: {type: string}, template: {type: string}}
+      oneOf: [{required: [path]}, {required: [template]}]
+      patternProperties: {'^x-': {}}
+      additionalProperties: false
     LegacyChannel: {type: string, enum: [fax], deprecated: true}
     # Values that share a first word: their variants do too, which clippy's `enum_variant_names` faults in a binary.
     StockState: {type: string, enum: [in_stock, in_transit, in_store]}
