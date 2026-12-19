@@ -2,6 +2,7 @@
 //! | --- | --- |
 //! | Array-form `items` under a `$schema` of JSON Schema 2019-09 or older | `prefixItems` |
 //! | `dependencies` (JSON Schema draft 7 and older) | `dependentRequired` and `dependentSchemas` |
+//! | A keyword beside `$ref` that applies to the value (JSON Schema draft 6 and 7) | Removed |
 //! | An object where an array is required | An array of its values |
 //! | `xml.attribute` and `xml.wrapped` | `xml.nodeType`; with both, `attribute` wins |
 //! | `x-tagGroups` | `tags[].parent`, only when the mapping is unambiguous |
@@ -46,20 +47,20 @@ struct Migrate<'a> {
 
 /// Tells which schemas a JSON Schema draft before 2020-12 governs. The walk visits a schema before its subschemas.
 struct Drafts {
-    /// The pointer of each `$schema` seen so far, and whether it names an older draft.
-    scopes: Vec<(Pointer, bool)>,
-    /// Whether `jsonSchemaDialect` names an older draft.
-    root: bool,
+    /// The pointer of each `$schema` seen so far, and the older draft that it names.
+    scopes: Vec<(Pointer, Option<&'static str>)>,
+    /// The older draft that `jsonSchemaDialect` names.
+    root: Option<&'static str>,
 }
 
 impl Drafts {
     fn new(doc: &Value) -> Self {
-        let root = doc.keyword(Member::JsonSchemaDialect).and_then(Value::as_str).is_some_and(older_draft);
+        let root = doc.keyword(Member::JsonSchemaDialect).and_then(Value::as_str).and_then(older_draft);
         Self { scopes: vec![], root }
     }
 
-    /// Returns whether the nearest `$schema` of `s`, its own or an enclosing one, names an older draft.
-    fn older(&mut self, s: &Obj, ptr: &Pointer) -> bool {
+    /// Returns the older draft that the nearest `$schema` of `s`, its own or an enclosing one, names.
+    fn older(&mut self, s: &Obj, ptr: &Pointer) -> Option<&'static str> {
         if let Some(uri) = s.keyword(Keyword::MetaSchema).and_then(Value::as_str) {
             self.scopes.push((ptr.clone(), older_draft(uri)));
         }
@@ -67,8 +68,9 @@ impl Drafts {
     }
 }
 
-fn older_draft(uri: &str) -> bool {
-    OLDER_DRAFTS.contains(&dialect_id(uri))
+fn older_draft(uri: &str) -> Option<&'static str> {
+    let id = dialect_id(uri);
+    OLDER_DRAFTS.into_iter().find(|d| *d == id)
 }
 
 /// Runs only the repairs, and returns the values that moved. Used for documents that are already 3.2.
@@ -236,9 +238,6 @@ fn lone_ref(s: &mut Obj, ptr: &Pointer, moves: &mut Moves) {
     }
 }
 
-/// Repair invalid shapes that are common in real-world specs with a warning each.
-/// Every document passes through this step whatever its source version.
-/// `older` tells whether a JSON Schema draft before 2020-12 governs the schema.
 /// Reports a `type` that is `null`, Swagger 2.0 `file` or no JSON Schema type.
 fn check_types(s: &Obj, ptr: &Pointer, diags: &mut Diagnostics) {
     let types: Vec<&Value> = match s.keyword(Keyword::Type) {
@@ -263,7 +262,30 @@ fn check_types(s: &Obj, ptr: &Pointer, diags: &mut Diagnostics) {
     }
 }
 
-fn repair(s: &mut Obj, ptr: &Pointer, older: bool, diags: &mut Diagnostics, moves: &mut Moves) {
+/// Repair invalid shapes that are common in real-world specs with a warning each.
+/// Every document passes through this step whatever its source version.
+/// `older` is the JSON Schema draft before 2020-12 that governs the schema.
+fn repair(s: &mut Obj, ptr: &Pointer, older: Option<&str>, diags: &mut Diagnostics, moves: &mut Moves) {
+    // Draft 6 and 7: "All other properties in a "$ref" object MUST be ignored" (draft-handrews-json-schema-01 section
+    // 8.3). 2019-09 applies them beside the reference.
+    if s.has(Keyword::Ref)
+        && matches!(older, Some("json-schema.org/draft-07/schema" | "json-schema.org/draft-06/schema"))
+    {
+        let applied: Vec<String> = s
+            .keys()
+            .filter(|k| {
+                !k.starts_with("x-") && Keyword::of(k).is_none_or(|k| k != Keyword::Ref && !k.is(Category::Unapplied))
+            })
+            .cloned()
+            .collect();
+        for key in applied {
+            s.remove(&key);
+            diags.warning(
+                join(ptr, &key),
+                format!("`{key}` beside `$ref` is ignored in JSON Schema draft 7 and older: move both into an `allOf`"),
+            );
+        }
+    }
     lone_ref(s, ptr, moves);
     // `nullable` is OpenAPI 3.0 only. In 3.1 and later it is an unknown keyword: `null` is not allowed. Generators
     // that emit 3.1 keep writing it, so the generated type rejecting `null` comes as a surprise.
@@ -276,7 +298,7 @@ fn repair(s: &mut Obj, ptr: &Pointer, older: bool, diags: &mut Diagnostics, move
     check_types(s, ptr, diags);
     // Up to 2019-09 an array of schemas in `items` checks the items by position, as `prefixItems` does in 2020-12.
     if matches!(s.keyword(Keyword::Items), Some(Value::Array(_))) {
-        if older {
+        if older.is_some() {
             if let Some(items) = s.remove(Keyword::Items.as_str())
                 && !s.has(Keyword::PrefixItems)
             {
