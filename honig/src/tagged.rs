@@ -226,7 +226,7 @@ impl<'de> Content<'de> {
     /// [`explain`] does, when no branch fits.
     #[must_use]
     pub fn branch<T: Deserialize<'de>>(&self) -> Option<T> {
-        let Self::Raw(text) = self else { return T::deserialize(Probe(self)).ok() };
+        let Self::Raw(text) = self else { return trial(|| T::deserialize(Probe(self)).ok()) };
         crate::json::fits(text.as_bytes())
     }
 
@@ -238,6 +238,30 @@ impl<'de> Content<'de> {
         };
         crate::json::from_slice(text.as_bytes())
     }
+}
+
+thread_local! {
+    /// How many trials run on this thread: their errors have no text.
+    static TRIALS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+/// Runs `f`, a trial whose errors write no text. A union that fails inside it records that it failed, not why.
+pub(crate) fn trial<R>(f: impl FnOnce() -> R) -> R {
+    /// Ends the trial, on a panic too.
+    struct Ended;
+    impl Drop for Ended {
+        fn drop(&mut self) {
+            TRIALS.set(TRIALS.get() - 1);
+        }
+    }
+    TRIALS.set(TRIALS.get() + 1);
+    let _ended = Ended;
+    f()
+}
+
+/// Does a trial run on this thread?
+pub(crate) fn in_trial() -> bool {
+    TRIALS.get() > 0
 }
 
 /// Returns the value of raw text that is a string without an escape: it needs no engine to decode. The engine checked
@@ -958,7 +982,7 @@ impl<'de> Content<'de> {
             | Self::F64(_)
             | Self::Str(_)
             | Self::Seq(_)
-            | Self::Map(_) => T::deserialize(Probe(self)).is_ok(),
+            | Self::Map(_) => trial(|| T::deserialize(Probe(self)).is_ok()),
         }
     }
 }
@@ -1099,7 +1123,7 @@ mod tests {
     struct Unmatched;
 
     impl<'de> Deserialize<'de> for Unmatched {
-        fn deserialize<D: serde::Deserializer<'de>>(_: D) -> Result<Self, D::Error> {
+        fn deserialize<D: Deserializer<'de>>(_: D) -> Result<Self, D::Error> {
             Err(no_branch(crate::Keyword::OneOf, &Content::Null, Some(counted)))
         }
     }
