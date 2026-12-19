@@ -110,7 +110,7 @@ pub fn value_text(v: Value) -> String {
 /// bool (`"0"`) also fills a typed parameter.
 pub fn link_value<T: DeserializeOwned>(v: Value) -> Option<T> {
     let text = v.as_str().map(str::to_owned);
-    serde_json::from_value(v).ok().or_else(|| crate::json::from_slice(text?.as_bytes()).ok())
+    crate::json::from_value(v).ok().or_else(|| crate::json::from_slice(text?.as_bytes()).ok())
 }
 
 #[cfg(test)]

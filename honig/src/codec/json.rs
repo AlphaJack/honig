@@ -55,7 +55,7 @@ const KEEP_BUFFER: usize = 1 << 16;
 /// # Errors
 /// `part` is no object, or gives a property of `out` another value.
 pub fn merge_branch<T: Serialize>(out: &mut serde_json::Map<String, Value>, part: &T) -> Result<(), String> {
-    let Value::Object(fields) = serde_json::to_value(crate::finite::Finite(part)).map_err(|e| e.to_string())? else {
+    let Value::Object(fields) = crate::json::to_value(part, true).map_err(|e| e.to_string())? else {
         return Err("a branch of `anyOf` is not an object".to_owned());
     };
     for (k, v) in fields {
