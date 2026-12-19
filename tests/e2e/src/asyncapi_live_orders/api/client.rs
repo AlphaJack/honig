@@ -107,7 +107,14 @@ impl OrdersSocket {
         &self,
         message: types::Subscribe,
     ) -> Result<types::Subscribed, ::honig::ClientError> {
-        self.0.request(&message, None, None, ::honig::websocket::decode_none).await
+        self.0
+            .request(
+                &message,
+                Some("/requestId"),
+                Some("/requestId"),
+                ::honig::websocket::decode_none,
+            )
+            .await
     }
     /// Records that the client looked at an order. Nothing answers it.
     pub async fn receive_track(

@@ -31,7 +31,7 @@ fn leading_digits(text: &str) -> (&str, &str) {
 }
 
 /// Returns `0` or digits without a leading zero.
-fn non_negative(digits: &str) -> bool {
+pub(crate) fn non_negative(digits: &str) -> bool {
     digits == "0" || (!digits.is_empty() && !digits.starts_with('0'))
 }
 
