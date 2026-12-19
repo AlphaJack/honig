@@ -4,6 +4,7 @@
 | --- | --- |
 | Array-form `items` under a `$schema` of JSON Schema 2019-09 or older | `prefixItems` |
 | `dependencies` (JSON Schema draft 7 and older) | `dependentRequired` and `dependentSchemas` |
+| A keyword beside `$ref` that applies to the value (JSON Schema draft 6 and 7) | Removed |
 | An object where an array is required | An array of its values |
 | `xml.attribute` and `xml.wrapped` | `xml.nodeType`; with both, `attribute` wins |
 | `x-tagGroups` | `tags[].parent`, only when the mapping is unambiguous |
