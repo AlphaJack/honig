@@ -136,6 +136,132 @@ impl Return {
         }
     }
 }
+#[derive(Debug, Clone, PartialEq)]
+pub enum Claim {
+    RefundClaim(RefundClaim),
+    ExchangeClaim(ExchangeClaim),
+}
+impl serde::Serialize for Claim {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        match self {
+            Self::RefundClaim(v) => serde::Serialize::serialize(v, s),
+            Self::ExchangeClaim(v) => serde::Serialize::serialize(v, s),
+        }
+    }
+}
+impl<'de> serde::Deserialize<'de> for Claim {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = Content::members(d)?;
+        match v.tag("kind").as_deref() {
+            Some("refund") => v.decode_into(Self::RefundClaim),
+            Some("exchange") => v.decode_into(Self::ExchangeClaim),
+            _ => Err(fail(Keyword::OneOf, "matches no variant")),
+        }
+    }
+}
+impl From<RefundClaim> for Claim {
+    fn from(branch: RefundClaim) -> Self {
+        Self::RefundClaim(branch)
+    }
+}
+impl From<ExchangeClaim> for Claim {
+    fn from(branch: ExchangeClaim) -> Self {
+        Self::ExchangeClaim(branch)
+    }
+}
+impl Claim {
+    #[must_use]
+    pub const fn records(&self) -> &[ReturnRecord] {
+        match self {
+            Self::RefundClaim(branch) => branch.records.as_slice(),
+            Self::ExchangeClaim(branch) => branch.records.as_slice(),
+        }
+    }
+}
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
+    #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+    pub struct RefundClaim {
+        pub kind: RefundClaimKind,
+        pub records: Vec<ReturnRecord>,
+    }
+}
+impl RefundClaim {
+    #[must_use]
+    pub const fn new(records: Vec<ReturnRecord>) -> Self {
+        Self {
+            kind: RefundClaimKind {},
+            records,
+        }
+    }
+}
+impl XmlShape for RefundClaim {
+    fn xml() -> &'static XmlNode {
+        static NODE: XmlNode = XmlNode {
+            name: "RefundClaim",
+            namespace: "",
+            prefix: "",
+            fields: &[
+                XmlField {
+                    required: true,
+                    ..XmlField::new("kind")
+                },
+                XmlField {
+                    placement: Placement::List,
+                    required: true,
+                    child: Some(<ReturnRecord as XmlShape>::xml),
+                    ..XmlField::new("records")
+                },
+            ],
+        };
+        &NODE
+    }
+}
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
+    #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+    pub struct ExchangeClaim {
+        pub kind: ExchangeClaimKind,
+        pub size: String,
+        pub records: Vec<ReturnRecord>,
+    }
+}
+impl ExchangeClaim {
+    #[must_use]
+    pub fn new(size: impl Into<String>, records: Vec<ReturnRecord>) -> Self {
+        Self {
+            kind: ExchangeClaimKind {},
+            size: size.into(),
+            records,
+        }
+    }
+}
+impl XmlShape for ExchangeClaim {
+    fn xml() -> &'static XmlNode {
+        static NODE: XmlNode = XmlNode {
+            name: "ExchangeClaim",
+            namespace: "",
+            prefix: "",
+            fields: &[
+                XmlField {
+                    required: true,
+                    ..XmlField::new("kind")
+                },
+                XmlField {
+                    required: true,
+                    ..XmlField::new("size")
+                },
+                XmlField {
+                    placement: Placement::List,
+                    required: true,
+                    child: Some(<ReturnRecord as XmlShape>::xml),
+                    ..XmlField::new("records")
+                },
+            ],
+        };
+        &NODE
+    }
+}
 ::honig::object! {
     #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Default, serde::Serialize, serde::Deserialize)]
@@ -2177,6 +2303,18 @@ impl XmlShape for ReturnExchange {
         &NODE
     }
 }
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
+pub struct RefundClaimKind;
+impl RefundClaimKind {
+    pub const VALUE: &'static str = "refund";
+}
+::honig::const_impls!(RefundClaimKind, VALUE);
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
+pub struct ExchangeClaimKind;
+impl ExchangeClaimKind {
+    pub const VALUE: &'static str = "exchange";
+}
+::honig::const_impls!(ExchangeClaimKind, VALUE);
 ::honig::object! {
     #[impls(Serialize, Deserialize)]
     #[unique_keys]
@@ -3195,7 +3333,7 @@ impl serde::Serialize for ShipmentElseMeta {
 }
 impl<'de> serde::Deserialize<'de> for ShipmentElseMeta {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::exact(d)?;
+        let v = Content::members(d)?;
         match v.kind() {
             Kind::Object => v.decode_into(Self::Object),
             Kind::Null
@@ -3742,7 +3880,7 @@ impl serde::Serialize for KindedIf {
 }
 impl<'de> serde::Deserialize<'de> for KindedIf {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::exact(d)?;
+        let v = Content::members(d)?;
         match v.kind() {
             Kind::Object => v.decode_into(Self::Object),
             Kind::Null
@@ -3818,7 +3956,7 @@ impl serde::Serialize for TwoElsesAllOf1If {
 }
 impl<'de> serde::Deserialize<'de> for TwoElsesAllOf1If {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::exact(d)?;
+        let v = Content::members(d)?;
         match v.kind() {
             Kind::Object => v.decode_into(Self::Object),
             Kind::Null
@@ -4275,7 +4413,7 @@ impl serde::Serialize for ImpliedVariants {
 }
 impl<'de> serde::Deserialize<'de> for ImpliedVariants {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::exact(d)?;
+        let v = Content::members(d)?;
         match v.kind() {
             Kind::Object => v.decode_into(Self::Object),
             Kind::Null
@@ -4956,7 +5094,7 @@ impl serde::Serialize for ShipmentInternationalParcelsContainsVariants {
 }
 impl<'de> serde::Deserialize<'de> for ShipmentInternationalParcelsContainsVariants {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::exact(d)?;
+        let v = Content::members(d)?;
         match v.kind() {
             Kind::Object => v.decode_into(Self::Object),
             Kind::Null
@@ -4991,7 +5129,7 @@ impl serde::Serialize for NotVariants {
 }
 impl<'de> serde::Deserialize<'de> for NotVariants {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::exact(d)?;
+        let v = Content::members(d)?;
         match v.kind() {
             Kind::Object => v.decode_into(Self::Object),
             Kind::Null
@@ -5023,7 +5161,7 @@ impl serde::Serialize for VoucherDependentSchemasCodeVariants {
 }
 impl<'de> serde::Deserialize<'de> for VoucherDependentSchemasCodeVariants {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::exact(d)?;
+        let v = Content::members(d)?;
         match v.kind() {
             Kind::Object => v.decode_into(Self::Object),
             Kind::Null
@@ -5479,6 +5617,121 @@ impl TryFrom<serde_json::Value> for TwoElsesAllOf1Then {
 pub mod builders {
     use ::honig::__private::{self, parse_unless_failed, set_value};
     use super::super::types;
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct RefundClaim<Records = ::honig::Unset> {
+        records: Option<Vec<types::ReturnRecord>>,
+        __state: ::core::marker::PhantomData<(Records,)>,
+    }
+    impl RefundClaim {
+        pub const fn new() -> Self {
+            Self {
+                records: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for RefundClaim {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::RefundClaim {
+        pub fn builder() -> RefundClaim {
+            RefundClaim::new()
+        }
+    }
+    impl<Records> RefundClaim<Records> {
+        fn with_state<RecordsNext>(self) -> RefundClaim<RecordsNext> {
+            RefundClaim {
+                records: self.records,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl RefundClaim<::honig::Unset> {
+        pub fn records(
+            mut self,
+            value: impl Into<Vec<types::ReturnRecord>>,
+        ) -> RefundClaim<::honig::Set<Vec<types::ReturnRecord>>> {
+            self.records = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl RefundClaim<::honig::Set<Vec<types::ReturnRecord>>> {
+        #[must_use]
+        pub fn build(self) -> super::RefundClaim {
+            super::RefundClaim {
+                records: set_value(self.records),
+                kind: types::RefundClaimKind {},
+            }
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct ExchangeClaim<Size = ::honig::Unset, Records = ::honig::Unset> {
+        size: Option<String>,
+        records: Option<Vec<types::ReturnRecord>>,
+        __state: ::core::marker::PhantomData<(Size, Records)>,
+    }
+    impl ExchangeClaim {
+        pub const fn new() -> Self {
+            Self {
+                size: None,
+                records: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for ExchangeClaim {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::ExchangeClaim {
+        pub fn builder() -> ExchangeClaim {
+            ExchangeClaim::new()
+        }
+    }
+    impl<Size, Records> ExchangeClaim<Size, Records> {
+        fn with_state<SizeNext, RecordsNext>(
+            self,
+        ) -> ExchangeClaim<SizeNext, RecordsNext> {
+            ExchangeClaim {
+                size: self.size,
+                records: self.records,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl<Records> ExchangeClaim<::honig::Unset, Records> {
+        pub fn size(
+            mut self,
+            value: impl Into<String>,
+        ) -> ExchangeClaim<::honig::Set<String>, Records> {
+            self.size = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl<Size> ExchangeClaim<Size, ::honig::Unset> {
+        pub fn records(
+            mut self,
+            value: impl Into<Vec<types::ReturnRecord>>,
+        ) -> ExchangeClaim<Size, ::honig::Set<Vec<types::ReturnRecord>>> {
+            self.records = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl ExchangeClaim<::honig::Set<String>, ::honig::Set<Vec<types::ReturnRecord>>> {
+        #[must_use]
+        pub fn build(self) -> super::ExchangeClaim {
+            super::ExchangeClaim {
+                size: set_value(self.size),
+                records: set_value(self.records),
+                kind: types::ExchangeClaimKind {},
+            }
+        }
+    }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
     pub struct ReturnRecord {

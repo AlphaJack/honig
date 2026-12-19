@@ -34,7 +34,7 @@ impl serde::Serialize for Product {
 }
 impl<'de> serde::Deserialize<'de> for Product {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::exact(d)?;
+        let v = Content::members(d)?;
         match v.tag("kind").as_deref() {
             Some("Jar") => v.decode_into(Self::Jar),
             Some("Candle") => v.decode_into(Self::Candle),

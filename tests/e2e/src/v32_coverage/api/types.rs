@@ -733,7 +733,7 @@ impl serde::Serialize for Remark {
 }
 impl<'de> serde::Deserialize<'de> for Remark {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::exact(d)?;
+        let v = Content::members(d)?;
         match v.kind() {
             Kind::Integer => {
                 Ok(
@@ -6340,7 +6340,7 @@ impl serde::Serialize for Pickup {
 }
 impl<'de> serde::Deserialize<'de> for Pickup {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::exact(d)?;
+        let v = Content::members(d)?;
         match v.kind() {
             Kind::Object => v.decode_into(Self::Object),
             Kind::Null
@@ -6372,7 +6372,7 @@ impl serde::Serialize for Delivery {
 }
 impl<'de> serde::Deserialize<'de> for Delivery {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::exact(d)?;
+        let v = Content::members(d)?;
         match v.kind() {
             Kind::Object => v.decode_into(Self::Object),
             Kind::Null
@@ -8282,7 +8282,7 @@ impl serde::Serialize for MixedBag2 {
 }
 impl<'de> serde::Deserialize<'de> for MixedBag2 {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::exact(d)?;
+        let v = Content::members(d)?;
         match v.kind() {
             Kind::Object => v.decode_into(Self::Object),
             Kind::Null
@@ -9178,7 +9178,7 @@ impl serde::Serialize for JarIf {
 }
 impl<'de> serde::Deserialize<'de> for JarIf {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::exact(d)?;
+        let v = Content::members(d)?;
         match v.kind() {
             Kind::Object => v.decode_into(Self::Object),
             Kind::Null
@@ -9240,7 +9240,7 @@ impl serde::Serialize for TextNoteThen {
 }
 impl<'de> serde::Deserialize<'de> for TextNoteThen {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::exact(d)?;
+        let v = Content::members(d)?;
         match v.kind() {
             Kind::Object => v.decode_into(Self::Object),
             Kind::Null
@@ -9296,7 +9296,7 @@ impl serde::Serialize for TextNoteElse {
 }
 impl<'de> serde::Deserialize<'de> for TextNoteElse {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::exact(d)?;
+        let v = Content::members(d)?;
         match v.kind() {
             Kind::Object => v.decode_into(Self::Object),
             Kind::Null
@@ -9693,7 +9693,7 @@ impl serde::Serialize for DimensionIf {
 }
 impl<'de> serde::Deserialize<'de> for DimensionIf {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::exact(d)?;
+        let v = Content::members(d)?;
         match v.kind() {
             Kind::Object => v.decode_into(Self::Object),
             Kind::Null
@@ -9775,7 +9775,7 @@ impl serde::Serialize for DimensionThen {
 }
 impl<'de> serde::Deserialize<'de> for DimensionThen {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::exact(d)?;
+        let v = Content::members(d)?;
         match v.kind() {
             Kind::Object => v.decode_into(Self::Object),
             Kind::Null
@@ -9852,7 +9852,7 @@ impl serde::Serialize for DimensionElse {
 }
 impl<'de> serde::Deserialize<'de> for DimensionElse {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::exact(d)?;
+        let v = Content::members(d)?;
         match v.kind() {
             Kind::Object => v.decode_into(Self::Object),
             Kind::Null
@@ -10002,7 +10002,7 @@ impl serde::Serialize for UntypedConditionalThen {
 }
 impl<'de> serde::Deserialize<'de> for UntypedConditionalThen {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::exact(d)?;
+        let v = Content::members(d)?;
         match v.kind() {
             Kind::Object => v.decode_into(Self::Object),
             Kind::Null
@@ -10058,7 +10058,7 @@ impl serde::Serialize for UntypedConditionalElse {
 }
 impl<'de> serde::Deserialize<'de> for UntypedConditionalElse {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::exact(d)?;
+        let v = Content::members(d)?;
         match v.kind() {
             Kind::Object => v.decode_into(Self::Object),
             Kind::Null
@@ -10142,7 +10142,7 @@ impl serde::Serialize for ContactIf {
 }
 impl<'de> serde::Deserialize<'de> for ContactIf {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::exact(d)?;
+        let v = Content::members(d)?;
         match v.kind() {
             Kind::Object => v.decode_into(Self::Object),
             Kind::Null
@@ -10266,7 +10266,7 @@ impl serde::Serialize for ScoresAllOf1 {
 }
 impl<'de> serde::Deserialize<'de> for ScoresAllOf1 {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::exact(d)?;
+        let v = Content::members(d)?;
         match v.kind() {
             Kind::Object => v.decode_into(Self::Object),
             Kind::Null
@@ -10322,7 +10322,7 @@ impl serde::Serialize for ScoresAllOf0 {
 }
 impl<'de> serde::Deserialize<'de> for ScoresAllOf0 {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::exact(d)?;
+        let v = Content::members(d)?;
         match v.kind() {
             Kind::Object => v.decode_into(Self::Object),
             Kind::Null
@@ -11114,7 +11114,7 @@ impl serde::Serialize for PackVariants {
 }
 impl<'de> serde::Deserialize<'de> for PackVariants {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::exact(d)?;
+        let v = Content::members(d)?;
         match v.tag("kind").as_deref() {
             Some("Bottle") => v.decode_into(Self::Bottle),
             Some("Tin") => v.decode_into(Self::Tin),
@@ -11394,7 +11394,7 @@ impl serde::Serialize for OfferVariants {
 }
 impl<'de> serde::Deserialize<'de> for OfferVariants {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::exact(d)?;
+        let v = Content::members(d)?;
         match v.tag("kind").as_deref() {
             Some("a") => v.decode_into(Self::A),
             Some("b") => v.decode_into(Self::B),
@@ -11574,7 +11574,7 @@ impl serde::Serialize for CalculationVariants {
 }
 impl<'de> serde::Deserialize<'de> for CalculationVariants {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::exact(d)?;
+        let v = Content::members(d)?;
         match v.tag("operator").as_deref() {
             Some("count" | "COUNT") => v.decode_into(Self::CountOrCount),
             Some("max" | "min") => v.decode_into(Self::MaxOrMin),
@@ -11677,7 +11677,7 @@ impl serde::Serialize for OrderLineBatch2Variants {
 }
 impl<'de> serde::Deserialize<'de> for OrderLineBatch2Variants {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::exact(d)?;
+        let v = Content::members(d)?;
         match v.kind() {
             Kind::Array => v.decode_into(Self::Array),
             Kind::Null
@@ -11786,7 +11786,7 @@ impl serde::Serialize for ShelvesItemVariants {
 }
 impl<'de> serde::Deserialize<'de> for ShelvesItemVariants {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::exact(d)?;
+        let v = Content::members(d)?;
         match v.kind() {
             Kind::Array => v.decode_into(Self::Array),
             Kind::Null
@@ -11836,7 +11836,7 @@ impl serde::Serialize for UntypedPatternsVariants {
 }
 impl<'de> serde::Deserialize<'de> for UntypedPatternsVariants {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::exact(d)?;
+        let v = Content::members(d)?;
         match v.kind() {
             Kind::Object => v.decode_into(Self::Object),
             Kind::Null
@@ -11868,7 +11868,7 @@ impl serde::Serialize for UntypedShapeContainsVariants {
 }
 impl<'de> serde::Deserialize<'de> for UntypedShapeContainsVariants {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::exact(d)?;
+        let v = Content::members(d)?;
         match v.kind() {
             Kind::Object => v.decode_into(Self::Object),
             Kind::Null
@@ -11970,7 +11970,7 @@ impl serde::Serialize for UntypedShapeRequiredVariants {
 }
 impl<'de> serde::Deserialize<'de> for UntypedShapeRequiredVariants {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::exact(d)?;
+        let v = Content::members(d)?;
         match v.kind() {
             Kind::Object => v.decode_into(Self::Object),
             Kind::Null
@@ -12002,7 +12002,7 @@ impl serde::Serialize for UntypedShapeMinItemsVariants {
 }
 impl<'de> serde::Deserialize<'de> for UntypedShapeMinItemsVariants {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::exact(d)?;
+        let v = Content::members(d)?;
         match v.kind() {
             Kind::Array => v.decode_into(Self::Array),
             Kind::Null
@@ -12036,7 +12036,7 @@ impl serde::Serialize for UntypedMapVariants {
 }
 impl<'de> serde::Deserialize<'de> for UntypedMapVariants {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::exact(d)?;
+        let v = Content::members(d)?;
         match v.kind() {
             Kind::Object => v.decode_into(Self::Object),
             Kind::Null
@@ -12068,7 +12068,7 @@ impl serde::Serialize for UntypedNamedVariants {
 }
 impl<'de> serde::Deserialize<'de> for UntypedNamedVariants {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::exact(d)?;
+        let v = Content::members(d)?;
         match v.kind() {
             Kind::Object => v.decode_into(Self::Object),
             Kind::Null
@@ -12101,7 +12101,7 @@ impl serde::Serialize for MixedList2Variants {
 }
 impl<'de> serde::Deserialize<'de> for MixedList2Variants {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::exact(d)?;
+        let v = Content::members(d)?;
         match v.kind() {
             Kind::Array => v.decode_into(Self::Array),
             Kind::Null
@@ -12133,7 +12133,7 @@ impl serde::Serialize for BinTagsCommonVariants {
 }
 impl<'de> serde::Deserialize<'de> for BinTagsCommonVariants {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::exact(d)?;
+        let v = Content::members(d)?;
         match v.kind() {
             Kind::Object => v.decode_into(Self::Object),
             Kind::Null
@@ -12166,7 +12166,7 @@ impl serde::Serialize for EngravingDependentSchemasTextVariants {
 }
 impl<'de> serde::Deserialize<'de> for EngravingDependentSchemasTextVariants {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::exact(d)?;
+        let v = Content::members(d)?;
         match v.kind() {
             Kind::Object => v.decode_into(Self::Object),
             Kind::Null
@@ -12199,7 +12199,7 @@ impl serde::Serialize for UntypedConditionalIfVariants {
 }
 impl<'de> serde::Deserialize<'de> for UntypedConditionalIfVariants {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::exact(d)?;
+        let v = Content::members(d)?;
         match v.kind() {
             Kind::Object => v.decode_into(Self::Object),
             Kind::Null

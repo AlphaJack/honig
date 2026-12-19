@@ -192,7 +192,7 @@ impl serde::Serialize for FollowOrderOkItem {
 }
 impl<'de> serde::Deserialize<'de> for FollowOrderOkItem {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::exact(d)?;
+        let v = Content::members(d)?;
         match v.tag("type").as_deref() {
             Some("packed") => v.decode_into(Self::Packed),
             Some("shipped") => v.decode_into(Self::Shipped),

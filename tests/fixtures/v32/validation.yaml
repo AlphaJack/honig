@@ -122,6 +122,17 @@ paths:
       responses:
         "201":
           description: Created.
+  # A refund or an exchange told apart by `kind`: the discriminated union body of the time bench.
+  /claims:
+    post:
+      operationId: submitClaim
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/Claim'}}
+      responses:
+        "201":
+          description: Created.
   # A refund or an exchange: the union body of the time bench whose branches are both objects.
   /returns:
     post:
@@ -151,6 +162,22 @@ components:
           type: object
           required: [exchange, records]
           properties: {exchange: {type: integer}, records: {type: array, items: {$ref: '#/components/schemas/ReturnRecord'}}}
+    # `kind` picks the branch.
+    Claim:
+      oneOf:
+        - {$ref: '#/components/schemas/RefundClaim'}
+        - {$ref: '#/components/schemas/ExchangeClaim'}
+      discriminator:
+        propertyName: kind
+        mapping: {refund: '#/components/schemas/RefundClaim', exchange: '#/components/schemas/ExchangeClaim'}
+    RefundClaim:
+      type: object
+      required: [kind, records]
+      properties: {kind: {const: refund}, records: {type: array, items: {$ref: '#/components/schemas/ReturnRecord'}}}
+    ExchangeClaim:
+      type: object
+      required: [kind, records, size]
+      properties: {kind: {const: exchange}, size: {type: string}, records: {type: array, items: {$ref: '#/components/schemas/ReturnRecord'}}}
     ReturnRecord:
       type: object
       properties:

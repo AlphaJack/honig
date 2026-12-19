@@ -277,13 +277,11 @@ fn direct(space: &Space<'_>, n: &proc_macro2::Ident, u: &Union) -> TokenStream {
     }
 }
 
-/// Returns how a value of `u` is buffered. An untagged union, which may decode it with each branch, buffers it member by
-/// member ([`::honig::__private::Content::members`]): one pass, each member or item as written. Any other union, and one
-/// with a branch that can be a `Decimal` or a checked type itself, buffers it as written
-/// ([`::honig::__private::Content::exact`]).
+/// Returns how a value of `u` is buffered: member by member ([`::honig::__private::Content::members`]), one pass with
+/// each member or item as written. A union with a branch that can be a `Decimal` or a checked type itself buffers it as
+/// written ([`::honig::__private::Content::exact`]).
 fn buffer(space: &Space<'_>, u: &Union) -> proc_macro2::Ident {
-    let tried = matches!(u.mode, UnionMode::Untagged | UnionMode::Every);
-    let exact = !tried || u.variants.iter().any(|v| as_written(space, &v.ty, &mut vec![]));
+    let exact = u.variants.iter().any(|v| as_written(space, &v.ty, &mut vec![]));
     quote::format_ident!("{}", if exact { "exact" } else { "members" })
 }
 

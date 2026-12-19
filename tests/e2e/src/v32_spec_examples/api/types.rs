@@ -604,7 +604,7 @@ impl serde::Serialize for OrderedMultipartWithRequiredHeaderBodyItem {
 }
 impl<'de> serde::Deserialize<'de> for OrderedMultipartWithRequiredHeaderBodyItem {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::exact(d)?;
+        let v = Content::members(d)?;
         match v.kind() {
             Kind::String => {
                 Ok(
@@ -856,7 +856,7 @@ impl serde::Serialize for ServerSentEventStreamsBodyItemAllOf1OneOf2 {
 }
 impl<'de> serde::Deserialize<'de> for ServerSentEventStreamsBodyItemAllOf1OneOf2 {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::exact(d)?;
+        let v = Content::members(d)?;
         match v.kind() {
             Kind::Object => v.decode_into(Self::Object),
             Kind::Null
@@ -914,7 +914,7 @@ impl serde::Serialize for ServerSentEventStreamsBodyItemAllOf1OneOf1 {
 }
 impl<'de> serde::Deserialize<'de> for ServerSentEventStreamsBodyItemAllOf1OneOf1 {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::exact(d)?;
+        let v = Content::members(d)?;
         match v.kind() {
             Kind::Object => v.decode_into(Self::Object),
             Kind::Null
@@ -979,7 +979,7 @@ impl serde::Serialize for ServerSentEventStreamsBodyItemAllOf1OneOf0 {
 }
 impl<'de> serde::Deserialize<'de> for ServerSentEventStreamsBodyItemAllOf1OneOf0 {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::exact(d)?;
+        let v = Content::members(d)?;
         match v.kind() {
             Kind::Object => v.decode_into(Self::Object),
             Kind::Null

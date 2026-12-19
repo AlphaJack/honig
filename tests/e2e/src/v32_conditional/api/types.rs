@@ -45,7 +45,7 @@ impl serde::Serialize for Discriminated {
 }
 impl<'de> serde::Deserialize<'de> for Discriminated {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::exact(d)?;
+        let v = Content::members(d)?;
         match v.tag("type").as_deref() {
             Some("email") => v.decode_into(Self::EmailRequest),
             Some("sms") => v.decode_into(Self::SmsRequest),
@@ -80,7 +80,7 @@ impl serde::Serialize for Notify {
 }
 impl<'de> serde::Deserialize<'de> for Notify {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::exact(d)?;
+        let v = Content::members(d)?;
         match v.tag("type").as_deref() {
             Some("email") => v.decode_into(Self::Email),
             Some("sms") => v.decode_into(Self::Sms),
@@ -118,7 +118,7 @@ impl serde::Serialize for ConstOneOf {
 }
 impl<'de> serde::Deserialize<'de> for ConstOneOf {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::exact(d)?;
+        let v = Content::members(d)?;
         match v.tag("type").as_deref() {
             Some("email") => v.decode_into(Self::Email),
             Some("sms") => v.decode_into(Self::Sms),
@@ -325,7 +325,7 @@ impl serde::Serialize for Shipping {
 }
 impl<'de> serde::Deserialize<'de> for Shipping {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::exact(d)?;
+        let v = Content::members(d)?;
         match v.tag("country").as_deref() {
             Some("US") => v.decode_into(Self::Us),
             _ => v.decode_into(Self::Else),
@@ -359,7 +359,7 @@ impl serde::Serialize for Contact {
 }
 impl<'de> serde::Deserialize<'de> for Contact {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::exact(d)?;
+        let v = Content::members(d)?;
         match v.tag("via").as_deref() {
             Some("email" | "mail") => v.decode_into(Self::EmailOrMail),
             Some("sms") => v.decode_into(Self::Sms),

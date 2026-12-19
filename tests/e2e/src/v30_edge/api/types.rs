@@ -426,7 +426,7 @@ impl serde::Serialize for OrderDiscount {
 }
 impl<'de> serde::Deserialize<'de> for OrderDiscount {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::exact(d)?;
+        let v = Content::members(d)?;
         match v.kind() {
             Kind::Object => {
                 Ok(
@@ -671,7 +671,7 @@ impl serde::Serialize for VehicleVariants {
 }
 impl<'de> serde::Deserialize<'de> for VehicleVariants {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::exact(d)?;
+        let v = Content::members(d)?;
         match v.tag("kind").as_deref() {
             Some("car") => v.decode_into(Self::Car),
             Some("van") => v.decode_into(Self::Van),

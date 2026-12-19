@@ -594,7 +594,7 @@ impl serde::Serialize for EventPayment {
 }
 impl<'de> serde::Deserialize<'de> for EventPayment {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::exact(d)?;
+        let v = Content::members(d)?;
         match v.tag("method").as_deref() {
             Some("Card") => v.decode_into(Self::Card),
             Some("Transfer") => v.decode_into(Self::Transfer),

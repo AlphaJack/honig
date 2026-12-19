@@ -276,6 +276,14 @@ impl v32_validation::api::Api for Members {
         std::hint::black_box(&req.params.body);
         Ok(v32_validation::api::operations::submit_return::Response::Created)
     }
+
+    async fn submit_claim(
+        &self,
+        req: v32_validation::api::operations::submit_claim::Request,
+    ) -> Result<v32_validation::api::operations::submit_claim::Response, v32_validation::api::ApiError> {
+        std::hint::black_box(&req.params.body);
+        Ok(v32_validation::api::operations::submit_claim::Response::Created)
+    }
 }
 
 /// The generated servers, each under the prefix of its fixture.
@@ -623,6 +631,25 @@ async fn baseline_return(headers: axum::http::HeaderMap, body: Bytes) -> StatusC
     }
 }
 
+/// A refund or an exchange claim as a hand-written server types it: one struct, its `kind` checked after.
+#[derive(serde::Deserialize)]
+struct ClaimBody {
+    kind: String,
+    size: Option<String>,
+    records: Vec<ReturnRecord>,
+}
+
+/// Decodes the claim once with sonic-rs, as a careful hand-written server does.
+async fn baseline_claim(headers: axum::http::HeaderMap, body: Bytes) -> StatusCode {
+    match json_body::<ClaimBody>(&headers, &body) {
+        Some(c) if c.kind == "refund" || (c.kind == "exchange" && c.size.is_some()) => {
+            std::hint::black_box(&c.records);
+            StatusCode::CREATED
+        }
+        _ => StatusCode::BAD_REQUEST,
+    }
+}
+
 /// The hand-rolled baselines on the same paths, nested under the same prefixes: nesting costs axum a few allocations.
 pub fn baseline() -> Router {
     Router::new()
@@ -646,7 +673,8 @@ pub fn baseline() -> Router {
                 .route("/customers/import", post(baseline_member))
                 .route("/orders", post(baseline_order))
                 .route("/documents", post(baseline_document))
-                .route("/returns", post(baseline_return)),
+                .route("/returns", post(baseline_return))
+                .route("/claims", post(baseline_claim)),
         )
         .layer(axum::extract::DefaultBodyLimit::max(LIMIT))
 }

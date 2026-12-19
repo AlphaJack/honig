@@ -44,6 +44,10 @@ pub trait Api: Send + Sync + Sized + 'static {
         &self,
         req: ops::submit_document::Request,
     ) -> impl Future<Output = Result<ops::submit_document::Response, ApiError>> + Send;
+    fn submit_claim(
+        &self,
+        req: ops::submit_claim::Request,
+    ) -> impl Future<Output = Result<ops::submit_claim::Response, ApiError>> + Send;
     fn submit_return(
         &self,
         req: ops::submit_return::Request,
@@ -63,6 +67,7 @@ impl ::honig::Operation for Operation {
             Self::AddBadge => &ADD_BADGE_OP,
             Self::PlaceOrder => &PLACE_ORDER_OP,
             Self::SubmitDocument => &SUBMIT_DOCUMENT_OP,
+            Self::SubmitClaim => &SUBMIT_CLAIM_OP,
             Self::SubmitReturn => &SUBMIT_RETURN_OP,
         }
     }
@@ -82,6 +87,7 @@ static METHODS: &[&[(&str, Operation)]] = &[
     &[("POST", Operation::AddBadge)],
     &[("POST", Operation::PlaceOrder)],
     &[("POST", Operation::SubmitDocument)],
+    &[("POST", Operation::SubmitClaim)],
     &[("POST", Operation::SubmitReturn)],
     &[("POST", Operation::AddCustomer)],
 ];
@@ -90,10 +96,11 @@ static ROUTES: &[Node] = &[
         &[
             ("mode", 1),
             ("badges", 6),
+            ("claims", 9),
             ("closed", 5),
             ("logins", 4),
             ("orders", 7),
-            ("returns", 9),
+            ("returns", 10),
             ("customers", 2),
             ("documents", 8),
             ("shipments", 3),
@@ -103,7 +110,7 @@ static ROUTES: &[Node] = &[
         Node::NONE,
     ),
     node(&[], &[], Node::NONE, 0),
-    node(&[("import", 10)], &[], Node::NONE, 1),
+    node(&[("import", 11)], &[], Node::NONE, 1),
     node(&[], &[], Node::NONE, 2),
     node(&[], &[], Node::NONE, 3),
     node(&[], &[], Node::NONE, 4),
@@ -112,6 +119,7 @@ static ROUTES: &[Node] = &[
     node(&[], &[], Node::NONE, 7),
     node(&[], &[], Node::NONE, 8),
     node(&[], &[], Node::NONE, 9),
+    node(&[], &[], Node::NONE, 10),
 ];
 pub struct Routes<A>(std::sync::Arc<A>);
 impl<A> std::fmt::Debug for Routes<A> {
@@ -205,6 +213,9 @@ fn dispatch<A: Api>(
         }
         Operation::SubmitDocument => {
             Box::pin(call.serve(routes, Routes::api, req, submit_document))
+        }
+        Operation::SubmitClaim => {
+            Box::pin(call.serve(routes, Routes::api, req, submit_claim))
         }
         Operation::SubmitReturn => {
             Box::pin(call.serve(routes, Routes::api, req, submit_return))
@@ -340,6 +351,18 @@ async fn submit_document<A: Api>(
     let req = req.read_body().await?;
     let req = req.decode()?;
     let done = req.call(api, A::submit_document).await?;
+    done.encode()
+}
+static SUBMIT_CLAIM_OP: OperationSpec = ::honig::op!(ops::submit_claim);
+async fn submit_claim<A: Api>(
+    api: &A,
+    routed: Routed<'_>,
+    call: OpCall<A>,
+) -> Result<::honig::Response, Box<RejectedRequest>> {
+    let req = Arrived::new(routed, call).anonymous();
+    let req = req.read_body().await?;
+    let req = req.decode()?;
+    let done = req.call(api, A::submit_claim).await?;
     done.encode()
 }
 static SUBMIT_RETURN_OP: OperationSpec = ::honig::op!(ops::submit_return);
