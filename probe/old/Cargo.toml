@@ -1,0 +1,13 @@
+[package]
+name = "wsold"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[dependencies]
+e2e = { path = "../../old/tests/e2e" }
+honig = { path = "../../old/honig" }
+sonic-rs = "0.5.12"
+serde_json = "1"

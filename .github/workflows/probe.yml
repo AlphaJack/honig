@@ -1,0 +1,27 @@
+name: probe
+on:
+  push:
+    branches: [probe-ws-x86]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: stable
+      - name: Probe
+        run: |
+          git worktree add old 314fe216c^
+          grep -m1 "model name" /proc/cpuinfo
+          for flags in "" "-C target-cpu=x86-64-v3 -C target-feature=+pclmulqdq"; do
+            for v in old new; do
+              echo "== $v [$flags]"
+              RUSTFLAGS="$flags" CARGO_TARGET_DIR="target-$v-${#flags}" cargo run -q --release --manifest-path "probe/$v/Cargo.toml"
+            done
+          done
