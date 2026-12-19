@@ -318,6 +318,7 @@ pub fn paths(size: usize) -> Vec<Path> {
             refused: true,
             ..path("json_refused", "POST", "/val/orders", "*/*", ([2.25, 2.9, 3.4, 3.5], [3.2, 3.95, 4.25, 4.25]))
         },
+        path("json_tagged", "GET", "/val/returns/4", "application/json", ([0.75, 0.9, 1.0, 1.0], [1.9, 1.6, 1.6, 1.6])),
         Path {
             content_type: "application/json",
             body: document_body(size),

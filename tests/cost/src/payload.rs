@@ -161,6 +161,19 @@ pub fn address_body() -> Bytes {
     Bytes::from_static(b"name=Alice&tags=gift,fragile&address%5Bstreet%5D=1+Market+Square&address%5Bpostcode%5D=10115")
 }
 
+/// The uid, title and price of each record of a return of about [`SIZE`] bytes, as [`return_body`] writes them.
+pub(crate) fn return_records() -> impl Iterator<Item = (i64, String, f64)> {
+    (0..(size() / DOCUMENT_RECORD).max(1)).map(|i| {
+        let n = i64::try_from(i).unwrap_or_default();
+        (n, format!("Panel \"{}\"", n % 100), 19.5 + f64::from(u8::try_from(n % 7).unwrap_or_default()))
+    })
+}
+
+/// The tags of every record.
+pub(crate) fn gift_tags() -> Vec<String> {
+    vec!["gift".to_owned(), "fragile".to_owned()]
+}
+
 /// A form of a member: it is small whatever the size.
 pub fn member_body() -> Bytes {
     Bytes::from_static(b"name=Alice&age=30&tier=gold")
