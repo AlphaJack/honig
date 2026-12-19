@@ -28,6 +28,10 @@ pub trait Api: Send + Sync + Sized + 'static {
         &self,
         req: ops::add_customer::Request,
     ) -> impl Future<Output = Result<ops::add_customer::Response, ApiError>> + Send;
+    fn add_address(
+        &self,
+        req: ops::add_address::Request,
+    ) -> impl Future<Output = Result<ops::add_address::Response, ApiError>> + Send;
     fn add_closed(
         &self,
         req: ops::add_closed::Request,
@@ -63,6 +67,7 @@ impl ::honig::Operation for Operation {
             Self::CreateShipment => &CREATE_SHIPMENT_OP,
             Self::Login => &LOGIN_OP,
             Self::AddCustomer => &ADD_CUSTOMER_OP,
+            Self::AddAddress => &ADD_ADDRESS_OP,
             Self::AddClosed => &ADD_CLOSED_OP,
             Self::AddBadge => &ADD_BADGE_OP,
             Self::PlaceOrder => &PLACE_ORDER_OP,
@@ -90,6 +95,7 @@ static METHODS: &[&[(&str, Operation)]] = &[
     &[("POST", Operation::SubmitClaim)],
     &[("POST", Operation::SubmitReturn)],
     &[("POST", Operation::AddCustomer)],
+    &[("POST", Operation::AddAddress)],
 ];
 static ROUTES: &[Node] = &[
     node(
@@ -110,7 +116,7 @@ static ROUTES: &[Node] = &[
         Node::NONE,
     ),
     node(&[], &[], Node::NONE, 0),
-    node(&[("import", 11)], &[], Node::NONE, 1),
+    node(&[("import", 11), ("addresses", 12)], &[], Node::NONE, 1),
     node(&[], &[], Node::NONE, 2),
     node(&[], &[], Node::NONE, 3),
     node(&[], &[], Node::NONE, 4),
@@ -120,6 +126,7 @@ static ROUTES: &[Node] = &[
     node(&[], &[], Node::NONE, 8),
     node(&[], &[], Node::NONE, 9),
     node(&[], &[], Node::NONE, 10),
+    node(&[], &[], Node::NONE, 11),
 ];
 pub struct Routes<A>(std::sync::Arc<A>);
 impl<A> std::fmt::Debug for Routes<A> {
@@ -203,6 +210,9 @@ fn dispatch<A: Api>(
         Operation::Login => Box::pin(call.serve(routes, Routes::api, req, login)),
         Operation::AddCustomer => {
             Box::pin(call.serve(routes, Routes::api, req, add_customer))
+        }
+        Operation::AddAddress => {
+            Box::pin(call.serve(routes, Routes::api, req, add_address))
         }
         Operation::AddClosed => {
             Box::pin(call.serve(routes, Routes::api, req, add_closed))
@@ -303,6 +313,18 @@ async fn add_customer<A: Api>(
     let req = req.read_body().await?;
     let req = req.decode()?;
     let done = req.call(api, A::add_customer).await?;
+    done.encode()
+}
+static ADD_ADDRESS_OP: OperationSpec = ::honig::op!(ops::add_address);
+async fn add_address<A: Api>(
+    api: &A,
+    routed: Routed<'_>,
+    call: OpCall<A>,
+) -> Result<::honig::Response, Box<RejectedRequest>> {
+    let req = Arrived::new(routed, call).anonymous();
+    let req = req.read_body().await?;
+    let req = req.decode()?;
+    let done = req.call(api, A::add_address).await?;
     done.encode()
 }
 static ADD_CLOSED_OP: OperationSpec = ::honig::op!(ops::add_closed);

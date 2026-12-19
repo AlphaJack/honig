@@ -1,53 +1,90 @@
 //! The parts of any `multipart/*` body: its delimiters, the headers of each part and its transfer encoding.
 
+use std::borrow::Cow;
+use std::sync::LazyLock;
+
 use bytes::Bytes;
+use memchr::memmem::Finder;
 
 use crate::base64::unbase64_mime;
 
-/// Returns the `key` parameter of a header value such as `boundary` or `name`, without its quotes. Spaces may surround
-/// the `=`. A `;` inside quotes belongs to the value. A backslash is a plain character: a browser escapes no byte of a
-/// name but LF, CR and `"`, and those as `%0A`, `%0D` and `%22` (WHATWG HTML, multipart/form-data encoding algorithm).
-fn parameter(value: &str, key: &str) -> Option<String> {
+/// Returns the first parameter of each of `keys` in a header value, such as `boundary` or `name`, without its quotes.
+/// Spaces may surround the `=`. A `;` inside quotes belongs to the value. A backslash is a plain character: a browser
+/// escapes no byte of a name but LF, CR and `"`, and those as `%0A`, `%0D` and `%22` (WHATWG HTML, multipart/form-data
+/// encoding algorithm).
+fn parameters<'v, const N: usize>(value: &'v str, keys: [&str; N]) -> [Option<&'v str>; N] {
     let mut quoted = false;
-    value
-        .split(|c| {
-            quoted ^= c == '"';
-            c == ';' && !quoted
-        })
-        .find_map(|p| {
-            let (k, v) = p.split_once('=')?;
+    let ends = memchr::memchr2_iter(b';', b'"', value.as_bytes()).filter(|at| {
+        let semicolon = value.as_bytes().get(*at) == Some(&b';');
+        quoted ^= !semicolon;
+        semicolon && !quoted
+    });
+    let mut start = 0;
+    let params = ends.chain([value.len()]).map(|end| {
+        let param = value.get(start..end).unwrap_or_default();
+        start = end + 1;
+        param
+    });
+    let pairs = params.filter_map(|p| p.split_once('=')).map(|(k, v)| (k.trim(), v));
+    first_of(pairs, keys).map(|v| {
+        v.map(|v| {
             let v = v.trim();
-            let v = v.strip_prefix('"').and_then(|v| v.strip_suffix('"')).unwrap_or(v);
-            k.trim().eq_ignore_ascii_case(key).then(|| v.to_owned())
+            v.strip_prefix('"').and_then(|v| v.strip_suffix('"')).unwrap_or(v)
         })
+    })
+}
+
+/// Returns the value of the first pair of each of `keys`, compared without case.
+fn first_of<'v, const N: usize>(
+    pairs: impl Iterator<Item = (&'v str, &'v str)>,
+    keys: [&str; N],
+) -> [Option<&'v str>; N] {
+    let mut found = [None; N];
+    for (k, v) in pairs {
+        if let Some((_, slot)) = keys.iter().zip(&mut found).find(|(key, _)| k.eq_ignore_ascii_case(key)) {
+            slot.get_or_insert(v);
+        }
+    }
+    found
 }
 
 /// Returns the `boundary` parameter of a `multipart/*` content type.
-pub(crate) fn boundary_of(content_type: &str) -> Option<String> {
-    parameter(content_type, "boundary")
+pub(crate) fn boundary_of(content_type: &str) -> Option<&str> {
+    let [boundary] = parameters(content_type, ["boundary"]);
+    boundary
 }
 
-/// One part of a multipart body.
-pub(super) struct Part {
-    /// Its headers with lowercase names.
-    pub(super) headers: Vec<(String, String)>,
+/// One part of a multipart body. Its headers and names are slices of the body.
+pub(super) struct Part<'a> {
+    /// Its header lines.
+    head: &'a str,
+    /// Its `Content-Type`.
+    pub(super) content_type: Option<&'a str>,
+    /// Its `Content-Transfer-Encoding`.
+    encoding: Option<&'a str>,
     /// The `name` of its `Content-Disposition`.
-    pub(super) name: Option<String>,
+    pub(super) name: Option<Cow<'a, str>>,
     /// The `filename` of its `Content-Disposition`.
-    pub(super) filename: Option<String>,
+    pub(super) filename: Option<Cow<'a, str>>,
     pub(super) data: Bytes,
 }
 
-impl Part {
-    /// Returns the value of header `key` if it is text.
-    pub(super) fn header(&self, key: &str) -> Option<&str> {
-        self.headers.iter().find(|(k, _)| k.eq_ignore_ascii_case(key)).map(|(_, v)| v.as_str())
+impl<'a> Part<'a> {
+    /// Returns the value of the first header `key`, compared without case.
+    pub(super) fn header(&self, key: &str) -> Option<&'a str> {
+        let [value] = first_of(headers(self.head), [key]);
+        value
     }
+}
+
+/// Returns each header line of `head` as its name and its value, both trimmed.
+fn headers(head: &str) -> impl Iterator<Item = (&str, &str)> {
+    head.lines().filter_map(|l| l.split_once(':')).map(|(k, v)| (k.trim(), v.trim()))
 }
 
 /// Returns every part of a multipart body. A part may have no headers at all. Then it is `text/plain` (RFC 2046 section
 /// 5.1.1). Errors: the body does not end with the closing delimiter of this boundary.
-pub(super) fn parts(body: &Bytes, boundary: &str) -> Result<Vec<Part>, String> {
+pub(super) fn parts<'a>(body: &'a Bytes, boundary: &str) -> Result<Vec<Part<'a>>, String> {
     let mut parts = positional_parts(body, boundary)?;
     for part in &mut parts {
         transfer_decode(part)?;
@@ -57,22 +94,22 @@ pub(super) fn parts(body: &Bytes, boundary: &str) -> Result<Vec<Part>, String> {
 
 /// Returns the bytes of a part sent with `Content-Transfer-Encoding: base64` or `quoted-printable`, decoded. In 3.2
 /// `contentEncoding` on a multipart field means that header. `7bit`, `8bit` and `binary` are as sent.
-pub(super) fn transfer_decode(part: &mut Part) -> Result<(), String> {
-    let Some(cte) = part.header("content-transfer-encoding").map(|v| v.trim().to_ascii_lowercase()) else {
+pub(super) fn transfer_decode(part: &mut Part<'_>) -> Result<(), String> {
+    let Some(cte) = part.encoding else {
         return Ok(());
     };
-    part.data = match cte.as_str() {
-        "base64" => unbase64_mime(&part.data).ok_or("a base64 part is not base64")?.into(),
-        "quoted-printable" => {
-            match encodify::qp::BODY
-                .decode(&part.data)
-                .map_err(|e| format!("a quoted-printable part is not quoted-printable: {e}"))?
-            {
-                std::borrow::Cow::Borrowed(_) => return Ok(()),
-                std::borrow::Cow::Owned(data) => data.into(),
-            }
+    part.data = if cte.eq_ignore_ascii_case("base64") {
+        unbase64_mime(&part.data).ok_or("a base64 part is not base64")?.into()
+    } else if cte.eq_ignore_ascii_case("quoted-printable") {
+        match encodify::qp::BODY
+            .decode(&part.data)
+            .map_err(|e| format!("a quoted-printable part is not quoted-printable: {e}"))?
+        {
+            Cow::Borrowed(_) => return Ok(()),
+            Cow::Owned(data) => data.into(),
         }
-        _ => return Ok(()),
+    } else {
+        return Ok(());
     };
     Ok(())
 }
@@ -80,13 +117,13 @@ pub(super) fn transfer_decode(part: &mut Part) -> Result<(), String> {
 /// Returns the parts between each `--boundary` line and the next up to the closing `--boundary--`. Spaces and tabs may
 /// follow a delimiter (RFC 2046 section 5.1.1). Errors: a line starts with `--boundary` and something else, or the
 /// closing delimiter is missing.
-fn positional_parts(body: &Bytes, boundary: &str) -> Result<Vec<Part>, String> {
+fn positional_parts<'a>(body: &'a Bytes, boundary: &str) -> Result<Vec<Part<'a>>, String> {
     let delim = ["--", boundary].concat();
     // A delimiter starts the body or a line.
     let starts: Vec<usize> = memchr::memmem::find_iter(body, delim.as_bytes())
         .filter(|at| *at == 0 || at.checked_sub(2).is_some_and(|start| body.get(start..*at) == Some(b"\r\n")))
         .collect();
-    let mut out = vec![];
+    let mut out = Vec::with_capacity(starts.len());
     for (i, at) in starts.iter().enumerate() {
         let after = body.get(at + delim.len()..).unwrap_or_default();
         if after.starts_with(b"--") {
@@ -98,7 +135,7 @@ fn positional_parts(body: &Bytes, boundary: &str) -> Result<Vec<Part>, String> {
             return Err(format!("a line starts with `--{boundary}` but is not a delimiter"));
         };
         // The line ending before the next delimiter belongs to it.
-        out.push(positional_part(&body.slice_ref(chunk.strip_suffix(b"\r\n").unwrap_or(chunk)))?);
+        out.push(positional_part(body, chunk.strip_suffix(b"\r\n").unwrap_or(chunk))?);
     }
     Err(format!("the body does not end with `--{boundary}--`"))
 }
@@ -109,39 +146,41 @@ fn unpad(text: &[u8]) -> &[u8] {
     text.get(padding..).unwrap_or_default()
 }
 
-/// Returns the part of `chunk`: its headers, a blank line and its bytes, or its bytes alone after a blank line.
-pub(super) fn positional_part(chunk: &Bytes) -> Result<Part, String> {
+/// Finds the blank line that ends the headers of a part.
+static BLANK_LINE: LazyLock<Finder<'static>> = LazyLock::new(|| Finder::new(b"\r\n\r\n"));
+
+/// Returns the part of `chunk`, a slice of `body`: its headers, a blank line and its bytes, or its bytes alone after a
+/// blank line.
+pub(super) fn positional_part<'a>(body: &Bytes, chunk: &'a [u8]) -> Result<Part<'a>, String> {
     let (head, data) = match chunk.strip_prefix(b"\r\n") {
         Some(data) => (&b""[..], data),
-        None => match memchr::memmem::find(chunk, b"\r\n\r\n") {
+        None => match BLANK_LINE.find(chunk) {
             Some(end) => {
                 (chunk.get(..end).unwrap_or_default(), chunk.get(end + "\r\n\r\n".len()..).unwrap_or_default())
             }
-            None => (&chunk[..], &b""[..]),
+            None => (chunk, &b""[..]),
         },
     };
-    let headers: Vec<(String, String)> = std::str::from_utf8(head)
-        .map_err(|e| format!("the headers of a part are not UTF-8: {e}"))?
-        .lines()
-        .filter_map(|l| l.split_once(':'))
-        .map(|(k, v)| (k.trim().to_ascii_lowercase(), v.trim().to_owned()))
-        .collect();
-    let disposition = headers.iter().find(|(k, _)| k == "content-disposition").map(|(_, v)| v.as_str());
-    let param = |key: &str| disposition.and_then(|d| parameter(d, key)).map(|n| unquote(&n));
-    let (name, filename) = (param("name"), param("filename"));
-    Ok(Part { headers, name, filename, data: chunk.slice_ref(data) })
+    let head = std::str::from_utf8(head).map_err(|e| format!("the headers of a part are not UTF-8: {e}"))?;
+    let [disposition, content_type, encoding] =
+        first_of(headers(head), ["content-disposition", "content-type", "content-transfer-encoding"]);
+    let [name, filename] =
+        disposition.map_or([None; 2], |d| parameters(d, ["name", "filename"])).map(|p| p.map(unquote));
+    Ok(Part { head, content_type, encoding, name, filename, data: body.slice_ref(data) })
 }
 
 /// Returns a `name` or `filename` that the encoder escaped as it was given.
-fn unquote(n: &str) -> String {
-    if n.contains('%') { n.replace("%22", "\"").replace("%0D", "\r").replace("%0A", "\n") } else { n.to_owned() }
+fn unquote(n: &str) -> Cow<'_, str> {
+    if n.contains('%') { n.replace("%22", "\"").replace("%0D", "\r").replace("%0A", "\n").into() } else { n.into() }
 }
 
 #[cfg(test)]
 mod tests {
+    use std::borrow::Cow;
+
     use bytes::Bytes;
 
-    use super::{parameter, parts, positional_parts, unquote};
+    use super::{Part, headers, parameters, parts, positional_parts, unquote};
 
     /// A part as both parsers see it: name, file name, headers and bytes.
     type Seen = (Option<String>, Option<String>, Vec<(String, String)>, Vec<u8>);
@@ -153,8 +192,8 @@ mod tests {
         crate::block_on(async {
             let mut out = vec![];
             while let Some(field) = form.next_field().await.ok()? {
-                let name = field.name().map(unquote);
-                let filename = field.file_name().map(unquote);
+                let name = field.name().map(|n| unquote(n).into_owned());
+                let filename = field.file_name().map(|n| unquote(n).into_owned());
                 let headers = field
                     .headers()
                     .iter()
@@ -167,8 +206,13 @@ mod tests {
     }
 
     fn own_parts(body: &[u8], boundary: &str) -> Option<Vec<Seen>> {
-        let parts = positional_parts(&Bytes::copy_from_slice(body), boundary).ok()?;
-        Some(parts.into_iter().map(|p| (p.name, p.filename, p.headers, p.data.to_vec())).collect())
+        let body = Bytes::copy_from_slice(body);
+        let parts = positional_parts(&body, boundary).ok()?;
+        let seen = |p: Part<'_>| {
+            let headers = headers(p.head).map(|(k, v)| (k.to_ascii_lowercase(), v.to_owned())).collect();
+            (p.name.map(Cow::into_owned), p.filename.map(Cow::into_owned), headers, p.data.to_vec())
+        };
+        Some(parts.into_iter().map(seen).collect())
     }
 
     /// A quoted parameter as a browser sends it, or a bare token.
@@ -265,8 +309,7 @@ mod tests {
             (r#"form-data; NAME="f""#, Some("f"), None),
         ];
         for (disposition, name, filename) in cases {
-            assert_eq!(parameter(disposition, "name").as_deref(), name, "{disposition}");
-            assert_eq!(parameter(disposition, "filename").as_deref(), filename, "{disposition}");
+            assert_eq!(parameters(disposition, ["name", "filename"]), [name, filename], "{disposition}");
         }
     }
 
@@ -276,7 +319,8 @@ mod tests {
         let two = "--X-BOUNDARY\r\nContent-Disposition: form-data; name=\"my_text_field\"\r\n\r\nabcd\r\n--X-BOUNDARY\r\n\
                    Content-Disposition: form-data; name=\"my_file_field\"; filename=\"a-text-file.txt\"\r\n\
                    Content-Type: text/plain\r\n\r\nHello world\nHello\r\nWorld\rAgain\r\n--X-BOUNDARY--\r\n";
-        let parsed = parts(&two.into(), "X-BOUNDARY").unwrap();
+        let body = two.into();
+        let parsed = parts(&body, "X-BOUNDARY").unwrap();
         assert_eq!(
             parsed.iter().map(|p| p.name.as_deref()).collect::<Vec<_>>(),
             [Some("my_text_field"), Some("my_file_field")]
@@ -294,7 +338,8 @@ mod tests {
         let one =
             "--X-BOUNDARY\r\nContent-Disposition: form-data; name=\"my_text_field\"\r\n\r\nabcd\r\n--X-BOUNDARY--\r\n";
         for preamble in ["ignored header\r\n", "\r\nignored header\r\n", "\r\n", "\r\n\r\n"] {
-            let parsed = parts(&format!("{preamble}{one}").into(), "X-BOUNDARY").unwrap();
+            let body = format!("{preamble}{one}").into();
+            let parsed = parts(&body, "X-BOUNDARY").unwrap();
             assert_eq!(&parsed[0].data[..], b"abcd", "{preamble:?}");
         }
     }

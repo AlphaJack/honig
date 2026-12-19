@@ -3865,6 +3865,83 @@ impl TryFrom<String> for CreateCustomerXTeam {
     }
 }
 ::honig::checked_str_impls!(CreateCustomerXTeam);
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct AddAddressBody {
+        pub name: String,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "not_null"
+        )]
+        pub tags: Option<Vec<String>>,
+        pub address: AddAddressBodyAddress,
+    }
+}
+impl AddAddressBody {
+    #[must_use]
+    pub fn new(name: impl Into<String>, address: AddAddressBodyAddress) -> Self {
+        Self {
+            name: name.into(),
+            tags: None,
+            address,
+        }
+    }
+}
+impl XmlShape for AddAddressBody {
+    fn xml() -> &'static XmlNode {
+        static NODE: XmlNode = XmlNode {
+            name: "AddAddressBody",
+            namespace: "",
+            prefix: "",
+            fields: &[
+                XmlField {
+                    required: true,
+                    ..XmlField::new("name")
+                },
+                XmlField {
+                    placement: Placement::List,
+                    ..XmlField::new("tags")
+                },
+                XmlField {
+                    required: true,
+                    child: Some(<AddAddressBodyAddress as XmlShape>::xml),
+                    ..XmlField::new("address")
+                },
+            ],
+        };
+        &NODE
+    }
+}
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct AddAddressBodyAddress {
+        pub street: String,
+        pub postcode: String,
+    }
+}
+impl XmlShape for AddAddressBodyAddress {
+    fn xml() -> &'static XmlNode {
+        static NODE: XmlNode = XmlNode {
+            name: "AddAddressBodyAddress",
+            namespace: "",
+            prefix: "",
+            fields: &[
+                XmlField {
+                    required: true,
+                    ..XmlField::new("street")
+                },
+                XmlField {
+                    required: true,
+                    ..XmlField::new("postcode")
+                },
+            ],
+        };
+        &NODE
+    }
+}
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum KindedIf {
     Object(IfObject),
@@ -9660,6 +9737,150 @@ pub mod builders {
                 additional_properties: std::collections::BTreeMap::new(),
             };
             super::ShipmentElseLabels::try_from(value)
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct AddAddressBody<Name = ::honig::Unset, Address = ::honig::Unset> {
+        name: Option<String>,
+        address: Option<types::AddAddressBodyAddress>,
+        tags: Option<Vec<String>>,
+        __state: ::core::marker::PhantomData<(Name, Address)>,
+    }
+    impl AddAddressBody {
+        pub const fn new() -> Self {
+            Self {
+                name: None,
+                address: None,
+                tags: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for AddAddressBody {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::AddAddressBody {
+        pub fn builder() -> AddAddressBody {
+            AddAddressBody::new()
+        }
+    }
+    impl<Name, Address> AddAddressBody<Name, Address> {
+        fn with_state<NameNext, AddressNext>(
+            self,
+        ) -> AddAddressBody<NameNext, AddressNext> {
+            AddAddressBody {
+                name: self.name,
+                address: self.address,
+                tags: self.tags,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl<Address> AddAddressBody<::honig::Unset, Address> {
+        pub fn name(
+            mut self,
+            value: impl Into<String>,
+        ) -> AddAddressBody<::honig::Set<String>, Address> {
+            self.name = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl<Name> AddAddressBody<Name, ::honig::Unset> {
+        pub fn address(
+            mut self,
+            value: impl Into<types::AddAddressBodyAddress>,
+        ) -> AddAddressBody<Name, ::honig::Set<types::AddAddressBodyAddress>> {
+            self.address = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl<Name, Address> AddAddressBody<Name, Address> {
+        pub fn tags(mut self, value: impl Into<Vec<String>>) -> Self {
+            self.tags = Some(value.into());
+            self
+        }
+    }
+    impl AddAddressBody<
+        ::honig::Set<String>,
+        ::honig::Set<types::AddAddressBodyAddress>,
+    > {
+        #[must_use]
+        pub fn build(self) -> super::AddAddressBody {
+            super::AddAddressBody {
+                name: set_value(self.name),
+                address: set_value(self.address),
+                tags: self.tags,
+            }
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct AddAddressBodyAddress<
+        Street = ::honig::Unset,
+        Postcode = ::honig::Unset,
+    > {
+        street: Option<String>,
+        postcode: Option<String>,
+        __state: ::core::marker::PhantomData<(Street, Postcode)>,
+    }
+    impl AddAddressBodyAddress {
+        pub const fn new() -> Self {
+            Self {
+                street: None,
+                postcode: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for AddAddressBodyAddress {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::AddAddressBodyAddress {
+        pub fn builder() -> AddAddressBodyAddress {
+            AddAddressBodyAddress::new()
+        }
+    }
+    impl<Street, Postcode> AddAddressBodyAddress<Street, Postcode> {
+        fn with_state<StreetNext, PostcodeNext>(
+            self,
+        ) -> AddAddressBodyAddress<StreetNext, PostcodeNext> {
+            AddAddressBodyAddress {
+                street: self.street,
+                postcode: self.postcode,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl<Postcode> AddAddressBodyAddress<::honig::Unset, Postcode> {
+        pub fn street(
+            mut self,
+            value: impl Into<String>,
+        ) -> AddAddressBodyAddress<::honig::Set<String>, Postcode> {
+            self.street = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl<Street> AddAddressBodyAddress<Street, ::honig::Unset> {
+        pub fn postcode(
+            mut self,
+            value: impl Into<String>,
+        ) -> AddAddressBodyAddress<Street, ::honig::Set<String>> {
+            self.postcode = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl AddAddressBodyAddress<::honig::Set<String>, ::honig::Set<String>> {
+        #[must_use]
+        pub fn build(self) -> super::AddAddressBodyAddress {
+            super::AddAddressBodyAddress {
+                street: set_value(self.street),
+                postcode: set_value(self.postcode),
+            }
         }
     }
     #[derive(Debug)]
