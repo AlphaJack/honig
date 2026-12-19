@@ -279,8 +279,8 @@ struct Plan {
 
 /// Generates or checks every module, or only the module `only`.
 ///
-/// the `honig` dependency serves every module. So it needs the features of every module, also when `only` writes one
-/// module. Nothing is written when it lacks one. A crate without the dependency gets its modules and a hint.
+/// Nothing is written when the `honig` dependency lacks a feature of any module, also when `only` writes one: it
+/// serves them all. A crate without the dependency gets its modules and a hint.
 fn generate_or_check(check: bool, only: Option<&str>, args: &Args) -> Result<ExitCode, Failure> {
     let manifest = settings::Manifest::load(&args.manifest)?;
     let Some(Plan { runtime, crates, selected }) = generate_modules(&manifest, only, args)? else {
@@ -356,7 +356,7 @@ fn print_diagnostics(selected: &[Module], args: &Args) {
     }
 }
 
-/// Runs `check`: fails when a module differs from what `generate` would write.
+/// Returns the exit code of `generate --check`.
 fn check_modules(selected: &[Module], args: &Args) -> ExitCode {
     let stale: Vec<String> = selected
         .iter()

@@ -162,8 +162,7 @@ pub(crate) fn format_ty(libs: &FormatLibs, f: Format) -> TokenStream {
     library_ty(libs, f).unwrap_or_else(|| text_ty(f))
 }
 
-/// Returns Honig type of the text of a format that the crate has no library type for: `::honig::UuidStr` and so
-/// on. Only text of the format is one.
+/// Returns the `runtime::Formatted` alias of `f`: `::honig::UuidStr` and so on.
 fn text_ty(f: Format) -> TokenStream {
     let name = match f {
         Format::Uuid => "UuidStr",
@@ -262,10 +261,9 @@ fn library_ty(libs: &FormatLibs, f: Format) -> Option<TokenStream> {
     }
 }
 
-/// Returns the marker in `::honig::__private::formats::format` of a format whose library type accepts more than the format allows.
-/// `jiff` accepts `2024-06-19 08:30Z` as a `date-time` and `uuid` accepts `{...}`. `None` for text, the standard
-/// library's addresses and Honig's own types: those accept only valid values. A type that the table sets parses
-/// text that Honig checked first.
+/// Returns the marker in `::honig::__private::formats::format` of a format whose library type accepts more than the
+/// format allows: that module lists them. `None` for text, the standard library's addresses and Honig's own types:
+/// those accept only valid values. A type that the table sets parses text that Honig checked first.
 fn validated_format(libs: &FormatLibs, f: Format) -> Option<Ident> {
     let checked = libs.named.contains_key(&f)
         || (libs.jiff && matches!(f, Format::DateTime | Format::DateTimeLocal | Format::TimeLocal | Format::Date))

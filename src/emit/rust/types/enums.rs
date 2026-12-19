@@ -171,9 +171,7 @@ pub(super) fn union(
     });
 }
 
-/// Returns an `anyOf` whose object branches one value can match together: a struct of one `Option` per branch. A
-/// value decodes into every branch that accepts it and fails when none does. It encodes as the properties of every
-/// branch that is set, and fails when two of them give a property different values.
+/// Returns an `anyOf` whose object branches one value can match together: a struct of one `Option` per branch.
 fn every(
     space: &Space<'_>,
     doc: &TokenStream,
@@ -240,8 +238,7 @@ pub(super) fn union_deserialize_impl(
     }
 }
 
-/// Returns `impl Deserialize` of a closed union whose branches differ by JSON kind: the branch of the value's kind
-/// decodes it straight from the deserializer, in one pass without a buffer.
+/// Returns `impl Deserialize` of a closed union whose branches differ by JSON kind, through `runtime::by_kind`.
 fn direct(space: &Space<'_>, n: &proc_macro2::Ident, u: &Union) -> TokenStream {
     let (kinds, _) = kind_arms(space, u);
     let methods = kinds.iter().flat_map(|(ks, name, vty)| {
@@ -617,9 +614,8 @@ fn in_order(
     }
 }
 
-/// Returns, per branch in `order`, how many members of the value it keeps, when two branches or more are objects. An
-/// `anyOf` tries the branch that keeps the most first: a value that matches several loses no member that one of them
-/// declares. A tie keeps the order of the names.
+/// Returns, per branch in `order`, how many members of the value it keeps (`runtime::kept_members`), when two branches
+/// or more are objects. A tie keeps the order of the names.
 fn kept_scores(
     space: &Space<'_>,
     order: &[(usize, &crate::ir::types::Variant)],

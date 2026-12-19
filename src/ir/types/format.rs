@@ -29,11 +29,9 @@ pub(crate) enum Format {
     Ipv4Cidr,
     /// `format: ipv6-cidr`.
     Ipv6Cidr,
-    /// `{type: string, format: decimal}`: a `String` that keeps every digit and is checked as a decimal.
-    /// `rust_decimal` stores 28 significant digits and `decimal` has no limit. So no library type fits it.
+    /// `{type: string, format: decimal}`: `runtime::DecimalStr`.
     Decimal,
-    /// `{type: string, format: decimal128}`: text checked as a decimal that IEEE 754 decimal128 represents exactly.
-    /// That is at most 34 significant digits within its exponent range.
+    /// `{type: string, format: decimal128}`: `runtime::Decimal128Str`.
     Decimal128,
     /// `format: email` (RFC 5321 Mailbox): `runtime::EmailStr` (Honig's `idn` feature).
     Email,
@@ -45,7 +43,7 @@ pub(crate) enum Format {
     IdnHostname,
     /// `format: http-date` (RFC 9110 section 5.6.7): a `String` checked as one of the three forms.
     HttpDate,
-    /// `format: duration` (RFC 3339 Appendix A): a `String` checked as an ISO 8601 duration.
+    /// `format: duration`: `runtime::DurationStr`.
     Duration,
     /// `format: uri-reference` (RFC 3986): a URI or a relative reference.
     UriReference,
