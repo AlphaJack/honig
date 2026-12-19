@@ -66,7 +66,7 @@ An [operation layer](layers.md) runs after the server checked the credentials, s
 
 ## Verify a signed request
 
-To verify a signed request, such as a webhook, collect the body with `honig::read_body(&mut req).await` in an operation layer, such as `tower::filter::AsyncFilterLayer::new(move |req| verify(key, req))`. The operation then decodes the same bytes:
+To verify a signed request, such as a webhook, collect the body with [`honig::read_body`](https://docs.rs/honig/latest/honig/fn.read_body.html) in an operation layer, such as `tower::filter::AsyncFilterLayer::new(move |req| verify(key, req))`:
 
 ```rust
 {{#include ../../../examples/shop/src/webhooks.rs:signed-body}}
