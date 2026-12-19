@@ -32,7 +32,6 @@ serde = { version = "1", features = ["derive"] }
 # `preserve_order`: the generator turns it on in the workspace. On here too, the crate builds the same in `-p e2e` as in
 # `--workspace`, and its allocation counts with it.
 serde_json = { version = "1", features = ["preserve_order"] }
-# Optional adapters: each feature also turns on its `honig` feature.
 reqwest = { version = "0.13", optional = true, default-features = false, features = ["rustls"] }
 axum = { version = "0.8", optional = true, default-features = false }
 ureq = { version = "3", optional = true, default-features = false }
@@ -49,14 +48,12 @@ ureq = ["dep:ureq", "honig/ureq"]
 axum = ["dep:axum"]
 
 [dev-dependencies]
-# The table that the benches print.
 bench-support = { path = "../bench-support" }
 # `tests/allocations.rs` and the benches: the cost of each kind of request.
 cost = { path = "../cost" }
 # `tests/v32_catalog` serves and calls the catalog of the example.
 shop = { path = "../../examples/shop" }
-# `assert_matches!`: the macro of std is unstable at the oldest Rust supported.
-assert_matches = "1"
+assert_matches.workspace = true
 # `tests/v32_catalog`: the shop's catalog behind tower and tower-http layers, with hyper as the server.
 tower = { version = "0.5", default-features = false, features = ["util", "limit", "load-shed", "timeout", "filter"] }
 tower-http = { version = "0.7", default-features = false, features = ["cors", "trace", "compression-gzip", "decompression-gzip"] }
@@ -99,27 +96,22 @@ honig = { version = "=0.0.8", path = "../../honig", features = ["tracing-opentel
 # The JWT test: tokens signed with Ed25519, and the key pair of the test made at run time.
 aws-lc-rs = "1"
 
-# The time of each kind of request through the generated server against a hand-rolled axum baseline.
 [[bench]]
 name = "time"
 harness = false
 
-# A roundtrip through the generated client and server against a hand-rolled client and server.
 [[bench]]
 name = "roundtrip"
 harness = false
 
-# The peak heap of each kind of request at 1 MiB and 32 MiB, against the hand-rolled baselines: `tests/cost`.
 [[bench]]
 name = "memory"
 harness = false
 
-# The time from a handler sending an event to the client receiving it, over HTTP: `benches/latency.rs`.
 [[bench]]
 name = "latency"
 harness = false
 
-# How the cost of decoding into generated types grows with the body, counted by callgrind.
 [[bench]]
 name = "scaling"
 harness = false
