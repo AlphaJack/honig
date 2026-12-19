@@ -68,7 +68,7 @@ A JSON Lines body arrives one line at a time:
 {{#include ../../../examples/shop/src/internal.rs:receive-items}}
 ```
 
-The feed keeps a `tokio::sync::broadcast` channel. The handlers that create and delete products send to it. When the client leaves, the body is dropped and the loop with it:
+The feed keeps a `tokio::sync::broadcast` channel. The handlers that create and delete products send to it. The loop runs inside [`Items::produce`](https://docs.rs/honig/latest/honig/struct.Items.html#method.produce):
 
 ```rust
 {{#include ../../../examples/shop/src/internal.rs:live-feed}}

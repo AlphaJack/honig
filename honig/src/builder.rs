@@ -1,6 +1,5 @@
-//! What generated builders share. A setter accepts anything that parses into the type of its field. A value that does
-//! not parse is kept as the first error, and `build` returns it. So a chain of setters needs one `?` and not one per
-//! field.
+//! What generated builders share. A value that does not parse is kept as the first error, and `build` returns it. So
+//! a chain of setters needs one `?` and not one per field.
 
 use std::fmt;
 

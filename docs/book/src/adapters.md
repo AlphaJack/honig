@@ -31,7 +31,7 @@ In this example we serve the shop with axum beside a route of our own, call it w
 
 ## Serve with axum
 
-`into_service()` returns a tower `Service`, an `honig::ApiService`. Give it its description's base path with `nest_service`, or make it the router's fallback to serve it at the root, as the program does. Routes of your own added with `.route(..)` still win over it. [`into_service`](https://docs.rs/honig/latest/honig/struct.Server.html#method.into_service) explains what answers a path that the description doesn't declare.
+`into_service()` returns a tower `Service`, an `honig::ApiService`, and the program makes it the router's fallback. Routes of your own added with `.route(..)` still win over it. [`into_service`](https://docs.rs/honig/latest/honig/struct.Server.html#method.into_service) explains `nest_service` and what answers a path that the description doesn't declare.
 
 ## Serve with hyper and other servers
 
@@ -71,7 +71,7 @@ The test builds the client on the stub and calls the code under test:
 
 ## Set timeouts and headers
 
-`ReqwestTransport::new` uses a default `reqwest::Client`. For a timeout, a proxy or a user agent, build your own client and pass it to `with_client`, as `client` in the program does. A transport is any tower `Service` of `http` requests, so a tower layer around it adds a header to every request, such as the request ID that the server prints.
+`ReqwestTransport::new` uses a default `reqwest::Client`. For a timeout, a proxy or a user agent, build your own client and pass it to `with_client`, as `client` in the program does. A tower layer around a [`Transport`](https://docs.rs/honig/latest/honig/trait.Transport.html) adds a header to every request, such as the request ID that the server prints.
 
 ## Turn on TLS
 

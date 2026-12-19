@@ -6,7 +6,7 @@ use crate::{Rejection, Response, message::path_and_query, server::operation::Ope
 /// The span of one request. The server records the facts of the request on it as they become known: a `tracing` layer
 /// of yours sees them when the span closes.
 ///
-/// The fields follow the HTTP server conventions of OpenTelemetry where they have a name there.
+/// Field names: <https://opentelemetry.io/docs/specs/semconv/http/http-spans/#http-server>.
 #[derive(Debug, Clone)]
 pub(crate) struct Event(tracing::Span);
 

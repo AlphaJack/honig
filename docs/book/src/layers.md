@@ -33,7 +33,7 @@ flowchart LR
     end
 ```
 
-`Server::operation_layer` adds a tower layer inside the server, between routing and the operations. A layer that wraps the server adds one outside, such as one that you add with `Router::layer` of axum.
+[`Server::operation_layer`](https://docs.rs/honig/latest/honig/struct.Server.html#method.operation_layer) adds a tower layer inside the server. A layer that wraps the server adds one outside, such as one that you add with `Router::layer` of axum.
 
 {{#include generated/operation-layer.md:5:}}
 
@@ -43,7 +43,7 @@ A rule of thumb: if the layer needs to know the operation or the sender, it goes
 {{#include ../../../examples/shop/src/layers.rs:router}}
 ```
 
-The router calls `server.errors()` before `server.into_service()`, which consumes the server. The layers outside keep the `errors` that it returns and answer in the same error schema as the operations.
+The router calls `server.errors()` before `server.into_service()`, which consumes the server. The layers outside keep the [`Server::errors`](https://docs.rs/honig/latest/honig/struct.Server.html#method.errors) that it returns.
 
 ## Find the operation in a layer
 

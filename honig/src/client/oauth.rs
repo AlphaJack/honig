@@ -420,7 +420,7 @@ struct OAuthError {
 
 /// Polls the token endpoint for a device code until the user approves (RFC 8628 section 3.4).
 ///
-/// It waits the `interval` of the code before each poll and 5 seconds more after each `slow_down`.
+/// It waits the `interval` of the code before each poll, plus `SLOW_DOWN` after each `slow_down`.
 /// Errors: a transport failure, a denied or expired code or an undecodable response.
 pub async fn exchange_device_access_token<T: Transport>(
     transport: &T,
