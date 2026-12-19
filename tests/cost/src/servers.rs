@@ -1,7 +1,7 @@
 //! The generated servers and the hand-rolled baselines on the same paths.
 
 use crate::payload::{LIMIT, READY_BYTES, SIZE, chunks, hive, items, manifest};
-use crate::{BENCH_SIZES, Path, Serves};
+use crate::{BENCH_SIZES, Path, Serves, WHOLE_PEAK};
 use honig::Blob;
 use std::sync::atomic::Ordering;
 
@@ -53,6 +53,13 @@ impl v32_multipart::api::Api for Scans {
         _: v32_multipart::api::operations::deploy::Request,
     ) -> Result<v32_multipart::api::operations::deploy::Response, v32_multipart::api::ApiError> {
         unused()
+    }
+    async fn place_order(
+        &self,
+        req: v32_multipart::api::operations::place_order::Request,
+    ) -> Result<v32_multipart::api::operations::place_order::Response, v32_multipart::api::ApiError> {
+        std::hint::black_box(req.params.body.skus.len() + req.params.body.quantities.len());
+        Ok(v32_multipart::api::operations::place_order::Response::NoContent)
     }
 }
 
@@ -241,6 +248,13 @@ impl v32_validation::api::Api for Members {
     ) -> Result<v32_validation::api::operations::add_customer::Response, v32_validation::api::ApiError> {
         Ok(v32_validation::api::operations::add_customer::Response::Created)
     }
+    async fn add_address(
+        &self,
+        req: v32_validation::api::operations::add_address::Request,
+    ) -> Result<v32_validation::api::operations::add_address::Response, v32_validation::api::ApiError> {
+        std::hint::black_box(req.params.body);
+        Ok(v32_validation::api::operations::add_address::Response::Created)
+    }
     async fn add_badge(
         &self,
         _: v32_validation::api::operations::add_badge::Request,
@@ -318,6 +332,34 @@ async fn baseline_scan(mut form: Multipart) -> StatusCode {
     if !scanned {
         return StatusCode::BAD_REQUEST;
     }
+    StatusCode::NO_CONTENT
+}
+
+/// What the order form schema asks: a `buyer`, a boolean `gift` if sent, and `skus` and `quantities` each one part per
+/// line, each quantity an integer from 1.
+async fn baseline_order_form(mut form: Multipart) -> StatusCode {
+    let (mut buyer, mut gift, mut skus, mut quantities) = (None, None, vec![], vec![]);
+    while let Ok(Some(field)) = form.next_field().await {
+        let name = field.name().unwrap_or_default().to_owned();
+        let Ok(text) = field.text().await else { return StatusCode::BAD_REQUEST };
+        match name.as_str() {
+            "buyer" => buyer = Some(text),
+            "gift" => match text.parse::<bool>() {
+                Ok(g) => gift = Some(g),
+                Err(_) => return StatusCode::BAD_REQUEST,
+            },
+            "skus" => skus.push(text),
+            "quantities" => match text.parse::<i64>() {
+                Ok(q) if q >= 1 => quantities.push(q),
+                _ => return StatusCode::BAD_REQUEST,
+            },
+            _ => {}
+        }
+    }
+    if buyer.is_none() || skus.is_empty() || quantities.is_empty() {
+        return StatusCode::BAD_REQUEST;
+    }
+    std::hint::black_box((buyer, gift, skus.len() + quantities.len()));
     StatusCode::NO_CONTENT
 }
 
@@ -467,6 +509,24 @@ struct Member {
     name: String,
     age: Option<i64>,
     tier: Tier,
+}
+
+/// The fields of the address form as their schema and encoding ask: `name`, `tags` as one comma-separated field and
+/// `address` as `address[street]` and `address[postcode]`.
+async fn baseline_address(axum::Form(pairs): axum::Form<Vec<(String, String)>>) -> StatusCode {
+    let (mut name, mut tags, mut street, mut postcode) = (None, None, None, None);
+    for (k, v) in pairs {
+        match k.as_str() {
+            "name" => name = Some(v),
+            "tags" => tags = Some(v.split(',').map(str::to_owned).collect::<Vec<_>>()),
+            "address[street]" => street = Some(v),
+            "address[postcode]" => postcode = Some(v),
+            _ => {}
+        }
+    }
+    let (Some(name), Some(street), Some(postcode)) = (name, street, postcode) else { return StatusCode::BAD_REQUEST };
+    std::hint::black_box((name, tags, street, postcode));
+    StatusCode::CREATED
 }
 
 /// What the `Customer` schema asks of the fields that the form sends: `name` 2 to 10 characters from an uppercase letter,
@@ -653,7 +713,7 @@ async fn baseline_claim(headers: axum::http::HeaderMap, body: Bytes) -> StatusCo
 /// The hand-rolled baselines on the same paths, nested under the same prefixes: nesting costs axum a few allocations.
 pub fn baseline() -> Router {
     Router::new()
-        .nest("/mp", Router::new().route("/scans", post(baseline_scan)))
+        .nest("/mp", Router::new().route("/scans", post(baseline_scan)).route("/orders", post(baseline_order_form)))
         .nest("/up", Router::new().route("/files/{name}", put(baseline_put)))
         .nest(
             "/dl",
@@ -671,6 +731,7 @@ pub fn baseline() -> Router {
             "/val",
             Router::new()
                 .route("/customers/import", post(baseline_member))
+                .route("/customers/addresses", post(baseline_address))
                 .route("/orders", post(baseline_order))
                 .route("/documents", post(baseline_document))
                 .route("/returns", post(baseline_return))
@@ -694,6 +755,7 @@ pub fn bare(size: usize) -> (impl Serves, Router, Path) {
         body: Bytes::new(),
         max_allocs: [1.0; BENCH_SIZES.len()],
         max_time: [1.8, 1.3, 1.15, 1.15],
+        max_peak: WHOLE_PEAK,
         streamed: false,
         refused: false,
     };

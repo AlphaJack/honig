@@ -77,6 +77,30 @@ paths:
       responses:
         "201":
           description: Created.
+  # A form whose fields decode like query parameters: the styled form of the time bench.
+  /customers/addresses:
+    post:
+      operationId: addAddress
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [name, address]
+              properties:
+                name: {type: string}
+                tags: {type: array, items: {type: string}}
+                address:
+                  type: object
+                  required: [street, postcode]
+                  properties: {street: {type: string}, postcode: {type: string}}
+            encoding:
+              tags: {style: form, explode: false}
+              address: {style: deepObject, explode: true}
+      responses:
+        "201":
+          description: Created.
   # A closed object is closed in every media type: an unknown field is a bad request.
   /closed:
     post:

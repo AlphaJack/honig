@@ -20,6 +20,7 @@ struct Store {
     icon: Mutex<Option<ops::put_icon::Params>>,
     scan: Mutex<Option<ops::upload_scan::Params>>,
     deploy: Mutex<Option<ops::deploy::Params>>,
+    order: Mutex<Option<ops::place_order::Params>>,
 }
 
 impl api::Api for Store {
@@ -30,6 +31,10 @@ impl api::Api for Store {
     async fn deploy(&self, req: ops::deploy::Request) -> Result<ops::deploy::Response, api::ApiError> {
         *self.deploy.lock().unwrap() = Some(req.params);
         Ok(ops::deploy::Response::NoContent)
+    }
+    async fn place_order(&self, req: ops::place_order::Request) -> Result<ops::place_order::Response, api::ApiError> {
+        *self.order.lock().unwrap() = Some(req.params);
+        Ok(ops::place_order::Response::NoContent)
     }
     async fn upload_scan(&self, req: ops::upload_scan::Request) -> Result<ops::upload_scan::Response, api::ApiError> {
         *self.scan.lock().unwrap() = Some(req.params);

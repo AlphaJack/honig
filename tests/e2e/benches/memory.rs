@@ -1,7 +1,7 @@
 //! The memory bench of a pull request: the peak heap of a request, generated against its hand-rolled axum baseline at 1
 //! MiB and 32 MiB, after both answer alike. A kind that streams its body must keep no more than [`STREAMED_PEAK`]
 //! whatever the size: a change that buffers the whole body shows here while its time may look fine. A kind buffered
-//! whole may keep up to [`WHOLE_RATIO`] times what its baseline keeps, or any heap below that same limit. Allocations
+//! whole may keep up to its `max_peak` times what its baseline keeps, or any heap below that same limit. Allocations
 //! and the frames of the response body are shown beside the peak: `tests/allocations.rs` judges allocations, and the
 //! frames explain a streamed body (each is at least one write over a socket). `benches/time.rs` judges time.
 //!
@@ -20,8 +20,6 @@ static GLOBAL: bench_support::counting::Counting = bench_support::counting::Coun
 const SIZES: [usize; 2] = [1 << 20, 32 << 20];
 /// The most heap in KiB that a streamed kind may keep.
 const STREAMED_PEAK: isize = 1024;
-/// How many times its baseline's peak a kind buffered whole may keep.
-const WHOLE_RATIO: f64 = 1.05;
 
 /// The table of the bench: per kind and size in KiB, the peak heap of both sides in KiB, then the allocations and the
 /// frames of both sides, each with the ratio that is judged and its limit.
@@ -75,7 +73,7 @@ fn judged(
     let allocs_ratio = ratio(head.allocs, base.allocs);
     let mut failed = vec![];
     // A peak below the cap always passes: a few KiB more than the baseline is a ratio, not a cost.
-    let peak_ok = head.peak <= STREAMED_PEAK || (!streamed && peak_ratio <= WHOLE_RATIO);
+    let peak_ok = head.peak <= STREAMED_PEAK || (!streamed && peak_ratio <= path.max_peak);
     if !peak_ok {
         failed.push("peak");
     }
@@ -94,7 +92,7 @@ fn judged(
         base.peak.to_string(),
         bench_support::results::shown(main_peak, 0),
         if streamed { unjudged() } else { format!("{peak_ratio:.2}") },
-        if streamed { unjudged() } else { format!("{WHOLE_RATIO:.2}") },
+        if streamed { unjudged() } else { format!("{:.2}", path.max_peak) },
         head.allocs.to_string(),
         base.allocs.to_string(),
         bench_support::results::shown(main_allocs, 0),
@@ -118,7 +116,7 @@ fn main() -> ExitCode {
     let sizes = if given.is_empty() { SIZES.to_vec() } else { given };
     let runtime = cost::runtime();
     println!(
-        "peak: streamed at most {STREAMED_PEAK} KiB, buffered whole at most {WHOLE_RATIO} times the baseline or \
+        "peak: streamed at most {STREAMED_PEAK} KiB, buffered whole at most its budget times the baseline or \
          {STREAMED_PEAK} KiB; allocations: at most the kind's budget times the baseline; frames: streamed at most the \
          baseline's"
     );

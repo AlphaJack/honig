@@ -78,6 +78,24 @@ paths:
                 scan: {type: string, contentEncoding: base64}
       responses:
         "204": {description: Stored.}
+  /orders:
+    post:
+      operationId: placeOrder
+      requestBody:
+        required: true
+        description: Parts of one name are a list. The time bench sends a `skus` and a `quantities` part per line.
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [buyer, skus, quantities]
+              properties:
+                buyer: {type: string}
+                gift: {type: boolean}
+                skus: {type: array, items: {type: string}}
+                quantities: {type: array, items: {type: integer, minimum: 1}}
+      responses:
+        "204": {description: Placed.}
   /deploy:
     post:
       operationId: deploy

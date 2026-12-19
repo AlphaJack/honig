@@ -176,7 +176,12 @@ fn declared<'t>(types: &[(&'t str, &'t str)], path: &str) -> Option<&'t str> {
 }
 
 fn is_multipart(ct: &str) -> bool {
-    ct.trim_start().to_ascii_lowercase().starts_with("multipart/")
+    starts_with_ignore_case(ct.trim_start(), "multipart/")
+}
+
+/// Does `text` start with `prefix`, ignoring ASCII case?
+fn starts_with_ignore_case(text: &str, prefix: &str) -> bool {
+    text.as_bytes().get(..prefix.len()).is_some_and(|start| start.eq_ignore_ascii_case(prefix.as_bytes()))
 }
 
 /// Returns the header lines and the bytes of one `form-data` part named `name` (encodings at `path`) `depth` bodies
@@ -314,23 +319,25 @@ pub fn multipart_decode<T: DeserializeOwned, S: DecodeSide>(
 fn multipart_decode_in<T: DeserializeOwned>(content_type: &str, body: &Bytes) -> Result<T, DecodeError> {
     let boundary =
         boundary_of(content_type).ok_or_else(|| DecodeError::malformed(body, "multipart body without boundary"))?;
-    let value = parts_value(body, &boundary, 0).map_err(|e| DecodeError::malformed(body, e))?;
+    let value = parts_value(body, boundary, 0).map_err(|e| DecodeError::malformed(body, e))?;
     raw_parts(|| T::deserialize(Coerce(value))).map_err(|e| DecodeError::invalid(body, e))
 }
 
 /// Returns the parts of a multipart body. That is an object of the named ones or else a list.
 /// A `multipart/*` part is decoded in the same way one level down.
 fn parts_value(body: &Bytes, boundary: &str, depth: usize) -> Result<Value, String> {
+    const JSON: &[u8] = b"json";
     let mut named = Map::new();
     let mut list = vec![];
     for part in parts(body, boundary)? {
-        let raw_type = part.header("content-type").unwrap_or("");
-        let part_type = raw_type.to_ascii_lowercase();
-        let nested = is_multipart(&part_type).then(|| boundary_of(raw_type)).flatten().filter(|_| depth < MAX_NESTING);
+        let part_type = part.content_type.unwrap_or("");
+        let nested = is_multipart(part_type).then(|| boundary_of(part_type)).flatten().filter(|_| depth < MAX_NESTING);
         let value = if let Some(b) = nested {
-            parts_value(&part.data, &b, depth + 1)?
+            parts_value(&part.data, b, depth + 1)?
         } else {
-            let textual = part_type.is_empty() || part_type.starts_with("text/") || part_type.contains("json");
+            let textual = part_type.is_empty()
+                || starts_with_ignore_case(part_type, "text/")
+                || part_type.as_bytes().windows(JSON.len()).any(|w| w.eq_ignore_ascii_case(JSON));
             // A file or a binary part is never text: no UTF-8 pass over its bytes.
             let text = (textual && part.filename.is_none()).then(|| crate::text::utf8(&part.data)).flatten();
             match text {
@@ -338,12 +345,12 @@ fn parts_value(body: &Bytes, boundary: &str, depth: usize) -> Result<Value, Stri
                 None => Value::String(raw_mark(
                     &part.data,
                     part.filename.as_deref(),
-                    Some(raw_type).filter(|t| !t.is_empty()),
+                    Some(part_type).filter(|t| !t.is_empty()),
                 )),
             }
         };
         match part.name {
-            Some(name) => push_multi(&mut named, name, value),
+            Some(name) => push_multi(&mut named, name.into_owned(), value),
             None => list.push(value),
         }
     }
@@ -352,7 +359,7 @@ fn parts_value(body: &Bytes, boundary: &str, depth: usize) -> Result<Value, Stri
 
 /// Returns the `header` of the first `multipart/form-data` part named `name`.
 pub fn part_header(content_type: &str, body: &[u8], name: &str, header: &str) -> Option<String> {
-    parts(&Bytes::copy_from_slice(body), &boundary_of(content_type)?)
+    parts(&Bytes::copy_from_slice(body), boundary_of(content_type)?)
         .ok()?
         .into_iter()
         .find(|p| p.name.as_deref() == Some(name))
