@@ -614,7 +614,9 @@ struct ReturnRecord {
 async fn baseline_return(headers: axum::http::HeaderMap, body: Bytes) -> StatusCode {
     match json_body::<ReturnBody>(&headers, &body) {
         Some(r) if r.refund.is_some() != r.exchange.is_some() => {
-            std::hint::black_box(&r.records);
+            for record in &r.records {
+                std::hint::black_box((record.uid, &record.title, record.price, &record.tags));
+            }
             StatusCode::CREATED
         }
         _ => StatusCode::BAD_REQUEST,

@@ -7,7 +7,7 @@ use serde::de::{self, DeserializeOwned, Deserializer, Visitor};
 use serde::{Serialize, Serializer};
 use serde_json::{Map, Value};
 
-use super::to_value;
+use crate::error::to_value;
 use crate::text::{DecodeError, DecodeSide};
 use crate::{ClientError, coerce::Coerce};
 

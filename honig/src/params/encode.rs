@@ -9,7 +9,7 @@ use super::{Serialization, Style, pct_path, percent_encode, push_pct, push_pct_p
 use crate::auth::add_cookie;
 use crate::scalar::{scalar_ref, scalar_text};
 use crate::text::push_all;
-use crate::{ClientError, Request, codec::to_value};
+use crate::{ClientError, Request, error::to_value};
 
 /// Encodes a path parameter. Returns the percent-encoded segment text.
 /// Errors: the value does not encode.

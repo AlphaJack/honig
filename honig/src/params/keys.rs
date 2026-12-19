@@ -58,7 +58,7 @@ struct Names {
 impl Names {
     fn value<T: Serialize + ?Sized>(&self, v: &T) -> Result<serde_json::Value, NoObject> {
         if self.values {
-            crate::codec::to_value(v).map_err(|e| NoObject(Some(e.to_string())))
+            crate::error::to_value(v).map_err(|e| NoObject(Some(e.to_string())))
         } else {
             Ok(serde_json::Value::Null)
         }

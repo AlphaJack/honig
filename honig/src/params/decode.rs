@@ -10,7 +10,7 @@ use super::cookie_pairs;
 use super::{EmptyValue, Explode, Query, QueryMedia, Shape, Style, form_text, parse_query, pct_decode};
 use crate::json::push_multi;
 use crate::message::lines;
-use crate::{ClientError, Rejection, coerce::Coerce, coerce::CoerceError, codec::to_value};
+use crate::{ClientError, Rejection, coerce::Coerce, coerce::CoerceError, error::to_value};
 
 /// Splits a parameter value in its style. `None` for an object member without `=` or a list of names and values
 /// that ends on a name.

@@ -10,8 +10,8 @@ use serde_json::{Map, Value};
 use super::parts::{boundary_of, parts};
 use crate::base64::base64;
 use crate::binary::{raw_mark, raw_part, raw_parts};
+use crate::error::to_value;
 use crate::json::push_multi;
-use super::to_value;
 #[cfg(feature = "xml")]
 use crate::media::is_xml_media;
 use crate::media::media_essence;

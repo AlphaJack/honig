@@ -176,6 +176,7 @@ pub mod __private {
     pub use crate::client::transport::*;
     pub use crate::codec::*;
     pub use crate::coerce::*;
+    pub use crate::error::to_value;
     pub use crate::error::{not_implemented, unexpected_status};
     pub use crate::exact::{compare, is_multiple};
     pub use crate::header::{browser_refuses, header_text};
