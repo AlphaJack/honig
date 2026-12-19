@@ -194,14 +194,77 @@ pub mod hive_lines {
 }
 pub mod hive_updates {
     use ::honig::__private::{
-        ClientCredentials, EncodeResponse, apply_auth, new_request, new_response,
-        set_items,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
+        Serialization, Style, apply_auth, encode_path, new_request, new_response,
+        path_param, set_items,
     };
     use ::honig::http;
     use super::super::types;
     pub const NAME: &str = "hive_updates";
     pub const METHOD: &str = "GET";
-    pub const PATH: &str = "/hives/updates";
+    pub const PATH: &str = "/hives/{hive}/updates";
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct Params {
+        pub hive: String,
+    }
+    impl Params {
+        #[must_use]
+        pub fn new(hive: impl Into<String>) -> Self {
+            Self { hive: hive.into() }
+        }
+    }
+    pub mod builders {
+        use ::honig::__private::set_value;
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<Hive = ::honig::Unset> {
+            hive: Option<String>,
+            __state: ::core::marker::PhantomData<(Hive,)>,
+        }
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    hive: None,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
+            }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl<Hive> Params<Hive> {
+            fn with_state<HiveNext>(self) -> Params<HiveNext> {
+                Params {
+                    hive: self.hive,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Params<::honig::Unset> {
+            pub fn hive(
+                mut self,
+                value: impl Into<String>,
+            ) -> Params<::honig::Set<String>> {
+                self.hive = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl Params<::honig::Set<String>> {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    hive: set_value(self.hive),
+                }
+            }
+        }
+    }
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub enum Response {
         /// learn.openapis.org Sequential Media Types: an event with an `id` and an object `data`, both optional. It is written field by field even when `id` is absent.
@@ -230,13 +293,19 @@ pub mod hive_updates {
             Self::Ok(body)
         }
     }
-    pub type Request = ::honig::HandlerRequest<(), (), super::Operation>;
-    pub fn encode_request(
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
+    ::honig::value_arg!(String;);
+    ::honig::built_arg!(String);
+    pub fn encode_request<'p>(
         base_url: &str,
+        p: impl IntoArg<'p, Params>,
         credentials: &impl ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
+        let p = IntoArg::into_arg(p);
         let mut path = String::from(base_url);
-        path.push_str("/hives/updates");
+        path.push_str("/hives/");
+        path.push_str(&encode_path("hive", &p.hive, Serialization::SIMPLE)?);
+        path.push_str("/updates");
         let query = Vec::new();
         let mut req = new_request("GET", path, query)?;
         req.headers_mut()
@@ -246,6 +315,16 @@ pub mod hive_updates {
             );
         apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
+    }
+    impl DecodeRequest for Params {
+        fn decode_request(
+            incoming: DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let DecoderInput { captures, .. } = incoming;
+            Ok(Self {
+                hive: path_param(captures, 0, Style::Simple, "/path/hive")?,
+            })
+        }
     }
     impl EncodeResponse for Response {
         fn encode_response(

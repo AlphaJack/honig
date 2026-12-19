@@ -170,6 +170,7 @@ impl Client {
     }
     pub async fn hive_updates(
         &self,
+        p: impl IntoArg<'_, ops::hive_updates::Params>,
     ) -> Result<
         ::honig::Streamed<
             ::honig::ItemStream<types::HiveUpdatesOkItem>,
@@ -181,7 +182,7 @@ impl Client {
             .credentials
             .resolve(&[], ops::Operation::HiveUpdates)
             .await?;
-        let mut req = ops::hive_updates::encode_request(&self.base_url, &credentials)?
+        let mut req = ops::hive_updates::encode_request(&self.base_url, p, &credentials)?
             .map(::honig::Body::new);
         propagate_trace(&mut req);
         let limit = self.max_pattern_time;
