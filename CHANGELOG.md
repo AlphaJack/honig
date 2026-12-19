@@ -1,5 +1,68 @@
 # Changelog
 
+## [0.0.9](https://github.com/AlphaJack/honig/compare/v0.0.8...v0.0.9) - 2026-12-19
+
+### Added
+
+#### Generator
+
+- **Breaking:** Read the status code and headers of the http binding of an AsyncAPI message ([#1651](https://github.com/AlphaJack/honig/pull/1651))
+
+### Fixed
+
+#### Runtime
+
+- Export MaybeSync beside MaybeSend ([#1655](https://github.com/AlphaJack/honig/pull/1655))
+- Export Presented, which presented() returns ([#1645](https://github.com/AlphaJack/honig/pull/1645))
+- Keep every digit of a decimal in a JSON body with simd ([#1606](https://github.com/AlphaJack/honig/pull/1606))
+- Decode a whole float in the free-form JSON of a union as an integer with simd ([#1604](https://github.com/AlphaJack/honig/pull/1604))
+- Pass the end and length of a request body through HyperUpgrades ([#1601](https://github.com/AlphaJack/honig/pull/1601))
+
+#### Generator
+
+- **Breaking:** Leave out an AsyncAPI HTTP send whose method makes a request ([#1657](https://github.com/AlphaJack/honig/pull/1657))
+- **Breaking:** Give each scheme of a security alternative its own field ([#1613](https://github.com/AlphaJack/honig/pull/1613))
+- **Breaking:** Return &str and &[T] from the getter of a property that every union branch has ([#1612](https://github.com/AlphaJack/honig/pull/1612))
+- Keep the description, tags and externalDocs of an AsyncAPI HTTP operation ([#1667](https://github.com/AlphaJack/honig/pull/1667))
+- Warn when the HTTP servers of an AsyncAPI channel list different security ([#1658](https://github.com/AlphaJack/honig/pull/1658))
+- Accept a boolean additionalProperties in the query and headers of an AsyncAPI binding ([#1656](https://github.com/AlphaJack/honig/pull/1656))
+- Allow clippy's enum_variant_names where variants share a word ([#1610](https://github.com/AlphaJack/honig/pull/1610))
+
+### Optimized
+
+#### Runtime
+
+- Decode JSON with sonic-rs only where its SIMD is compiled in ([#1694](https://github.com/AlphaJack/honig/pull/1694))
+- Build jiff with perf-inline ([#1697](https://github.com/AlphaJack/honig/pull/1697))
+- Read no clock when a waiting sleep is polled before any timer fired ([#1615](https://github.com/AlphaJack/honig/pull/1615))
+- Look up Accept and Content-Length once and check a Host by table ([#1608](https://github.com/AlphaJack/honig/pull/1608))
+- Store less in the future of each request ([#1607](https://github.com/AlphaJack/honig/pull/1607))
+- Store each argument once in the futures that serve a request ([#1605](https://github.com/AlphaJack/honig/pull/1605))
+- Keep a query name or value without + or % as it was sent ([#1602](https://github.com/AlphaJack/honig/pull/1602))
+
+#### Generator
+
+- Buffer a union member by member in one pass ([#1693](https://github.com/AlphaJack/honig/pull/1693))
+- Decode a union whose branches differ by JSON kind in one pass ([#1681](https://github.com/AlphaJack/honig/pull/1681))
+
+### Changed
+
+- **Breaking:** Remove ClientAddr, client_addr and the axum feature ([#1643](https://github.com/AlphaJack/honig/pull/1643))
+- **Breaking:** Rename SatisfiedSecurity to SecurityRequirement ([#1637](https://github.com/AlphaJack/honig/pull/1637))
+- **Breaking:** Rename ByteStream::is_some to is_present ([#1638](https://github.com/AlphaJack/honig/pull/1638))
+- **Breaking:** Rename media to media_type in Blob, Binary, the errors and the generated Params ([#1635](https://github.com/AlphaJack/honig/pull/1635))
+
+#### Runtime
+
+- **Breaking:** Rename the close codes after the IANA registry of RFC 6455 ([#1641](https://github.com/AlphaJack/honig/pull/1641))
+- **Breaking:** Rename Pending to BoxFuture ([#1629](https://github.com/AlphaJack/honig/pull/1629))
+- **Breaking:** Move HyperUpgrades to websocket::hyper::Handoff, as an upgraded connection is handed off ([#1625](https://github.com/AlphaJack/honig/pull/1625))
+- **Breaking:** Make five methods that only the runtime calls crate-private ([#1652](https://github.com/AlphaJack/honig/pull/1652))
+- **Breaking:** Remove Items::produce_events and SetCookie::is_hidden, and make Refreshing::new crate-private ([#1654](https://github.com/AlphaJack/honig/pull/1654))
+- **Breaking:** Rename ItemSink to Sender ([#1633](https://github.com/AlphaJack/honig/pull/1633))
+- **Breaking:** Rename Rejection::ForeignOrigin to CrossOrigin ([#1632](https://github.com/AlphaJack/honig/pull/1632))
+- **Breaking:** Rename Items::heartbeat to keep_alive ([#1630](https://github.com/AlphaJack/honig/pull/1630))
+
 ## [0.0.8](https://github.com/AlphaJack/honig/compare/v0.0.7...v0.0.8) - 2026-12-17
 
 ### Added
