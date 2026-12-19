@@ -20,7 +20,7 @@ jobs:
           git worktree add old 314fe216c^
           grep -m1 "model name" /proc/cpuinfo
           for flags in "" "-C target-cpu=x86-64-v3 -C target-feature=+pclmulqdq"; do
-            for v in old new; do
+            for v in new; do
               echo "== $v [$flags]"
               RUSTFLAGS="$flags" CARGO_TARGET_DIR="target-$v-${#flags}" cargo run -q --release --manifest-path "probe/$v/Cargo.toml"
             done

@@ -30,13 +30,13 @@ pub(crate) fn reread<'de, R, E>(
 
 /// Returns `text` decoded, `None` when it does not fit `T`. Integral floats are integers, as JSON Schema says. It builds
 /// no error message.
-pub(crate) fn fits<'de, T: Deserialize<'de>>(text: &'de [u8]) -> Option<T> {
+pub fn fits<'de, T: Deserialize<'de>>(text: &'de [u8]) -> Option<T> {
     read(text, true, |d| T::deserialize(crate::integral::Ints(d, text))).ok()
 }
 
 /// Creates `text` decoded, as [`fits`] does.
 /// Errors: the text is no JSON, or its JSON does not fit `T`, as [`reread`] says: its message quotes none of the text.
-pub(crate) fn from_slice<'de, T: Deserialize<'de>>(text: &'de [u8]) -> Result<T, serde_json::Error> {
+pub fn from_slice<'de, T: Deserialize<'de>>(text: &'de [u8]) -> Result<T, serde_json::Error> {
     fits(text).map_or_else(
         || {
             reread(text, |d| {
