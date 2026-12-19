@@ -144,8 +144,34 @@ paths:
       responses:
         "201":
           description: Created.
+  # A refund or an exchange whose branch does not declare its tag: the union response of the time bench.
+  /returns/latest:
+    get:
+      operationId: latestReturn
+      responses:
+        "200":
+          description: The latest return.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/ReturnStatus'}}
 components:
   schemas:
+    ReturnStatus:
+      discriminator: {propertyName: kind}
+      oneOf: [{$ref: '#/components/schemas/Refunded'}, {$ref: '#/components/schemas/Exchanged'}]
+    Refunded:
+      type: object
+      required: [refund, records]
+      properties:
+        kind: {const: Refunded}
+        refund: {type: integer}
+        records: {type: array, items: {$ref: '#/components/schemas/ReturnRecord'}}
+    Exchanged:
+      type: object
+      required: [exchange, records]
+      properties:
+        kind: {const: Exchanged}
+        exchange: {type: integer}
+        records: {type: array, items: {$ref: '#/components/schemas/ReturnRecord'}}
     # Its branches differ by JSON kind: a value goes to the branch of its kind.
     Document:
       oneOf:

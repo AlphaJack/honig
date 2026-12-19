@@ -55,11 +55,7 @@ pub fn serialize_tagged<T: Serialize + ?Sized, S: serde::Serializer>(
     tag: &str,
     s: S,
 ) -> Result<S::Ok, S::Error> {
-    let mut j = serde_json::to_value(v).map_err(serde::ser::Error::custom)?;
-    if let Value::Object(m) = &mut j {
-        m.insert(property.to_owned(), Value::String(tag.to_owned()));
-    }
-    Serialize::serialize(&j, s)
+    crate::member::WithMember { value: v, name: property, member: tag }.serialize(s)
 }
 
 /// Returns the error of a text that is none of `allowed`.

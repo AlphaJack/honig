@@ -258,6 +258,18 @@ impl api::Api for Customers {
         self.claims.lock().unwrap().push(req.params.body);
         Ok(ops::submit_claim::Response::Created)
     }
+    async fn latest_return(
+        &self,
+        _: ops::latest_return::Request,
+    ) -> Result<ops::latest_return::Response, api::ApiError> {
+        let record = types::ReturnRecord {
+            uid: Some(1),
+            title: Some("Panel".to_owned()),
+            price: Some(19.5),
+            tags: Some(vec!["gift".to_owned()]),
+        };
+        Ok(ops::latest_return::Response::Ok(types::Refunded::new(4, vec![record]).into()))
+    }
 }
 
 async fn post(path: &str, media: &str, body: Vec<u8>) -> api::Response {
@@ -388,6 +400,20 @@ async fn a_claim_is_picked_by_its_kind() {
         assert_eq!(refund.records[0].title.as_deref(), Some("Panel \"Nova\""));
         assert_eq!(exchange.size, "L");
     });
+}
+
+/// A branch whose struct does not declare its tag is written with the tag after its fields, and decodes back.
+#[tokio::test]
+async fn a_return_without_its_tag_gets_it_written() {
+    let service = api::Server::new(Customers::default()).into_service();
+    let resp = service.clone().handle(new_request("GET", "/returns/latest".to_owned(), vec![]).unwrap()).await;
+    assert_eq!(
+        String::from_utf8_lossy(resp.body().bytes()),
+        r#"{"refund":4,"records":[{"uid":1,"title":"Panel","price":19.5,"tags":["gift"]}],"kind":"Refunded"}"#
+    );
+    let client = api::Client::new("", service).unwrap();
+    let latest = client.latest_return().await.unwrap();
+    assert_matches!(latest, ops::latest_return::Response::Ok(types::ReturnStatus::Refunded(r)) => assert_eq!(r.refund, 4));
 }
 
 async fn send(query: &str, team: &str, body: &serde_json::Value) -> api::Response {
