@@ -1,0 +1,14 @@
+Generate the modules set in Cargo.toml files
+
+Usage: cargo honig generate [OPTIONS] [MODULE]
+
+Arguments:
+  [MODULE]  Only this module of [package.metadata.honig]
+
+Options:
+  -p, --package <PACKAGE>     Only this workspace member
+      --check                 Write nothing: fail when a module is stale
+      --deny-warnings         Fail on a warning as on an error
+  -m, --manifest-path <PATH>  Cargo.toml to use [default: Cargo.toml]
+  -q, --quiet                 Only print errors
+  -h, --help                  Print help

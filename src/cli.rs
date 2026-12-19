@@ -17,7 +17,13 @@ use crate::settings;
 #[derive(Parser)]
 #[command(name = env!("CARGO_PKG_NAME"), bin_name = "cargo honig", version, arg_required_else_help = true)]
 #[command(about = concat!("cargo honig: ", env!("CARGO_PKG_DESCRIPTION")))]
-#[command(after_help = concat!("Settings of a module: ", env!("CARGO_PKG_HOMEPAGE"), "/settings.html"))]
+#[command(after_help = concat!(
+    "Exit codes:\n",
+    "  0  Success\n",
+    "  1  The description or the generated code is wrong\n",
+    "  2  The command line or a file around the description, such as Cargo.toml, is wrong\n\n",
+    "Settings of a module: ", env!("CARGO_PKG_HOMEPAGE"), "/settings.html"
+))]
 struct Cli {
     #[command(subcommand)]
     command: Command,
@@ -33,6 +39,7 @@ struct Cli {
 enum Command {
     /// Add a module to Cargo.toml and print the `cargo add` lines that the crate needs
     Init {
+        /// The description file
         spec: String,
         /// The module to add
         #[arg(long, default_value = settings::DEFAULT_MODULE)]
@@ -563,9 +570,6 @@ fn init(spec: &str, module: &str, args: &Args) -> Result<ExitCode, Failure> {
 }
 
 /// Runs `cargo honig` with `args`, the command line after the name of the program.
-///
-/// The exit code is 2 when the command line or the files around the description are wrong. It is 1 when the
-/// description or the generated code is wrong.
 pub fn run(args: impl IntoIterator<Item = String>) -> ExitCode {
     let mut args: Vec<String> = args.into_iter().collect();
     // Cargo runs `cargo-<name> <name> <args>` for `cargo <name> <args>`.
@@ -604,11 +608,12 @@ fn print_failure(e: &Failure, manifest: &Path) {
     }
 }
 
-/// Returns the command's `--help`. Unwrapped: a dependency that turns on the `wrap_help` of clap would wrap it to the
+/// Returns the `--help` of `cargo honig`, or of its `command`. Unwrapped: a dependency that turns on the `wrap_help` of clap would wrap it to the
 /// terminal, and the book contains it as written.
 #[must_use]
-pub fn usage() -> String {
-    Cli::command().term_width(0).render_help().to_string()
+pub fn usage(command: Option<&str>) -> String {
+    let args = std::iter::once("cargo honig").chain(command).chain(["--help"]);
+    Cli::command().term_width(0).try_get_matches_from(args).err().map(|e| e.render().to_string()).unwrap_or_default()
 }
 
 #[cfg(test)]
