@@ -27,6 +27,17 @@ macro_rules! union {
 }
 union!(ByExact, exact);
 union!(ByMembers, members);
+struct Captured;
+impl<'de> serde::Deserialize<'de> for Captured {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> { Content::members(d).map(|_| Captured) }
+}
+struct Tagged;
+impl<'de> serde::Deserialize<'de> for Tagged {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = Content::members(d)?;
+        v.tag("type").map(|_| Tagged).ok_or_else(|| serde::de::Error::custom("no tag"))
+    }
+}
 const M: &[u8] = br#"{"type":"subscribe","orderId":"A-17"}"#;
 fn run(name: &str, f: impl Fn() -> bool) {
     let a = N.load(Relaxed); assert!(f(), "{name}"); let per = N.load(Relaxed) - a;
@@ -39,6 +50,10 @@ fn main() {
     run("union: honig from_slice", || honig::__private::from_slice::<OrdersClientMessage>(m).is_ok());
     run("union exact: honig from_slice", || matches!(honig::__private::from_slice::<ByExact>(m), Ok(ByExact::A(_))));
     run("union members: honig from_slice", || matches!(honig::__private::from_slice::<ByMembers>(m), Ok(ByMembers::A(_))));
+    run("step: outer pass (IgnoredAny)", || honig::__private::from_slice::<serde::de::IgnoredAny>(m).is_ok());
+    run("step: + members capture", || honig::__private::from_slice::<Captured>(m).is_ok());
+    run("step: + tag", || honig::__private::from_slice::<Tagged>(m).is_ok());
+    run("step: + branch (whole union)", || honig::__private::from_slice::<ByMembers>(m).is_ok());
     run("union: fits only", || honig::__private::fits::<OrdersClientMessage>(m).is_some());
     run("union: sonic direct", || sonic_rs::from_slice::<OrdersClientMessage>(m).is_ok());
     run("union: serde direct", || serde_json::from_slice::<OrdersClientMessage>(m).is_ok());

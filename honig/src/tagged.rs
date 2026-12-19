@@ -72,8 +72,8 @@ impl<'de> Content<'de> {
                 let tag = other.get(property)?;
                 // A member as written is decoded; one without an escape is borrowed from the text.
                 let Self::Raw(text) = tag else { return tag.as_str().map(Cow::Borrowed) };
-                if let Some(Self::Str(s)) = plain(text) {
-                    return Some(s);
+                if let Some(s) = plain(text) {
+                    return Some(Cow::Borrowed(s));
                 }
                 crate::json::fits(text.as_bytes())
                     .map(Cow::Borrowed)
@@ -240,19 +240,10 @@ impl<'de> Content<'de> {
     }
 }
 
-/// Returns raw text that is a string without an escape, `true`, `false` or `null` as its value: it needs no engine to
-/// decode. The engine checked the text when it captured it.
-fn plain(text: &str) -> Option<Content<'_>> {
-    match text {
-        "null" => Some(Content::Null),
-        "true" => Some(Content::Bool(true)),
-        "false" => Some(Content::Bool(false)),
-        _ => text
-            .strip_prefix('"')
-            .and_then(|s| s.strip_suffix('"'))
-            .filter(|s| !s.contains('\\'))
-            .map(|s| Content::Str(Cow::Borrowed(s))),
-    }
+/// Returns the value of raw text that is a string without an escape: it needs no engine to decode. The engine checked
+/// the text when it captured it.
+fn plain(text: &str) -> Option<&str> {
+    text.strip_prefix('"').and_then(|s| s.strip_suffix('"')).filter(|s| !s.contains('\\'))
 }
 
 /// Returns what `f` reads from raw text straight from the engine, as a deserializer of the value whose integral floats
@@ -722,10 +713,7 @@ impl<'de> Deserializer<'de> for Content<'de> {
             Self::F64(n) => v.visit_f64(n),
             Self::Str(Cow::Borrowed(s)) => v.visit_borrowed_str(s),
             Self::Str(Cow::Owned(s)) => v.visit_string(s),
-            Self::Raw(text) => match plain(text) {
-                Some(value) => value.deserialize_any(v),
-                None => stream(text, |d| d.deserialize_any(v)),
-            },
+            Self::Raw(text) => stream(text, |d| d.deserialize_any(v)),
             Self::Seq(a) => {
                 let mut seq = de::value::SeqDeserializer::new(a.into_iter());
                 let out = v.visit_seq(&mut seq)?;
@@ -744,12 +732,9 @@ impl<'de> Deserializer<'de> for Content<'de> {
 
     fn deserialize_option<V: Visitor<'de>>(self, v: V) -> Result<V::Value, serde_json::Error> {
         match self {
-            Self::Null => v.visit_none(),
-            Self::Raw(text) => match plain(text) {
-                Some(value) => value.deserialize_option(v),
-                None => stream(text, |d| d.deserialize_option(v)),
-            },
-            other @ (Self::Bool(_)
+            Self::Null | Self::Raw("null") => v.visit_none(),
+            other @ (Self::Raw(_)
+            | Self::Bool(_)
             | Self::U64(_)
             | Self::I64(_)
             | Self::F64(_)
@@ -779,10 +764,7 @@ impl<'de> Deserializer<'de> for Content<'de> {
     ) -> Result<V::Value, serde_json::Error> {
         match self {
             Self::Str(s) => v.visit_enum(de::value::StringDeserializer::new(s.into_owned())),
-            Self::Raw(text) => match plain(text) {
-                Some(value) => value.deserialize_enum(name, variants, v),
-                None => stream(text, |d| d.deserialize_enum(name, variants, v)),
-            },
+            Self::Raw(text) => stream(text, |d| d.deserialize_enum(name, variants, v)),
             other @ (Self::Null
             | Self::Bool(_)
             | Self::U64(_)
@@ -793,8 +775,29 @@ impl<'de> Deserializer<'de> for Content<'de> {
         }
     }
 
+    fn deserialize_str<V: Visitor<'de>>(self, v: V) -> Result<V::Value, serde_json::Error> {
+        if let Self::Raw(text) = self {
+            return match plain(text) {
+                Some(s) => v.visit_borrowed_str(s),
+                None => stream(text, |d| d.deserialize_str(v)),
+            };
+        }
+        self.deserialize_any(v)
+    }
+
+    fn deserialize_string<V: Visitor<'de>>(self, v: V) -> Result<V::Value, serde_json::Error> {
+        self.deserialize_str(v)
+    }
+
+    fn deserialize_bool<V: Visitor<'de>>(self, v: V) -> Result<V::Value, serde_json::Error> {
+        if let Self::Raw(literal @ ("true" | "false")) = self {
+            return v.visit_bool(literal == "true");
+        }
+        self.deserialize_any(v)
+    }
+
     serde::forward_to_deserialize_any! {
-        bool i8 i16 i32 i64 i128 u8 u16 u32 u64 u128 f32 f64 char str string
+        i8 i16 i32 i64 i128 u8 u16 u32 u64 u128 f32 f64 char
         bytes byte_buf unit unit_struct seq tuple tuple_struct map struct identifier ignored_any
     }
 }
@@ -819,7 +822,7 @@ impl<'de> Deserializer<'de> for &Content<'de> {
             Content::I64(n) => v.visit_i64(*n),
             Content::F64(n) => v.visit_f64(*n),
             Content::Str(s) => KeyRef::<serde_json::Error>(s, PhantomData).deserialize_any(v),
-            Content::Raw(text) => Content::Raw(text).deserialize_any(v),
+            Content::Raw(text) => stream(text, |d| d.deserialize_any(v)),
             Content::Seq(a) => {
                 let mut seq = de::value::SeqDeserializer::new(a.iter());
                 let out = v.visit_seq(&mut seq)?;
@@ -838,7 +841,7 @@ impl<'de> Deserializer<'de> for &Content<'de> {
     }
 
     fn deserialize_option<V: Visitor<'de>>(self, v: V) -> Result<V::Value, serde_json::Error> {
-        if matches!(self, Content::Null) { v.visit_none() } else { v.visit_some(self) }
+        if matches!(self, Content::Null | Content::Raw("null")) { v.visit_none() } else { v.visit_some(self) }
     }
 
     fn deserialize_newtype_struct<V: Visitor<'de>>(
@@ -871,8 +874,20 @@ impl<'de> Deserializer<'de> for &Content<'de> {
         }
     }
 
+    fn deserialize_str<V: Visitor<'de>>(self, v: V) -> Result<V::Value, serde_json::Error> {
+        if let Content::Raw(text) = self { Content::Raw(text).deserialize_str(v) } else { self.deserialize_any(v) }
+    }
+
+    fn deserialize_string<V: Visitor<'de>>(self, v: V) -> Result<V::Value, serde_json::Error> {
+        self.deserialize_str(v)
+    }
+
+    fn deserialize_bool<V: Visitor<'de>>(self, v: V) -> Result<V::Value, serde_json::Error> {
+        if let Content::Raw(text) = self { Content::Raw(text).deserialize_bool(v) } else { self.deserialize_any(v) }
+    }
+
     serde::forward_to_deserialize_any! {
-        bool i8 i16 i32 i64 i128 u8 u16 u32 u64 u128 f32 f64 char str string
+        i8 i16 i32 i64 i128 u8 u16 u32 u64 u128 f32 f64 char
         bytes byte_buf unit unit_struct seq tuple tuple_struct map struct identifier ignored_any
     }
 }
@@ -1077,6 +1092,19 @@ mod tests {
         let raw = Content::exact(&mut serde_json::Deserializer::from_str(r#"{"fragile": "no"}"#)).unwrap();
         assert!(!raw.matches::<Fragile>());
         assert!(Content::Str("x".into()).matches::<String>());
+    }
+
+    /// A raw string without an escape and the literals decode from their text alone, to the value the engine gives.
+    #[test]
+    fn a_plain_raw_value_decodes_as_the_engine_decodes_it() {
+        assert_matches!(Content::Raw(r#""A-17""#).decode::<String>().as_deref(), Ok("A-17"));
+        assert_matches!(Content::Raw(r#""A\u002d17""#).decode::<String>().as_deref(), Ok("A-17"), "escaped");
+        assert_matches!(Content::Raw("true").decode::<bool>(), Ok(true));
+        assert_matches!(Content::Raw("null").decode::<Option<u8>>(), Ok(None));
+        assert_matches!(Content::Raw(r#""5""#).decode::<u8>(), Err(_), "a string is no number");
+        assert_matches!(plain(r#""A-17""#), Some("A-17"));
+        assert_matches!(plain(r#""A\"17""#), None);
+        assert_matches!(plain("17"), None, "a number keeps the engine, for its digits");
     }
 
     #[test]
