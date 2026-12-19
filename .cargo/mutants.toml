@@ -120,9 +120,9 @@ exclude_re = [
   'honig/src/xml_tree/encode\.rs:\d+:\d+: replace <impl SerializeSeq for Items<.*>::end -> Result with Ok\(Default',
   'honig/src/xml_tree/encode\.rs:\d+:\d+: replace <impl fmt::Display for Stop>::fmt ',
   # CDATA without a `\r` has nothing to normalize: the owned copy contains the same text.
-  'honig/src/xml/stream\.rs:\d+:\d+: replace match guard c\.contains\(.\\r.\) with true in ',
+  'honig/src/codec/xml/stream\.rs:\d+:\d+: replace match guard c\.contains\(.\\r.\) with true in ',
   # A shape of 128 fields or more: none is that big.
-  'honig/src/xml/stream\.rs:\d+:\d+: replace < with <= in Seen::bit$',
+  'honig/src/codec/xml/stream\.rs:\d+:\d+: replace < with <= in Seen::bit$',
   # Members of an object start with a quoted key: without commas the text still tells them apart.
   'honig/src/checks\.rs:447:\d+: replace > with (<|==) in canonical$',
   'honig/src/checks\.rs:513:\d+: replace > with (<|==|>=) in canonical_content$',

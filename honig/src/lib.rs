@@ -38,7 +38,6 @@ mod integral;
 mod json;
 mod json_pointer;
 mod links;
-mod linkset;
 mod media;
 mod memo;
 mod message;
@@ -75,8 +74,6 @@ mod violation;
 mod waker;
 #[cfg(feature = "websocket")]
 pub mod websocket;
-#[cfg(feature = "xml")]
-mod xml;
 #[cfg(feature = "xml")]
 mod xml_tree;
 
@@ -184,7 +181,6 @@ pub mod __private {
     pub use crate::header::{browser_refuses, header_text};
     pub use crate::json::{JsonText, format_text, to_value};
     pub use crate::links::*;
-    pub use crate::linkset::*;
     pub use crate::media::*;
     pub use crate::memo::Memo;
     pub use crate::message::*;
@@ -215,8 +211,6 @@ pub mod __private {
     pub use crate::trace_context::*;
     pub use crate::transport::*;
     pub use crate::unique_keys::UniqueKeys;
-    #[cfg(feature = "xml")]
-    pub use crate::xml::*;
     #[cfg(feature = "xml")]
     pub use crate::xml_tree::*;
     pub use futures_core::Stream;
