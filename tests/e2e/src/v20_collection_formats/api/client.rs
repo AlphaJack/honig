@@ -117,9 +117,11 @@ impl Client {
     }
     pub async fn list_keys(
         &self,
+        p: impl IntoArg<'_, ops::list_keys::Params>,
     ) -> Result<ops::list_keys::Response, ::honig::ClientError> {
         let encode = |credentials: &Credentials| ops::list_keys::encode_request(
             &self.base_url,
+            p,
             credentials,
         );
         self.call(&[], ops::Operation::ListKeys, encode, ops::list_keys::decode_response)

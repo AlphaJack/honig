@@ -22,8 +22,8 @@ impl api::Api for Notes {
             types::AddNoteOk::try_from(req.params.body.as_str().to_uppercase().as_str()).map_err(api::ApiError::from);
         upper.map(|body| ops::add_note::Response::ok(body, Some(1)))
     }
-    async fn set_grade(&self, _: ops::set_grade::Request) -> Result<ops::set_grade::Response, api::ApiError> {
-        Ok(ops::set_grade::Response::NoContent)
+    async fn set_grade(&self, req: ops::set_grade::Request) -> Result<ops::set_grade::Response, api::ApiError> {
+        Ok(ops::set_grade::Response::Ok(req.params.body.as_str().to_owned()))
     }
 }
 
@@ -55,7 +55,7 @@ async fn a_handler_that_panics_answers_500() {
 async fn a_text_body_outside_its_schema_is_refused() {
     assert_eq!(send("POST", "/notes", "hello").await, 200);
     assert_eq!(send("POST", "/notes", "hello!").await, 400, "6 characters, maxLength 5");
-    assert_eq!(send("PUT", "/grades", "light").await, 204);
+    assert_eq!(send("PUT", "/grades", "light").await, 200);
     assert_eq!(send("PUT", "/grades", "amber").await, 400, "not one of the enum");
 }
 
@@ -68,7 +68,8 @@ async fn the_client_builds_and_decodes_text_bodies_of_their_types() {
     let note = client.add_note(ops::add_note::Params::new(body)).await.expect("sent").into_result();
     assert_eq!(note.expect("200").body.as_ref(), "HI!");
     let grade = ops::set_grade::Params::new(types::SetGradeBody::Dark);
-    client.set_grade(grade).await.expect("sent").into_result().expect("204");
+    let set = client.set_grade(grade).await.expect("sent").into_result();
+    assert_eq!(set.expect("200").as_str(), "dark", "the grade that the request set");
 }
 
 /// A body checked by its length alone builds in a constant: `from_static` counts the characters at compile time, and a

@@ -148,7 +148,10 @@ async fn add_note<A: Api>(
     let done = req.call(api, A::add_note).await?;
     done.encode()
 }
-static SET_GRADE_OP: OperationSpec = ::honig::op!(ops::set_grade);
+static SET_GRADE_OP: OperationSpec = OperationSpec {
+    produces: &["text/plain"],
+    ..::honig::op!(ops::set_grade)
+};
 async fn set_grade<A: Api>(
     api: &A,
     routed: Routed<'_>,

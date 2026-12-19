@@ -9,15 +9,73 @@ pub enum Operation {
 }
 pub mod list_products {
     use ::honig::__private::{
-        ClientCredentials, EncodeResponse, JsonText, apply_auth, body_response,
-        check_media_of, json_decode, json_encode_unchecked, new_request, response_parts,
-        unexpected_status,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
+        JsonText, Serialization, apply_auth, body_response, check_media_of, encode_query,
+        from_text, json_decode, json_encode_unchecked, new_request, query_text,
+        response_parts, unexpected_status,
     };
     use ::honig::http;
     use super::super::types;
     pub const NAME: &str = "list_products";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/products";
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct Params {
+        /// The name that the answer carries.
+        pub name: String,
+    }
+    pub mod builders {
+        use ::honig::__private::set_value;
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<Name = ::honig::Unset> {
+            name: Option<String>,
+            __state: ::core::marker::PhantomData<(Name,)>,
+        }
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    name: None,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
+            }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl<Name> Params<Name> {
+            fn with_state<NameNext>(self) -> Params<NameNext> {
+                Params {
+                    name: self.name,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Params<::honig::Unset> {
+            pub fn name(
+                mut self,
+                value: impl Into<String>,
+            ) -> Params<::honig::Set<String>> {
+                self.name = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl Params<::honig::Set<String>> {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    name: set_value(self.name),
+                }
+            }
+        }
+    }
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub enum Response {
         /// A page of products.
@@ -44,14 +102,18 @@ pub mod list_products {
             Self::Ok(body)
         }
     }
-    pub type Request = ::honig::HandlerRequest<(), (), super::Operation>;
-    pub fn encode_request(
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
+    ::honig::built_arg!(String);
+    pub fn encode_request<'p>(
         base_url: &str,
+        p: impl IntoArg<'p, Params>,
         credentials: &impl ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
+        let p = IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/products");
-        let query = Vec::new();
+        let mut query: Vec<String> = Vec::new();
+        encode_query(&mut query, "name", &p.name, Serialization::FORM)?;
         let mut req = new_request("GET", path, query)?;
         req.headers_mut()
             .append(
@@ -73,6 +135,17 @@ pub mod list_products {
             unexpected_status(head, body)
         }
     }
+    impl DecodeRequest for Params {
+        fn decode_request(
+            incoming: DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let DecoderInput { query, .. } = incoming;
+            Ok(Self {
+                name: query_text(query, "name", "/query/name")
+                    .and_then(|text| from_text(text, "/query/name"))?,
+            })
+        }
+    }
     impl EncodeResponse for Response {
         fn encode_response(
             self,
@@ -91,15 +164,73 @@ pub mod list_products {
 }
 pub mod tag_tree {
     use ::honig::__private::{
-        ClientCredentials, EncodeResponse, JsonText, apply_auth, body_response,
-        check_media_of, json_decode, json_encode_unchecked, new_request, response_parts,
-        unexpected_status,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
+        JsonText, Serialization, apply_auth, body_response, check_media_of, encode_query,
+        from_text, json_decode, json_encode_unchecked, new_request, query_text,
+        response_parts, unexpected_status,
     };
     use ::honig::http;
     use super::super::types;
     pub const NAME: &str = "tag_tree";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/tags";
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct Params {
+        /// The name that the answer carries.
+        pub name: String,
+    }
+    pub mod builders {
+        use ::honig::__private::set_value;
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<Name = ::honig::Unset> {
+            name: Option<String>,
+            __state: ::core::marker::PhantomData<(Name,)>,
+        }
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    name: None,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
+            }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl<Name> Params<Name> {
+            fn with_state<NameNext>(self) -> Params<NameNext> {
+                Params {
+                    name: self.name,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Params<::honig::Unset> {
+            pub fn name(
+                mut self,
+                value: impl Into<String>,
+            ) -> Params<::honig::Set<String>> {
+                self.name = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl Params<::honig::Set<String>> {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    name: set_value(self.name),
+                }
+            }
+        }
+    }
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub enum Response {
         /// A tree of tags.
@@ -126,14 +257,18 @@ pub mod tag_tree {
             Self::Ok(body)
         }
     }
-    pub type Request = ::honig::HandlerRequest<(), (), super::Operation>;
-    pub fn encode_request(
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
+    ::honig::built_arg!(String);
+    pub fn encode_request<'p>(
         base_url: &str,
+        p: impl IntoArg<'p, Params>,
         credentials: &impl ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
+        let p = IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/tags");
-        let query = Vec::new();
+        let mut query: Vec<String> = Vec::new();
+        encode_query(&mut query, "name", &p.name, Serialization::FORM)?;
         let mut req = new_request("GET", path, query)?;
         req.headers_mut()
             .append(
@@ -155,6 +290,17 @@ pub mod tag_tree {
             unexpected_status(head, body)
         }
     }
+    impl DecodeRequest for Params {
+        fn decode_request(
+            incoming: DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let DecoderInput { query, .. } = incoming;
+            Ok(Self {
+                name: query_text(query, "name", "/query/name")
+                    .and_then(|text| from_text(text, "/query/name"))?,
+            })
+        }
+    }
     impl EncodeResponse for Response {
         fn encode_response(
             self,
@@ -173,15 +319,73 @@ pub mod tag_tree {
 }
 pub mod order_page {
     use ::honig::__private::{
-        ClientCredentials, EncodeResponse, JsonText, apply_auth, body_response,
-        check_media_of, json_decode, json_encode_unchecked, new_request, response_parts,
-        unexpected_status,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
+        JsonText, Serialization, apply_auth, body_response, check_media_of, encode_query,
+        from_text, json_decode, json_encode_unchecked, new_request, query_text,
+        response_parts, unexpected_status,
     };
     use ::honig::http;
     use super::super::types;
     pub const NAME: &str = "order_page";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/orders";
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct Params {
+        /// The name that the answer carries.
+        pub name: String,
+    }
+    pub mod builders {
+        use ::honig::__private::set_value;
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<Name = ::honig::Unset> {
+            name: Option<String>,
+            __state: ::core::marker::PhantomData<(Name,)>,
+        }
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    name: None,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
+            }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl<Name> Params<Name> {
+            fn with_state<NameNext>(self) -> Params<NameNext> {
+                Params {
+                    name: self.name,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Params<::honig::Unset> {
+            pub fn name(
+                mut self,
+                value: impl Into<String>,
+            ) -> Params<::honig::Set<String>> {
+                self.name = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl Params<::honig::Set<String>> {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    name: set_value(self.name),
+                }
+            }
+        }
+    }
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub enum Response {
         /// A page of orders.
@@ -208,14 +412,18 @@ pub mod order_page {
             Self::Ok(body)
         }
     }
-    pub type Request = ::honig::HandlerRequest<(), (), super::Operation>;
-    pub fn encode_request(
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
+    ::honig::built_arg!(String);
+    pub fn encode_request<'p>(
         base_url: &str,
+        p: impl IntoArg<'p, Params>,
         credentials: &impl ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
+        let p = IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/orders");
-        let query = Vec::new();
+        let mut query: Vec<String> = Vec::new();
+        encode_query(&mut query, "name", &p.name, Serialization::FORM)?;
         let mut req = new_request("GET", path, query)?;
         req.headers_mut()
             .append(
@@ -237,6 +445,17 @@ pub mod order_page {
             unexpected_status(head, body)
         }
     }
+    impl DecodeRequest for Params {
+        fn decode_request(
+            incoming: DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let DecoderInput { query, .. } = incoming;
+            Ok(Self {
+                name: query_text(query, "name", "/query/name")
+                    .and_then(|text| from_text(text, "/query/name"))?,
+            })
+        }
+    }
     impl EncodeResponse for Response {
         fn encode_response(
             self,
@@ -255,15 +474,73 @@ pub mod order_page {
 }
 pub mod any_page {
     use ::honig::__private::{
-        ClientCredentials, EncodeResponse, JsonText, apply_auth, body_response,
-        check_media_of, json_decode, json_encode_unchecked, new_request, response_parts,
-        unexpected_status,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
+        JsonText, Serialization, apply_auth, body_response, check_media_of, encode_query,
+        from_text, json_decode, json_encode_unchecked, new_request, query_text,
+        response_parts, unexpected_status,
     };
     use ::honig::http;
     use super::super::types;
     pub const NAME: &str = "any_page";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/any";
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct Params {
+        /// The name that the answer carries.
+        pub name: String,
+    }
+    pub mod builders {
+        use ::honig::__private::set_value;
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<Name = ::honig::Unset> {
+            name: Option<String>,
+            __state: ::core::marker::PhantomData<(Name,)>,
+        }
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    name: None,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
+            }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl<Name> Params<Name> {
+            fn with_state<NameNext>(self) -> Params<NameNext> {
+                Params {
+                    name: self.name,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Params<::honig::Unset> {
+            pub fn name(
+                mut self,
+                value: impl Into<String>,
+            ) -> Params<::honig::Set<String>> {
+                self.name = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl Params<::honig::Set<String>> {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    name: set_value(self.name),
+                }
+            }
+        }
+    }
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub enum Response {
         /// Unbound, the generic's default.
@@ -290,14 +567,18 @@ pub mod any_page {
             Self::Ok(body)
         }
     }
-    pub type Request = ::honig::HandlerRequest<(), (), super::Operation>;
-    pub fn encode_request(
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
+    ::honig::built_arg!(String);
+    pub fn encode_request<'p>(
         base_url: &str,
+        p: impl IntoArg<'p, Params>,
         credentials: &impl ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
+        let p = IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/any");
-        let query = Vec::new();
+        let mut query: Vec<String> = Vec::new();
+        encode_query(&mut query, "name", &p.name, Serialization::FORM)?;
         let mut req = new_request("GET", path, query)?;
         req.headers_mut()
             .append(
@@ -317,6 +598,17 @@ pub mod any_page {
             json_decode(Some(status), &body).map(Response::Ok)
         } else {
             unexpected_status(head, body)
+        }
+    }
+    impl DecodeRequest for Params {
+        fn decode_request(
+            incoming: DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let DecoderInput { query, .. } = incoming;
+            Ok(Self {
+                name: query_text(query, "name", "/query/name")
+                    .and_then(|text| from_text(text, "/query/name"))?,
+            })
         }
     }
     impl EncodeResponse for Response {

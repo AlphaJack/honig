@@ -220,8 +220,12 @@ fn answer<R: From<Refusal>>(result: Result<R, Refusal>) -> Result<R, api::ApiErr
 }
 
 impl api::Api for Shop {
-    async fn subscribe(&self, _: ops::subscribe::Request) -> Result<ops::subscribe::Response, api::ApiError> {
-        answer(Err(Refusal { reason: "closed".to_owned() }))
+    async fn subscribe(&self, req: ops::subscribe::Request) -> Result<ops::subscribe::Response, api::ApiError> {
+        let callback = req.params.body.callback_url;
+        if callback.as_str().starts_with("https:") {
+            return answer(Ok(ops::subscribe::Response::Created));
+        }
+        answer(Err(Refusal { reason: format!("{} is not https", callback.as_str()) }))
     }
 }
 
@@ -396,7 +400,10 @@ fn validated_paths() -> serde_json::Value {
         "/stamps": {"post": {
             "operationId": "postStamp",
             "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "string", "format": "date-time"}}}},
-            "responses": {"204": {"description": "Kept."}},
+            "responses": {"200": {
+                "description": "The stamp it kept.",
+                "content": {"application/json": {"schema": {"type": "string", "format": "date-time"}}},
+            }},
         }},
         "/days": {"post": {
             "operationId": "postDays",
@@ -405,6 +412,9 @@ fn validated_paths() -> serde_json::Value {
         }},
         "/log": {"get": {
             "operationId": "getLog",
+            "parameters": [
+                {"name": "from", "in": "query", "required": true, "schema": {"type": "string", "format": "date"}},
+            ],
             "responses": {"200": {
                 "description": "One day per line.",
                 "content": {"application/jsonl": {"itemSchema": {"type": "string", "format": "date"}}},
@@ -461,12 +471,13 @@ struct Items;
 
 impl api::Api for Items {
 
-    async fn get_item(&self, _: ops::get_item::Request) -> Result<ops::get_item::Response, api::ApiError> {
-        Ok(ops::get_item::Response::Ok { body: "2024-06-19T08:30:06Z".parse().unwrap(), location: None })
+    async fn get_item(&self, req: ops::get_item::Request) -> Result<ops::get_item::Response, api::ApiError> {
+        let body = req.params.since.unwrap_or_else(|| "2024-06-19T08:30:06Z".parse().unwrap());
+        Ok(ops::get_item::Response::Ok { body, location: None })
     }
 
-    async fn post_stamp(&self, _: ops::post_stamp::Request) -> Result<ops::post_stamp::Response, api::ApiError> {
-        Ok(ops::post_stamp::Response::NoContent)
+    async fn post_stamp(&self, req: ops::post_stamp::Request) -> Result<ops::post_stamp::Response, api::ApiError> {
+        Ok(ops::post_stamp::Response::Ok(req.params.body))
     }
 
     async fn post_days(&self, req: ops::post_days::Request) -> Result<ops::post_days::Response, api::ApiError> {
@@ -476,8 +487,8 @@ impl api::Api for Items {
         })
     }
 
-    async fn get_log(&self, _: ops::get_log::Request) -> Result<ops::get_log::Response, api::ApiError> {
-        Ok(ops::get_log::Response::Ok(honig::Items::from(vec![])))
+    async fn get_log(&self, req: ops::get_log::Request) -> Result<ops::get_log::Response, api::ApiError> {
+        Ok(ops::get_log::Response::Ok(honig::Items::from(vec![req.params.from])))
     }
 }
 
@@ -513,11 +524,13 @@ fn the_server_checks_parameters_and_bodies() {
     expect(400, "GET", &item, Some(("x-day", "20240619")), "");
     expect(200, "GET", &format!("{item}?days=2024-06-19&days=2024-06-20"), None, "");
     expect(400, "GET", &format!("{item}?days=2024-06-19&days=20240620"), None, "");
-    expect(204, "POST", "/stamps", None, "\"2024-06-19T08:30:06Z\"");
+    expect(200, "POST", "/stamps", None, "\"2024-06-19T08:30:06Z\"");
     expect(400, "POST", "/stamps", None, "\"2024-06-19 08:30:06Z\"");
     expect(204, "POST", "/days", None, "\"2024-06-19\"\n\"2024-06-20\"\n");
     // The body is decoded as it arrives: the wrong item reaches the handler as an error, and it answers 422.
     expect(422, "POST", "/days", None, "\"2024-06-19\"\n\"20240620\"\n");
+    expect(200, "GET", "/log?from=2024-06-19", None, "");
+    expect(400, "GET", "/log?from=20240619", None, "");
     assert!(wrong.is_empty(), "{wrong:#?}");
 }
 
@@ -559,8 +572,10 @@ fn the_client_reads_only_what_the_format_allows() {
     };
     let streamed = |body: &'static str| {
         let client = api::Client::new("", Answer { content_type: "application/jsonl", location: "/", body }).unwrap();
+        let from: jiff::civil::Date = "2024-06-19".parse().unwrap();
+        let params = ops::get_log::Params::builder().from(from).build().unwrap();
         honig::block_on(async {
-            match client.get_log().await {
+            match client.get_log(params).await {
                 Ok(honig::Streamed::Stream(mut items)) => {
                     let mut decoded = true;
                     while let Some(item) = items.recv().await {

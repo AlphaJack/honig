@@ -141,7 +141,10 @@ type OpCall<A> = Call<
     Option<::honig::SecurityRequirement<<Routes<A> as Operations>::Value>>,
     Operation,
 >;
-static A_OP: OperationSpec = ::honig::op!(ops::a);
+static A_OP: OperationSpec = OperationSpec {
+    produces: &["application/json"],
+    ..::honig::op!(ops::a)
+};
 async fn a<A: Api>(
     api: &A,
     routed: Routed<'_>,
@@ -153,7 +156,10 @@ async fn a<A: Api>(
     let done = req.call(api, A::a).await?;
     done.encode()
 }
-static B_OP: OperationSpec = ::honig::op!(ops::b);
+static B_OP: OperationSpec = OperationSpec {
+    produces: &["application/json"],
+    ..::honig::op!(ops::b)
+};
 async fn b<A: Api>(
     api: &A,
     routed: Routed<'_>,
@@ -165,7 +171,10 @@ async fn b<A: Api>(
     let done = req.call(api, A::b).await?;
     done.encode()
 }
-static C_OP: OperationSpec = ::honig::op!(ops::c);
+static C_OP: OperationSpec = OperationSpec {
+    produces: &["application/json"],
+    ..::honig::op!(ops::c)
+};
 async fn c<A: Api>(
     api: &A,
     routed: Routed<'_>,

@@ -206,8 +206,9 @@ pub mod add_note {
 pub mod set_grade {
     use ::honig::__private::{
         ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Incoming,
-        IntoArg, Message, apply_auth, check_media, new_request, new_response,
-        response_parts, text_decode_as, text_encode_as, unexpected_status,
+        IntoArg, JsonText, Message, apply_auth, body_response, check_media,
+        check_media_of, new_request, response_parts, text_decode, text_decode_as,
+        text_encode_as, unexpected_status,
     };
     use ::honig::http;
     use super::super::types;
@@ -279,13 +280,13 @@ pub mod set_grade {
     }
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub enum Response {
-        /// Set.
-        NoContent,
+        /// The grade it set.
+        Ok(String),
     }
     impl std::fmt::Display for Response {
         fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
             match self {
-                Self::NoContent => f.write_str("status 204 (NoContent)"),
+                Self::Ok(body) => write!(f, "status 200 (Ok): {}", JsonText(body)),
             }
         }
     }
@@ -293,10 +294,14 @@ pub mod set_grade {
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]
-        pub fn into_result(self) -> Result<(), ErrorResponse> {
+        pub fn into_result(self) -> Result<String, ErrorResponse> {
             match self {
-                Self::NoContent => Ok(()),
+                Self::Ok(body) => Ok(body),
             }
+        }
+        #[must_use]
+        pub const fn ok(body: String) -> Self {
+            Self::Ok(body)
         }
     }
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
@@ -312,6 +317,8 @@ pub mod set_grade {
         path.push_str("/grades");
         let query = Vec::new();
         let mut req = new_request("PUT", path, query)?;
+        req.headers_mut()
+            .append(http::header::ACCEPT, http::HeaderValue::from_static("text/plain"));
         Message::set_body(&mut req, "text/plain", text_encode_as(p.body)?);
         apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
@@ -320,8 +327,10 @@ pub mod set_grade {
         resp: http::Response<::honig::Bytes>,
     ) -> Result<Response, ::honig::ClientError> {
         let (head, body, _) = response_parts(resp);
-        if head.status == http::StatusCode::NO_CONTENT {
-            Ok(Response::NoContent)
+        let status = head.status.as_u16();
+        if head.status == http::StatusCode::OK {
+            check_media_of(&head, &body, &["text/plain"])?;
+            text_decode(Some(status), &body).map(Response::Ok)
         } else {
             unexpected_status(head, body)
         }
@@ -342,8 +351,14 @@ pub mod set_grade {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let Self::NoContent = &self;
-            Ok(new_response(http::StatusCode::NO_CONTENT))
+            let Self::Ok(body) = self;
+            Ok(
+                body_response(
+                    http::StatusCode::OK,
+                    "text/plain",
+                    String::into_bytes(body),
+                ),
+            )
         }
     }
 }

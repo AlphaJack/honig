@@ -1087,15 +1087,94 @@ pub mod rows {
 }
 pub mod list_keys {
     use ::honig::__private::{
-        ClientCredentials, EncodeResponse, JsonText, apply_auth, body_response,
-        check_media_of, json_decode, json_encode_unchecked, new_request, response_parts,
-        unexpected_status,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
+        JsonText, Serialization, apply_auth, body_response, check_media_of, encode_query,
+        from_text, json_decode, json_encode_unchecked, new_request, query_text,
+        response_parts, unexpected_status,
     };
     use ::honig::http;
     use super::super::types;
     pub const NAME: &str = "list_keys";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/keys";
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct Params {
+        /// The most keys to list.
+        pub limit: types::ListKeysLimit,
+    }
+    pub mod builders {
+        use ::honig::__private::parse_unless_failed;
+        use super::types;
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<Limit = ::honig::Unset> {
+            limit: Option<types::ListKeysLimit>,
+            __error: Option<::honig::BuildError>,
+            __state: ::core::marker::PhantomData<(Limit,)>,
+        }
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    limit: None,
+                    __error: None,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
+            }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl<Limit> Params<Limit> {
+            fn with_state<LimitNext>(self) -> Params<LimitNext> {
+                Params {
+                    limit: self.limit,
+                    __error: self.__error,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Params<::honig::Unset> {
+            pub fn limit(
+                mut self,
+                value: impl TryInto<types::ListKeysLimit, Error: ::core::fmt::Display>,
+            ) -> Params<::honig::Checked<types::ListKeysLimit>> {
+                let (value, error) = parse_unless_failed(
+                    "limit",
+                    value,
+                    self.__error.take(),
+                );
+                self.__error = error;
+                if let Some(value) = value {
+                    self.limit = Some(value);
+                }
+                self.with_state()
+            }
+        }
+        impl Params<::honig::Checked<types::ListKeysLimit>> {
+            pub fn build(self) -> Result<super::Params, ::honig::BuildError> {
+                if let Some(e) = self.__error {
+                    return Err(e);
+                }
+                let Some(limit) = self.limit else {
+                    return Err(
+                        ::honig::BuildError::value(
+                            ::honig::Keyword::Required,
+                            String::new(),
+                        ),
+                    );
+                };
+                let value = super::Params { limit };
+                Ok(value)
+            }
+        }
+    }
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub enum Response {
         /// ok
@@ -1122,14 +1201,17 @@ pub mod list_keys {
             Self::Ok(body)
         }
     }
-    pub type Request = ::honig::HandlerRequest<(), (), super::Operation>;
-    pub fn encode_request(
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
+    pub fn encode_request<'p>(
         base_url: &str,
+        p: impl IntoArg<'p, Params>,
         credentials: &impl ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
+        let p = IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/keys");
-        let query = Vec::new();
+        let mut query: Vec<String> = Vec::new();
+        encode_query(&mut query, "limit", &p.limit, Serialization::FORM)?;
         let mut req = new_request("GET", path, query)?;
         req.headers_mut()
             .append(
@@ -1149,6 +1231,17 @@ pub mod list_keys {
             json_decode(Some(status), &body).map(Response::Ok)
         } else {
             unexpected_status(head, body)
+        }
+    }
+    impl DecodeRequest for Params {
+        fn decode_request(
+            incoming: DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let DecoderInput { query, .. } = incoming;
+            Ok(Self {
+                limit: query_text(query, "limit", "/query/limit")
+                    .and_then(|text| from_text(text, "/query/limit"))?,
+            })
         }
     }
     impl EncodeResponse for Response {

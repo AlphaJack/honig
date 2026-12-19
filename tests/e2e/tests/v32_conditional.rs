@@ -30,17 +30,28 @@ fn all_of_with_a_one_of_member_is_one_of_its_branches() {
     assert_eq!(serde_json::to_value(&shipped).unwrap(), json!({"street": "Main St 1", "orderId": "o-2"}));
 }
 
+/// Answers each notification with the address that it goes to.
 struct Accept;
 
 impl api::Api for Accept {
-    async fn a(&self, _: ops::a::Request) -> Result<ops::a::Response, api::ApiError> {
-        Ok(ops::a::Response::NoContent)
+    async fn a(&self, req: ops::a::Request) -> Result<ops::a::Response, api::ApiError> {
+        Ok(ops::a::Response::Ok(match req.params.body {
+            types::Discriminated::EmailRequest(r) => r.email.to_string(),
+            types::Discriminated::SmsRequest(r) => r.phone,
+        }))
     }
-    async fn b(&self, _: ops::b::Request) -> Result<ops::b::Response, api::ApiError> {
-        Ok(ops::b::Response::NoContent)
+    async fn b(&self, req: ops::b::Request) -> Result<ops::b::Response, api::ApiError> {
+        Ok(ops::b::Response::Ok(match req.params.body {
+            types::Notify::Email(n) => n.email.to_string(),
+            types::Notify::Sms(n) => n.phone,
+            types::Notify::Else(n) => n.type_,
+        }))
     }
-    async fn c(&self, _: ops::c::Request) -> Result<ops::c::Response, api::ApiError> {
-        Ok(ops::c::Response::NoContent)
+    async fn c(&self, req: ops::c::Request) -> Result<ops::c::Response, api::ApiError> {
+        Ok(ops::c::Response::Ok(match req.params.body {
+            types::ConstOneOf::Email(n) => n.email,
+            types::ConstOneOf::Sms(n) => n.phone,
+        }))
     }
 }
 
@@ -53,7 +64,8 @@ async fn post_b(body: &serde_json::Value) -> api::Response {
 
 #[tokio::test]
 async fn a_missing_conditional_field_is_rejected() {
-    assert_eq!(post_b(&json!({"type":"sms","phone":"+49"})).await.status().as_u16(), 204);
+    let sms = post_b(&json!({"type":"sms","phone":"+49"})).await;
+    assert_eq!((sms.status().as_u16(), sms.body().bytes()), (200, &b"\"+49\""[..]), "the phone that the body sent");
     let r = post_b(&json!({"type":"sms"})).await;
     assert_eq!(r.status().as_u16(), 400, "{}", String::from_utf8_lossy(r.body().bytes()));
 }

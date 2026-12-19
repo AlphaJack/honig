@@ -24,4 +24,7 @@ paths:
         content:
           text/plain: {schema: {type: string, enum: [light, dark]}}
       responses:
-        "204": {description: Set.}
+        "200":
+          description: The grade it set.
+          content:
+            text/plain: {schema: {type: string}}
