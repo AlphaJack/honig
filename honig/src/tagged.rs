@@ -191,10 +191,8 @@ impl<'de> Content<'de> {
     /// [`explain`] does, when no branch fits.
     #[must_use]
     pub fn branch<T: Deserialize<'de>>(&self) -> Option<T> {
-        match self {
-            Self::Raw(text) => crate::json::fits(text.as_bytes()),
-            _ => T::deserialize(self).ok(),
-        }
+        let Self::Raw(text) = self else { return T::deserialize(self).ok() };
+        crate::json::fits(text.as_bytes())
     }
 
     /// Returns [`Content::decode`] without consuming the value.
@@ -250,11 +248,99 @@ pub enum Presence {
 /// are not decoded only to fail at a field after them. A value that is not an object (raw text) is left to the decoder.
 #[must_use]
 pub fn fits_fields(v: &Content<'_>, fields: &[(&str, Presence, &[Kind])]) -> bool {
+    if let Content::Raw(text) = v {
+        // Raw text is read once for the kinds of these members. A value that is no object fits, as a buffered one.
+        return stream(text, |d| d.deserialize_map(FieldsFit(fields))).unwrap_or(true);
+    }
     let Content::Map(_) = v else { return true };
     fields.iter().all(|(name, presence, kinds)| match v.get(name) {
         None => *presence == Presence::Optional,
         Some(x) => kinds.is_empty() || kinds.contains(&x.kind()),
     })
+}
+
+/// Reads an object for [`fits_fields`]: each member it lists has one of its kinds, and each required one is there.
+struct FieldsFit<'f>(&'f [(&'f str, Presence, &'f [Kind])]);
+
+impl<'de> Visitor<'de> for FieldsFit<'_> {
+    type Value = bool;
+
+    fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("an object")
+    }
+
+    fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<bool, A::Error> {
+        let Self(fields) = self;
+        let mut seen = vec![false; fields.len()];
+        let mut kinds_fit = true;
+        // Every member is read: `serde_json` refuses an object left half decoded.
+        while let Some(Key(k)) = map.next_key()? {
+            match fields.iter().position(|(name, ..)| *name == k) {
+                Some(i) if kinds_fit => {
+                    let kind = map.next_value_seed(KindSeed)?;
+                    kinds_fit = fields[i].2.is_empty() || fields[i].2.contains(&kind);
+                    seen[i] = true;
+                }
+                Some(_) | None => {
+                    map.next_value::<IgnoredAny>()?;
+                }
+            }
+        }
+        Ok(kinds_fit && fields.iter().zip(seen).all(|((_, presence, _), seen)| seen || *presence == Presence::Optional))
+    }
+}
+
+/// Reads the JSON kind of a value and skips it.
+struct KindSeed;
+
+impl<'de> DeserializeSeed<'de> for KindSeed {
+    type Value = Kind;
+
+    fn deserialize<D: Deserializer<'de>>(self, d: D) -> Result<Kind, D::Error> {
+        d.deserialize_any(self)
+    }
+}
+
+impl<'de> Visitor<'de> for KindSeed {
+    type Value = Kind;
+
+    fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("a JSON value")
+    }
+
+    fn visit_bool<E: de::Error>(self, _: bool) -> Result<Kind, E> {
+        Ok(Kind::Bool)
+    }
+
+    fn visit_i64<E: de::Error>(self, _: i64) -> Result<Kind, E> {
+        Ok(Kind::Integer)
+    }
+
+    fn visit_u64<E: de::Error>(self, _: u64) -> Result<Kind, E> {
+        Ok(Kind::Integer)
+    }
+
+    fn visit_f64<E: de::Error>(self, _: f64) -> Result<Kind, E> {
+        Ok(Kind::Number)
+    }
+
+    fn visit_str<E: de::Error>(self, _: &str) -> Result<Kind, E> {
+        Ok(Kind::String)
+    }
+
+    fn visit_unit<E: de::Error>(self) -> Result<Kind, E> {
+        Ok(Kind::Null)
+    }
+
+    fn visit_seq<A: SeqAccess<'de>>(self, mut seq: A) -> Result<Kind, A::Error> {
+        while seq.next_element::<IgnoredAny>()?.is_some() {}
+        Ok(Kind::Array)
+    }
+
+    fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<Kind, A::Error> {
+        while map.next_entry::<IgnoredAny, IgnoredAny>()?.is_some() {}
+        Ok(Kind::Object)
+    }
 }
 
 /// The members of an object that a branch of a union keeps.
@@ -977,6 +1063,30 @@ mod tests {
             assert_eq!(raw_kind(text), kind, "{text}");
         }
         assert_eq!((raw_kind("\"x\""), raw_kind("true"), raw_kind("null")), (Kind::String, Kind::Bool, Kind::Null));
+    }
+
+    /// Raw text fits the members of a branch as a buffered object does: each required one is there with one of its
+    /// kinds.
+    #[test]
+    fn raw_text_fits_the_members_of_a_branch() {
+        let fields: &[(&str, Presence, &[Kind])] = &[
+            ("refund", Presence::Required, &[Kind::Integer, Kind::Number]),
+            ("records", Presence::Required, &[Kind::Array]),
+            ("note", Presence::Optional, &[Kind::String]),
+        ];
+        for (text, fits) in [
+            (r#"{"refund":4,"records":[{"title":"Panel \"Nova\""}],"tags":{"a":[1]}}"#, true),
+            (r#"{"refund":4.5,"records":[],"note":"gift"}"#, true),
+            (r#"{"exchange":4,"records":[]}"#, false),
+            (r#"{"refund":"4","records":[]}"#, false),
+            (r#"{"refund":4,"records":[],"note":7}"#, false),
+            ("[1]", true),
+        ] {
+            let raw = Content::exact(&mut serde_json::Deserializer::from_str(text)).unwrap();
+            assert_matches!(raw, Content::Raw(_));
+            assert_eq!(fits_fields(&raw, fields), fits, "{text}");
+            assert_eq!(fits_fields(&Content::parse(text).unwrap(), fields), fits, "{text} buffered");
+        }
     }
 
     /// `owned` and `into_value` give back the value they were given, raw text included. A number writes as

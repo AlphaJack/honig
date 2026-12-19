@@ -7,7 +7,7 @@ use serde::de::DeserializeOwned;
 use serde_json::{Map, Value};
 
 use crate::ClientError;
-use crate::json::to_value;
+use crate::codec::to_value;
 
 /// Target attributes RFC 9264 section 4.2.4.2 models as a list even when one is given.
 const LIST_ATTRIBUTES: [&str; 1] = ["hreflang"];

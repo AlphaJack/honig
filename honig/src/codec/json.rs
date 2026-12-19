@@ -10,6 +10,11 @@ use serde_json::Value;
 use crate::ClientError;
 use crate::text::{DecodeError, DecodeSide};
 
+/// Converts a value to JSON. Failures become [`ClientError::Encode`].
+pub fn to_value<T: Serialize + ?Sized>(v: &T) -> Result<Value, ClientError> {
+    serde_json::to_value(crate::finite::Finite(v)).map_err(|e| ClientError::Encode(e.to_string()))
+}
+
 /// Encodes a JSON body. A float that JSON cannot write (`NaN`, an infinity) is an error.
 pub fn json_encode<T: Serialize>(v: &T) -> Result<Vec<u8>, ClientError> {
     encode(v, true)

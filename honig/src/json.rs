@@ -15,8 +15,6 @@ use sonic as imp;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
-use crate::ClientError;
-
 pub(crate) use imp::{Engine, EngineError, read, to_writer};
 
 /// Returns what `f` reads from `serde_json` over `text`, to say where and why a value that failed to decode fails.
@@ -83,11 +81,6 @@ impl<T: Serialize + ?Sized> std::fmt::Display for JsonText<'_, T> {
             Err(e) => write!(f, "a body that does not encode: {e}"),
         }
     }
-}
-
-/// Converts a value to JSON. Failures become [`ClientError::Encode`].
-pub fn to_value<T: Serialize + ?Sized>(v: &T) -> Result<Value, ClientError> {
-    serde_json::to_value(crate::finite::Finite(v)).map_err(|e| ClientError::Encode(e.to_string()))
 }
 
 /// Adds `k` to an object. A key that it already has gets one more value and its values become a list.

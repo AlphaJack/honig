@@ -8,7 +8,7 @@ use serde_json::Value;
 use super::multipart::{assemble, media_type};
 use super::parts::{Part, boundary_of, parts, positional_part, transfer_decode};
 use crate::binary::{raw_mark, raw_part, raw_parts};
-use crate::json::to_value;
+use super::to_value;
 use crate::media::{json_type, media_essence};
 use crate::text::{DecodeError, DecodeSide, utf8};
 use crate::{ClientError, coerce::Coerce};

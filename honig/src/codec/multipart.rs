@@ -11,7 +11,7 @@ use super::parts::{boundary_of, parts};
 use crate::base64::base64;
 use crate::binary::{raw_mark, raw_part, raw_parts};
 use crate::json::push_multi;
-use crate::json::to_value;
+use super::to_value;
 #[cfg(feature = "xml")]
 use crate::media::is_xml_media;
 use crate::media::media_essence;

@@ -74,9 +74,7 @@ pub fn decode_none(_message: Message) -> Result<Infallible, CloseFrame> {
 /// `1011`: `message` does not encode.
 #[doc(hidden)]
 pub fn encode_json<T: Serialize>(message: T) -> Result<Message, CloseFrame> {
-    crate::json::to_string(&message)
-        .map(Message::Text)
-        .map_err(|e| CloseFrame::new(CloseCode::INTERNAL_ERROR, e.to_string()))
+    crate::json::to_string(&message).map(Message::Text).map_err(|e| CloseFrame::new(CloseCode::INTERNAL_ERROR, e))
 }
 
 /// Puts `id` at the pointer `at` of `value`, when the object the pointer ends in is there.

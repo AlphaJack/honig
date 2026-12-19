@@ -527,7 +527,7 @@ impl ser::SerializeStruct for Object<'_> {
     fn serialize_field<T: Serialize + ?Sized>(&mut self, key: &'static str, v: &T) -> Result<(), NotJson> {
         if self.raw {
             let text = crate::scalar::scalar_text(v).ok_or(NotJson)?;
-            let number: Value = crate::json::from_slice(text.as_bytes()).map_err(|_| NotJson)?;
+            let number: Value = crate::json::from_slice(text.as_bytes())?;
             canonical(&number, self.out);
             return Ok(());
         }
