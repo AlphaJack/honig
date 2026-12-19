@@ -333,6 +333,10 @@ jobs:
     if: github.event.pull_request.draft != true
     name: bench (${{ matrix.bench }})
     runs-on: ubuntu-latest
+    # Not `target-cpu=native`: runners differ in CPU and share one cache, so code built for one could stop another
+    # with an illegal instruction.
+    env:
+      RUSTFLAGS: ${{ matrix.rustflags }}
     strategy:
       fail-fast: false
       matrix:
@@ -354,10 +358,12 @@ jobs:
           - bench: time
             paths: honig/src src/emit tests/e2e tests/cost tests/bench-support
             valgrind: false
+            rustflags: -C target-cpu=x86-64-v3 -C target-feature=+pclmulqdq
             run: cargo bench -p e2e --bench time --bench memory --bench latency --locked
           - bench: roundtrip
             paths: honig/src src/emit tests/e2e tests/cost tests/bench-support
             valgrind: false
+            rustflags: -C target-cpu=x86-64-v3 -C target-feature=+pclmulqdq
             run: cargo bench -p e2e --bench roundtrip --locked
     steps:
       - name: Check out repository
