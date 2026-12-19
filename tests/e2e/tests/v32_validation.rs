@@ -228,6 +228,9 @@ impl api::Api for Customers {
         }
         Ok(ops::add_customer::Response::Created)
     }
+    async fn add_address(&self, _: ops::add_address::Request) -> Result<ops::add_address::Response, api::ApiError> {
+        Ok(ops::add_address::Response::Created)
+    }
     async fn add_badge(&self, _: ops::add_badge::Request) -> Result<ops::add_badge::Response, api::ApiError> {
         Ok(ops::add_badge::Response::Created)
     }

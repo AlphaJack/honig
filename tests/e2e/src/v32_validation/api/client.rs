@@ -136,6 +136,23 @@ impl Client {
             )
             .await
     }
+    pub async fn add_address(
+        &self,
+        p: impl IntoArg<'_, ops::add_address::Params>,
+    ) -> Result<ops::add_address::Response, ::honig::ClientError> {
+        let encode = |credentials: &Credentials| ops::add_address::encode_request(
+            &self.base_url,
+            p,
+            credentials,
+        );
+        self.call(
+                &[],
+                ops::Operation::AddAddress,
+                encode,
+                ops::add_address::decode_response,
+            )
+            .await
+    }
     pub async fn add_closed(
         &self,
         p: impl IntoArg<'_, ops::add_closed::Params>,

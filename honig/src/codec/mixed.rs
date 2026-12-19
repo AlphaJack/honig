@@ -88,7 +88,7 @@ fn mixed_decode_in<T: DeserializeOwned>(
     let boundary =
         boundary_of(content_type).ok_or_else(|| DecodeError::malformed(body, "multipart body without boundary"))?;
     let mut items = vec![];
-    for part in parts(body, &boundary).map_err(|e| DecodeError::malformed(body, e))? {
+    for part in parts(body, boundary).map_err(|e| DecodeError::malformed(body, e))? {
         items.push(item(body, &part)?);
     }
     if let Some(n) = prefix {
@@ -101,7 +101,8 @@ fn mixed_decode_in<T: DeserializeOwned>(
 /// Decodes one part of a positional multipart body, headers included, as [`mixed_decode`] decodes each part.
 pub(crate) fn mixed_part_decode<T: DeserializeOwned, S: DecodeSide>(side: S, chunk: &[u8]) -> Result<T, S::Error> {
     raw_parts(|| {
-        let mut part = positional_part(&Bytes::copy_from_slice(chunk)).map_err(|e| DecodeError::malformed(chunk, e))?;
+        let bytes = Bytes::copy_from_slice(chunk);
+        let mut part = positional_part(&bytes, &bytes).map_err(|e| DecodeError::malformed(chunk, e))?;
         transfer_decode(&mut part).map_err(|e| DecodeError::malformed(chunk, e))?;
         let value = item(chunk, &part)?;
         T::deserialize(Coerce(value)).map_err(|e| DecodeError::invalid(chunk, e))
@@ -110,8 +111,8 @@ pub(crate) fn mixed_part_decode<T: DeserializeOwned, S: DecodeSide>(side: S, chu
 }
 
 /// Returns `part` of `body` as the value of an item: JSON, text or raw bytes by its `Content-Type`.
-fn item(body: &[u8], part: &Part) -> Result<Value, DecodeError> {
-    let ct = part.header("content-type").map_or_else(|| "text/plain".to_owned(), |v| v.trim().to_ascii_lowercase());
+fn item(body: &[u8], part: &Part<'_>) -> Result<Value, DecodeError> {
+    let ct = part.content_type.map_or_else(|| "text/plain".to_owned(), |v| v.trim().to_ascii_lowercase());
     let data = &part.data[..];
     Ok(if json_type(&ct) {
         crate::json::from_slice(data).map_err(|e| DecodeError::malformed(body, format!("a JSON part: {e}")))?

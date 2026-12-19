@@ -30,8 +30,8 @@ pub mod servers;
 pub mod websocket;
 
 use payload::{
-    FRAME, SCAN_TYPE, claim_body, document_body, manifest_body, member_body, order_body, return_body, scan_body,
-    shipment_body, size, upload_body,
+    FRAME, SCAN_TYPE, address_body, claim_body, document_body, manifest_body, member_body, order_body, order_form,
+    return_body, scan_body, shipment_body, size, upload_body,
 };
 use servers::SECTIONS;
 
@@ -192,11 +192,16 @@ pub struct Path {
     /// At most how many times the time of the baseline in a release build, at each of [`BENCH_SIZES`]: the worst ratio
     /// on the CI runner plus 0.05, rounded up to the next 0.05. A run fails only as [`print_rows`] says.
     pub max_time: [f64; BENCH_SIZES.len()],
+    /// At most how many times the peak heap of the baseline in `benches/memory.rs`, when its body is buffered whole.
+    pub max_peak: f64,
     /// Its body streams, so it keeps about the same heap at any size.
     pub streamed: bool,
     /// Its request fails a check, so both sides refuse it with the same problem.
     pub refused: bool,
 }
+
+/// How many times its baseline's peak heap a kind buffered whole may keep, unless its `max_peak` says otherwise.
+pub const WHOLE_PEAK: f64 = 1.05;
 
 /// Returns the budget of `budgets` at `size`: that of the largest of [`BENCH_SIZES`] up to it, else of the smallest.
 #[must_use]
@@ -215,6 +220,7 @@ pub fn paths(size: usize) -> Vec<Path> {
         body: Bytes::new(),
         max_allocs,
         max_time,
+        max_peak: WHOLE_PEAK,
         streamed: false,
         refused: false,
     };
@@ -229,6 +235,13 @@ pub fn paths(size: usize) -> Vec<Path> {
             content_type: SCAN_TYPE,
             body: scan_body(size),
             ..path("multipart_b64", "POST", "/mp/scans", "*/*", ([0.9, 0.9, 0.9, 0.9], [1.4, 1.4, 1.45, 1.25]))
+        },
+        Path {
+            content_type: SCAN_TYPE,
+            body: order_form(size),
+            // A value per part: the baseline streams each part and keeps two lists.
+            max_peak: 2.7,
+            ..path("multipart_fields", "POST", "/mp/orders", "*/*", ([0.55, 0.35, 0.25, 0.2], [1.15, 0.65, 0.55, 0.75]))
         },
         Path {
             streamed: true,
@@ -282,6 +295,17 @@ pub fn paths(size: usize) -> Vec<Path> {
             content_type: "application/x-www-form-urlencoded",
             body: member_body(),
             ..path("form", "POST", "/val/customers/import", "*/*", ([0.76, 0.76, 0.76, 0.76], [1.7, 1.75, 1.75, 1.75]))
+        },
+        Path {
+            content_type: "application/x-www-form-urlencoded",
+            body: address_body(),
+            ..path(
+                "form_styled",
+                "POST",
+                "/val/customers/addresses",
+                "*/*",
+                ([1.1, 1.1, 1.1, 1.1], [1.9, 1.9, 1.9, 1.9]),
+            )
         },
         Path {
             content_type: "application/json",

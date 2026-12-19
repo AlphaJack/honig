@@ -62,8 +62,26 @@ pub fn scan_form(raw: &[u8]) -> Bytes {
     body.into()
 }
 
-/// The content type of [`scan_body`].
+/// The content type of [`scan_body`] and [`order_form`].
 pub const SCAN_TYPE: &str = "multipart/form-data; boundary=XyZ";
+
+/// About the bytes of one line of an order form: its `skus` part and its `quantities` part.
+const FORM_LINE: usize = 170;
+
+/// An order as a multipart form of about `n` bytes: a `buyer` and a `gift` part, then a `skus` and a `quantities` part
+/// per line.
+pub fn order_form(n: usize) -> Bytes {
+    let part = |name: &str, value: &str| {
+        format!("--XyZ\r\nContent-Disposition: form-data; name=\"{name}\"\r\n\r\n{value}\r\n")
+    };
+    let mut body = [part("buyer", "Anne"), part("gift", "true")].concat();
+    for i in 0..(n / FORM_LINE).max(1) {
+        body.push_str(&part("skus", &format!("SKU-{:04}", i % 10_000)));
+        body.push_str(&part("quantities", &(1 + i % 5).to_string()));
+    }
+    body.push_str("--XyZ--\r\n");
+    body.into()
+}
 
 /// About the bytes of one parcel in the XML of a shipment.
 pub const PARCEL: usize = 64;
@@ -137,6 +155,11 @@ fn with_records(head: &[u8], n: usize) -> Bytes {
 }
 
 const DOCUMENT_RECORD: usize = 70;
+
+/// A form of an address whose `tags` and `address` fields have a style: it is small whatever the size.
+pub fn address_body() -> Bytes {
+    Bytes::from_static(b"name=Alice&tags=gift,fragile&address%5Bstreet%5D=1+Market+Square&address%5Bpostcode%5D=10115")
+}
 
 /// A form of a member: it is small whatever the size.
 pub fn member_body() -> Bytes {
