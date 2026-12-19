@@ -24,7 +24,6 @@ mod coerce;
 mod decimal;
 mod duration;
 mod error;
-mod escape;
 mod exact;
 mod finite;
 mod format_checks;

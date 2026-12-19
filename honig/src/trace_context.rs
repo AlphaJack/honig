@@ -175,7 +175,7 @@ fn span_context(parent: &str, state: Option<&str>) -> Option<opentelemetry::trac
     }
     let trace = TraceId::from_hex(trace).ok().filter(|t| *t != TraceId::INVALID)?;
     let span = SpanId::from_hex(span).ok().filter(|s| *s != SpanId::INVALID)?;
-    let flags = TraceFlags::new(u8::from_str_radix(flags, crate::escape::HEX).ok()? & TraceFlags::SAMPLED.to_u8());
+    let flags = TraceFlags::new(u8::from_str_radix(flags, crate::uri::HEX).ok()? & TraceFlags::SAMPLED.to_u8());
     let state = state.and_then(|s| s.parse::<TraceState>().ok()).unwrap_or_default();
     Some(SpanContext::new(trace, span, flags, true, state))
 }
