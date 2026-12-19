@@ -97,7 +97,7 @@ pub(super) fn union_access(space: &Space<'_>, def: &TypeDef, u: &Union, open: bo
     quote!(#(#froms)* #getters)
 }
 
-/// Does the union `def` get `From<Branch>` for each branch? Only when no two branches have one Rust type.
+/// Returns whether the union `def` gets `From<Branch>` for each branch.
 fn has_froms(space: &Space<'_>, def: &TypeDef, u: &Union) -> bool {
     // An alias is the type behind it: two aliases of `String` would be two `From<String>`.
     let types: Vec<String> =

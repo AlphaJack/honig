@@ -231,8 +231,7 @@ fn xml_shape(space: &Space<'_>, def: &TypeDef, s: &Struct) -> TokenStream {
         // only an object's fields sit inline in the parent.
         let inline = !list && node == Some(NodeType::None);
         let required = f.required;
-        // An omitted attribute of a property that may be `null` decodes as `null`; an empty element of a free-form
-        // object as `{}`.
+        // An omitted attribute of a property that may be `null` decodes as `null`.
         let nullable = f.ty.is_option();
         let object = matches!(inner, Ty::Map(_));
         let child = if let Ty::Named(id) = inner
@@ -416,7 +415,7 @@ fn structure(
     }
 }
 
-/// Emits a newtype carried as JSON text inside a string.
+/// Emits a newtype for `contentMediaType: application/json` on a string, with `runtime::json_text_impls`.
 fn json_string(items: &mut Vec<TokenStream>, doc: &TokenStream, space: &Space<'_>, def: &TypeDef, t: &Ty) {
     let name = type_ident(&def.name);
     let eq = (!has_float(space, t)).then(|| quote!(Eq,));
