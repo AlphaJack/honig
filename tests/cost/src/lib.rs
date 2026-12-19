@@ -218,6 +218,7 @@ pub fn paths(size: usize) -> Vec<Path> {
         streamed: false,
         refused: false,
     };
+    let streamed = |name, uri, accept, budgets| Path { streamed: true, ..path(name, "GET", uri, accept, budgets) };
     vec![
         Path {
             content_type: "application/octet-stream",
@@ -230,16 +231,7 @@ pub fn paths(size: usize) -> Vec<Path> {
             body: scan_body(size),
             ..path("multipart_b64", "POST", "/mp/scans", "*/*", ([0.9, 0.9, 0.9, 0.9], [1.4, 1.4, 1.45, 1.25]))
         },
-        Path {
-            streamed: true,
-            ..path(
-                "download",
-                "GET",
-                "/dl/exports/x",
-                "application/zip",
-                ([0.9, 0.9, 0.9, 1.0], [2.05, 2.05, 1.95, 1.3]),
-            )
-        },
+        streamed("download", "/dl/exports/x", "application/zip", ([0.9, 0.9, 0.9, 1.0], [2.05, 2.05, 1.95, 1.3])),
         path("query_array", "GET", SECTIONS, "*/*", ([0.82, 0.82, 0.82, 0.82], [1.9, 1.9, 1.9, 1.9])),
         path(
             "json_get",
@@ -253,26 +245,14 @@ pub fn paths(size: usize) -> Vec<Path> {
             body: manifest_body(),
             ..path("json_put", "PUT", "/dl/exports/x/manifest", "*/*", ([0.9, 1.0, 1.0, 1.0], [1.6, 1.35, 1.2, 1.1]))
         },
-        Path {
-            streamed: true,
-            ..path(
-                "sse",
-                "GET",
-                "/sse/hives/stream",
-                "text/event-stream",
-                ([1.0, 1.0, 1.0, 1.0], [2.0, 1.65, 1.55, 1.5]),
-            )
-        },
-        Path {
-            streamed: true,
-            ..path(
-                "jsonl",
-                "GET",
-                "/sse/hives/lines",
-                "application/jsonl",
-                ([0.95, 1.0, 1.0, 1.0], [2.0, 1.65, 1.6, 1.6]),
-            )
-        },
+        streamed("sse", "/sse/hives/stream", "text/event-stream", ([1.0, 1.0, 1.0, 1.0], [2.0, 1.65, 1.55, 1.5])),
+        streamed(
+            "sse_events",
+            "/sse/hives/updates",
+            "text/event-stream",
+            ([0.95, 1.0, 1.0, 1.0], [2.2, 1.6, 1.6, 1.6]),
+        ),
+        streamed("jsonl", "/sse/hives/lines", "application/jsonl", ([0.95, 1.0, 1.0, 1.0], [2.0, 1.65, 1.6, 1.6])),
         Path {
             content_type: "application/xml",
             body: shipment_body(size),
