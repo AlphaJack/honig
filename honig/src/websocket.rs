@@ -30,6 +30,7 @@
 
 use crate::ApiError;
 
+mod capture;
 mod correlation;
 mod decoder;
 mod frame;

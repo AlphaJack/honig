@@ -242,7 +242,7 @@ impl<'de> Content<'de> {
 
 /// Returns the value of raw text that is a string without an escape: it needs no engine to decode. The engine checked
 /// the text when it captured it.
-fn plain(text: &str) -> Option<&str> {
+pub(crate) fn plain(text: &str) -> Option<&str> {
     text.strip_prefix('"').and_then(|s| s.strip_suffix('"')).filter(|s| !s.contains('\\'))
 }
 
@@ -394,7 +394,7 @@ pub enum Kind {
 
 /// How a value is buffered.
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum ContentVisitor {
+pub(crate) enum ContentVisitor {
     /// Every value at every depth.
     Buffered,
     /// For [`Content::exact`]: `serde_json` asked for the raw text answers with a one-entry map that contains it. Any
@@ -677,7 +677,7 @@ impl<'de> Deserialize<'de> for Content<'de> {
 }
 
 /// An object key that is borrowed when possible.
-struct Key<'de>(Cow<'de, str>);
+pub(crate) struct Key<'de>(pub(crate) Cow<'de, str>);
 
 impl<'de> Deserialize<'de> for Key<'de> {
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
@@ -1034,7 +1034,7 @@ impl<'de> de::IntoDeserializer<'de, NoMatch> for Probe<'_, 'de> {
 
 /// A buffered string, decoded with errors of type `E`. It is borrowed from the input when it was. Otherwise it is
 /// copied.
-struct KeyRef<'a, 'de, E>(&'a Cow<'de, str>, PhantomData<E>);
+pub(crate) struct KeyRef<'a, 'de, E>(pub(crate) &'a Cow<'de, str>, pub(crate) PhantomData<E>);
 
 impl<'de, E: de::Error> Deserializer<'de> for KeyRef<'_, 'de, E> {
     type Error = E;
