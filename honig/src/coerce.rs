@@ -259,26 +259,9 @@ impl<'de> Deserializer<'de> for Coerce {
     fn deserialize_map<V: Visitor<'de>>(self, v: V) -> Result<V::Value, CoerceError> {
         match self.0 {
             Value::Object(o) => v.visit_map(CoerceMap(o.into_iter(), None)),
-            // A multipart part declared XML arrives as raw bytes. When an object is wanted it is parsed as XML.
-            Value::String(s) => match raw_part(&s) {
-                #[cfg(feature = "xml")]
-                Some(raw) if raw.media_type.as_deref().is_some_and(crate::media::is_xml_media) => {
-                    match crate::xml_tree::xml_document_value(&raw.bytes) {
-                        Ok(parsed @ Value::Object(_)) => Self(parsed).deserialize_map(v),
-                        // An empty root (`<address/>`): an object with no properties set.
-                        Ok(Value::String(text)) if text.trim().is_empty() => {
-                            Self(Value::Object(Map::new())).deserialize_map(v)
-                        }
-                        Ok(_) => {
-                            Err(CoerceError("expected an object, found an XML element without children".to_owned()))
-                        }
-                        Err(e) => Err(CoerceError(format!("invalid XML part: {e}"))),
-                    }
-                }
-                _ => match crate::json::from_slice::<Value>(s.as_bytes()) {
-                    Ok(parsed @ Value::Object(_)) => Self(parsed).deserialize_map(v),
-                    _ => Err(CoerceError("expected an object".to_owned())),
-                },
+            Value::String(s) => match crate::json::from_slice::<Value>(s.as_bytes()) {
+                Ok(parsed @ Value::Object(_)) => Self(parsed).deserialize_map(v),
+                _ => Err(CoerceError("expected an object".to_owned())),
             },
             other @ (Value::Null | Value::Bool(_) | Value::Number(_) | Value::Array(_)) => {
                 other.deserialize_map(v).map_err(CoerceError::from)
@@ -400,24 +383,6 @@ mod tests {
         assert_eq!(read::<Vec<String>>("[x").ok(), Some(vec!["[x".to_owned()]));
         assert_eq!(read::<Vec<String>>("a").ok(), Some(vec!["a".to_owned()]));
         assert_eq!(read::<bool>("yes").unwrap_err().to_string(), "is not a boolean");
-    }
-
-    /// A multipart part declared XML is parsed as XML when an object is wanted. A part of another media type is not.
-    #[cfg(all(feature = "base64", feature = "xml"))]
-    #[test]
-    fn an_xml_part_is_read_as_an_object() {
-        use std::collections::BTreeMap;
-        type Fields = BTreeMap<String, String>;
-        let part = |text: &'static str, media: &str| {
-            crate::binary::raw_parts(|| {
-                let mark = crate::binary::raw_mark(&bytes::Bytes::from(text), None, Some(media));
-                Fields::deserialize(Coerce(Value::String(mark))).ok()
-            })
-        };
-        assert_eq!(part("<a><b>1</b></a>", "application/xml"), Some(Fields::from([("b".into(), "1".into())])));
-        assert_eq!(part("<a/>", "application/xml"), Some(Fields::new()));
-        assert_eq!(part("<a>x</a>", "application/xml"), None);
-        assert_eq!(part("<a><b>1</b></a>", "text/plain"), None, "not declared XML");
     }
 
     /// Only an object keyed `0` to `n-1` is a list of its values. Any other object, the empty one too, is one item.

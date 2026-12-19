@@ -83,6 +83,22 @@ pub fn order_form(n: usize) -> Bytes {
     body.into()
 }
 
+/// About the bytes of one line of a quote in JSON.
+const QUOTE_LINE: usize = 32;
+
+/// A quote request as a multipart form of about `n` bytes: a `buyer` part, then its lines as one JSON part.
+pub fn quote_form(n: usize) -> Bytes {
+    let lines: Vec<String> = (0..(n / QUOTE_LINE).max(1))
+        .map(|i| format!(r#"{{"sku":"SKU-{:04}","quantity":{}}}"#, i % 10_000, 1 + i % 5))
+        .collect();
+    format!(
+        "--XyZ\r\nContent-Disposition: form-data; name=\"buyer\"\r\n\r\nAnne\r\n--XyZ\r\nContent-Disposition: form-data; \
+         name=\"lines\"\r\nContent-Type: application/json\r\n\r\n[{}]\r\n--XyZ--\r\n",
+        lines.join(",")
+    )
+    .into()
+}
+
 /// About the bytes of one parcel in the XML of a shipment.
 pub const PARCEL: usize = 64;
 
