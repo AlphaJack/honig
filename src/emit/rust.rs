@@ -365,7 +365,6 @@ pub(crate) fn trees(api: &Api, opts: &super::Options) -> Trees {
     // A box can make two unions identical: the files find their aliases again in the types as emitted.
     let aliases = types::aliases(&space, &opts.rust.derives);
     space.set_sides(sides::sides(api, opts), sides::built(api, opts), &aliases);
-    space.set_messages(asyncapi::ws::channels::message_unions(api));
     let space = &space;
     let examples = opts.tests.then(|| http::tests(api, space)).flatten();
     let (attrs, modules) = root(api, opts, examples.is_some());

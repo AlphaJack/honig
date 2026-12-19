@@ -72,6 +72,9 @@ impl<'de> Content<'de> {
                 let tag = other.get(property)?;
                 // A member as written is decoded; one without an escape is borrowed from the text.
                 let Self::Raw(text) = tag else { return tag.as_str().map(Cow::Borrowed) };
+                if let Some(Self::Str(s)) = plain(text) {
+                    return Some(s);
+                }
                 crate::json::fits(text.as_bytes())
                     .map(Cow::Borrowed)
                     .or_else(|| crate::json::fits(text.as_bytes()).map(Cow::Owned))
@@ -234,6 +237,21 @@ impl<'de> Content<'de> {
             return T::deserialize(self).or_else(|e| self.buffered().map_or(Err(e), |b| T::deserialize(&b)));
         };
         crate::json::from_slice(text.as_bytes())
+    }
+}
+
+/// Returns raw text that is a string without an escape, `true`, `false` or `null` as its value: it needs no engine to
+/// decode. The engine checked the text when it captured it.
+fn plain(text: &str) -> Option<Content<'_>> {
+    match text {
+        "null" => Some(Content::Null),
+        "true" => Some(Content::Bool(true)),
+        "false" => Some(Content::Bool(false)),
+        _ => text
+            .strip_prefix('"')
+            .and_then(|s| s.strip_suffix('"'))
+            .filter(|s| !s.contains('\\'))
+            .map(|s| Content::Str(Cow::Borrowed(s))),
     }
 }
 
@@ -704,7 +722,10 @@ impl<'de> Deserializer<'de> for Content<'de> {
             Self::F64(n) => v.visit_f64(n),
             Self::Str(Cow::Borrowed(s)) => v.visit_borrowed_str(s),
             Self::Str(Cow::Owned(s)) => v.visit_string(s),
-            Self::Raw(text) => stream(text, |d| d.deserialize_any(v)),
+            Self::Raw(text) => match plain(text) {
+                Some(value) => value.deserialize_any(v),
+                None => stream(text, |d| d.deserialize_any(v)),
+            },
             Self::Seq(a) => {
                 let mut seq = de::value::SeqDeserializer::new(a.into_iter());
                 let out = v.visit_seq(&mut seq)?;
@@ -724,7 +745,10 @@ impl<'de> Deserializer<'de> for Content<'de> {
     fn deserialize_option<V: Visitor<'de>>(self, v: V) -> Result<V::Value, serde_json::Error> {
         match self {
             Self::Null => v.visit_none(),
-            Self::Raw(text) => stream(text, |d| d.deserialize_option(v)),
+            Self::Raw(text) => match plain(text) {
+                Some(value) => value.deserialize_option(v),
+                None => stream(text, |d| d.deserialize_option(v)),
+            },
             other @ (Self::Bool(_)
             | Self::U64(_)
             | Self::I64(_)
@@ -755,7 +779,10 @@ impl<'de> Deserializer<'de> for Content<'de> {
     ) -> Result<V::Value, serde_json::Error> {
         match self {
             Self::Str(s) => v.visit_enum(de::value::StringDeserializer::new(s.into_owned())),
-            Self::Raw(text) => stream(text, |d| d.deserialize_enum(name, variants, v)),
+            Self::Raw(text) => match plain(text) {
+                Some(value) => value.deserialize_enum(name, variants, v),
+                None => stream(text, |d| d.deserialize_enum(name, variants, v)),
+            },
             other @ (Self::Null
             | Self::Bool(_)
             | Self::U64(_)
@@ -792,7 +819,7 @@ impl<'de> Deserializer<'de> for &Content<'de> {
             Content::I64(n) => v.visit_i64(*n),
             Content::F64(n) => v.visit_f64(*n),
             Content::Str(s) => KeyRef::<serde_json::Error>(s, PhantomData).deserialize_any(v),
-            Content::Raw(text) => stream(text, |d| d.deserialize_any(v)),
+            Content::Raw(text) => Content::Raw(text).deserialize_any(v),
             Content::Seq(a) => {
                 let mut seq = de::value::SeqDeserializer::new(a.iter());
                 let out = v.visit_seq(&mut seq)?;

@@ -226,7 +226,7 @@ pub(super) fn union_deserialize_impl(
         return direct(space, n, u);
     }
     let de = union_deserialize(space, def, u, memo);
-    let buffer = if space.is_message(def) { quote::format_ident!("exact") } else { buffer(space, u) };
+    let buffer = buffer(space, u);
     if memo {
         return remembered(n, u, &de, &buffer);
     }

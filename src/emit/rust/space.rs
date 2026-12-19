@@ -1,11 +1,10 @@
 //! The type space as the Rust emitter sees it. That is the types of the IR with what only Rust output depends on.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 use crate::ir::TypeSpace;
 use crate::ir::names::shortest_first;
-use crate::ir::types::{Int, JsonKind, Kind, Leaf, Ty, TypeDef, TypeId, all_refs, def_types, on_cycle};
-use crate::json::Member;
+use crate::ir::types::{Int, JsonKind, Kind, Leaf, Ty, TypeId, all_refs, def_types, on_cycle};
 use crate::settings::FormatLibs;
 
 use super::sides::Sides;
@@ -32,15 +31,13 @@ pub(crate) struct Space<'a> {
     built: Vec<bool>,
     /// The declared type of each type that `types.rs` writes as an alias of it, by `TypeId`.
     declared: BTreeMap<TypeId, TypeId>,
-    /// The schema keys of the unions of a socket's JSON messages ([`Space::is_message`]).
-    messages: BTreeSet<String>,
 }
 
 /// The checked type that checks for each other one of the same base and keywords: see [`Space::checked_first`]. Of
 /// each set the one with the shortest name, then the first in order, checks: the order of the description decides
 /// none. Keywords hold floats and so no hash: their text is the key, as for the inline aliases.
 fn checked_firsts(types: &TypeSpace) -> Vec<Option<TypeId>> {
-    let key = |def: &TypeDef| {
+    let key = |def: &crate::ir::types::TypeDef| {
         let Kind::Checked(c) = &def.kind else { return None };
         Some(format!("{:?}|{:?}", c.base, c.constraints))
     };
@@ -51,7 +48,7 @@ fn checked_firsts(types: &TypeSpace) -> Vec<Option<TypeId>> {
             *first = std::cmp::min_by_key(*first, id, |&j| shortest_first(&types.get(j).name.key()));
         }
     }
-    let first = |(id, def): (TypeId, &TypeDef)| kept.get(&key(def)?).copied().filter(|&f| f != id);
+    let first = |(id, def): (TypeId, &crate::ir::types::TypeDef)| kept.get(&key(def)?).copied().filter(|&f| f != id);
     types.iter().map(first).collect()
 }
 
@@ -75,7 +72,6 @@ impl<'a> Space<'a> {
             sides: vec![Sides::BOTH; types.defs.len()],
             built: vec![true; types.defs.len()],
             declared: BTreeMap::new(),
-            messages: BTreeSet::new(),
         }
     }
 
@@ -94,17 +90,6 @@ impl<'a> Space<'a> {
         self.sides = sides;
         self.built = built;
         self.declared.clone_from(aliases);
-    }
-
-    /// Sets the schema keys of the unions of each socket's JSON messages.
-    pub(crate) fn set_messages(&mut self, keys: BTreeSet<String>) {
-        self.messages = keys;
-    }
-
-    /// Whether `def` is the union of a socket's JSON messages. A message is mostly small: parsing it twice costs less
-    /// than buffering its members.
-    pub(crate) fn is_message(&self, def: &TypeDef) -> bool {
-        def.pointer.as_ref().and_then(|p| p.component_key(Member::Schemas)).is_some_and(|k| self.messages.contains(&k))
     }
 
     /// The type that `types.rs` declares for `id`: the type that its aliases refer to, whose name is a tuple constructor.
@@ -186,7 +171,7 @@ fn reaches(ty: &Ty, here: fn(&Ty) -> bool, marks: &[bool]) -> bool {
 /// Returns for every definition whether it or a definition that it reaches is `own`: first those that are and then
 /// whatever refers to them. Each definition is visited once. Asking each definition alone walks all that it reaches.
 /// That is O(n^2) on long `$ref` chains, and a union of n branches that each reach the ones before asks n times.
-fn reaching(space: &TypeSpace, own: impl Fn(&TypeDef) -> bool) -> Vec<bool> {
+fn reaching(space: &TypeSpace, own: impl Fn(&crate::ir::types::TypeDef) -> bool) -> Vec<bool> {
     let mut found = vec![false; space.defs.len()];
     let mut referrers: Vec<Vec<usize>> = vec![vec![]; space.defs.len()];
     let mut pending = vec![];
