@@ -20,6 +20,12 @@ pub(crate) fn read<'de, R>(
     if whole { d.end().map(|()| v) } else { Ok(v) }
 }
 
+/// Returns `v` as JSON text.
+pub(crate) fn to_string<T: Serialize + ?Sized>(v: &T) -> Result<String, String> {
+    let rules = crate::finite::Rules { finite: false, raw: crate::raw_value::SONIC_RAW_VALUE };
+    sonic_rs::to_string(&crate::finite::With(v, rules)).map_err(|e| e.to_string())
+}
+
 /// Returns `v` appended to `out`. With `finite`, a float JSON cannot write is an error.
 pub(crate) fn to_writer<T: Serialize + ?Sized>(out: &mut Vec<u8>, v: &T, finite: bool) -> Result<(), String> {
     let rules = crate::finite::Rules { finite, raw: crate::raw_value::SONIC_RAW_VALUE };

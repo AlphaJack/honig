@@ -61,7 +61,7 @@ pub(crate) fn to_vec<T: Serialize + ?Sized>(v: &T, finite: bool) -> Result<Vec<u
 /// Returns `v` as JSON text.
 /// Errors: `v` does not encode.
 pub fn to_string<T: Serialize + ?Sized>(v: &T) -> Result<String, String> {
-    to_vec(v, false).and_then(|out| String::from_utf8(out).map_err(|e| e.to_string()))
+    imp::to_string(v)
 }
 
 /// Returns the text that a value of a format writes: what its length and `pattern` are checked on.

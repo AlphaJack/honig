@@ -20,6 +20,11 @@ pub(crate) fn read<'de, R>(
     if whole { d.end().map(|()| v) } else { Ok(v) }
 }
 
+/// Returns `v` as JSON text.
+pub(crate) fn to_string<T: Serialize + ?Sized>(v: &T) -> Result<String, String> {
+    serde_json::to_string(v).map_err(|e| e.to_string())
+}
+
 /// Returns `v` appended to `out`. With `finite`, a float JSON cannot write is an error.
 pub(crate) fn to_writer<T: Serialize + ?Sized>(out: &mut Vec<u8>, v: &T, finite: bool) -> Result<(), String> {
     let written =
