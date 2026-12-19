@@ -9,48 +9,53 @@ use e2e::v32_scopes::api::{
 };
 use honig::__private::new_request;
 use honig::http::HeaderValue;
+use subtle::ConstantTimeEq as _;
 
 #[global_allocator]
 static ALLOC: Counting = Counting;
 
-/// Grants every token `orders:read`.
+/// The token that the shop issued.
+const TOKEN: &str = "t0k3n";
+
+/// Grants its token `orders:read`.
 struct Shop;
 
 impl api::Api for Shop {
     type Bearer = ();
     async fn verify_bearer(
         &self,
-        _: &str,
+        token: &str,
         _: &api::Request,
     ) -> Result<Option<api::Granted<(), BearerScope>>, api::ApiError> {
-        Ok(Some(api::Granted::new((), vec![BearerScope::OrdersRead])))
+        let issued = bool::from(token.as_bytes().ct_eq(TOKEN.as_bytes()));
+        Ok(issued.then(|| api::Granted::new((), vec![BearerScope::OrdersRead])))
     }
     async fn list_orders(
         &self,
-        _: ops::list_orders::Request<Self>,
+        req: ops::list_orders::Request<Self>,
     ) -> Result<ops::list_orders::Response, api::ApiError> {
-        Ok(ops::list_orders::Response::NoContent)
+        Ok(ops::list_orders::Response::Ok(req.params.lang.unwrap_or_default()))
     }
     async fn create_order(
         &self,
-        _: ops::create_order::Request<Self>,
+        req: ops::create_order::Request<Self>,
     ) -> Result<ops::create_order::Response, api::ApiError> {
-        Ok(ops::create_order::Response::NoContent)
+        Ok(ops::create_order::Response::Ok(req.params.lang.unwrap_or_default()))
     }
     async fn list_refunds(
         &self,
-        _: ops::list_refunds::Request<Self>,
+        req: ops::list_refunds::Request<Self>,
     ) -> Result<ops::list_refunds::Response, api::ApiError> {
-        Ok(ops::list_refunds::Response::NoContent)
+        Ok(ops::list_refunds::Response::Ok(req.params.lang.unwrap_or_default()))
     }
     async fn create_refund(
         &self,
-        _: ops::create_refund::Request<Self>,
+        req: ops::create_refund::Request<Self>,
     ) -> Result<ops::create_refund::Response, api::ApiError> {
-        Ok(ops::create_refund::Response::NoContent)
+        Ok(ops::create_refund::Response::Ok(req.params.lang.unwrap_or_default()))
     }
-    async fn open(&self, _: ops::open::Request) -> Result<ops::open::Response, api::ApiError> {
-        Ok(ops::open::Response::NoContent)
+    async fn open(&self, req: ops::open::Request) -> Result<ops::open::Response, api::ApiError> {
+        Ok(ops::open::Response::Ok(req.params.lang.unwrap_or_default()))
     }
 }
 
@@ -66,12 +71,12 @@ async fn a_scoped_token_copies_its_credential_once() {
             }
             req
         };
-        assert_eq!(service.handle(request()).await.status().as_u16(), 204);
+        assert_eq!(service.handle(request()).await.status().as_u16(), 200);
         let req = request();
         let mark = counting::start();
         let status = service.handle(req).await.status().as_u16();
         let (allocations, _) = mark.stop();
-        assert_eq!(status, 204);
+        assert_eq!(status, 200);
         allocations
     };
     let open = allocations("/public", false).await;

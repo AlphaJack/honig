@@ -215,6 +215,7 @@ type OpCall<A> = Call<
 >;
 static LIST_ORDERS_OP: OperationSpec = OperationSpec {
     security: ops::SECURITY_0,
+    produces: &["application/json"],
     ..::honig::op!(ops::list_orders)
 };
 async fn list_orders<A: Api>(
@@ -230,6 +231,7 @@ async fn list_orders<A: Api>(
 }
 static CREATE_ORDER_OP: OperationSpec = OperationSpec {
     security: ops::SECURITY_1,
+    produces: &["application/json"],
     ..::honig::op!(ops::create_order)
 };
 async fn create_order<A: Api>(
@@ -245,6 +247,7 @@ async fn create_order<A: Api>(
 }
 static LIST_REFUNDS_OP: OperationSpec = OperationSpec {
     security: ops::SECURITY_2,
+    produces: &["application/json"],
     ..::honig::op!(ops::list_refunds)
 };
 async fn list_refunds<A: Api>(
@@ -260,6 +263,7 @@ async fn list_refunds<A: Api>(
 }
 static CREATE_REFUND_OP: OperationSpec = OperationSpec {
     security: ops::SECURITY_3,
+    produces: &["application/json"],
     ..::honig::op!(ops::create_refund)
 };
 async fn create_refund<A: Api>(
@@ -273,7 +277,10 @@ async fn create_refund<A: Api>(
     let done = req.call(api, A::create_refund).await?;
     done.encode()
 }
-static OPEN_OP: OperationSpec = ::honig::op!(ops::open);
+static OPEN_OP: OperationSpec = OperationSpec {
+    produces: &["application/json"],
+    ..::honig::op!(ops::open)
+};
 async fn open<A: Api>(
     api: &A,
     routed: Routed<'_>,

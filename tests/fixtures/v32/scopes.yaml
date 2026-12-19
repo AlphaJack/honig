@@ -6,6 +6,12 @@ components:
       type: http
       scheme: bearer
       description: A personal access token of a shop owner.
+  parameters:
+    Lang: {name: lang, in: query, schema: {type: string}}
+  responses:
+    Answered:
+      description: The language that the request asks for, empty when it asks for none.
+      content: {application/json: {schema: {type: string}}}
 paths:
   /orders:
     get:
@@ -14,16 +20,16 @@ paths:
       security:
         - bearer: ["orders:read"]
         - bearer: ["orders:write"]
+      parameters: [{$ref: "#/components/parameters/Lang"}]
       responses:
-        "204":
-          description: Listed.
+        "200": {$ref: "#/components/responses/Answered"}
     post:
       operationId: createOrder
       security:
         - bearer: ["orders:write"]
+      parameters: [{$ref: "#/components/parameters/Lang"}]
       responses:
-        "204":
-          description: Created.
+        "200": {$ref: "#/components/responses/Answered"}
   # Dotted and dashed scopes that share a prefix stay apart as Rust names.
   /refunds:
     get:
@@ -31,18 +37,19 @@ paths:
       security:
         - bearer: ["refunds.read"]
         - bearer: ["refunds.read-all"]
+      parameters: [{$ref: "#/components/parameters/Lang"}]
       responses:
-        "204":
-          description: Listed.
+        "200": {$ref: "#/components/responses/Answered"}
     post:
       operationId: createRefund
       security:
         - bearer: ["refunds"]
+      parameters: [{$ref: "#/components/parameters/Lang"}]
       responses:
-        "204":
-          description: Created.
+        "200": {$ref: "#/components/responses/Answered"}
   /public:
     get:
       operationId: open
+      parameters: [{$ref: "#/components/parameters/Lang"}]
       responses:
-        "204": {description: Open.}
+        "200": {$ref: "#/components/responses/Answered"}

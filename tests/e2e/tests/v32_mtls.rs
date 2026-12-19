@@ -5,6 +5,7 @@ use crate::support;
 
 use honig::__private::new_request;
 use honig::__private::new_response;
+use honig::Body;
 use honig::Pkce;
 use honig::http::HeaderName;
 use honig::http::HeaderValue;
@@ -14,13 +15,14 @@ use std::sync::{Arc, Mutex};
 use e2e::v32_mtls::api::{self, operations as ops};
 
 /// Trusts a certificate that its TLS terminator vouched for (`x-client-verify: SUCCESS`) and every other credential.
+/// Each credential stands for who sent it.
 struct Server;
 
 impl api::Api for Server {
     type Mtls = String;
-    type Bearer = ();
-    type QueryKey = ();
-    type BasicAuth = ();
+    type Bearer = String;
+    type QueryKey = String;
+    type BasicAuth = String;
     /// The TLS terminator in front verified the certificate. It says so in headers that it sets itself. The subject of
     /// the certificate is who sent the request.
     async fn verify_mtls(&self, request: &api::Request) -> Result<Option<String>, api::ApiError> {
@@ -30,49 +32,56 @@ impl api::Api for Server {
         }
         Ok(header("x-client-subject").map(str::to_owned))
     }
-    async fn verify_bearer(&self, _: &str, _: &api::Request) -> Result<Option<()>, api::ApiError> {
-        Ok(Some(()))
+    async fn verify_bearer(&self, token: &str, _: &api::Request) -> Result<Option<String>, api::ApiError> {
+        Ok(Some(token.to_owned()))
     }
-    async fn verify_query_key(&self, _: &str, _: &api::Request) -> Result<Option<()>, api::ApiError> {
-        Ok(Some(()))
+    async fn verify_query_key(&self, key: &str, _: &api::Request) -> Result<Option<String>, api::ApiError> {
+        Ok(Some(key.to_owned()))
     }
-    async fn verify_basic_auth(&self, _: api::Basic<'_>, _: &api::Request) -> Result<Option<()>, api::ApiError> {
-        Ok(Some(()))
+    async fn verify_basic_auth(
+        &self,
+        login: api::Basic<'_>,
+        _: &api::Request,
+    ) -> Result<Option<String>, api::ApiError> {
+        Ok(Some(login.user.to_owned()))
     }
 
-    async fn keyed(&self, _: ops::keyed::Request<Self>) -> Result<ops::keyed::Response, api::ApiError> {
-        Ok(ops::keyed::Response::NoContent)
+    async fn keyed(&self, req: ops::keyed::Request<Self>) -> Result<ops::keyed::Response, api::ApiError> {
+        Ok(ops::keyed::Response::Ok(req.security.basic_auth))
     }
-    async fn private(&self, _: ops::private::Request<Self>) -> Result<ops::private::Response, api::ApiError> {
-        Ok(ops::private::Response::NoContent)
+    async fn private(&self, req: ops::private::Request<Self>) -> Result<ops::private::Response, api::ApiError> {
+        Ok(ops::private::Response::Ok(req.security))
     }
-    async fn token(&self, _: ops::token::Request<Self>) -> Result<ops::token::Response, api::ApiError> {
-        Ok(ops::token::Response::NoContent)
+    async fn token(&self, req: ops::token::Request<Self>) -> Result<ops::token::Response, api::ApiError> {
+        Ok(ops::token::Response::Ok(req.security))
     }
 }
 
-async fn get(path: &str, headers: &[(&str, &str)]) -> u16 {
+/// The status and the body of the answer to a `GET` of `path` with `headers`.
+async fn get(path: &str, headers: &[(&str, &str)]) -> (u16, String) {
     let mut req = new_request("GET", path.to_owned(), vec![]).unwrap();
     for (k, v) in headers {
         req.headers_mut().append(HeaderName::try_from(*k).unwrap(), HeaderValue::try_from((*v).to_owned()).unwrap());
     }
-    api::Server::new(Server).into_service().handle(req).await.status().as_u16()
+    let resp = api::Server::new(Server).into_service().handle(req).await;
+    (resp.status().as_u16(), String::from_utf8_lossy(resp.body().bytes()).into_owned())
 }
 
 #[tokio::test]
 async fn unverified_mutual_tls_is_refused() {
-    assert_eq!(get("/private", &[]).await, 401);
+    assert_eq!(get("/private", &[]).await.0, 401);
 }
 
 #[tokio::test]
 async fn other_schemes_need_no_certificate() {
-    assert_eq!(get("/token", &[("authorization", "Bearer t")]).await, 204);
+    assert_eq!(get("/token", &[("authorization", "Bearer t")]).await, (200, "\"t\"".to_owned()));
 }
 
 #[tokio::test]
 async fn the_verify_method_of_the_scheme_decides() {
-    assert_eq!(get("/private", &[("x-client-verify", "FAILED")]).await, 401);
-    assert_eq!(get("/private", &[("x-client-verify", "SUCCESS"), ("x-client-subject", "CN=partner")]).await, 204);
+    assert_eq!(get("/private", &[("x-client-verify", "FAILED")]).await.0, 401);
+    let verified = [("x-client-verify", "SUCCESS"), ("x-client-subject", "CN=partner")];
+    assert_eq!(get("/private", &verified).await, (200, "\"CN=partner\"".to_owned()));
 }
 
 /// Takes the key `k1` and the login `ann:pw`, and nothing else.
@@ -104,13 +113,13 @@ impl api::Api for Strict {
     async fn keyed(&self, req: ops::keyed::Request<Self>) -> Result<ops::keyed::Response, api::ApiError> {
         let ops::keyed::Security { basic_auth: login, query_key: key } = &req.security;
         assert_eq!((*key, *login), ("key holder", "ann"), "the value of each scheme of the alternative");
-        Ok(ops::keyed::Response::NoContent)
+        Ok(ops::keyed::Response::Ok(format!("{login} with the {key}")))
     }
-    async fn private(&self, _: ops::private::Request<Self>) -> Result<ops::private::Response, api::ApiError> {
-        Ok(ops::private::Response::NoContent)
+    async fn private(&self, req: ops::private::Request<Self>) -> Result<ops::private::Response, api::ApiError> {
+        Ok(ops::private::Response::Ok(req.security.to_owned()))
     }
-    async fn token(&self, _: ops::token::Request<Self>) -> Result<ops::token::Response, api::ApiError> {
-        Ok(ops::token::Response::NoContent)
+    async fn token(&self, req: ops::token::Request<Self>) -> Result<ops::token::Response, api::ApiError> {
+        Ok(ops::token::Response::Ok(req.security.to_owned()))
     }
 }
 
@@ -124,7 +133,7 @@ async fn an_and_requirement_needs_every_credential_valid() {
         req.headers_mut().append("authorization", HeaderValue::try_from(basic).unwrap());
         api::Server::new(Strict).into_service().handle(req).await.status().as_u16()
     };
-    assert_eq!(keyed("k1", "ann:pw").await, 204);
+    assert_eq!(keyed("k1", "ann:pw").await, 200);
     assert_eq!(keyed("forged", "ann:pw").await, 401, "a forged key with a valid login");
     assert_eq!(keyed("k1", "ann:guess").await, 401, "a valid key with a wrong password");
 }
@@ -169,7 +178,10 @@ fn recorder(seen: &Seen) -> impl api::Transport {
     let keep = seen.clone();
     support::loopback(move |req: api::Request| {
         *keep.lock().unwrap() = Some(req);
-        std::future::ready(new_response(StatusCode::NO_CONTENT))
+        let mut resp = new_response(StatusCode::OK);
+        resp.headers_mut().insert("content-type", HeaderValue::from_static("application/json"));
+        *resp.body_mut() = Body::from(b"\"ann\"".to_vec());
+        std::future::ready(resp)
     })
 }
 
@@ -181,7 +193,7 @@ async fn typed_setters_put_each_credential_where_its_scheme_says() {
         .with_query_key("k1")
         .with_basic_auth("ann", "pw")
         .with_bearer("t0k");
-    client.keyed().await.unwrap();
+    assert!(matches!(client.keyed().await.unwrap(), ops::keyed::Response::Ok(sender) if sender == "ann"));
     let req = seen.lock().unwrap().take().expect("sent");
     assert!(req.uri().to_string().ends_with("?key=k1"), "{}", req.uri().to_string());
     // `ann:pw` in base64.
