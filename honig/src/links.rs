@@ -32,7 +32,7 @@ impl Exchange<'_> {
     #[doc(hidden)]
     pub fn eval(&self, expr: &str) -> Option<Value> {
         fn body(bytes: &[u8], ptr: &str) -> Option<Value> {
-            let v: Value = serde_json::from_slice(bytes).ok()?;
+            let v: Value = crate::json::from_slice(bytes).ok()?;
             match ptr.strip_prefix('#') {
                 Some(p) => v.pointer(p).cloned(),
                 None if ptr.is_empty() => Some(v),
@@ -110,7 +110,7 @@ pub fn value_text(v: Value) -> String {
 /// bool (`"0"`) also fills a typed parameter.
 pub fn link_value<T: DeserializeOwned>(v: Value) -> Option<T> {
     let text = v.as_str().map(str::to_owned);
-    serde_json::from_value(v).ok().or_else(|| serde_json::from_slice(text?.as_bytes()).ok())
+    serde_json::from_value(v).ok().or_else(|| crate::json::from_slice(text?.as_bytes()).ok())
 }
 
 #[cfg(test)]

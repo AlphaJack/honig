@@ -30,8 +30,8 @@ pub mod servers;
 pub mod websocket;
 
 use payload::{
-    FRAME, SCAN_TYPE, document_body, manifest_body, member_body, order_body, scan_body, shipment_body, size,
-    upload_body,
+    FRAME, SCAN_TYPE, document_body, manifest_body, member_body, order_body, return_body, scan_body, shipment_body,
+    size, upload_body,
 };
 use servers::SECTIONS;
 
@@ -298,6 +298,11 @@ pub fn paths(size: usize) -> Vec<Path> {
             content_type: "application/json",
             body: document_body(size),
             ..path("json_union", "POST", "/val/documents", "*/*", ([0.9, 1.0, 1.0, 1.0], [1.45, 1.35, 1.3, 1.3]))
+        },
+        Path {
+            content_type: "application/json",
+            body: return_body(size),
+            ..path("json_one_of", "POST", "/val/returns", "*/*", ([0.9, 1.0, 1.0, 1.0], [3.0, 4.0, 4.0, 4.0]))
         },
     ]
 }

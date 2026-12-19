@@ -19,6 +19,7 @@ use crate::wide_events;
 struct Customers {
     imported: Mutex<Vec<ops::add_customer::Body>>,
     documents: Mutex<Vec<types::Document>>,
+    returns: Mutex<Vec<types::Return>>,
 }
 
 async fn shipment(body: &serde_json::Value) -> api::Response {
@@ -242,6 +243,13 @@ impl api::Api for Customers {
         self.documents.lock().unwrap().push(req.params.body);
         Ok(ops::submit_document::Response::Created)
     }
+    async fn submit_return(
+        &self,
+        req: ops::submit_return::Request,
+    ) -> Result<ops::submit_return::Response, api::ApiError> {
+        self.returns.lock().unwrap().push(req.params.body);
+        Ok(ops::submit_return::Response::Created)
+    }
 }
 
 async fn post(path: &str, media: &str, body: Vec<u8>) -> api::Response {
@@ -323,6 +331,30 @@ async fn a_document_is_an_object_or_an_array() {
         assert_eq!(title["title"], "Panel \"Nova\"");
         assert_eq!(title["sizes"], json!([1, 2.5]));
         assert_eq!(items[0]["sku"], "A-1");
+    });
+}
+
+/// A union of two objects decodes the branch whose required members are there, escapes included. A value that no
+/// branch decodes is refused with where and why the branch that fits fails.
+#[tokio::test]
+async fn a_return_is_a_refund_or_an_exchange() {
+    let customers = Arc::new(Customers::default());
+    let service = api::Server::new(Arc::clone(&customers)).into_service();
+    let send = |body: &'static str| {
+        let mut req = new_request("POST", "/returns".to_owned(), vec![]).unwrap();
+        req.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
+        *req.body_mut() = Body::from(body.as_bytes().to_vec());
+        service.handle(req)
+    };
+    assert_eq!(send(r#"{"refund":4,"records":[{"title":"Panel \"Nova\""}]}"#).await.status().as_u16(), 201);
+    assert_eq!(send(r#"{"exchange":5,"records":[]}"#).await.status().as_u16(), 201);
+    let refused = send(r#"{"refund":4.5,"records":[{"title":"Panel \"Nova\""}]}"#).await;
+    assert_eq!(refused.status().as_u16(), 400, "{}", String::from_utf8_lossy(refused.body().bytes()));
+    assert_eq!(violations(&refused), ["#/refund invalid type: expected i64"]);
+    let returns = customers.returns.lock().unwrap();
+    assert_matches!(&returns[..], [types::Return::Refund(refund), types::Return::Exchange(exchange)] => {
+        assert_eq!((refund.refund, refund.records[0].title.as_deref()), (4, Some("Panel \"Nova\"")));
+        assert_eq!(exchange.exchange, 5);
     });
 }
 

@@ -203,7 +203,7 @@ fn every(
         impl<'de> serde::Deserialize<'de> for #n {
             fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
                 let v = ::honig::__private::Content::exact(d)?;
-                let out = Self { #(#names: v.decode_ref::<#tys>().ok(),)* };
+                let out = Self { #(#names: v.branch::<#tys>(),)* };
                 if #(out.#names.is_none())&&* {
                     return Err(::honig::__private::fail(::honig::__private::Keyword::AnyOf, "matches no branch of `anyOf`"));
                 }
@@ -373,12 +373,13 @@ pub(super) fn conv(space: &Space<'_>, name: &str, t: &Ty) -> TokenStream {
     }
 }
 
-/// Returns the buffered value `v` decoded as `t` without consuming it. A library type has its text checked first.
-pub(super) fn decode_ref(space: &Space<'_>, t: &Ty) -> TokenStream {
+/// Returns the buffered value `v` decoded as `t` without consuming it, `None` when it does not fit. A library type has
+/// its text checked first.
+pub(super) fn branch(space: &Space<'_>, t: &Ty) -> TokenStream {
     let decoded = decoded(space, t);
     match holds(space, t) {
-        Some(_) => quote!(v.decode_ref::<#decoded>().map(::honig::__private::formats::Validated::into_inner)),
-        None => quote!(v.decode_ref::<#decoded>()),
+        Some(_) => quote!(v.branch::<#decoded>().map(::honig::__private::formats::Validated::into_inner)),
+        None => quote!(v.branch::<#decoded>()),
     }
 }
 
@@ -456,18 +457,18 @@ fn guards(space: &Space<'_>, u: &Union, value: &TokenStream) -> Vec<Option<Token
         .collect()
 }
 
-/// Returns the code that keeps the error `e` of variant `i` of `u`, pointed at by `point`: the error of the variant whose
+/// Returns the code that keeps `explain` of variant `i` of `u`, which says why it does not decode: the variant whose
 /// constant the value carries is the one to report, else the first.
-fn failed(u: &Union, i: usize, point: &TokenStream) -> TokenStream {
+fn failed(u: &Union, i: usize, explain: &TokenStream) -> TokenStream {
     match u.pins.as_ref().and_then(|(p, c)| Some((p, c[i].as_ref()?))) {
         Some((property, constant)) => quote! {
             if v.tag(#property).as_deref() == Some(#constant) {
-                first = Some((e.to_string(), #point));
+                first = Some(#explain);
             } else {
-                first.get_or_insert_with(|| (e.to_string(), #point));
+                first.get_or_insert(#explain);
             }
         },
-        None => quote!(first.get_or_insert_with(|| (e.to_string(), #point));),
+        None => quote!(first.get_or_insert(#explain);),
     }
 }
 
@@ -510,22 +511,22 @@ pub(super) fn untagged(space: &Space<'_>, u: &Union, memo: bool) -> TokenStream 
         let attempt = if union {
             let it = ty(space, inner, false);
             let x = if boxed { quote!(x.as_ref()) } else { quote!(x) };
-            let failed = failed(u, i, &quote!(::honig::__private::point_into::<#t>));
+            let failed = failed(u, i, &quote!(::honig::__private::explain::<#t>));
             quote! {
-                match v.decode_ref::<#t>() {
-                    Ok(x) if !matches!(#x, #it::Other(_)) => #matched,
-                    Ok(_) => {}
-                    Err(e) => { #failed }
+                match v.branch::<#t>() {
+                    Some(x) if !matches!(#x, #it::Other(_)) => #matched,
+                    Some(_) => {}
+                    None => { #failed }
                 }
             }
         } else {
             let point = decoded(space, &v.ty);
-            let failed = failed(u, i, &quote!(::honig::__private::point_into::<#point>));
-            let decoded = decode_ref(space, &v.ty);
+            let failed = failed(u, i, &quote!(::honig::__private::explain::<#point>));
+            let decoded = branch(space, &v.ty);
             quote! {
                 match #decoded {
-                    Ok(x) => #matched,
-                    Err(e) => { #failed }
+                    Some(x) => #matched,
+                    None => { #failed }
                 }
             }
         };
@@ -752,8 +753,8 @@ pub(super) fn by_kind(space: &Space<'_>, u: &Union) -> TokenStream {
         let c = if u.open {
             // An open union has a branch that accepts any value. A value of this kind that does not decode as the
             // variant, which checks its keywords, is that branch's: `Other` stores it.
-            let (vn, decoded) = (ident(name), decode_ref(space, vty));
-            quote!(Ok(#decoded.map_or_else(|_| Self::Other(v.into_value()), Self::#vn)))
+            let (vn, decoded) = (ident(name), branch(space, vty));
+            quote!(Ok(#decoded.map_or_else(|| Self::Other(v.into_value()), Self::#vn)))
         } else {
             conv(space, name, vty)
         };

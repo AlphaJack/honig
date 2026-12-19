@@ -43,7 +43,7 @@ impl serde::ser::SerializeStruct for RawText {
     fn serialize_field<T: Serialize + ?Sized>(&mut self, _: &'static str, v: &T) -> Result<(), NotScalar> {
         let json = v.serialize(ScalarText)?.ok_or(NotScalar)?;
         self.0 = Some(if json.starts_with('"') {
-            serde_json::from_slice(json.as_bytes()).ok().ok_or(NotScalar)?
+            crate::json::from_slice(json.as_bytes()).ok().ok_or(NotScalar)?
         } else {
             json
         });

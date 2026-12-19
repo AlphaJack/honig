@@ -459,7 +459,7 @@ async fn device_token<T: Transport>(
     if head.status.is_success() {
         return json_decode(Some(status), body.bytes()).map(DevicePoll::Ready);
     }
-    match serde_json::from_slice::<OAuthError>(body.bytes()).map(|e| e.error).as_deref() {
+    match crate::json::from_slice::<OAuthError>(body.bytes()).map(|e| e.error).as_deref() {
         Ok("authorization_pending") => Ok(DevicePoll::Pending),
         Ok("slow_down") => Ok(DevicePoll::SlowDown),
         _ => {

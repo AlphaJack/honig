@@ -1,17 +1,27 @@
 //! `sonic-rs`: SIMD JSON that decodes without a copy of the input.
 
 use serde::Serialize;
-use serde::de::DeserializeOwned;
 
-/// Creates `body` decoded or `None`.
-pub(crate) fn from_slice<T: DeserializeOwned>(body: &[u8]) -> Option<T> {
-    let mut d = sonic_rs::Deserializer::from_slice(body);
-    let v = T::deserialize(crate::integral::Ints(&mut d)).ok()?;
-    d.end().ok().map(|()| v)
+/// The deserializer of the engine over a slice.
+pub(crate) type Engine<'de> = sonic_rs::Deserializer<sonic_rs::Read<'de>>;
+
+/// The error of the engine.
+pub(crate) type EngineError = sonic_rs::Error;
+
+/// Returns what `f` reads from a deserializer over `text`. With `whole`, nothing but whitespace may follow.
+/// Errors: `f` fails, or something follows: the error of the engine, which builds no message until it is shown.
+pub(crate) fn read<'de, R>(
+    text: &'de [u8],
+    whole: bool,
+    f: impl FnOnce(&mut Engine<'de>) -> Result<R, EngineError>,
+) -> Result<R, EngineError> {
+    let mut d = sonic_rs::Deserializer::from_slice(text);
+    let v = f(&mut d)?;
+    if whole { d.end().map(|()| v) } else { Ok(v) }
 }
 
 /// Returns `v` appended to `out`. With `finite`, a float JSON cannot write is an error.
-pub(crate) fn to_writer<T: Serialize>(out: &mut Vec<u8>, v: &T, finite: bool) -> Result<(), String> {
+pub(crate) fn to_writer<T: Serialize + ?Sized>(out: &mut Vec<u8>, v: &T, finite: bool) -> Result<(), String> {
     let rules = crate::finite::Rules { finite, raw: crate::raw_value::SONIC_RAW_VALUE };
     sonic_rs::to_writer(out, &crate::finite::With(v, rules)).map_err(|e| e.to_string())
 }
@@ -47,9 +57,9 @@ mod tests {
             .stack_size(2 << 20)
             .spawn(move || {
                 for (shape, body) in [("objects", objects), ("lists", lists), ("values", values)] {
-                    assert!(super::from_slice::<Node>(body.as_bytes()).is_some(), "{shape}");
+                    assert!(crate::json::from_slice::<Node>(body.as_bytes()).is_ok(), "{shape}");
                 }
-                assert!(super::from_slice::<Value>(deeper.as_bytes()).is_none());
+                assert!(crate::json::from_slice::<Value>(deeper.as_bytes()).is_err());
             })
             .unwrap()
             .join()

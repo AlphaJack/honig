@@ -125,7 +125,10 @@ impl<'de, V: Visitor<'de>> Visitor<'de> for Raw<V> {
 
     fn visit_borrowed_str<E: de::Error>(self, text: &'de str) -> Result<Self::Value, E> {
         let Self(v) = self;
-        let raw = (crate::raw_value::RAW_VALUE, de::value::BorrowedStrDeserializer::new(text));
+        let raw = (
+            de::value::BorrowedStrDeserializer::new(crate::raw_value::RAW_VALUE),
+            de::value::BorrowedStrDeserializer::new(text),
+        );
         v.visit_map(de::value::MapDeserializer::new(std::iter::once(raw)))
     }
 

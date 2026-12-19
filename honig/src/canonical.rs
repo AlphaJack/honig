@@ -156,7 +156,7 @@ fn canonical_content<S: Sink>(v: &Content<'_>, out: &mut S) {
         Content::Null => out.text("null"),
         Content::Bool(b) => out.text(if *b { "true" } else { "false" }),
         Content::Str(s) => quoted(out, s),
-        Content::Raw(text) => canonical(&serde_json::from_slice(text.as_bytes()).unwrap_or(Value::Null), out),
+        Content::Raw(text) => canonical(&crate::json::from_slice(text.as_bytes()).unwrap_or(Value::Null), out),
     }
 }
 
@@ -527,7 +527,7 @@ impl ser::SerializeStruct for Object<'_> {
     fn serialize_field<T: Serialize + ?Sized>(&mut self, key: &'static str, v: &T) -> Result<(), NotJson> {
         if self.raw {
             let text = crate::scalar::scalar_text(v).ok_or(NotJson)?;
-            let number: Value = serde_json::from_slice(text.as_bytes())?;
+            let number: Value = crate::json::from_slice(text.as_bytes())?;
             canonical(&number, self.out);
             return Ok(());
         }

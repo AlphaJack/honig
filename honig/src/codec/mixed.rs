@@ -8,7 +8,7 @@ use serde_json::Value;
 use super::multipart::{assemble, media_type};
 use super::parts::{Part, boundary_of, parts, positional_part, transfer_decode};
 use crate::binary::{raw_mark, raw_part, raw_parts};
-use crate::json::to_value;
+use crate::error::to_value;
 use crate::media::{json_type, media_essence};
 use crate::text::{DecodeError, DecodeSide, utf8};
 use crate::{ClientError, coerce::Coerce};
@@ -114,7 +114,7 @@ fn item(body: &[u8], part: &Part) -> Result<Value, DecodeError> {
     let ct = part.header("content-type").map_or_else(|| "text/plain".to_owned(), |v| v.trim().to_ascii_lowercase());
     let data = &part.data[..];
     Ok(if json_type(&ct) {
-        serde_json::from_slice(data).map_err(|e| DecodeError::malformed(body, format!("a JSON part: {e}")))?
+        crate::json::from_slice(data).map_err(|e| DecodeError::malformed(body, format!("a JSON part: {e}")))?
     } else {
         // A binary part is never text: no UTF-8 pass over its bytes.
         match ct.starts_with("text/").then(|| utf8(data)).flatten() {

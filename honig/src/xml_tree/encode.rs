@@ -119,7 +119,7 @@ fn element<T: Serialize + ?Sized>(
             Err(Stop::OtherWay) => out.truncate(mark),
         }
     }
-    let value = crate::json::to_value(v)?;
+    let value = crate::error::to_value(v)?;
     value.serialize(Element { out, tag, node, extra, mode: Mode::Ordered }).map_err(written)
 }
 
@@ -146,7 +146,7 @@ fn written(stop: Stop) -> ClientError {
 
 /// Returns the `Value` of `v` for a part that is not written as it encodes.
 fn value_of<T: Serialize + ?Sized>(v: &T) -> Result<Value> {
-    crate::json::to_value(v).map_err(Stop::Invalid)
+    crate::error::to_value(v).map_err(Stop::Invalid)
 }
 
 /// Returns a number as `serde_json` writes it in a `Value`.
