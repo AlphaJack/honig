@@ -20,7 +20,10 @@ channels:
         contentType: application/octet-stream
         payload: {type: string, format: binary}
   prints:
-    address: /prints
+    address: /prints/{store}
+    parameters:
+      store:
+        description: The store whose shelves the labels go on.
     messages:
       print:
         payload:

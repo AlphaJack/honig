@@ -28,7 +28,8 @@ struct Labels {
 
 impl server::Api for Printer {
     type LabelsSocket = Labels;
-    type PrintsSocket = ();
+    /// The store that asks for the labels.
+    type PrintsSocket = String;
 
     async fn labels_socket(&self, req: ops::labels_socket::Request) -> Result<Labels, api::ApiError> {
         Ok(Labels { sender: req.sender })
@@ -43,16 +44,17 @@ impl server::Api for Printer {
             .map_err(|closed| CloseFrame::new(CloseCode::GOING_AWAY, closed.to_string()))
     }
 
-    async fn prints_socket(&self, _: ops::prints_socket::Request) -> Result<(), api::ApiError> {
-        Ok(())
+    async fn prints_socket(&self, req: ops::prints_socket::Request) -> Result<String, api::ApiError> {
+        Ok(req.params.store)
     }
 
     async fn receive_print(
         &self,
-        (): &mut (),
+        store: &mut String,
         message: types::Print,
     ) -> Result<channels::PrintsServerMessage, Close<channels::PrintsServerMessage>> {
-        let image = print(message.sku).map_err(|e| Close::from(CloseFrame::from(e)))?;
+        let label = format!("{store} {}", message.sku);
+        let image = print(label).map_err(|e| Close::from(CloseFrame::from(e)))?;
         Ok(channels::PrintsServerMessage::Printed(image))
     }
 }
@@ -109,8 +111,8 @@ async fn an_api_error_of_a_method_closes_with_1011() {
 #[tokio::test]
 async fn a_json_request_comes_back_as_bytes() {
     let client = Client::new(&serve().await, ReqwestTransport::new()).unwrap();
-    let prints = client.open_prints().await.unwrap();
+    let prints = client.open_prints("north".to_owned()).await.unwrap();
     prints.receive_print(types::Print::new("A-17")).await.unwrap();
     let Some(Ok(channels::PrintsServerMessage::Printed(image))) = prints.recv().await else { panic!("no print") };
-    assert_eq!(image, Bytes::from_static(b"A-17"));
+    assert_eq!(image, Bytes::from_static(b"north A-17"), "the label of the SKU for the store in the address");
 }

@@ -70,10 +70,25 @@ impl Client {
         );
         limited(self.max_pattern_time, session).await.map(RestocksWarehouseSocket)
     }
-    pub async fn open_notes(&self) -> Result<NotesSocket, ::honig::ClientError> {
+    pub async fn open_notes_warehouse(
+        &self,
+        p: impl IntoArg<'_, ops::notes_warehouse_socket::Params>,
+    ) -> Result<NotesWarehouseSocket, ::honig::ClientError> {
         let base_url = self.base_url.as_str();
+        let p = IntoArg::into_arg(p);
         let mut path = String::from(base_url);
-        path.push_str("/notes");
+        path.push_str("/notes/");
+        path.push_str(
+            &encode_path(
+                "warehouse",
+                &p.warehouse,
+                Serialization {
+                    style: Style::Simple,
+                    explode: false,
+                    allow_reserved: true,
+                },
+            )?,
+        );
         let query = Vec::new();
         let req = new_request("GET", path, query)?;
         let session = ::honig::websocket::Session::open(
@@ -81,7 +96,7 @@ impl Client {
             ::honig::websocket::Signer::unsigned(req),
             self.max_body_bytes,
         );
-        limited(self.max_pattern_time, session).await.map(NotesSocket)
+        limited(self.max_pattern_time, session).await.map(NotesWarehouseSocket)
     }
 }
 #[derive(Debug)]
@@ -129,8 +144,8 @@ impl Stream for RestocksWarehouseSocket {
     }
 }
 #[derive(Debug)]
-pub struct NotesSocket(::honig::websocket::Session);
-impl NotesSocket {
+pub struct NotesWarehouseSocket(::honig::websocket::Session);
+impl NotesWarehouseSocket {
     #[must_use]
     pub fn max_retries(self, n: u32) -> Self {
         Self(self.0.max_retries(n))
@@ -153,8 +168,8 @@ impl NotesSocket {
         &self,
         message: String,
     ) -> Result<(), ::honig::ClientError> {
-        let frame = super::channels::notes_encode_client_message(
-                super::channels::NotesClientMessage::Note(message),
+        let frame = super::channels::notes_warehouse_encode_client_message(
+                super::channels::NotesWarehouseClientMessage::Note(message),
             )
             .map_err(|close| ::honig::ClientError::Encode(close.reason().to_owned()))?;
         self.0.send(frame).await
@@ -164,8 +179,8 @@ impl NotesSocket {
         &self,
         message: ::honig::Bytes,
     ) -> Result<(), ::honig::ClientError> {
-        let frame = super::channels::notes_encode_client_message(
-                super::channels::NotesClientMessage::Photo(message),
+        let frame = super::channels::notes_warehouse_encode_client_message(
+                super::channels::NotesWarehouseClientMessage::Photo(message),
             )
             .map_err(|close| ::honig::ClientError::Encode(close.reason().to_owned()))?;
         self.0.send(frame).await

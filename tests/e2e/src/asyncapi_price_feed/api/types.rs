@@ -15,6 +15,13 @@ use ::honig::__private::{
             deserialize_with = "not_null"
         )]
         pub reqid: Option<Reqid>,
+        #[serde(rename = "sentAt")]
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "not_null"
+        )]
+        pub sent_at: Option<SentAt>,
     }
 }
 impl Ping {
@@ -23,6 +30,7 @@ impl Ping {
         Self {
             event: PingEvent {},
             reqid: None,
+            sent_at: None,
         }
     }
 }
@@ -60,12 +68,23 @@ impl Heartbeat {
             deserialize_with = "not_null"
         )]
         pub reqid: Option<Reqid>,
+        #[serde(rename = "sentAt")]
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "not_null"
+        )]
+        pub sent_at: Option<SentAt>,
     }
 }
 impl Pong {
     #[must_use]
     pub const fn new() -> Self {
-        Self { event: None, reqid: None }
+        Self {
+            event: None,
+            reqid: None,
+            sent_at: None,
+        }
     }
 }
 ::honig::object! {
@@ -364,6 +383,8 @@ impl SubscriptionStatusCommon {
         }
     }
 }
+/// When the client sent the ping, in milliseconds since the epoch. The pong carries it back.
+pub type SentAt = i64;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Interval {
     N1,
@@ -879,12 +900,14 @@ pub mod builders {
     #[must_use = "a builder does nothing until `build`"]
     pub struct Ping {
         reqid: Option<types::Reqid>,
+        sent_at: Option<types::SentAt>,
         __state: ::core::marker::PhantomData<()>,
     }
     impl Ping {
         pub const fn new() -> Self {
             Self {
                 reqid: None,
+                sent_at: None,
                 __state: ::core::marker::PhantomData,
             }
         }
@@ -904,10 +927,15 @@ pub mod builders {
             self.reqid = Some(value.into());
             self
         }
+        pub fn sent_at(mut self, value: impl Into<types::SentAt>) -> Self {
+            self.sent_at = Some(value.into());
+            self
+        }
         #[must_use]
         pub fn build(self) -> super::Ping {
             super::Ping {
                 reqid: self.reqid,
+                sent_at: self.sent_at,
                 event: types::PingEvent {},
             }
         }
@@ -953,6 +981,7 @@ pub mod builders {
     pub struct Pong {
         event: Option<types::PongEvent>,
         reqid: Option<types::Reqid>,
+        sent_at: Option<types::SentAt>,
         __state: ::core::marker::PhantomData<()>,
     }
     impl Pong {
@@ -960,6 +989,7 @@ pub mod builders {
             Self {
                 event: None,
                 reqid: None,
+                sent_at: None,
                 __state: ::core::marker::PhantomData,
             }
         }
@@ -983,11 +1013,16 @@ pub mod builders {
             self.reqid = Some(value.into());
             self
         }
+        pub fn sent_at(mut self, value: impl Into<types::SentAt>) -> Self {
+            self.sent_at = Some(value.into());
+            self
+        }
         #[must_use]
         pub fn build(self) -> super::Pong {
             super::Pong {
                 event: self.event,
                 reqid: self.reqid,
+                sent_at: self.sent_at,
             }
         }
     }

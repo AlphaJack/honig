@@ -20,21 +20,21 @@ pub trait Api: Send + Sync + Sized + 'static {
         socket: &mut Self::RestocksWarehouseSocket,
         message: super::types::Restock,
     ) -> impl Future<Output = Result<(), ::honig::websocket::CloseFrame>> + Send;
-    type NotesSocket: Send + 'static;
-    fn notes_socket(
+    type NotesWarehouseSocket: Send + 'static;
+    fn notes_warehouse_socket(
         &self,
-        req: super::operations::notes_socket::Request,
-    ) -> impl Future<Output = Result<Self::NotesSocket, ApiError>> + Send;
+        req: super::operations::notes_warehouse_socket::Request,
+    ) -> impl Future<Output = Result<Self::NotesWarehouseSocket, ApiError>> + Send;
     /// Takes a note or a photo of a delivery from the warehouse. Nothing answers it.
     fn receive_note_note(
         &self,
-        socket: &mut Self::NotesSocket,
+        socket: &mut Self::NotesWarehouseSocket,
         message: String,
     ) -> impl Future<Output = Result<(), ::honig::websocket::CloseFrame>> + Send;
     /// Takes a note or a photo of a delivery from the warehouse. Nothing answers it.
     fn receive_note_photo(
         &self,
-        socket: &mut Self::NotesSocket,
+        socket: &mut Self::NotesWarehouseSocket,
         message: ::honig::Bytes,
     ) -> impl Future<Output = Result<(), ::honig::websocket::CloseFrame>> + Send;
 }
@@ -76,13 +76,15 @@ async fn restocks_warehouse_session<A: Api>(
         }
     }
 }
-async fn notes_session<A: Api>(
+async fn notes_warehouse_session<A: Api>(
     api: std::sync::Arc<A>,
-    mut connection: A::NotesSocket,
+    mut connection: A::NotesWarehouseSocket,
     mut socket: ::honig::websocket::Socket,
 ) {
     while let Some(Ok(message)) = socket.recv().await {
-        let message = match super::channels::notes_decode_client_message(message) {
+        let message = match super::channels::notes_warehouse_decode_client_message(
+            message,
+        ) {
             Ok(decoded) => decoded,
             Err(close) => {
                 socket.close(close).await;
@@ -93,13 +95,13 @@ async fn notes_session<A: Api>(
             Option<::honig::websocket::Message>,
             ::honig::websocket::Close<::honig::websocket::Message>,
         > = match message {
-            super::channels::NotesClientMessage::Note(message) => {
+            super::channels::NotesWarehouseClientMessage::Note(message) => {
                 api.receive_note_note(&mut connection, message)
                     .await
                     .map(|()| None)
                     .map_err(::honig::websocket::Close::from)
             }
-            super::channels::NotesClientMessage::Photo(message) => {
+            super::channels::NotesWarehouseClientMessage::Photo(message) => {
                 api.receive_note_photo(&mut connection, message)
                     .await
                     .map(|()| None)
@@ -129,7 +131,7 @@ impl ::honig::Operation for Operation {
     fn op(self) -> &'static OperationSpec {
         match self {
             Self::RestocksWarehouseSocket => &RESTOCKS_WAREHOUSE_SOCKET_OP,
-            Self::NotesSocket => &NOTES_SOCKET_OP,
+            Self::NotesWarehouseSocket => &NOTES_WAREHOUSE_SOCKET_OP,
         }
     }
 }
@@ -149,16 +151,20 @@ impl From<Problem> for ::honig::ApiError {
     }
 }
 static METHODS: &[&[(&str, Operation)]] = &[
-    &[("GET", Operation::NotesSocket), ("CONNECT", Operation::NotesSocket)],
     &[
         ("GET", Operation::RestocksWarehouseSocket),
         ("CONNECT", Operation::RestocksWarehouseSocket),
     ],
+    &[
+        ("GET", Operation::NotesWarehouseSocket),
+        ("CONNECT", Operation::NotesWarehouseSocket),
+    ],
 ];
 static ROUTES: &[Node] = &[
-    node(&[("notes", 1), ("restocks", 2)], &[], Node::NONE, Node::NONE),
+    node(&[("notes", 3), ("restocks", 1)], &[], Node::NONE, Node::NONE),
+    node(&[], &[], 2, Node::NONE),
     node(&[], &[], Node::NONE, 0),
-    node(&[], &[], 3, Node::NONE),
+    node(&[], &[], 4, Node::NONE),
     node(&[], &[], Node::NONE, 1),
 ];
 static BASE_PATHS: &[&str] = &["/v2"];
@@ -250,8 +256,8 @@ fn dispatch<A: Api>(
         Operation::RestocksWarehouseSocket => {
             Box::pin(call.serve(routes, Routes::shared, req, restocks_warehouse_socket))
         }
-        Operation::NotesSocket => {
-            Box::pin(call.serve(routes, Routes::shared, req, notes_socket))
+        Operation::NotesWarehouseSocket => {
+            Box::pin(call.serve(routes, Routes::shared, req, notes_warehouse_socket))
         }
     }
 }
@@ -287,7 +293,7 @@ async fn restocks_warehouse_socket<A: Api>(
             ),
     )
 }
-async fn notes_socket<A: Api>(
+async fn notes_warehouse_socket<A: Api>(
     api: &std::sync::Arc<A>,
     routed: Routed<'_>,
     call: OpCall<A>,
@@ -301,14 +307,14 @@ async fn notes_socket<A: Api>(
     };
     let (max_message, keepalive) = (call.max_message(), call.keepalive());
     let req = Arrived::new(routed, call).anonymous().read_body().await?.decode()?;
-    let connection = req.call(&**api, A::notes_socket).await?.into_inner();
+    let connection = req.call(&**api, A::notes_warehouse_socket).await?.into_inner();
     let api = std::sync::Arc::clone(api);
     Ok(
         accepted
             .open(
                 max_message,
                 keepalive,
-                move |socket| notes_session(api, connection, socket),
+                move |socket| notes_warehouse_session(api, connection, socket),
             ),
     )
 }
@@ -325,7 +331,12 @@ static RESTOCKS_WAREHOUSE_SOCKET_OP: OperationSpec = OperationSpec {
         "GET /restocks/{warehouse}",
     )
 };
-static NOTES_SOCKET_OP: OperationSpec = OperationSpec {
+static NOTES_WAREHOUSE_SOCKET_OP: OperationSpec = OperationSpec {
     socket: true,
-    ..OperationSpec::new("notes_socket", "GET", "/notes", "GET /notes")
+    ..OperationSpec::new(
+        "notes_warehouse_socket",
+        "GET",
+        "/notes/{warehouse}",
+        "GET /notes/{warehouse}",
+    )
 };

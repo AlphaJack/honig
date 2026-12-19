@@ -42,5 +42,81 @@ pub mod labels_socket {
     pub type Request = ::honig::HandlerRequest<(), (), super::Operation, Sender>;
 }
 pub mod prints_socket {
-    pub type Request = ::honig::HandlerRequest<(), (), super::Operation>;
+    use ::honig::__private::{DecodeRequest, DecoderInput, Style, path_param};
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct Params {
+        /// The store whose shelves the labels go on.
+        pub store: String,
+    }
+    impl Params {
+        #[must_use]
+        pub fn new(store: impl Into<String>) -> Self {
+            Self { store: store.into() }
+        }
+    }
+    pub mod builders {
+        use ::honig::__private::set_value;
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<Store = ::honig::Unset> {
+            store: Option<String>,
+            __state: ::core::marker::PhantomData<(Store,)>,
+        }
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    store: None,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
+            }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl<Store> Params<Store> {
+            fn with_state<StoreNext>(self) -> Params<StoreNext> {
+                Params {
+                    store: self.store,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Params<::honig::Unset> {
+            pub fn store(
+                mut self,
+                value: impl Into<String>,
+            ) -> Params<::honig::Set<String>> {
+                self.store = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl Params<::honig::Set<String>> {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    store: set_value(self.store),
+                }
+            }
+        }
+    }
+    ::honig::value_arg!(String;);
+    ::honig::built_arg!(String);
+    impl DecodeRequest for Params {
+        fn decode_request(
+            incoming: DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let DecoderInput { captures, .. } = incoming;
+            Ok(Self {
+                store: path_param(captures, 0, Style::Simple, "/path/store")?,
+            })
+        }
+    }
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
 }

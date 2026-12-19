@@ -150,6 +150,7 @@ static METHODS: &[&[(&str, Operation)]] = &[
 static ROUTES: &[Node] = &[
     node(&[("labels", 1), ("prints", 2)], &[], Node::NONE, Node::NONE),
     node(&[], &[], Node::NONE, 0),
+    node(&[], &[], 3, Node::NONE),
     node(&[], &[], Node::NONE, 1),
 ];
 pub struct Routes<A>(std::sync::Arc<A>);
@@ -301,5 +302,10 @@ static LABELS_SOCKET_OP: OperationSpec = OperationSpec {
 };
 static PRINTS_SOCKET_OP: OperationSpec = OperationSpec {
     socket: true,
-    ..OperationSpec::new("prints_socket", "GET", "/prints", "GET /prints")
+    ..OperationSpec::new(
+        "prints_socket",
+        "GET",
+        "/prints/{store}",
+        "GET /prints/{store}",
+    )
 };

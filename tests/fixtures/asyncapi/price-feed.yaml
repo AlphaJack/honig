@@ -120,6 +120,7 @@ components:
       properties:
         event: {type: string, const: ping}
         reqid: {$ref: '#/components/schemas/reqid'}
+        sentAt: {$ref: '#/components/schemas/sentAt'}
       required: [event]
     heartbeat:
       type: object
@@ -130,6 +131,7 @@ components:
       properties:
         event: {type: string, const: pong}
         reqid: {$ref: '#/components/schemas/reqid'}
+        sentAt: {$ref: '#/components/schemas/sentAt'}
     storeStatus:
       type: object
       properties:
@@ -196,6 +198,9 @@ components:
         reqid: {$ref: '#/components/schemas/reqid'}
         products: {$ref: '#/components/schemas/products'}
         status: {$ref: '#/components/schemas/status'}
+    sentAt:
+      description: When the client sent the ping, in milliseconds since the epoch. The pong carries it back.
+      type: integer
     interval:
       type: integer
       default: 1

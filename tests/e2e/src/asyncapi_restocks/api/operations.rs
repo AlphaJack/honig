@@ -5,7 +5,7 @@ pub const SERVERS: &[::honig::ServerUrl] = &[
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Operation {
     RestocksWarehouseSocket,
-    NotesSocket,
+    NotesWarehouseSocket,
 }
 pub mod restocks_warehouse_socket {
     use ::honig::__private::{DecodeRequest, DecoderInput, Style, path_param};
@@ -118,6 +118,84 @@ pub mod restocks_warehouse_socket {
     }
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation, Sender>;
 }
-pub mod notes_socket {
-    pub type Request = ::honig::HandlerRequest<(), (), super::Operation>;
+pub mod notes_warehouse_socket {
+    use ::honig::__private::{DecodeRequest, DecoderInput, Style, path_param};
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct Params {
+        /// The warehouse that sends the notes.
+        pub warehouse: String,
+    }
+    impl Params {
+        #[must_use]
+        pub fn new(warehouse: impl Into<String>) -> Self {
+            Self {
+                warehouse: warehouse.into(),
+            }
+        }
+    }
+    pub mod builders {
+        use ::honig::__private::set_value;
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<Warehouse = ::honig::Unset> {
+            warehouse: Option<String>,
+            __state: ::core::marker::PhantomData<(Warehouse,)>,
+        }
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    warehouse: None,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
+            }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl<Warehouse> Params<Warehouse> {
+            fn with_state<WarehouseNext>(self) -> Params<WarehouseNext> {
+                Params {
+                    warehouse: self.warehouse,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Params<::honig::Unset> {
+            pub fn warehouse(
+                mut self,
+                value: impl Into<String>,
+            ) -> Params<::honig::Set<String>> {
+                self.warehouse = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl Params<::honig::Set<String>> {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    warehouse: set_value(self.warehouse),
+                }
+            }
+        }
+    }
+    ::honig::value_arg!(String;);
+    ::honig::built_arg!(String);
+    impl DecodeRequest for Params {
+        fn decode_request(
+            incoming: DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let DecoderInput { captures, .. } = incoming;
+            Ok(Self {
+                warehouse: path_param(captures, 0, Style::Simple, "/path/warehouse")?,
+            })
+        }
+    }
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
 }

@@ -13,7 +13,7 @@ pub trait Api: Send + Sync + Sized + 'static {
         &self,
         req: ops::place_order::Request,
     ) -> impl Future<Output = Result<ops::place_order::Response, ApiError>> + Send;
-    /// Follows the receipts of the shop.
+    /// Follows the receipts of an order.
     fn follow_receipts(
         &self,
         req: ops::follow_receipts::Request,
@@ -40,6 +40,7 @@ static METHODS: &[&[(&str, Operation)]] = &[
 static ROUTES: &[Node] = &[
     node(&[("orders", 1), ("receipts", 2)], &[], Node::NONE, Node::NONE),
     node(&[], &[], Node::NONE, 0),
+    node(&[], &[], 3, Node::NONE),
     node(&[], &[], Node::NONE, 1),
 ];
 pub struct Routes<A>(std::sync::Arc<A>);

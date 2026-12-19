@@ -592,14 +592,72 @@ pub mod follow_order {
 /// Streams the offers of the week.
 pub mod list_offers {
     use ::honig::__private::{
-        ClientCredentials, EncodeResponse, apply_auth, new_request, new_response,
-        set_items,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
+        Serialization, apply_auth, encode_query, from_text, new_request, new_response,
+        query_text, set_items,
     };
     use ::honig::http;
     use super::super::types;
     pub const NAME: &str = "list_offers";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/offers/%5Bweekly%5D";
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct Params {
+        /// The product that the offers are of.
+        pub product_id: String,
+    }
+    pub mod builders {
+        use ::honig::__private::set_value;
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<ProductId = ::honig::Unset> {
+            product_id: Option<String>,
+            __state: ::core::marker::PhantomData<(ProductId,)>,
+        }
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    product_id: None,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
+            }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl<ProductId> Params<ProductId> {
+            fn with_state<ProductIdNext>(self) -> Params<ProductIdNext> {
+                Params {
+                    product_id: self.product_id,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Params<::honig::Unset> {
+            pub fn product_id(
+                mut self,
+                value: impl Into<String>,
+            ) -> Params<::honig::Set<String>> {
+                self.product_id = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl Params<::honig::Set<String>> {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    product_id: set_value(self.product_id),
+                }
+            }
+        }
+    }
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub enum Response {
         /// One item per message.
@@ -629,14 +687,18 @@ pub mod list_offers {
         }
     }
     pub type Security<A> = <A as super::Schemes>::Partner;
-    pub type Request<A> = ::honig::HandlerRequest<(), Security<A>, super::Operation>;
-    pub fn encode_request(
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
+    ::honig::built_arg!(String);
+    pub fn encode_request<'p>(
         base_url: &str,
+        p: impl IntoArg<'p, Params>,
         credentials: &impl ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
+        let p = IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/offers/%5Bweekly%5D");
-        let query = Vec::new();
+        let mut query: Vec<String> = Vec::new();
+        encode_query(&mut query, "productId", &p.product_id, Serialization::FORM)?;
         let mut req = new_request("GET", path, query)?;
         req.headers_mut()
             .append(
@@ -662,6 +724,17 @@ pub mod list_offers {
             _ => None,
         }
     }
+    impl DecodeRequest for Params {
+        fn decode_request(
+            incoming: DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let DecoderInput { query, .. } = incoming;
+            Ok(Self {
+                product_id: query_text(query, "productId", "/query/productId")
+                    .and_then(|text| from_text(text, "/query/productId"))?,
+            })
+        }
+    }
     impl EncodeResponse for Response {
         fn encode_response(
             self,
@@ -684,14 +757,72 @@ pub mod list_offers {
 /// Streams each change of the stock.
 pub mod watch_stock {
     use ::honig::__private::{
-        ClientCredentials, EncodeResponse, apply_auth, new_request, new_response,
-        set_items,
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
+        Serialization, apply_auth, encode_query, from_text, new_request, new_response,
+        query_text, set_items,
     };
     use ::honig::http;
     use super::super::types;
     pub const NAME: &str = "watch_stock";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/stock";
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct Params {
+        /// The product to watch.
+        pub product_id: String,
+    }
+    pub mod builders {
+        use ::honig::__private::set_value;
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<ProductId = ::honig::Unset> {
+            product_id: Option<String>,
+            __state: ::core::marker::PhantomData<(ProductId,)>,
+        }
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    product_id: None,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
+            }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl<ProductId> Params<ProductId> {
+            fn with_state<ProductIdNext>(self) -> Params<ProductIdNext> {
+                Params {
+                    product_id: self.product_id,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Params<::honig::Unset> {
+            pub fn product_id(
+                mut self,
+                value: impl Into<String>,
+            ) -> Params<::honig::Set<String>> {
+                self.product_id = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl Params<::honig::Set<String>> {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    product_id: set_value(self.product_id),
+                }
+            }
+        }
+    }
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub enum Response {
         /// One item per message.
@@ -721,14 +852,18 @@ pub mod watch_stock {
         }
     }
     pub type Security<A> = <A as super::Schemes>::Partner;
-    pub type Request<A> = ::honig::HandlerRequest<(), Security<A>, super::Operation>;
-    pub fn encode_request(
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
+    ::honig::built_arg!(String);
+    pub fn encode_request<'p>(
         base_url: &str,
+        p: impl IntoArg<'p, Params>,
         credentials: &impl ClientCredentials,
     ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
+        let p = IntoArg::into_arg(p);
         let mut path = String::from(base_url);
         path.push_str("/stock");
-        let query = Vec::new();
+        let mut query: Vec<String> = Vec::new();
+        encode_query(&mut query, "productId", &p.product_id, Serialization::FORM)?;
         let mut req = new_request("GET", path, query)?;
         req.headers_mut()
             .append(
@@ -752,6 +887,17 @@ pub mod watch_stock {
         match passed.alternative {
             0 => Some(values.next()?.partner()?),
             _ => None,
+        }
+    }
+    impl DecodeRequest for Params {
+        fn decode_request(
+            incoming: DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let DecoderInput { query, .. } = incoming;
+            Ok(Self {
+                product_id: query_text(query, "productId", "/query/productId")
+                    .and_then(|text| from_text(text, "/query/productId"))?,
+            })
         }
     }
     impl EncodeResponse for Response {

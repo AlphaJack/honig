@@ -160,6 +160,7 @@ impl Client {
     /// Streams the offers of the week.
     pub async fn list_offers(
         &self,
+        p: impl IntoArg<'_, ops::list_offers::Params>,
     ) -> Result<
         ::honig::Streamed<
             ::honig::ItemStream<types::StockLevel>,
@@ -171,7 +172,7 @@ impl Client {
             .credentials
             .resolve(ops::SECURITY_1, ops::Operation::ListOffers)
             .await?;
-        let mut req = ops::list_offers::encode_request(&self.base_url, &credentials)?
+        let mut req = ops::list_offers::encode_request(&self.base_url, p, &credentials)?
             .map(::honig::Body::new);
         propagate_trace(&mut req);
         let limit = self.max_pattern_time;
@@ -216,6 +217,7 @@ impl Client {
     /// Streams each change of the stock.
     pub async fn watch_stock(
         &self,
+        p: impl IntoArg<'_, ops::watch_stock::Params>,
     ) -> Result<
         ::honig::Streamed<
             ::honig::ItemStream<types::WatchStockOkItem>,
@@ -227,7 +229,7 @@ impl Client {
             .credentials
             .resolve(ops::SECURITY_1, ops::Operation::WatchStock)
             .await?;
-        let mut req = ops::watch_stock::encode_request(&self.base_url, &credentials)?
+        let mut req = ops::watch_stock::encode_request(&self.base_url, p, &credentials)?
             .map(::honig::Body::new);
         propagate_trace(&mut req);
         let limit = self.max_pattern_time;

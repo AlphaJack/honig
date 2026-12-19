@@ -21,7 +21,11 @@ channels:
       operationId: sendRestocked
       summary: Tells the client that the stock of a product arrived.
       message: {$ref: '#/components/messages/Restocked'}
-  /notes:
+  /notes/{warehouse}:
+    parameters:
+      warehouse:
+        description: The warehouse that sends the notes.
+        schema: {type: string}
     publish:
       operationId: receiveNote
       summary: Takes a note or a photo of a delivery from the warehouse. Nothing answers it.
