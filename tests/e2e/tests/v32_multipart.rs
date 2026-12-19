@@ -21,6 +21,7 @@ struct Store {
     scan: Mutex<Option<ops::upload_scan::Params>>,
     deploy: Mutex<Option<ops::deploy::Params>>,
     order: Mutex<Option<ops::place_order::Params>>,
+    quote: Mutex<Option<ops::request_quote::Params>>,
 }
 
 impl api::Api for Store {
@@ -35,6 +36,13 @@ impl api::Api for Store {
     async fn place_order(&self, req: ops::place_order::Request) -> Result<ops::place_order::Response, api::ApiError> {
         *self.order.lock().unwrap() = Some(req.params);
         Ok(ops::place_order::Response::NoContent)
+    }
+    async fn request_quote(
+        &self,
+        req: ops::request_quote::Request,
+    ) -> Result<ops::request_quote::Response, api::ApiError> {
+        *self.quote.lock().unwrap() = Some(req.params);
+        Ok(ops::request_quote::Response::NoContent)
     }
     async fn upload_scan(&self, req: ops::upload_scan::Request) -> Result<ops::upload_scan::Response, api::ApiError> {
         *self.scan.lock().unwrap() = Some(req.params);
@@ -256,4 +264,25 @@ fn a_part_header_is_checked_against_its_schema() {
         types::UploadImageXChecksum::try_from("abc").map_err(|e| e.to_string()),
         Err("at least 4 characters required, found 3".to_owned())
     );
+}
+
+/// A part declared JSON travels as JSON and decodes back into the list it holds. A quantity under its `minimum` in the
+/// JSON part is refused.
+#[tokio::test]
+async fn a_json_part_decodes_into_its_list() {
+    let store = Arc::new(Store::default());
+    let service = api::Server::new(Arc::clone(&store)).into_service();
+    let client = api::Client::new("", service.clone()).unwrap();
+    let line = types::RequestQuoteBodyLinesItem::builder().sku("MUG-1").quantity(2).build().unwrap();
+    let body = types::RequestQuoteBody::new("Anne", vec![line]);
+    client.request_quote(ops::request_quote::Params::new(body.clone())).await.unwrap();
+    assert_eq!(store.quote.lock().unwrap().take().expect("handler ran").body, body);
+    let mut req = new_request("POST", "/quotes".to_owned(), vec![]).unwrap();
+    req.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("multipart/form-data; boundary=b"));
+    *req.body_mut() = Body::from(
+        b"--b\r\nContent-Disposition: form-data; name=\"buyer\"\r\n\r\nAnne\r\n--b\r\nContent-Disposition: form-data; \
+          name=\"lines\"\r\nContent-Type: application/json\r\n\r\n[{\"sku\":\"MUG-1\",\"quantity\":0}]\r\n--b--\r\n"
+            .to_vec(),
+    );
+    assert_eq!(service.handle(req).await.status(), StatusCode::BAD_REQUEST);
 }

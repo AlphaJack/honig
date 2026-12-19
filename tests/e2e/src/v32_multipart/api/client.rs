@@ -122,6 +122,23 @@ impl Client {
             )
             .await
     }
+    pub async fn request_quote(
+        &self,
+        p: impl IntoArg<'_, ops::request_quote::Params>,
+    ) -> Result<ops::request_quote::Response, ::honig::ClientError> {
+        let encode = |credentials: &Credentials| ops::request_quote::encode_request(
+            &self.base_url,
+            p,
+            credentials,
+        );
+        self.call(
+                &[],
+                ops::Operation::RequestQuote,
+                encode,
+                ops::request_quote::decode_response,
+            )
+            .await
+    }
     pub async fn deploy(
         &self,
         p: impl IntoArg<'_, ops::deploy::Params>,

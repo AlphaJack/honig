@@ -20,8 +20,8 @@ use super::XmlDe;
 use crate::convert::ConvertError;
 use std::borrow::Cow;
 
-use crate::xml_tree::name::local;
-use crate::xml_tree::{Elements, MAX_DEPTH, Xml, XmlField, XmlNode};
+use crate::codec::xml::tree::name::local;
+use crate::codec::xml::tree::{Elements, MAX_DEPTH, Xml, XmlField, XmlNode};
 
 /// Returns the name of an element without its prefix, borrowed from it.
 fn name_of<'n>(start: &'n BytesStart<'_>) -> &'n str {
@@ -680,13 +680,13 @@ mod tests {
 
     use super::super::XmlDe;
     use super::decode;
-    use crate::xml_tree::{Placement, Role as TreeRole, XmlField, XmlNode, parse};
+    use crate::codec::xml::tree::{Placement, Role as TreeRole, XmlField, XmlNode, parse};
 
     /// Past its first children a wide element finds the others in an index, as a scan does. Two fields of one element
     /// name scan.
     #[test]
     fn the_index_of_a_wide_shape_finds_what_a_scan_finds() {
-        use crate::xml_tree::Elements;
+        use crate::codec::xml::tree::Elements;
         let shape = |item: &'static str| -> &'static XmlNode {
             let names = (0..20).map(|i| &*Box::leak(format!("f{i}").into_boxed_str()));
             let mut fields: Vec<XmlField<XmlNode>> = names.map(XmlField::new).collect();

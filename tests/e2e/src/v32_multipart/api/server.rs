@@ -26,6 +26,10 @@ pub trait Api: Send + Sync + Sized + 'static {
         &self,
         req: ops::place_order::Request,
     ) -> impl Future<Output = Result<ops::place_order::Response, ApiError>> + Send;
+    fn request_quote(
+        &self,
+        req: ops::request_quote::Request,
+    ) -> impl Future<Output = Result<ops::request_quote::Response, ApiError>> + Send;
     fn deploy(
         &self,
         req: ops::deploy::Request,
@@ -40,6 +44,7 @@ impl ::honig::Operation for Operation {
             Self::PutIcon => &PUT_ICON_OP,
             Self::UploadScan => &UPLOAD_SCAN_OP,
             Self::PlaceOrder => &PLACE_ORDER_OP,
+            Self::RequestQuote => &REQUEST_QUOTE_OP,
             Self::Deploy => &DEPLOY_OP,
         }
     }
@@ -64,11 +69,19 @@ static METHODS: &[&[(&str, Operation)]] = &[
     &[("PUT", Operation::PutIcon)],
     &[("POST", Operation::UploadScan)],
     &[("POST", Operation::PlaceOrder)],
+    &[("POST", Operation::RequestQuote)],
     &[("POST", Operation::Deploy)],
 ];
 static ROUTES: &[Node] = &[
     node(
-        &[("icons", 2), ("scans", 3), ("deploy", 5), ("orders", 4), ("photos", 1)],
+        &[
+            ("icons", 2),
+            ("scans", 3),
+            ("deploy", 6),
+            ("orders", 4),
+            ("photos", 1),
+            ("quotes", 5),
+        ],
         &[],
         Node::NONE,
         Node::NONE,
@@ -78,6 +91,7 @@ static ROUTES: &[Node] = &[
     node(&[], &[], Node::NONE, 2),
     node(&[], &[], Node::NONE, 3),
     node(&[], &[], Node::NONE, 4),
+    node(&[], &[], Node::NONE, 5),
 ];
 pub struct Routes<A>(std::sync::Arc<A>);
 impl<A> std::fmt::Debug for Routes<A> {
@@ -159,6 +173,9 @@ fn dispatch<A: Api>(
         Operation::PlaceOrder => {
             Box::pin(call.serve(routes, Routes::api, req, place_order))
         }
+        Operation::RequestQuote => {
+            Box::pin(call.serve(routes, Routes::api, req, request_quote))
+        }
         Operation::Deploy => Box::pin(call.serve(routes, Routes::api, req, deploy)),
     }
 }
@@ -212,6 +229,18 @@ async fn place_order<A: Api>(
     let req = req.read_body().await?;
     let req = req.decode()?;
     let done = req.call(api, A::place_order).await?;
+    done.encode()
+}
+static REQUEST_QUOTE_OP: OperationSpec = ::honig::op!(ops::request_quote);
+async fn request_quote<A: Api>(
+    api: &A,
+    routed: Routed<'_>,
+    call: OpCall<A>,
+) -> Result<::honig::Response, Box<RejectedRequest>> {
+    let req = Arrived::new(routed, call).anonymous();
+    let req = req.read_body().await?;
+    let req = req.decode()?;
+    let done = req.call(api, A::request_quote).await?;
     done.encode()
 }
 static DEPLOY_OP: OperationSpec = ::honig::op!(ops::deploy);

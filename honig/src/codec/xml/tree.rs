@@ -176,6 +176,7 @@ pub(crate) fn xml_document(root: &str, v: &Value) -> Result<Vec<u8>, ClientError
 }
 
 /// Returns the reverse of [`xml_document`]. The children of the root become an object whatever the name of the root is.
+#[cfg(feature = "base64")]
 pub(crate) fn xml_document_value(bytes: &[u8]) -> Result<Value, String> {
     parse(std::str::from_utf8(bytes).map_err(|e| e.to_string())?, Role::Unshaped).map(Xml::into_value)
 }
@@ -678,6 +679,7 @@ mod tests {
 
     /// A document that no schema describes: attributes and children by name, a repeated child as a list, the prolog
     /// and comments skipped. Whatever the root is called.
+    #[cfg(feature = "base64")]
     #[test]
     fn an_unshaped_document_is_an_object_of_its_root() {
         let text = br#"<?xml version="1.0"?><!-- c --><any id="7"><name>Acacia</name><tag>x</tag><tag>y</tag></any>"#;
