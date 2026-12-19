@@ -17,7 +17,7 @@ impl serde::Serialize for Parcel {
 }
 impl<'de> serde::Deserialize<'de> for Parcel {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::exact(d)?;
+        let v = Content::members(d)?;
         match v.tag("kind").as_deref() {
             Some("box") => v.decode_into(Self::Box),
             Some("bag") => v.decode_into(Self::Bag),

@@ -199,6 +199,23 @@ impl Client {
             )
             .await
     }
+    pub async fn submit_claim(
+        &self,
+        p: impl IntoArg<'_, ops::submit_claim::Params>,
+    ) -> Result<ops::submit_claim::Response, ::honig::ClientError> {
+        let encode = |credentials: &Credentials| ops::submit_claim::encode_request(
+            &self.base_url,
+            p,
+            credentials,
+        );
+        self.call(
+                &[],
+                ops::Operation::SubmitClaim,
+                encode,
+                ops::submit_claim::decode_response,
+            )
+            .await
+    }
     pub async fn submit_return(
         &self,
         p: impl IntoArg<'_, ops::submit_return::Params>,

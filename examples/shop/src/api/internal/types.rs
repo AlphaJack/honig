@@ -18,7 +18,7 @@ impl serde::Serialize for Product {
 }
 impl<'de> serde::Deserialize<'de> for Product {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::exact(d)?;
+        let v = Content::members(d)?;
         match v.tag("kind").as_deref() {
             Some("jar") => v.decode_into(Self::Jar),
             Some("course") => v.decode_into(Self::Course),
@@ -422,7 +422,7 @@ impl serde::Serialize for ProductRequest {
 }
 impl<'de> serde::Deserialize<'de> for ProductRequest {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::exact(d)?;
+        let v = Content::members(d)?;
         match v.tag("kind").as_deref() {
             Some("jar") => v.decode_into(Self::Jar),
             Some("course") => v.decode_into(Self::Course),

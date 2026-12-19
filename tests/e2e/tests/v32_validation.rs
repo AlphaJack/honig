@@ -20,6 +20,7 @@ struct Customers {
     imported: Mutex<Vec<ops::add_customer::Body>>,
     documents: Mutex<Vec<types::Document>>,
     returns: Mutex<Vec<types::Return>>,
+    claims: Mutex<Vec<types::Claim>>,
 }
 
 async fn shipment(body: &serde_json::Value) -> api::Response {
@@ -250,6 +251,13 @@ impl api::Api for Customers {
         self.returns.lock().unwrap().push(req.params.body);
         Ok(ops::submit_return::Response::Created)
     }
+    async fn submit_claim(
+        &self,
+        req: ops::submit_claim::Request,
+    ) -> Result<ops::submit_claim::Response, api::ApiError> {
+        self.claims.lock().unwrap().push(req.params.body);
+        Ok(ops::submit_claim::Response::Created)
+    }
 }
 
 async fn post(path: &str, media: &str, body: Vec<u8>) -> api::Response {
@@ -355,6 +363,30 @@ async fn a_return_is_a_refund_or_an_exchange() {
     assert_matches!(&returns[..], [types::Return::Refund(refund), types::Return::Exchange(exchange)] => {
         assert_eq!((refund.refund, refund.records[0].title.as_deref()), (4, Some("Panel \"Nova\"")));
         assert_eq!(exchange.exchange, 5);
+    });
+}
+
+/// A discriminated union decodes the branch that `kind` picks, wherever `kind` sits and escapes included. A branch that
+/// does not decode is refused with where and why.
+#[tokio::test]
+async fn a_claim_is_picked_by_its_kind() {
+    let customers = Arc::new(Customers::default());
+    let service = api::Server::new(Arc::clone(&customers)).into_service();
+    let send = |body: &'static str| {
+        let mut req = new_request("POST", "/claims".to_owned(), vec![]).unwrap();
+        req.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
+        *req.body_mut() = Body::from(body.as_bytes().to_vec());
+        service.handle(req)
+    };
+    assert_eq!(send(r#"{"kind":"refund","records":[{"title":"Panel \"Nova\""}]}"#).await.status().as_u16(), 201);
+    assert_eq!(send(r#"{"records":[],"size":"L","kind":"exchange"}"#).await.status().as_u16(), 201);
+    let refused = send(r#"{"kind":"exchange","records":[{"uid":"7"}]}"#).await;
+    assert_eq!(refused.status().as_u16(), 400, "{}", String::from_utf8_lossy(refused.body().bytes()));
+    assert_eq!(violations(&refused), ["#/records/0/uid invalid type: expected i64"]);
+    let claims = customers.claims.lock().unwrap();
+    assert_matches!(&claims[..], [types::Claim::RefundClaim(refund), types::Claim::ExchangeClaim(exchange)] => {
+        assert_eq!(refund.records[0].title.as_deref(), Some("Panel \"Nova\""));
+        assert_eq!(exchange.size, "L");
     });
 }
 

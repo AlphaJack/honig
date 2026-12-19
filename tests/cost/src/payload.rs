@@ -121,9 +121,19 @@ pub fn document_body(n: usize) -> Bytes {
 
 /// A refund of `n` bytes or so: the records of [`document_body`].
 pub fn return_body(n: usize) -> Bytes {
+    with_records(br#"{"refund":4,"#, n)
+}
+
+/// A refund claim of `n` bytes or so: its `kind` first, then the records of [`document_body`].
+pub fn claim_body(n: usize) -> Bytes {
+    with_records(br#"{"kind":"refund","#, n)
+}
+
+/// Returns `head`, the start of an object, followed by the records of [`document_body`].
+fn with_records(head: &[u8], n: usize) -> Bytes {
     let document = document_body(n);
     let records = document.strip_prefix(br#"{"version":4,"#).unwrap_or(&document);
-    [&br#"{"refund":4,"#[..], records].concat().into()
+    [head, records].concat().into()
 }
 
 const DOCUMENT_RECORD: usize = 70;

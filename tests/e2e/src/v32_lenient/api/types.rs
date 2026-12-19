@@ -298,7 +298,7 @@ impl serde::Serialize for DeliveryVariants {
 }
 impl<'de> serde::Deserialize<'de> for DeliveryVariants {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::exact(d)?;
+        let v = Content::members(d)?;
         match v.tag("kind").as_deref() {
             Some("pickup") => v.decode_into(Self::Pickup),
             Some("courier") => v.decode_into(Self::Courier),
@@ -332,7 +332,7 @@ impl serde::Serialize for DeliveryRequestVariants {
 }
 impl<'de> serde::Deserialize<'de> for DeliveryRequestVariants {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::exact(d)?;
+        let v = Content::members(d)?;
         match v.tag("kind").as_deref() {
             Some("pickup") => v.decode_into(Self::Pickup),
             Some("courier") => v.decode_into(Self::Courier),

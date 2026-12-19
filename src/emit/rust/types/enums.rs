@@ -185,6 +185,7 @@ fn every(
         u.variants.iter().map(|v| super::super::syntax::snake_ident(&v.name)).collect();
     let tys: Vec<TokenStream> = u.variants.iter().map(|v| ty(space, &v.ty, false)).collect();
     let data = data();
+    let buffer = buffer(space, u);
     quote! {
         #doc
         #[derive(#(#data,)* #eq)]
@@ -202,7 +203,7 @@ fn every(
         }
         impl<'de> serde::Deserialize<'de> for #n {
             fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-                let v = ::honig::__private::Content::exact(d)?;
+                let v = ::honig::__private::Content::#buffer(d)?;
                 let out = Self { #(#names: v.branch::<#tys>(),)* };
                 if #(out.#names.is_none())&&* {
                     return Err(::honig::__private::fail(::honig::__private::Keyword::AnyOf, "matches no branch of `anyOf`"));
@@ -213,8 +214,7 @@ fn every(
     }
 }
 
-/// Returns `impl Deserialize`: the value is buffered as its JSON text ([`::honig::__private::Content::exact`]), and
-/// each branch it tries decodes from that text with the reader of the body.
+/// Returns `impl Deserialize`: the value is buffered ([`buffer`]), and each branch it tries decodes from that buffer.
 pub(super) fn union_deserialize_impl(
     space: &Space<'_>,
     n: &proc_macro2::Ident,
@@ -226,13 +226,14 @@ pub(super) fn union_deserialize_impl(
         return direct(space, n, u);
     }
     let de = union_deserialize(space, def, u, memo);
+    let buffer = buffer(space, u);
     if memo {
-        return remembered(n, u, &de);
+        return remembered(n, u, &de, &buffer);
     }
     quote! {
         impl<'de> serde::Deserialize<'de> for #n {
             fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-                let v = ::honig::__private::Content::exact(d)?;
+                let v = ::honig::__private::Content::#buffer(d)?;
                 #de
             }
         }
@@ -276,9 +277,38 @@ fn direct(space: &Space<'_>, n: &proc_macro2::Ident, u: &Union) -> TokenStream {
     }
 }
 
+/// Returns how a value of `u` is buffered: member by member ([`::honig::__private::Content::members`]), one pass with
+/// each member or item as written. A union with a branch that can be a `Decimal` or a checked type itself buffers it as
+/// written ([`::honig::__private::Content::exact`]).
+fn buffer(space: &Space<'_>, u: &Union) -> proc_macro2::Ident {
+    let exact = u.variants.iter().any(|v| as_written(space, &v.ty, &mut vec![]));
+    quote::format_ident!("{}", if exact { "exact" } else { "members" })
+}
+
+/// Whether a value of `t` decodes from its text and not from a buffer: a `Decimal` keeps its digits, a checked type
+/// sees the members its base does not declare. Seen through options, boxes, aliases, newtypes and the branches of a
+/// union; `seen` are the unions on the way.
+fn as_written(space: &Space<'_>, t: &Ty, seen: &mut Vec<crate::ir::types::TypeId>) -> bool {
+    match t {
+        Ty::Leaf(l) => matches!(l, Leaf::Decimal | Leaf::Decimal128),
+        Ty::Option(x) | Ty::Indirect(x) => as_written(space, x, seen),
+        Ty::Named(id) if seen.contains(id) => false,
+        Ty::Named(id) => match &space.types.get(*id).kind {
+            Kind::Alias(x) | Kind::Newtype(x) | Kind::JsonText(x) => as_written(space, x, seen),
+            Kind::Checked(_) => true,
+            Kind::Union(x) => {
+                seen.push(*id);
+                x.variants.iter().any(|v| as_written(space, &v.ty, seen))
+            }
+            Kind::Struct(_) | Kind::StrEnum(_) | Kind::IntEnum(_) | Kind::Const(_) | Kind::Pending => false,
+        },
+        Ty::Vec(_) | Ty::Array(..) | Ty::Tuple(_) | Ty::Map(_) => false,
+    }
+}
+
 /// Returns `impl Deserialize` of an untagged union whose values can contain one another. It decides each value once
 /// ([`::honig::__private::Memo`]): a decision made before tries only the branch that won, or fails as it failed.
-fn remembered(n: &proc_macro2::Ident, u: &Union, de: &TokenStream) -> TokenStream {
+fn remembered(n: &proc_macro2::Ident, u: &Union, de: &TokenStream, buffer: &proc_macro2::Ident) -> TokenStream {
     let keyword = union_keyword(u);
     let arms = u.variants.iter().enumerate().map(|(i, v)| {
         let (name, i) = (pascal_ident(&v.name), proc_macro2::Literal::usize_unsuffixed(i));
@@ -309,7 +339,7 @@ fn remembered(n: &proc_macro2::Ident, u: &Union, de: &TokenStream) -> TokenStrea
         }
         impl<'de> serde::Deserialize<'de> for #n {
             fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-                let v = ::honig::__private::Content::exact(d)?;
+                let v = ::honig::__private::Content::#buffer(d)?;
                 let memo = ::honig::__private::Memo::open::<Self>(&v);
                 let decided = memo.recorded();
                 if let Some(Err(e)) = &decided {

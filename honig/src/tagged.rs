@@ -8,6 +8,8 @@ use serde::Deserialize;
 use serde::de::{self, DeserializeSeed, Deserializer, IgnoredAny, MapAccess, SeqAccess, Visitor};
 use serde_json::Value;
 
+use crate::integral::Ints;
+
 /// Items reserved up front from a size hint. A hint is a claim of the input and not a promise worth memory.
 const PREALLOCATE: usize = 64;
 
@@ -66,7 +68,14 @@ impl<'de> Content<'de> {
             | Self::F64(_)
             | Self::Str(_)
             | Self::Seq(_)
-            | Self::Map(_)) => other.get(property).and_then(Self::as_str).map(Cow::Borrowed),
+            | Self::Map(_)) => {
+                let tag = other.get(property)?;
+                // A member as written is decoded; one without an escape is borrowed from the text.
+                let Self::Raw(text) = tag else { return tag.as_str().map(Cow::Borrowed) };
+                crate::json::fits(text.as_bytes())
+                    .map(Cow::Borrowed)
+                    .or_else(|| crate::json::fits(text.as_bytes()).map(Cow::Owned))
+            }
         }
     }
 
@@ -157,7 +166,14 @@ impl<'de> Content<'de> {
     /// Returns the value as written when `d` is `serde_json` that parses a slice or a string. Otherwise it is buffered.
     /// A union whose branches contain a `Decimal` decodes from it. So the decimal keeps its digits. Errors: `d` fails.
     pub fn exact<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        d.deserialize_newtype_struct(crate::raw_value::RAW_VALUE, ContentVisitor { exact: true })
+        ContentVisitor::Exact.deserialize(d)
+    }
+
+    /// Returns an object with each member as [`Content::exact`] gives it, an array with each item so, or any other value
+    /// buffered: one pass, and a branch decodes from it without parsing the value again. A value that can be a
+    /// `Decimal` itself needs [`Content::exact`]: a number buffered loses digits. Errors: `d` fails.
+    pub fn members<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        ContentVisitor::Members.deserialize(d)
     }
 
     /// Decodes `T` from the buffered value.
@@ -181,10 +197,26 @@ impl<'de> Content<'de> {
 
     /// Returns where inside the value decoding `T` fails, with the path tracked. `None` when it decodes.
     fn failure<T: Deserialize<'de>>(&self) -> Option<String> {
+        if let Some(buffered) = self.buffered() {
+            return buffered.failure::<T>();
+        }
         let Self::Raw(text) = self else { return crate::path::deserialize::<_, T>(self).err().map(|(at, _)| at) };
-        crate::json::reread(text.as_bytes(), |d| crate::path::deserialize::<_, T>(crate::integral::Ints(d)))
+        crate::json::reread(text.as_bytes(), |d| crate::path::deserialize::<_, T>(Ints(d, text.as_bytes())))
             .err()
             .map(|(at, _)| at)
+    }
+
+    /// Returns [`Content::members`] buffered at every depth, `None` for a value with no member or item as written. Its
+    /// errors are found on it: the engine's error of a member quotes the text.
+    fn buffered(&self) -> Option<Self> {
+        let mut items: Box<dyn Iterator<Item = &Self>> = match self {
+            Self::Map(m) => Box::new(m.iter().map(|(_, x)| x)),
+            Self::Seq(items) => Box::new(items.iter()),
+            Self::Null | Self::Bool(_) | Self::U64(_) | Self::I64(_) | Self::F64(_) | Self::Str(_) | Self::Raw(_) => {
+                return None;
+            }
+        };
+        items.any(|x| matches!(x, Self::Raw(_))).then(|| Content::owned(self.clone().into_value()))
     }
 
     /// Returns the value decoded as `T` for a branch of a union, `None` when it does not fit. It builds no error message:
@@ -198,18 +230,20 @@ impl<'de> Content<'de> {
     /// Returns [`Content::decode`] without consuming the value.
     /// Errors: the value does not fit `T`.
     pub fn decode_ref<T: Deserialize<'de>>(&self) -> Result<T, serde_json::Error> {
-        let Self::Raw(text) = self else { return T::deserialize(self) };
+        let Self::Raw(text) = self else {
+            return T::deserialize(self).or_else(|e| self.buffered().map_or(Err(e), |b| T::deserialize(&b)));
+        };
         crate::json::from_slice(text.as_bytes())
     }
 }
 
-/// Returns what `f` reads from raw text straight from the engine, as a deserializer of the value.
-/// Errors: `f` fails.
+/// Returns what `f` reads from raw text straight from the engine, as a deserializer of the value whose integral floats
+/// are integers, as in a whole body. Errors: `f` fails.
 fn stream<'de, R>(
     text: &'de str,
-    f: impl FnOnce(&mut crate::json::Engine<'de>) -> Result<R, crate::json::EngineError>,
+    f: impl FnOnce(Ints<'de, &mut crate::json::Engine<'de>>) -> Result<R, crate::json::EngineError>,
 ) -> Result<R, serde_json::Error> {
-    crate::json::read(text.as_bytes(), false, f).map_err(de::Error::custom)
+    crate::json::read(text.as_bytes(), false, |d| f(Ints(d, text.as_bytes()))).map_err(de::Error::custom)
 }
 
 /// The first branch of a union that failed to decode a value: [`explain`] of its type.
@@ -290,14 +324,14 @@ impl<'de> Visitor<'de> for FieldsFit<'_> {
     }
 }
 
-/// Reads the JSON kind of a value from its raw text, which skips it.
+/// Reads the JSON kind of a value from its raw text ([`stream`] asks the engine for it), which skips it.
 struct KindSeed;
 
 impl<'de> DeserializeSeed<'de> for KindSeed {
     type Value = Kind;
 
     fn deserialize<D: Deserializer<'de>>(self, d: D) -> Result<Kind, D::Error> {
-        Content::exact(crate::integral::Ints(d)).map(|v| v.kind())
+        Content::exact(d).map(|v| v.kind())
     }
 }
 
@@ -349,15 +383,38 @@ pub enum Kind {
     Object,
 }
 
-/// Buffers any value. With `exact`, for [`Content::exact`]: `serde_json` asked for the raw text answers with a
-/// one-entry map that contains it. Any other deserializer gives the value buffered as usual.
-#[derive(Clone, Copy)]
-struct ContentVisitor {
-    exact: bool,
+/// How a value is buffered.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum ContentVisitor {
+    /// Every value at every depth.
+    Buffered,
+    /// For [`Content::exact`]: `serde_json` asked for the raw text answers with a one-entry map that contains it. Any
+    /// other deserializer gives the value buffered.
+    Exact,
+    /// For [`Content::members`]: each member or item as [`Content::exact`].
+    Members,
 }
 
 /// Buffers any value as it decodes.
-const BUFFERED: ContentVisitor = ContentVisitor { exact: false };
+const BUFFERED: ContentVisitor = ContentVisitor::Buffered;
+
+impl ContentVisitor {
+    /// Returns how a member or an item of the value is buffered.
+    fn item(self) -> Self {
+        if self == Self::Members { Self::Exact } else { BUFFERED }
+    }
+}
+
+impl<'de> DeserializeSeed<'de> for ContentVisitor {
+    type Value = Content<'de>;
+
+    fn deserialize<D: Deserializer<'de>>(self, d: D) -> Result<Content<'de>, D::Error> {
+        match self {
+            Self::Exact => d.deserialize_newtype_struct(crate::raw_value::RAW_VALUE, self),
+            Self::Buffered | Self::Members => d.deserialize_any(self),
+        }
+    }
+}
 
 impl<'de> Visitor<'de> for ContentVisitor {
     type Value = Content<'de>;
@@ -403,16 +460,16 @@ impl<'de> Visitor<'de> for ContentVisitor {
     }
 
     fn visit_some<D: Deserializer<'de>>(self, d: D) -> Result<Content<'de>, D::Error> {
-        d.deserialize_any(BUFFERED)
+        self.visit_newtype_struct(d)
     }
 
     fn visit_newtype_struct<D: Deserializer<'de>>(self, d: D) -> Result<Content<'de>, D::Error> {
-        d.deserialize_any(BUFFERED)
+        d.deserialize_any(if self == Self::Members { self } else { BUFFERED })
     }
 
     fn visit_seq<A: SeqAccess<'de>>(self, mut seq: A) -> Result<Content<'de>, A::Error> {
         let mut out = Vec::with_capacity(seq.size_hint().unwrap_or(0).min(PREALLOCATE));
-        while let Some(v) = seq.next_element()? {
+        while let Some(v) = seq.next_element_seed(self.item())? {
             out.push(v);
         }
         Ok(Content::Seq(out))
@@ -422,7 +479,7 @@ impl<'de> Visitor<'de> for ContentVisitor {
         let preallocate = map.size_hint().unwrap_or(0).min(PREALLOCATE);
         // Raw text arrives as a map of one entry: it gets no buffer.
         let mut out = vec![];
-        if self.exact {
+        if self == Self::Exact {
             let Some(Key(first)) = map.next_key()? else { return Ok(Content::Map(out)) };
             if first == crate::raw_value::RAW_VALUE {
                 // Text `serde_json` had to copy (a reader) does not live long enough to borrow: buffered instead.
@@ -436,12 +493,12 @@ impl<'de> Visitor<'de> for ContentVisitor {
                 };
             }
             out.reserve(preallocate);
-            out.push((first, map.next_value()?));
+            out.push((first, map.next_value_seed(self.item())?));
         } else {
             out.reserve(preallocate);
         }
         while let Some(Key(k)) = map.next_key()? {
-            out.push((k, map.next_value()?));
+            out.push((k, map.next_value_seed(self.item())?));
         }
         Ok(Content::Map(out))
     }
@@ -606,7 +663,7 @@ impl<'de, T: Deserialize<'de>> Visitor<'de> for ReadOnce<T> {
 
 impl<'de> Deserialize<'de> for Content<'de> {
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        d.deserialize_any(BUFFERED)
+        BUFFERED.deserialize(d)
     }
 }
 
@@ -680,9 +737,13 @@ impl<'de> Deserializer<'de> for Content<'de> {
 
     fn deserialize_newtype_struct<V: Visitor<'de>>(
         self,
-        _name: &'static str,
+        name: &'static str,
         v: V,
     ) -> Result<V::Value, serde_json::Error> {
+        // Raw text answers a request for a raw value (a `Decimal`) with its text.
+        if let Self::Raw(text) = self {
+            return stream(text, |d| d.deserialize_newtype_struct(name, v));
+        }
         v.visit_newtype_struct(self)
     }
 
@@ -755,9 +816,12 @@ impl<'de> Deserializer<'de> for &Content<'de> {
 
     fn deserialize_newtype_struct<V: Visitor<'de>>(
         self,
-        _name: &'static str,
+        name: &'static str,
         v: V,
     ) -> Result<V::Value, serde_json::Error> {
+        if let Content::Raw(text) = self {
+            return Content::Raw(text).deserialize_newtype_struct(name, v);
+        }
         v.visit_newtype_struct(self)
     }
 
@@ -875,7 +939,10 @@ impl<'de> Deserializer<'de> for Probe<'_, 'de> {
         if matches!(self.0, Content::Null) { v.visit_none() } else { v.visit_some(self) }
     }
 
-    fn deserialize_newtype_struct<V: Visitor<'de>>(self, _name: &'static str, v: V) -> Result<V::Value, NoMatch> {
+    fn deserialize_newtype_struct<V: Visitor<'de>>(self, name: &'static str, v: V) -> Result<V::Value, NoMatch> {
+        if let Content::Raw(text) = self.0 {
+            return Content::Raw(text).deserialize_newtype_struct(name, v).map_err(NoMatch::from);
+        }
         v.visit_newtype_struct(self)
     }
 
@@ -999,9 +1066,57 @@ mod tests {
     #[test]
     fn raw_text_keeps_every_digit_through_the_integral_wrapper() {
         let mut d = serde_json::Deserializer::from_str(BODY);
-        let v = Content::exact(crate::integral::Ints(&mut d)).unwrap();
+        let v = Content::exact(Ints(&mut d, BODY.as_bytes())).unwrap();
         assert_matches!(v, Content::Raw(_));
         assert_eq!(v.decode_ref::<Price>().unwrap().amount.as_str(), "12345678901234567.89");
+    }
+
+    /// Whether a value arrived as raw text.
+    #[derive(Debug)]
+    struct Lent(bool);
+
+    impl<'de> Deserialize<'de> for Lent {
+        fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+            Content::exact(d).map(|v| Self(matches!(v, Content::Raw(_))))
+        }
+    }
+
+    /// A string with an escape is lent from the body as raw text, as any other value: the first decode keeps it.
+    #[test]
+    fn a_string_with_an_escape_is_lent_from_the_body() {
+        assert_matches!(crate::json::fits::<Lent>(br#""Panel \"Nova\"""#), Some(Lent(true)));
+        assert_matches!(crate::json::fits::<Vec<Lent>>(br#"["a\tb", 1]"#).as_deref(), Some([Lent(true), Lent(true)]));
+    }
+
+    /// Returns `text` buffered member by member, as a union of the body buffers it.
+    fn members(text: &str) -> Content<'_> {
+        crate::json::read(text.as_bytes(), true, |d| Content::members(Ints(d, text.as_bytes()))).unwrap()
+    }
+
+    #[derive(Debug, Deserialize)]
+    struct Counts {
+        counts: Vec<u32>,
+    }
+
+    /// Each member stays as written: a branch decodes a decimal with every digit, a tag with an escape decodes, and
+    /// integral floats are integers.
+    #[test]
+    fn members_keep_their_text() {
+        let v = members(r#"{"amount": 12345678901234567.89, "method": "card \"gold\"", "counts": [1.0, 2]}"#);
+        assert_matches!(&v, Content::Map(m) if m.iter().all(|(_, x)| matches!(x, Content::Raw(_))));
+        assert_eq!(v.branch::<Price>().unwrap().amount.as_str(), "12345678901234567.89");
+        assert_eq!(v.tag("method").as_deref(), Some(r#"card "gold""#));
+        assert_eq!(v.branch::<Counts>().unwrap().counts, [1, 2]);
+        assert_matches!(members("[1, {}]"), Content::Seq(items) if matches!(items[..], [Content::Raw("1"), Content::Raw("{}")]));
+    }
+
+    /// A member that does not decode is explained as a buffered value would be: the message quotes none of the text
+    /// around it.
+    #[test]
+    fn a_member_that_fails_is_explained_without_the_text() {
+        let v = members(r#"{"counts": [1, "two"], "note": "kept"}"#);
+        assert!(v.branch::<Counts>().is_none());
+        assert_eq!(explain::<Counts>(&v), r#"invalid type: string "two", expected u32"#);
     }
 
     #[test]

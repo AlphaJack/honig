@@ -121,7 +121,7 @@ impl serde::Serialize for AlertVariants {
 }
 impl<'de> serde::Deserialize<'de> for AlertVariants {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::exact(d)?;
+        let v = Content::members(d)?;
         match v.tag("type").as_deref() {
             Some("restocked") => v.decode_into(Self::Restocked),
             Some("soldOut") => v.decode_into(Self::SoldOut),
