@@ -312,6 +312,125 @@ impl LabelTemplate {
 }
 ::honig::checked_json!(LabelTemplate, LabelTemplateVariants);
 ::honig::checked_impls!(LabelTemplate, LabelTemplateVariants);
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
+    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct CustomsDeclaration {
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "not_null"
+        )]
+        pub exporter: Option<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "not_null"
+        )]
+        pub importer: Option<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "not_null"
+        )]
+        pub origin: Option<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "not_null"
+        )]
+        pub destination: Option<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "not_null"
+        )]
+        pub tariff_code: Option<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "not_null"
+        )]
+        pub description: Option<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "not_null"
+        )]
+        pub currency: Option<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "not_null"
+        )]
+        pub incoterm: Option<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "not_null"
+        )]
+        pub invoice: Option<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "not_null"
+        )]
+        pub licence: Option<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "not_null"
+        )]
+        pub certificate: Option<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "not_null"
+        )]
+        pub reason: Option<String>,
+    }
+}
+impl CustomsDeclaration {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self {
+            exporter: None,
+            importer: None,
+            origin: None,
+            destination: None,
+            tariff_code: None,
+            description: None,
+            currency: None,
+            incoterm: None,
+            invoice: None,
+            licence: None,
+            certificate: None,
+            reason: None,
+        }
+    }
+}
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct Shipment {
+        pub tracking: String,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "not_null"
+        )]
+        pub customs: Option<Box<CustomsDeclaration>>,
+    }
+}
+impl Shipment {
+    #[must_use]
+    pub fn new(tracking: impl Into<String>) -> Self {
+        Self {
+            tracking: tracking.into(),
+            customs: None,
+        }
+    }
+}
 #[deprecated]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
 pub struct LegacyChannel;
@@ -14647,6 +14766,181 @@ pub mod builders {
             super::PriceRule {
                 price: set_value(self.price),
                 otherwise: self.otherwise,
+            }
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct CustomsDeclaration {
+        exporter: Option<String>,
+        importer: Option<String>,
+        origin: Option<String>,
+        destination: Option<String>,
+        tariff_code: Option<String>,
+        description: Option<String>,
+        currency: Option<String>,
+        incoterm: Option<String>,
+        invoice: Option<String>,
+        licence: Option<String>,
+        certificate: Option<String>,
+        reason: Option<String>,
+        __state: ::core::marker::PhantomData<()>,
+    }
+    impl CustomsDeclaration {
+        pub const fn new() -> Self {
+            Self {
+                exporter: None,
+                importer: None,
+                origin: None,
+                destination: None,
+                tariff_code: None,
+                description: None,
+                currency: None,
+                incoterm: None,
+                invoice: None,
+                licence: None,
+                certificate: None,
+                reason: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for CustomsDeclaration {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::CustomsDeclaration {
+        pub fn builder() -> CustomsDeclaration {
+            CustomsDeclaration::new()
+        }
+    }
+    impl CustomsDeclaration {
+        pub fn exporter(mut self, value: impl Into<String>) -> Self {
+            self.exporter = Some(value.into());
+            self
+        }
+        pub fn importer(mut self, value: impl Into<String>) -> Self {
+            self.importer = Some(value.into());
+            self
+        }
+        pub fn origin(mut self, value: impl Into<String>) -> Self {
+            self.origin = Some(value.into());
+            self
+        }
+        pub fn destination(mut self, value: impl Into<String>) -> Self {
+            self.destination = Some(value.into());
+            self
+        }
+        pub fn tariff_code(mut self, value: impl Into<String>) -> Self {
+            self.tariff_code = Some(value.into());
+            self
+        }
+        pub fn description(mut self, value: impl Into<String>) -> Self {
+            self.description = Some(value.into());
+            self
+        }
+        pub fn currency(mut self, value: impl Into<String>) -> Self {
+            self.currency = Some(value.into());
+            self
+        }
+        pub fn incoterm(mut self, value: impl Into<String>) -> Self {
+            self.incoterm = Some(value.into());
+            self
+        }
+        pub fn invoice(mut self, value: impl Into<String>) -> Self {
+            self.invoice = Some(value.into());
+            self
+        }
+        pub fn licence(mut self, value: impl Into<String>) -> Self {
+            self.licence = Some(value.into());
+            self
+        }
+        pub fn certificate(mut self, value: impl Into<String>) -> Self {
+            self.certificate = Some(value.into());
+            self
+        }
+        pub fn reason(mut self, value: impl Into<String>) -> Self {
+            self.reason = Some(value.into());
+            self
+        }
+        #[must_use]
+        pub fn build(self) -> super::CustomsDeclaration {
+            super::CustomsDeclaration {
+                exporter: self.exporter,
+                importer: self.importer,
+                origin: self.origin,
+                destination: self.destination,
+                tariff_code: self.tariff_code,
+                description: self.description,
+                currency: self.currency,
+                incoterm: self.incoterm,
+                invoice: self.invoice,
+                licence: self.licence,
+                certificate: self.certificate,
+                reason: self.reason,
+            }
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct Shipment<Tracking = ::honig::Unset> {
+        tracking: Option<String>,
+        customs: Option<Box<types::CustomsDeclaration>>,
+        __state: ::core::marker::PhantomData<(Tracking,)>,
+    }
+    impl Shipment {
+        pub const fn new() -> Self {
+            Self {
+                tracking: None,
+                customs: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for Shipment {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::Shipment {
+        pub fn builder() -> Shipment {
+            Shipment::new()
+        }
+    }
+    impl<Tracking> Shipment<Tracking> {
+        fn with_state<TrackingNext>(self) -> Shipment<TrackingNext> {
+            Shipment {
+                tracking: self.tracking,
+                customs: self.customs,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Shipment<::honig::Unset> {
+        pub fn tracking(
+            mut self,
+            value: impl Into<String>,
+        ) -> Shipment<::honig::Set<String>> {
+            self.tracking = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl<Tracking> Shipment<Tracking> {
+        pub fn customs(
+            mut self,
+            value: impl Into<Box<types::CustomsDeclaration>>,
+        ) -> Self {
+            self.customs = Some(value.into());
+            self
+        }
+    }
+    impl Shipment<::honig::Set<String>> {
+        #[must_use]
+        pub fn build(self) -> super::Shipment {
+            super::Shipment {
+                tracking: set_value(self.tracking),
+                customs: self.customs,
             }
         }
     }

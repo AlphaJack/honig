@@ -236,6 +236,47 @@ fn def_sizes(types: &TypeSpace) -> Vec<usize> {
     (0..types.defs.len()).map(|i| named(types, &mut found, i)).collect()
 }
 
+/// A field of a named type larger than this many bytes is boxed: a decoded value then moves as a pointer. 128 and 64
+/// decode a large description no faster and allocate more.
+const BOXED_FIELD: usize = 256;
+
+/// Returns each struct field to box, as the index of the struct and of the field: a field of a named type that is
+/// larger than [`BOXED_FIELD`] once its own large fields are boxed.
+pub(crate) fn boxed_fields(types: &TypeSpace) -> Vec<(usize, usize)> {
+    fn named(types: &TypeSpace, found: &mut [Size], out: &mut Vec<(usize, usize)>, i: usize) -> usize {
+        match found[i] {
+            Size::Found(size) => return size,
+            Size::Finding => return WORD,
+            Size::Unknown => {}
+        }
+        found[i] = Size::Finding;
+        let size = if let Kind::Struct(st) = &types.defs[i].kind {
+            let mut total = if st.additional.is_some() { COLLECTION } else { 0 } + COLLECTION * st.patterns.len();
+            for (j, f) in st.fields.iter().enumerate() {
+                let mut by_id = |id: TypeId| named(types, found, out, id.index());
+                let size = if f.required { size_in(&f.ty, &mut by_id) } else { option_size(&f.ty, &mut by_id) };
+                if matches!(f.ty, Ty::Named(_)) && size > BOXED_FIELD {
+                    out.push((i, j));
+                    total += WORD;
+                } else {
+                    total += size;
+                }
+            }
+            total
+        } else {
+            def_size(&types.defs[i].kind, &mut |id| named(types, found, out, id.index()))
+        };
+        found[i] = Size::Found(size);
+        size
+    }
+    let mut found = vec![Size::Unknown; types.defs.len()];
+    let mut out = vec![];
+    for i in 0..types.defs.len() {
+        named(types, &mut found, &mut out, i);
+    }
+    out
+}
+
 /// Returns the size of a definition of kind `kind`, with the sizes of the definitions it refers to from `named`.
 fn def_size(kind: &Kind, named: &mut dyn FnMut(TypeId) -> usize) -> usize {
     match kind {

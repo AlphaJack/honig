@@ -1800,6 +1800,15 @@ fn a_one_of_beside_pattern_properties_takes_the_names_a_pattern_allows() {
     assert!(serde_json::from_value::<types::LabelTemplate>(undeclared).is_err(), "`note` matches no pattern");
 }
 
+/// A field of a large object type is stored behind a pointer, so a decoded value moves without copying that object.
+#[test]
+fn a_large_object_field_is_stored_behind_a_pointer() {
+    assert!(size_of::<types::Shipment>() < size_of::<types::CustomsDeclaration>());
+    let shipment = json!({"tracking": "1Z999", "customs": {"exporter": "Northwind", "tariff_code": "8471.30"}});
+    let decoded: types::Shipment = serde_json::from_value(shipment.clone()).unwrap();
+    assert_eq!(serde_json::to_value(&decoded).unwrap(), shipment);
+}
+
 /// A negative or fractional `const` decodes its own value, and a schema that refers to itself decodes as deep as the
 /// value goes.
 #[test]

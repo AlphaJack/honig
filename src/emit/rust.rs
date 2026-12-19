@@ -33,7 +33,7 @@ pub use http::scaffold::Scaffold;
 use crate::error::Error;
 use crate::ir::Api;
 use crate::ir::names::Name;
-use crate::ir::types::{Kind, Leaf, Ty};
+use crate::ir::types::{Kind, Leaf, Ty, TypeSpace};
 use crate::json::{Member, Pointer, join};
 use sides::Sides;
 use space::Space;
@@ -332,20 +332,38 @@ pub(crate) fn underivable<'a>(api: &Api, opts: &'a super::Options) -> Vec<&'a st
     opts.rust.derives.iter().map(|(key, _)| key.as_str()).filter(|key| plain(key)).collect()
 }
 
+/// Returns `types` with each field that [`space::boxed_fields`] picks in a `Box`, `None` when it picks none.
+fn with_boxed_fields(types: &TypeSpace) -> Option<TypeSpace> {
+    let fields = space::boxed_fields(types);
+    if fields.is_empty() {
+        return None;
+    }
+    let mut t = types.clone();
+    for (i, field) in fields {
+        if let Kind::Struct(s) = &mut t.defs[i].kind {
+            let f = &mut s.fields[field];
+            f.ty = Ty::Indirect(Box::new(std::mem::replace(&mut f.ty, Ty::Leaf(Leaf::Unit))));
+        }
+    }
+    Some(t)
+}
+
 pub(crate) fn trees(api: &Api, opts: &super::Options) -> Trees {
     let kept = kept(api, opts);
     let api = kept.as_ref().unwrap_or(api);
-    // A type that its aliases refer to gets the name they share, and the largest variant of a union a box. Both change
-    // before anything is emitted, so every file sees the same type.
+    // A type that its aliases refer to gets the name they share, and a large field and the largest variant of a union a
+    // box. All change before anything is emitted, so every file sees the same type.
+    let with_boxes = with_boxed_fields(&api.types);
+    let fields_boxed = with_boxes.as_ref().unwrap_or(&api.types);
     let (renamed, boxed) = {
-        let space = Space::new(&api.types, &opts.rust.libs);
+        let space = Space::new(fields_boxed, &opts.rust.libs);
         (types::shared_names(&space, &types::aliases(&space, &opts.rust.derives)), types::boxed_variants(&space))
     };
     let mut owned = None;
     let types = if renamed.is_empty() && boxed.is_empty() {
-        &api.types
+        fields_boxed
     } else {
-        let mut t = api.types.clone();
+        let mut t = fields_boxed.clone();
         for (id, name) in renamed {
             t.defs[id.index()].name = name;
         }

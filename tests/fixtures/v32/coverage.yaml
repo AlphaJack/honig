@@ -565,6 +565,28 @@ components:
       oneOf: [{required: [path]}, {required: [template]}]
       patternProperties: {'^x-': {}}
       additionalProperties: false
+    # A field of a large object type: the struct stores it behind a pointer.
+    CustomsDeclaration:
+      type: object
+      properties:
+        exporter: {type: string}
+        importer: {type: string}
+        origin: {type: string}
+        destination: {type: string}
+        tariff_code: {type: string}
+        description: {type: string}
+        currency: {type: string}
+        incoterm: {type: string}
+        invoice: {type: string}
+        licence: {type: string}
+        certificate: {type: string}
+        reason: {type: string}
+    Shipment:
+      type: object
+      required: [tracking]
+      properties:
+        tracking: {type: string}
+        customs: {$ref: '#/components/schemas/CustomsDeclaration'}
     LegacyChannel: {type: string, enum: [fax], deprecated: true}
     # Values that share a first word: their variants do too, which clippy's `enum_variant_names` faults in a binary.
     StockState: {type: string, enum: [in_stock, in_transit, in_store]}
