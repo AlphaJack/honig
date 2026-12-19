@@ -64,7 +64,8 @@ pub mod search_orders {
 }
 pub mod update_order {
     use ::honig::__private::{
-        DecodeRequest, DecoderInput, EncodeResponse, Style, new_response, path_param,
+        DecodeRequest, DecoderInput, EncodeResponse, JsonText, Style, body_response,
+        json_encode_unchecked, path_param,
     };
     use ::honig::http;
     pub const NAME: &str = "update_order";
@@ -134,13 +135,13 @@ pub mod update_order {
     }
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub enum Response {
-        /// Done.
-        NoContent,
+        /// The order.
+        Ok(String),
     }
     impl std::fmt::Display for Response {
         fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
             match self {
-                Self::NoContent => f.write_str("status 204 (NoContent)"),
+                Self::Ok(body) => write!(f, "status 200 (Ok): {}", JsonText(body)),
             }
         }
     }
@@ -148,10 +149,14 @@ pub mod update_order {
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]
-        pub fn into_result(self) -> Result<(), ErrorResponse> {
+        pub fn into_result(self) -> Result<String, ErrorResponse> {
             match self {
-                Self::NoContent => Ok(()),
+                Self::Ok(body) => Ok(body),
             }
+        }
+        #[must_use]
+        pub const fn ok(body: String) -> Self {
+            Self::Ok(body)
         }
     }
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
@@ -170,26 +175,87 @@ pub mod update_order {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let Self::NoContent = &self;
-            Ok(new_response(http::StatusCode::NO_CONTENT))
+            let Self::Ok(body) = &self;
+            Ok(
+                body_response(
+                    http::StatusCode::OK,
+                    "application/json",
+                    json_encode_unchecked(body)?,
+                ),
+            )
         }
     }
 }
 pub mod status_at {
-    use ::honig::__private::{EncodeResponse, new_response};
+    use ::honig::__private::{
+        DecodeRequest, DecoderInput, EncodeResponse, JsonText, body_response, from_text,
+        json_encode_unchecked, query_text,
+    };
     use ::honig::http;
     pub const NAME: &str = "status_at";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/status/@";
     #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct Params {
+        pub lang: Option<String>,
+    }
+    impl Params {
+        #[must_use]
+        pub const fn new() -> Self {
+            Self { lang: None }
+        }
+        #[must_use]
+        pub fn lang(mut self, value: impl Into<String>) -> Self {
+            self.lang = Some(value.into());
+            self
+        }
+    }
+    ::honig::default_from_new!(Params);
+    pub mod builders {
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params {
+            lang: Option<String>,
+            __state: ::core::marker::PhantomData<()>,
+        }
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    lang: None,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
+            }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl Params {
+            pub fn lang(mut self, value: impl Into<String>) -> Self {
+                self.lang = Some(value.into());
+                self
+            }
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params { lang: self.lang }
+            }
+        }
+    }
+    #[derive(Debug, Clone, PartialEq, Eq)]
     pub enum Response {
-        /// Done.
-        NoContent,
+        /// The language of the status.
+        Ok(String),
     }
     impl std::fmt::Display for Response {
         fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
             match self {
-                Self::NoContent => f.write_str("status 204 (NoContent)"),
+                Self::Ok(body) => write!(f, "status 200 (Ok): {}", JsonText(body)),
             }
         }
     }
@@ -197,20 +263,41 @@ pub mod status_at {
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]
-        pub fn into_result(self) -> Result<(), ErrorResponse> {
+        pub fn into_result(self) -> Result<String, ErrorResponse> {
             match self {
-                Self::NoContent => Ok(()),
+                Self::Ok(body) => Ok(body),
             }
         }
+        #[must_use]
+        pub const fn ok(body: String) -> Self {
+            Self::Ok(body)
+        }
     }
-    pub type Request = ::honig::HandlerRequest<(), (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
+    impl DecodeRequest for Params {
+        fn decode_request(
+            incoming: DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let DecoderInput { query, .. } = incoming;
+            Ok(Self {
+                lang: query_text(query, "lang", "/query/lang")
+                    .and_then(|text| from_text(text, "/query/lang"))?,
+            })
+        }
+    }
     impl EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let Self::NoContent = &self;
-            Ok(new_response(http::StatusCode::NO_CONTENT))
+            let Self::Ok(body) = &self;
+            Ok(
+                body_response(
+                    http::StatusCode::OK,
+                    "application/json",
+                    json_encode_unchecked(body)?,
+                ),
+            )
         }
     }
 }
@@ -339,20 +426,75 @@ pub mod status_by_key {
     }
 }
 pub mod latest_meta {
-    use ::honig::__private::{EncodeResponse, new_response};
+    use ::honig::__private::{
+        DecodeRequest, DecoderInput, EncodeResponse, JsonText, body_response, from_text,
+        json_encode_unchecked, query_text,
+    };
     use ::honig::http;
     pub const NAME: &str = "latest_meta";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/files/latest/meta";
     #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct Params {
+        pub lang: Option<String>,
+    }
+    impl Params {
+        #[must_use]
+        pub const fn new() -> Self {
+            Self { lang: None }
+        }
+        #[must_use]
+        pub fn lang(mut self, value: impl Into<String>) -> Self {
+            self.lang = Some(value.into());
+            self
+        }
+    }
+    ::honig::default_from_new!(Params);
+    pub mod builders {
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params {
+            lang: Option<String>,
+            __state: ::core::marker::PhantomData<()>,
+        }
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    lang: None,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
+            }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl Params {
+            pub fn lang(mut self, value: impl Into<String>) -> Self {
+                self.lang = Some(value.into());
+                self
+            }
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params { lang: self.lang }
+            }
+        }
+    }
+    #[derive(Debug, Clone, PartialEq, Eq)]
     pub enum Response {
-        /// Done.
-        NoContent,
+        /// The language of the metadata.
+        Ok(String),
     }
     impl std::fmt::Display for Response {
         fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
             match self {
-                Self::NoContent => f.write_str("status 204 (NoContent)"),
+                Self::Ok(body) => write!(f, "status 200 (Ok): {}", JsonText(body)),
             }
         }
     }
@@ -360,20 +502,41 @@ pub mod latest_meta {
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]
-        pub fn into_result(self) -> Result<(), ErrorResponse> {
+        pub fn into_result(self) -> Result<String, ErrorResponse> {
             match self {
-                Self::NoContent => Ok(()),
+                Self::Ok(body) => Ok(body),
             }
         }
+        #[must_use]
+        pub const fn ok(body: String) -> Self {
+            Self::Ok(body)
+        }
     }
-    pub type Request = ::honig::HandlerRequest<(), (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
+    impl DecodeRequest for Params {
+        fn decode_request(
+            incoming: DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let DecoderInput { query, .. } = incoming;
+            Ok(Self {
+                lang: query_text(query, "lang", "/query/lang")
+                    .and_then(|text| from_text(text, "/query/lang"))?,
+            })
+        }
+    }
     impl EncodeResponse for Response {
         fn encode_response(
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let Self::NoContent = &self;
-            Ok(new_response(http::StatusCode::NO_CONTENT))
+            let Self::Ok(body) = &self;
+            Ok(
+                body_response(
+                    http::StatusCode::OK,
+                    "application/json",
+                    json_encode_unchecked(body)?,
+                ),
+            )
         }
     }
 }
@@ -636,7 +799,8 @@ pub mod file_ext {
 }
 pub mod mix_literal_tail {
     use ::honig::__private::{
-        DecodeRequest, DecoderInput, EncodeResponse, Style, new_response, path_param,
+        DecodeRequest, DecoderInput, EncodeResponse, JsonText, Style, body_response,
+        json_encode_unchecked, path_param,
     };
     use ::honig::http;
     pub const NAME: &str = "mix_literal_tail";
@@ -706,13 +870,13 @@ pub mod mix_literal_tail {
     }
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub enum Response {
-        /// Done.
-        NoContent,
+        /// The capture.
+        Ok(String),
     }
     impl std::fmt::Display for Response {
         fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
             match self {
-                Self::NoContent => f.write_str("status 204 (NoContent)"),
+                Self::Ok(body) => write!(f, "status 200 (Ok): {}", JsonText(body)),
             }
         }
     }
@@ -720,10 +884,14 @@ pub mod mix_literal_tail {
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]
-        pub fn into_result(self) -> Result<(), ErrorResponse> {
+        pub fn into_result(self) -> Result<String, ErrorResponse> {
             match self {
-                Self::NoContent => Ok(()),
+                Self::Ok(body) => Ok(body),
             }
+        }
+        #[must_use]
+        pub const fn ok(body: String) -> Self {
+            Self::Ok(body)
         }
     }
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
@@ -742,8 +910,14 @@ pub mod mix_literal_tail {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let Self::NoContent = &self;
-            Ok(new_response(http::StatusCode::NO_CONTENT))
+            let Self::Ok(body) = &self;
+            Ok(
+                body_response(
+                    http::StatusCode::OK,
+                    "application/json",
+                    json_encode_unchecked(body)?,
+                ),
+            )
         }
     }
 }
@@ -897,7 +1071,8 @@ pub mod mix_mixed_tail {
 }
 pub mod mix_var_tail {
     use ::honig::__private::{
-        DecodeRequest, DecoderInput, EncodeResponse, Style, new_response, path_param,
+        DecodeRequest, DecoderInput, EncodeResponse, JsonText, Style, body_response,
+        json_encode_unchecked, path_param,
     };
     use ::honig::http;
     pub const NAME: &str = "mix_var_tail";
@@ -975,13 +1150,15 @@ pub mod mix_var_tail {
     }
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub enum Response {
-        /// Accepted.
-        Accepted,
+        /// The captures.
+        Accepted(String),
     }
     impl std::fmt::Display for Response {
         fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
             match self {
-                Self::Accepted => f.write_str("status 202 (Accepted)"),
+                Self::Accepted(body) => {
+                    write!(f, "status 202 (Accepted): {}", JsonText(body))
+                }
             }
         }
     }
@@ -989,10 +1166,14 @@ pub mod mix_var_tail {
     pub type ErrorResponse = std::convert::Infallible;
     impl Response {
         #[must_use]
-        pub fn into_result(self) -> Result<(), ErrorResponse> {
+        pub fn into_result(self) -> Result<String, ErrorResponse> {
             match self {
-                Self::Accepted => Ok(()),
+                Self::Accepted(body) => Ok(body),
             }
+        }
+        #[must_use]
+        pub const fn accepted(body: String) -> Self {
+            Self::Accepted(body)
         }
     }
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
@@ -1012,8 +1193,14 @@ pub mod mix_var_tail {
             self,
             _: usize,
         ) -> Result<::honig::Response, ::honig::ClientError> {
-            let Self::Accepted = &self;
-            Ok(new_response(http::StatusCode::ACCEPTED))
+            let Self::Accepted(body) = &self;
+            Ok(
+                body_response(
+                    http::StatusCode::ACCEPTED,
+                    "application/json",
+                    json_encode_unchecked(body)?,
+                ),
+            )
         }
     }
 }
@@ -1131,13 +1318,66 @@ pub mod receipt_in_two_media {
 }
 pub mod receipt_in_one_media {
     use ::honig::__private::{
-        EncodeResponse, JsonText, body_response, json_encode_unchecked,
+        DecodeRequest, DecoderInput, EncodeResponse, JsonText, body_response, from_text,
+        json_encode_unchecked, query_text,
     };
     use ::honig::http;
     use super::super::types;
     pub const NAME: &str = "receipt_in_one_media";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/receipts/one";
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct Params {
+        pub id: Option<i64>,
+    }
+    impl Params {
+        #[must_use]
+        pub const fn new() -> Self {
+            Self { id: None }
+        }
+        #[must_use]
+        pub fn id(mut self, value: impl Into<i64>) -> Self {
+            self.id = Some(value.into());
+            self
+        }
+    }
+    ::honig::default_from_new!(Params);
+    pub mod builders {
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params {
+            id: Option<i64>,
+            __state: ::core::marker::PhantomData<()>,
+        }
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    id: None,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
+            }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl Params {
+            pub fn id(mut self, value: impl Into<i64>) -> Self {
+                self.id = Some(value.into());
+                self
+            }
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params { id: self.id }
+            }
+        }
+    }
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub enum Response {
         /// The receipt.
@@ -1164,7 +1404,18 @@ pub mod receipt_in_one_media {
             Self::Ok(body)
         }
     }
-    pub type Request = ::honig::HandlerRequest<(), (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
+    impl DecodeRequest for Params {
+        fn decode_request(
+            incoming: DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let DecoderInput { query, .. } = incoming;
+            Ok(Self {
+                id: query_text(query, "id", "/query/id")
+                    .and_then(|text| from_text(text, "/query/id"))?,
+            })
+        }
+    }
     impl EncodeResponse for Response {
         fn encode_response(
             self,
@@ -1183,13 +1434,66 @@ pub mod receipt_in_one_media {
 }
 pub mod own_receipt {
     use ::honig::__private::{
-        EncodeResponse, JsonText, body_response, json_encode_unchecked,
+        DecodeRequest, DecoderInput, EncodeResponse, JsonText, body_response, from_text,
+        json_encode_unchecked, query_text,
     };
     use ::honig::http;
     use super::super::types;
     pub const NAME: &str = "own_receipt";
     pub const METHOD: &str = "GET";
     pub const PATH: &str = "/receipts/own";
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct Params {
+        pub id: Option<i64>,
+    }
+    impl Params {
+        #[must_use]
+        pub const fn new() -> Self {
+            Self { id: None }
+        }
+        #[must_use]
+        pub fn id(mut self, value: impl Into<i64>) -> Self {
+            self.id = Some(value.into());
+            self
+        }
+    }
+    ::honig::default_from_new!(Params);
+    pub mod builders {
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params {
+            id: Option<i64>,
+            __state: ::core::marker::PhantomData<()>,
+        }
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    id: None,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
+            }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl Params {
+            pub fn id(mut self, value: impl Into<i64>) -> Self {
+                self.id = Some(value.into());
+                self
+            }
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params { id: self.id }
+            }
+        }
+    }
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub enum Response {
         /// The receipt.
@@ -1216,7 +1520,18 @@ pub mod own_receipt {
             Self::Ok(body)
         }
     }
-    pub type Request = ::honig::HandlerRequest<(), (), super::Operation>;
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
+    impl DecodeRequest for Params {
+        fn decode_request(
+            incoming: DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let DecoderInput { query, .. } = incoming;
+            Ok(Self {
+                id: query_text(query, "id", "/query/id")
+                    .and_then(|text| from_text(text, "/query/id"))?,
+            })
+        }
+    }
     impl EncodeResponse for Response {
         fn encode_response(
             self,

@@ -294,7 +294,10 @@ async fn search_orders<A: Api>(
     let done = req.call(api, A::search_orders).await?;
     done.encode()
 }
-static UPDATE_ORDER_OP: OperationSpec = ::honig::op!(ops::update_order);
+static UPDATE_ORDER_OP: OperationSpec = OperationSpec {
+    produces: &["application/json"],
+    ..::honig::op!(ops::update_order)
+};
 async fn update_order<A: Api>(
     api: &A,
     routed: Routed<'_>,
@@ -306,7 +309,10 @@ async fn update_order<A: Api>(
     let done = req.call(api, A::update_order).await?;
     done.encode()
 }
-static STATUS_AT_OP: OperationSpec = ::honig::op!(ops::status_at);
+static STATUS_AT_OP: OperationSpec = OperationSpec {
+    produces: &["application/json"],
+    ..::honig::op!(ops::status_at)
+};
 async fn status_at<A: Api>(
     api: &A,
     routed: Routed<'_>,
@@ -333,7 +339,10 @@ async fn status_by_key<A: Api>(
     let done = req.call(api, A::status_by_key).await?;
     done.encode()
 }
-static LATEST_META_OP: OperationSpec = ::honig::op!(ops::latest_meta);
+static LATEST_META_OP: OperationSpec = OperationSpec {
+    produces: &["application/json"],
+    ..::honig::op!(ops::latest_meta)
+};
 async fn latest_meta<A: Api>(
     api: &A,
     routed: Routed<'_>,
@@ -375,7 +384,10 @@ async fn file_ext<A: Api>(
     let done = req.call(api, A::file_ext).await?;
     done.encode()
 }
-static MIX_LITERAL_TAIL_OP: OperationSpec = ::honig::op!(ops::mix_literal_tail);
+static MIX_LITERAL_TAIL_OP: OperationSpec = OperationSpec {
+    produces: &["application/json"],
+    ..::honig::op!(ops::mix_literal_tail)
+};
 async fn mix_literal_tail<A: Api>(
     api: &A,
     routed: Routed<'_>,
@@ -402,7 +414,10 @@ async fn mix_mixed_tail<A: Api>(
     let done = req.call(api, A::mix_mixed_tail).await?;
     done.encode()
 }
-static MIX_VAR_TAIL_OP: OperationSpec = ::honig::op!(ops::mix_var_tail);
+static MIX_VAR_TAIL_OP: OperationSpec = OperationSpec {
+    produces: &["application/json"],
+    ..::honig::op!(ops::mix_var_tail)
+};
 async fn mix_var_tail<A: Api>(
     api: &A,
     routed: Routed<'_>,

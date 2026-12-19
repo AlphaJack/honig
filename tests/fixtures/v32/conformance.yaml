@@ -2,6 +2,8 @@ openapi: 3.2.0
 info: {title: Conformance, version: "1"}
 security: [{bearer: []}]
 components:
+  parameters:
+    Campaign: {name: campaign, in: query, schema: {type: string}}
   securitySchemes:
     bearer: {type: http, scheme: Bearer}
     cookie_key: {type: apiKey, in: cookie, name: SID}
@@ -24,15 +26,19 @@ paths:
     get:
       operationId: open
       security: []
+      parameters: [{$ref: "#/components/parameters/Campaign"}]
       responses: {"204": {description: ok}}
   /inherits:
     get:
       operationId: inherits
+      parameters: [{$ref: "#/components/parameters/Campaign"}]
       responses: {"204": {description: ok}}
   /ping:
     get:
       operationId: ping
       security: []
+      parameters:
+        - {name: status, in: query, required: true, schema: {type: integer, minimum: 200, maximum: 299}}
       responses: {"2XX": {description: any success}}
   /items/{id}:
     parameters:
@@ -49,6 +55,7 @@ paths:
   /archive:
     delete:
       operationId: deleteArchive
+      parameters: [{name: sku, in: query, required: true, schema: {type: string}}]
       responses:
         default: {description: any answer}
   /closed:
