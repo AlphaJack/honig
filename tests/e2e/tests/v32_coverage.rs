@@ -1642,6 +1642,17 @@ fn items_that_a_branch_evaluates_are_evaluated() {
     assert!(batch(json!(["ACA-0042", 7])).is_err());
 }
 
+/// A `oneOf` beside `patternProperties` and `additionalProperties: false` takes a name that a pattern allows and refuses
+/// any other undeclared name.
+#[test]
+fn a_one_of_beside_pattern_properties_takes_the_names_a_pattern_allows() {
+    let label = json!({"path": "labels/parcel.xml", "x-note": "printed at the warehouse"});
+    let decoded: types::LabelTemplate = serde_json::from_value(label.clone()).unwrap();
+    assert_eq!(serde_json::to_value(&decoded).unwrap(), label);
+    let undeclared = json!({"template": "{{order}}", "note": "printed at the warehouse"});
+    assert!(serde_json::from_value::<types::LabelTemplate>(undeclared).is_err(), "`note` matches no pattern");
+}
+
 /// A negative or fractional `const` decodes its own value, and a schema that refers to itself decodes as deep as the
 /// value goes.
 #[test]
