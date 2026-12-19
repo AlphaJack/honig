@@ -269,7 +269,7 @@ pub(crate) struct Constraints {
     pub min_properties: Option<u64>,
     /// `maxProperties`.
     pub max_properties: Option<u64>,
-    /// `{type: number, format: decimal128}`: the number is one that IEEE 754 decimal128 represents exactly.
+    /// `{type: number, format: decimal128}`: checked by `runtime::check_decimal128`.
     pub decimal128: bool,
     /// Constraints of an array's items.
     pub items: Option<Box<Self>>,
@@ -409,7 +409,7 @@ pub(crate) enum NodeType {
     Attribute,
     /// `text`: the text of the parent element.
     Text,
-    /// `cdata`: the text of the parent element, written as a CDATA section.
+    /// `cdata`: as `text`, in a CDATA section.
     Cdata,
     /// `none`: no element of its own. An object's fields sit in the parent.
     None,
@@ -620,8 +620,7 @@ pub(crate) enum UnionMode {
     ByKind,
     /// Try each variant in order.
     Untagged,
-    /// `anyOf` of objects that one value can match together: every variant that decodes is kept. The type is a
-    /// struct of one `Option` per variant.
+    /// `anyOf` of objects that one value can match together: every variant that decodes is kept.
     Every,
 }
 

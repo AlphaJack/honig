@@ -24,8 +24,7 @@ pub(crate) fn setter_name(api: &Api, scheme: &str) -> proc_macro2::Ident {
     format_ident!("with_{}", snake(&Name::new(scheme)))
 }
 
-/// Returns `WITH`: each scheme by name with the setter of `owner` that sets its credential, for the error that names
-/// the setter to call.
+/// Returns `WITH`, the table of `runtime::ClientCredentials::with` for the setters of `owner`.
 pub(crate) fn setter_table(api: &Api, owner: &str) -> TokenStream {
     let rows = api.schemes.iter().filter(|s| s.kind != SchemeKind::MutualTls).map(|s| {
         let (n, f) = (lit(&s.name), lit(&format!("{owner}::{}", setter_name(api, &s.name))));

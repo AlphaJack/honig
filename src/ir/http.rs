@@ -233,7 +233,7 @@ pub(crate) enum HeaderCodec {
     },
     /// Declared with `content` (a JSON media type): the value is JSON text.
     Json,
-    /// Declared with `application/linkset` `content` (a `Link` header, RFC 9264). The value is its linkset model.
+    /// Declared with `application/linkset` `content`: `runtime::linkset_header` decodes it.
     Linkset,
 }
 

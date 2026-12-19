@@ -1,10 +1,10 @@
 //! A security requirement, which an `OpenAPI` operation and an AsyncAPI WebSocket handshake make alike.
 
-/// One scheme of a security requirement with the scopes that it must grant.
+/// One entry of a Security Requirement Object. Generated code passes it as `runtime::auth::Requirement`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Requirement {
     /// Key in `components.securitySchemes`.
     pub scheme: String,
-    /// `OAuth2` / `OpenID` scopes (or roles for other schemes since 3.1).
+    /// Its value: scopes or roles.
     pub scopes: Vec<String>,
 }

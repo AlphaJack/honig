@@ -463,7 +463,7 @@ fn half<'a>(
 pub struct Selection {
     /// `ids`: operations by `operationId`, exactly as the description writes it.
     pub ids: Vec<String>,
-    /// `tags`: operations by their first tag only, so two modules that list different tags never share an operation.
+    /// `tags`: operations by their first tag only.
     pub tags: Vec<String>,
 }
 
@@ -649,7 +649,6 @@ mod tests {
         let named = |libs: &FormatLibs, f: Format| libs.named.get(&f).map(|t| t.path().to_owned());
         let stamp = libs("formats = { date-time = \"crate::Stamp\" }", "").unwrap();
         assert_eq!(named(&stamp, Format::DateTime).as_deref(), Some("crate::Stamp"));
-        // A type of yours wins over a feature for its format only.
         let mixed = libs("formats = { date-time = \"crate::Stamp\" }", "\"jiff\"").unwrap();
         assert_eq!(named(&mixed, Format::DateTime).as_deref(), Some("crate::Stamp"));
         assert_eq!((named(&mixed, Format::Date), mixed.jiff), (None, true));
