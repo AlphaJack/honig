@@ -7,6 +7,7 @@ pub enum Operation {
     CreateShipment,
     Login,
     AddCustomer,
+    AddAddress,
     AddClosed,
     AddBadge,
     PlaceOrder,
@@ -978,6 +979,185 @@ pub mod add_customer {
                 } else {
                     Body::Json(json_decode(Incoming, &body)?)
                 },
+            })
+        }
+    }
+    impl EncodeResponse for Response {
+        fn encode_response(
+            self,
+            _: usize,
+        ) -> Result<::honig::Response, ::honig::ClientError> {
+            let Self::Created = &self;
+            Ok(new_response(http::StatusCode::CREATED))
+        }
+    }
+}
+pub mod add_address {
+    use ::honig::__private::{
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Explode,
+        Incoming, IntoArg, Message, Serialization, Shape, Style, apply_auth, check_media,
+        form_decode_styled, form_encode_styled, new_request, new_response,
+        response_parts, unexpected_status,
+    };
+    use ::honig::http;
+    use super::super::types;
+    pub const NAME: &str = "add_address";
+    pub const METHOD: &str = "POST";
+    pub const PATH: &str = "/customers/addresses";
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct Params {
+        pub body: types::AddAddressBody,
+    }
+    impl Params {
+        #[must_use]
+        pub const fn new(body: types::AddAddressBody) -> Self {
+            Self { body }
+        }
+    }
+    pub mod builders {
+        use ::honig::__private::set_value;
+        use super::types;
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<Body = ::honig::Unset> {
+            body: Option<types::AddAddressBody>,
+            __state: ::core::marker::PhantomData<(Body,)>,
+        }
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    body: None,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
+            }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl<Body> Params<Body> {
+            fn with_state<BodyNext>(self) -> Params<BodyNext> {
+                Params {
+                    body: self.body,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Params<::honig::Unset> {
+            pub fn body(
+                mut self,
+                value: impl Into<types::AddAddressBody>,
+            ) -> Params<::honig::Set<types::AddAddressBody>> {
+                self.body = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl Params<::honig::Set<types::AddAddressBody>> {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    body: set_value(self.body),
+                }
+            }
+        }
+    }
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// Created.
+        Created,
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::Created => f.write_str("status 201 (Created)"),
+            }
+        }
+    }
+    impl std::error::Error for Response {}
+    pub type ErrorResponse = std::convert::Infallible;
+    impl Response {
+        #[must_use]
+        pub fn into_result(self) -> Result<(), ErrorResponse> {
+            match self {
+                Self::Created => Ok(()),
+            }
+        }
+    }
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
+    ::honig::value_arg!(types::AddAddressBody;);
+    ::honig::built_arg!(types::AddAddressBody);
+    pub fn encode_request<'p>(
+        base_url: &str,
+        p: impl IntoArg<'p, Params>,
+        credentials: &impl ClientCredentials,
+    ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
+        let p = IntoArg::into_arg(p);
+        let mut path = String::from(base_url);
+        path.push_str("/customers/addresses");
+        let query = Vec::new();
+        let mut req = new_request("POST", path, query)?;
+        Message::set_body(
+            &mut req,
+            "application/x-www-form-urlencoded",
+            form_encode_styled(
+                &p.body,
+                &[
+                    (
+                        "tags",
+                        Serialization {
+                            style: Style::Form,
+                            explode: false,
+                            allow_reserved: false,
+                        },
+                    ),
+                    (
+                        "address",
+                        Serialization {
+                            style: Style::DeepObject,
+                            explode: true,
+                            allow_reserved: false,
+                        },
+                    ),
+                ],
+            )?,
+        );
+        apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
+        Ok(req.map(|body| body.into_parts().0))
+    }
+    pub fn decode_response(
+        resp: http::Response<::honig::Bytes>,
+    ) -> Result<Response, ::honig::ClientError> {
+        let (head, body, _) = response_parts(resp);
+        if head.status == http::StatusCode::CREATED {
+            Ok(Response::Created)
+        } else {
+            unexpected_status(head, body)
+        }
+    }
+    impl DecodeRequest for Params {
+        fn decode_request(
+            incoming: DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let DecoderInput { request: req, body, .. } = incoming;
+            check_media(
+                Message::content_type(req),
+                &["application/x-www-form-urlencoded"],
+            )?;
+            Ok(Self {
+                body: form_decode_styled(
+                    Incoming,
+                    &body,
+                    &[
+                        ("tags", Style::Form, Shape::Array, Explode(false)),
+                        ("address", Style::DeepObject, Shape::Object, Explode(true)),
+                    ],
+                )?,
             })
         }
     }
