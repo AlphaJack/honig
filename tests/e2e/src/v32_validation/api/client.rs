@@ -250,6 +250,23 @@ impl Client {
             )
             .await
     }
+    pub async fn get_return(
+        &self,
+        p: impl IntoArg<'_, ops::get_return::Params>,
+    ) -> Result<ops::get_return::Response, ::honig::ClientError> {
+        let encode = |credentials: &Credentials| ops::get_return::encode_request(
+            &self.base_url,
+            p,
+            credentials,
+        );
+        self.call(
+                &[],
+                ops::Operation::GetReturn,
+                encode,
+                ops::get_return::decode_response,
+            )
+            .await
+    }
 }
 #[derive(Clone, Default)]
 pub struct Credentials {

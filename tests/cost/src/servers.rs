@@ -1,6 +1,6 @@
 //! The generated servers and the hand-rolled baselines on the same paths.
 
-use crate::payload::{LIMIT, READY_BYTES, SIZE, chunks, hive, items, manifest};
+use crate::payload::{LIMIT, READY_BYTES, SIZE, chunks, gift_tags, hive, items, manifest, return_records};
 use crate::{BENCH_SIZES, Path, Serves, WHOLE_PEAK};
 use honig::Blob;
 use std::sync::atomic::Ordering;
@@ -297,6 +297,22 @@ impl v32_validation::api::Api for Members {
     ) -> Result<v32_validation::api::operations::submit_claim::Response, v32_validation::api::ApiError> {
         std::hint::black_box(&req.params.body);
         Ok(v32_validation::api::operations::submit_claim::Response::Created)
+    }
+
+    async fn get_return(
+        &self,
+        req: v32_validation::api::operations::get_return::Request,
+    ) -> Result<v32_validation::api::operations::get_return::Response, v32_validation::api::ApiError> {
+        let records = return_records().map(|(uid, title, price)| {
+            v32_validation::api::types::ReturnRecord::builder()
+                .uid(uid)
+                .title(title)
+                .price(price)
+                .tags(gift_tags())
+                .build()
+        });
+        let refunded = v32_validation::api::types::Refunded::new(req.params.id, records.collect());
+        Ok(v32_validation::api::operations::get_return::Response::Ok(refunded.into()))
     }
 }
 
@@ -670,7 +686,7 @@ struct ReturnBody {
 }
 
 /// A record of a refund or an exchange.
-#[derive(serde::Deserialize)]
+#[derive(serde::Deserialize, serde::Serialize)]
 struct ReturnRecord {
     uid: Option<i64>,
     title: Option<String>,
@@ -710,6 +726,26 @@ async fn baseline_claim(headers: axum::http::HeaderMap, body: Bytes) -> StatusCo
     }
 }
 
+/// The refund that the generated side answers, written by serde with its tag last.
+#[derive(serde::Serialize)]
+struct Refunded {
+    refund: i64,
+    records: Vec<ReturnRecord>,
+    kind: &'static str,
+}
+
+async fn baseline_get_return(axum::extract::Path(refund): axum::extract::Path<i64>) -> Response {
+    let records = return_records().map(|(uid, title, price)| ReturnRecord {
+        uid: Some(uid),
+        title: Some(title),
+        price: Some(price),
+        tags: Some(gift_tags()),
+    });
+    let refunded = Refunded { refund, records: records.collect(), kind: "Refunded" };
+    let Ok(body) = sonic_rs::to_vec(&refunded) else { return StatusCode::INTERNAL_SERVER_ERROR.into_response() };
+    ([(header::CONTENT_TYPE, "application/json")], body).into_response()
+}
+
 /// The hand-rolled baselines on the same paths, nested under the same prefixes: nesting costs axum a few allocations.
 pub fn baseline() -> Router {
     Router::new()
@@ -735,7 +771,8 @@ pub fn baseline() -> Router {
                 .route("/orders", post(baseline_order))
                 .route("/documents", post(baseline_document))
                 .route("/returns", post(baseline_return))
-                .route("/claims", post(baseline_claim)),
+                .route("/claims", post(baseline_claim))
+                .route("/returns/{id}", get(baseline_get_return)),
         )
         .layer(axum::extract::DefaultBodyLimit::max(LIMIT))
 }

@@ -14,6 +14,7 @@ pub enum Operation {
     SubmitDocument,
     SubmitClaim,
     SubmitReturn,
+    GetReturn,
 }
 pub mod get_mode {
     use ::honig::__private::{
@@ -2101,6 +2102,163 @@ pub mod submit_return {
         ) -> Result<::honig::Response, ::honig::ClientError> {
             let Self::Created = &self;
             Ok(new_response(http::StatusCode::CREATED))
+        }
+    }
+}
+pub mod get_return {
+    use ::honig::__private::{
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
+        JsonText, Serialization, Style, apply_auth, body_response, check_media_of,
+        encode_path, json_decode, json_encode, new_request, path_param, response_parts,
+        unexpected_status,
+    };
+    use ::honig::http;
+    use super::super::types;
+    pub const NAME: &str = "get_return";
+    pub const METHOD: &str = "GET";
+    pub const PATH: &str = "/returns/{id}";
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct Params {
+        pub id: i64,
+    }
+    impl Params {
+        #[must_use]
+        pub fn new(id: impl Into<i64>) -> Self {
+            Self { id: id.into() }
+        }
+    }
+    pub mod builders {
+        use ::honig::__private::set_value;
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<Id = ::honig::Unset> {
+            id: Option<i64>,
+            __state: ::core::marker::PhantomData<(Id,)>,
+        }
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    id: None,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
+            }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl<Id> Params<Id> {
+            fn with_state<IdNext>(self) -> Params<IdNext> {
+                Params {
+                    id: self.id,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Params<::honig::Unset> {
+            pub fn id(mut self, value: impl Into<i64>) -> Params<::honig::Set<i64>> {
+                self.id = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl Params<::honig::Set<i64>> {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    id: set_value(self.id),
+                }
+            }
+        }
+    }
+    #[derive(Debug, Clone, PartialEq)]
+    pub enum Response {
+        /// The return.
+        Ok(types::ReturnStatus),
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::Ok(body) => write!(f, "status 200 (Ok): {}", JsonText(body)),
+            }
+        }
+    }
+    impl std::error::Error for Response {}
+    pub type ErrorResponse = std::convert::Infallible;
+    impl Response {
+        #[must_use]
+        pub fn into_result(self) -> Result<types::ReturnStatus, ErrorResponse> {
+            match self {
+                Self::Ok(body) => Ok(body),
+            }
+        }
+        #[must_use]
+        pub const fn ok(body: types::ReturnStatus) -> Self {
+            Self::Ok(body)
+        }
+    }
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
+    ::honig::value_arg!(i64;);
+    ::honig::built_arg!(i64);
+    pub fn encode_request<'p>(
+        base_url: &str,
+        p: impl IntoArg<'p, Params>,
+        credentials: &impl ClientCredentials,
+    ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
+        let p = IntoArg::into_arg(p);
+        let mut path = String::from(base_url);
+        path.push_str("/returns/");
+        path.push_str(&encode_path("id", &p.id, Serialization::SIMPLE)?);
+        let query = Vec::new();
+        let mut req = new_request("GET", path, query)?;
+        req.headers_mut()
+            .append(
+                http::header::ACCEPT,
+                http::HeaderValue::from_static("application/json"),
+            );
+        apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
+        Ok(req.map(|body| body.into_parts().0))
+    }
+    pub fn decode_response(
+        resp: http::Response<::honig::Bytes>,
+    ) -> Result<Response, ::honig::ClientError> {
+        let (head, body, _) = response_parts(resp);
+        let status = head.status.as_u16();
+        if head.status == http::StatusCode::OK {
+            check_media_of(&head, &body, &["application/json"])?;
+            json_decode(Some(status), &body).map(Response::Ok)
+        } else {
+            unexpected_status(head, body)
+        }
+    }
+    impl DecodeRequest for Params {
+        fn decode_request(
+            incoming: DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let DecoderInput { captures, .. } = incoming;
+            Ok(Self {
+                id: path_param(captures, 0, Style::Simple, "/path/id")?,
+            })
+        }
+    }
+    impl EncodeResponse for Response {
+        fn encode_response(
+            self,
+            _: usize,
+        ) -> Result<::honig::Response, ::honig::ClientError> {
+            let Self::Ok(body) = &self;
+            Ok(
+                body_response(
+                    http::StatusCode::OK,
+                    "application/json",
+                    json_encode(body)?,
+                ),
+            )
         }
     }
 }
