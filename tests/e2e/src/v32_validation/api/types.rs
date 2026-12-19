@@ -45,7 +45,7 @@ impl From<Vec<serde_json::Value>> for Document {
         Self::Array(branch)
     }
 }
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum Return {
     Refund(ReturnRefund),
     Exchange(ReturnExchange),
@@ -129,13 +129,71 @@ impl From<ReturnExchange> for Return {
 }
 impl Return {
     #[must_use]
-    pub const fn records(
-        &self,
-    ) -> &[std::collections::BTreeMap<String, serde_json::Value>] {
+    pub const fn records(&self) -> &[ReturnRecord] {
         match self {
             Self::Refund(branch) => branch.records.as_slice(),
             Self::Exchange(branch) => branch.records.as_slice(),
         }
+    }
+}
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
+    #[derive(Debug, Clone, PartialEq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct ReturnRecord {
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "not_null"
+        )]
+        pub uid: Option<i64>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "not_null"
+        )]
+        pub title: Option<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "not_null"
+        )]
+        pub price: Option<f64>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "not_null"
+        )]
+        pub tags: Option<Vec<String>>,
+    }
+}
+impl ReturnRecord {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self {
+            uid: None,
+            title: None,
+            price: None,
+            tags: None,
+        }
+    }
+}
+impl XmlShape for ReturnRecord {
+    fn xml() -> &'static XmlNode {
+        static NODE: XmlNode = XmlNode {
+            name: "ReturnRecord",
+            namespace: "",
+            prefix: "",
+            fields: &[
+                XmlField::new("uid"),
+                XmlField::new("title"),
+                XmlField::new("price"),
+                XmlField {
+                    placement: Placement::List,
+                    ..XmlField::new("tags")
+                },
+            ],
+        };
+        &NODE
     }
 }
 pub type Sku = String;
@@ -2042,18 +2100,15 @@ impl XmlShape for Customer {
 ::honig::object! {
     #[impls(Serialize, Deserialize)]
     /// Refund
-    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
     pub struct ReturnRefund {
         pub refund: i64,
-        pub records: Vec<std::collections::BTreeMap<String, serde_json::Value>>,
+        pub records: Vec<ReturnRecord>,
     }
 }
 impl ReturnRefund {
     #[must_use]
-    pub fn new(
-        refund: impl Into<i64>,
-        records: Vec<std::collections::BTreeMap<String, serde_json::Value>>,
-    ) -> Self {
+    pub fn new(refund: impl Into<i64>, records: Vec<ReturnRecord>) -> Self {
         Self {
             refund: refund.into(),
             records,
@@ -2074,7 +2129,7 @@ impl XmlShape for ReturnRefund {
                 XmlField {
                     placement: Placement::List,
                     required: true,
-                    object: true,
+                    child: Some(<ReturnRecord as XmlShape>::xml),
                     ..XmlField::new("records")
                 },
             ],
@@ -2085,18 +2140,15 @@ impl XmlShape for ReturnRefund {
 ::honig::object! {
     #[impls(Serialize, Deserialize)]
     /// Exchange
-    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
     pub struct ReturnExchange {
         pub exchange: i64,
-        pub records: Vec<std::collections::BTreeMap<String, serde_json::Value>>,
+        pub records: Vec<ReturnRecord>,
     }
 }
 impl ReturnExchange {
     #[must_use]
-    pub fn new(
-        exchange: impl Into<i64>,
-        records: Vec<std::collections::BTreeMap<String, serde_json::Value>>,
-    ) -> Self {
+    pub fn new(exchange: impl Into<i64>, records: Vec<ReturnRecord>) -> Self {
         Self {
             exchange: exchange.into(),
             records,
@@ -2117,7 +2169,7 @@ impl XmlShape for ReturnExchange {
                 XmlField {
                     placement: Placement::List,
                     required: true,
-                    object: true,
+                    child: Some(<ReturnRecord as XmlShape>::xml),
                     ..XmlField::new("records")
                 },
             ],
@@ -5429,6 +5481,63 @@ pub mod builders {
     use super::super::types;
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
+    pub struct ReturnRecord {
+        uid: Option<i64>,
+        title: Option<String>,
+        price: Option<f64>,
+        tags: Option<Vec<String>>,
+        __state: ::core::marker::PhantomData<()>,
+    }
+    impl ReturnRecord {
+        pub const fn new() -> Self {
+            Self {
+                uid: None,
+                title: None,
+                price: None,
+                tags: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for ReturnRecord {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::ReturnRecord {
+        pub fn builder() -> ReturnRecord {
+            ReturnRecord::new()
+        }
+    }
+    impl ReturnRecord {
+        pub fn uid(mut self, value: impl Into<i64>) -> Self {
+            self.uid = Some(value.into());
+            self
+        }
+        pub fn title(mut self, value: impl Into<String>) -> Self {
+            self.title = Some(value.into());
+            self
+        }
+        pub fn price(mut self, value: impl Into<f64>) -> Self {
+            self.price = Some(value.into());
+            self
+        }
+        pub fn tags(mut self, value: impl Into<Vec<String>>) -> Self {
+            self.tags = Some(value.into());
+            self
+        }
+        #[must_use]
+        pub fn build(self) -> super::ReturnRecord {
+            super::ReturnRecord {
+                uid: self.uid,
+                title: self.title,
+                price: self.price,
+                tags: self.tags,
+            }
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
     pub struct Listing<R0 = ::honig::Unset, R1 = ::honig::Unset> {
         sku: Option<types::Sku>,
         title: Option<types::Title>,
@@ -7850,7 +7959,7 @@ pub mod builders {
     #[must_use = "a builder does nothing until `build`"]
     pub struct ReturnRefund<Refund = ::honig::Unset, Records = ::honig::Unset> {
         refund: Option<i64>,
-        records: Option<Vec<std::collections::BTreeMap<String, serde_json::Value>>>,
+        records: Option<Vec<types::ReturnRecord>>,
         __state: ::core::marker::PhantomData<(Refund, Records)>,
     }
     impl ReturnRefund {
@@ -7895,19 +8004,13 @@ pub mod builders {
     impl<Refund> ReturnRefund<Refund, ::honig::Unset> {
         pub fn records(
             mut self,
-            value: impl Into<Vec<std::collections::BTreeMap<String, serde_json::Value>>>,
-        ) -> ReturnRefund<
-            Refund,
-            ::honig::Set<Vec<std::collections::BTreeMap<String, serde_json::Value>>>,
-        > {
+            value: impl Into<Vec<types::ReturnRecord>>,
+        ) -> ReturnRefund<Refund, ::honig::Set<Vec<types::ReturnRecord>>> {
             self.records = Some(value.into());
             self.with_state()
         }
     }
-    impl ReturnRefund<
-        ::honig::Set<i64>,
-        ::honig::Set<Vec<std::collections::BTreeMap<String, serde_json::Value>>>,
-    > {
+    impl ReturnRefund<::honig::Set<i64>, ::honig::Set<Vec<types::ReturnRecord>>> {
         #[must_use]
         pub fn build(self) -> super::ReturnRefund {
             super::ReturnRefund {
@@ -7920,7 +8023,7 @@ pub mod builders {
     #[must_use = "a builder does nothing until `build`"]
     pub struct ReturnExchange<Exchange = ::honig::Unset, Records = ::honig::Unset> {
         exchange: Option<i64>,
-        records: Option<Vec<std::collections::BTreeMap<String, serde_json::Value>>>,
+        records: Option<Vec<types::ReturnRecord>>,
         __state: ::core::marker::PhantomData<(Exchange, Records)>,
     }
     impl ReturnExchange {
@@ -7965,19 +8068,13 @@ pub mod builders {
     impl<Exchange> ReturnExchange<Exchange, ::honig::Unset> {
         pub fn records(
             mut self,
-            value: impl Into<Vec<std::collections::BTreeMap<String, serde_json::Value>>>,
-        ) -> ReturnExchange<
-            Exchange,
-            ::honig::Set<Vec<std::collections::BTreeMap<String, serde_json::Value>>>,
-        > {
+            value: impl Into<Vec<types::ReturnRecord>>,
+        ) -> ReturnExchange<Exchange, ::honig::Set<Vec<types::ReturnRecord>>> {
             self.records = Some(value.into());
             self.with_state()
         }
     }
-    impl ReturnExchange<
-        ::honig::Set<i64>,
-        ::honig::Set<Vec<std::collections::BTreeMap<String, serde_json::Value>>>,
-    > {
+    impl ReturnExchange<::honig::Set<i64>, ::honig::Set<Vec<types::ReturnRecord>>> {
         #[must_use]
         pub fn build(self) -> super::ReturnExchange {
             super::ReturnExchange {

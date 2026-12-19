@@ -146,11 +146,18 @@ components:
         - title: Refund
           type: object
           required: [refund, records]
-          properties: {refund: {type: integer}, records: {type: array, items: {type: object}}}
+          properties: {refund: {type: integer}, records: {type: array, items: {$ref: '#/components/schemas/ReturnRecord'}}}
         - title: Exchange
           type: object
           required: [exchange, records]
-          properties: {exchange: {type: integer}, records: {type: array, items: {type: object}}}
+          properties: {exchange: {type: integer}, records: {type: array, items: {$ref: '#/components/schemas/ReturnRecord'}}}
+    ReturnRecord:
+      type: object
+      properties:
+        uid: {type: integer}
+        title: {type: string}
+        price: {type: number}
+        tags: {type: array, items: {type: string}}
     # Two aliases of `string`: values of them swap without a type error, so a struct of both gets no positional `new`.
     Sku: {type: string}
     Title: {type: string}

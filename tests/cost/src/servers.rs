@@ -593,11 +593,28 @@ async fn baseline_document(headers: axum::http::HeaderMap, body: Bytes) -> Statu
     }
 }
 
+/// A refund or an exchange as a hand-written server types it: one struct, with exactly one of the two numbers.
+#[derive(serde::Deserialize)]
+struct ReturnBody {
+    refund: Option<i64>,
+    exchange: Option<i64>,
+    records: Vec<ReturnRecord>,
+}
+
+/// A record of a refund or an exchange.
+#[derive(serde::Deserialize)]
+struct ReturnRecord {
+    uid: Option<i64>,
+    title: Option<String>,
+    price: Option<f64>,
+    tags: Option<Vec<String>>,
+}
+
 /// Decodes the refund or exchange once with sonic-rs, as a careful hand-written server does.
 async fn baseline_return(headers: axum::http::HeaderMap, body: Bytes) -> StatusCode {
-    match json_body::<serde_json::Map<String, serde_json::Value>>(&headers, &body) {
-        Some(r) if r.contains_key("refund") != r.contains_key("exchange") && r.contains_key("records") => {
-            std::hint::black_box(&r);
+    match json_body::<ReturnBody>(&headers, &body) {
+        Some(r) if r.refund.is_some() != r.exchange.is_some() => {
+            std::hint::black_box(&r.records);
             StatusCode::CREATED
         }
         _ => StatusCode::BAD_REQUEST,

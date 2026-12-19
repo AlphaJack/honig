@@ -1638,15 +1638,15 @@ pub mod submit_document {
 pub mod submit_return {
     use ::honig::__private::{
         ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Incoming,
-        IntoArg, Message, apply_auth, check_media, json_decode, json_encode_unchecked,
-        new_request, new_response, response_parts, unexpected_status,
+        IntoArg, Message, apply_auth, check_media, json_decode, json_encode, new_request,
+        new_response, response_parts, unexpected_status,
     };
     use ::honig::http;
     use super::super::types;
     pub const NAME: &str = "submit_return";
     pub const METHOD: &str = "POST";
     pub const PATH: &str = "/returns";
-    #[derive(Debug, Clone, PartialEq, Eq)]
+    #[derive(Debug, Clone, PartialEq)]
     pub struct Params {
         pub body: types::Return,
     }
@@ -1744,7 +1744,7 @@ pub mod submit_return {
         path.push_str("/returns");
         let query = Vec::new();
         let mut req = new_request("POST", path, query)?;
-        Message::set_body(&mut req, "application/json", json_encode_unchecked(&p.body)?);
+        Message::set_body(&mut req, "application/json", json_encode(&p.body)?);
         apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
         Ok(req.map(|body| body.into_parts().0))
     }

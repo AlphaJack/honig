@@ -243,7 +243,10 @@ impl api::Api for Customers {
         self.documents.lock().unwrap().push(req.params.body);
         Ok(ops::submit_document::Response::Created)
     }
-    async fn submit_return(&self, req: ops::submit_return::Request) -> Result<ops::submit_return::Response, api::ApiError> {
+    async fn submit_return(
+        &self,
+        req: ops::submit_return::Request,
+    ) -> Result<ops::submit_return::Response, api::ApiError> {
         self.returns.lock().unwrap().push(req.params.body);
         Ok(ops::submit_return::Response::Created)
     }
@@ -350,7 +353,7 @@ async fn a_return_is_a_refund_or_an_exchange() {
     assert_eq!(violations(&refused), ["#/refund invalid type: expected i64"]);
     let returns = customers.returns.lock().unwrap();
     assert_matches!(&returns[..], [types::Return::Refund(refund), types::Return::Exchange(exchange)] => {
-        assert_eq!((refund.refund, refund.records[0]["title"].as_str()), (4, Some("Panel \"Nova\"")));
+        assert_eq!((refund.refund, refund.records[0].title.as_deref()), (4, Some("Panel \"Nova\"")));
         assert_eq!(exchange.exchange, 5);
     });
 }
