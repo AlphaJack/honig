@@ -233,6 +233,21 @@ impl Client {
             )
             .await
     }
+    pub async fn latest_return(
+        &self,
+    ) -> Result<ops::latest_return::Response, ::honig::ClientError> {
+        let encode = |credentials: &Credentials| ops::latest_return::encode_request(
+            &self.base_url,
+            credentials,
+        );
+        self.call(
+                &[],
+                ops::Operation::LatestReturn,
+                encode,
+                ops::latest_return::decode_response,
+            )
+            .await
+    }
 }
 #[derive(Clone, Default)]
 pub struct Credentials {

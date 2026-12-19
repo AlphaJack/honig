@@ -52,6 +52,10 @@ pub trait Api: Send + Sync + Sized + 'static {
         &self,
         req: ops::submit_return::Request,
     ) -> impl Future<Output = Result<ops::submit_return::Response, ApiError>> + Send;
+    fn latest_return(
+        &self,
+        req: ops::latest_return::Request,
+    ) -> impl Future<Output = Result<ops::latest_return::Response, ApiError>> + Send;
 }
 use super::operations::Operation;
 impl Sealed for Operation {}
@@ -69,6 +73,7 @@ impl ::honig::Operation for Operation {
             Self::SubmitDocument => &SUBMIT_DOCUMENT_OP,
             Self::SubmitClaim => &SUBMIT_CLAIM_OP,
             Self::SubmitReturn => &SUBMIT_RETURN_OP,
+            Self::LatestReturn => &LATEST_RETURN_OP,
         }
     }
 }
@@ -90,6 +95,7 @@ static METHODS: &[&[(&str, Operation)]] = &[
     &[("POST", Operation::SubmitClaim)],
     &[("POST", Operation::SubmitReturn)],
     &[("POST", Operation::AddCustomer)],
+    &[("GET", Operation::LatestReturn)],
 ];
 static ROUTES: &[Node] = &[
     node(
@@ -118,8 +124,9 @@ static ROUTES: &[Node] = &[
     node(&[], &[], Node::NONE, 6),
     node(&[], &[], Node::NONE, 7),
     node(&[], &[], Node::NONE, 8),
-    node(&[], &[], Node::NONE, 9),
+    node(&[("latest", 12)], &[], Node::NONE, 9),
     node(&[], &[], Node::NONE, 10),
+    node(&[], &[], Node::NONE, 11),
 ];
 pub struct Routes<A>(std::sync::Arc<A>);
 impl<A> std::fmt::Debug for Routes<A> {
@@ -219,6 +226,9 @@ fn dispatch<A: Api>(
         }
         Operation::SubmitReturn => {
             Box::pin(call.serve(routes, Routes::api, req, submit_return))
+        }
+        Operation::LatestReturn => {
+            Box::pin(call.serve(routes, Routes::api, req, latest_return))
         }
     }
 }
@@ -375,5 +385,20 @@ async fn submit_return<A: Api>(
     let req = req.read_body().await?;
     let req = req.decode()?;
     let done = req.call(api, A::submit_return).await?;
+    done.encode()
+}
+static LATEST_RETURN_OP: OperationSpec = OperationSpec {
+    produces: &["application/json"],
+    ..::honig::op!(ops::latest_return)
+};
+async fn latest_return<A: Api>(
+    api: &A,
+    routed: Routed<'_>,
+    call: OpCall<A>,
+) -> Result<::honig::Response, Box<RejectedRequest>> {
+    let req = Arrived::new(routed, call).anonymous();
+    let req = req.read_body().await?;
+    let req = req.decode()?;
+    let done = req.call(api, A::latest_return).await?;
     done.encode()
 }

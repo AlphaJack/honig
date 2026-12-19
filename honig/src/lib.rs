@@ -38,6 +38,7 @@ mod json;
 mod json_pointer;
 mod links;
 mod media;
+mod member;
 mod memo;
 mod message;
 mod no_seq;

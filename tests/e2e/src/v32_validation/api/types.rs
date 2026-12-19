@@ -8,6 +8,142 @@ use ::honig::__private::{
     formats, kept_members, no_branch, no_other_entries, not_null, other_entries,
     pattern_entries, record_unless, serialize_tagged, violation, violation_of,
 };
+#[derive(Debug, Clone, PartialEq)]
+pub enum ReturnStatus {
+    Refunded(Refunded),
+    Exchanged(Exchanged),
+}
+impl serde::Serialize for ReturnStatus {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        match self {
+            Self::Refunded(v) => serialize_tagged(v, "kind", "Refunded", s),
+            Self::Exchanged(v) => serialize_tagged(v, "kind", "Exchanged", s),
+        }
+    }
+}
+impl<'de> serde::Deserialize<'de> for ReturnStatus {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = Content::members(d)?;
+        match v.tag("kind").as_deref() {
+            Some("Refunded") => v.decode_into(Self::Refunded),
+            Some("Exchanged") => v.decode_into(Self::Exchanged),
+            _ => Err(fail(Keyword::OneOf, "matches no variant")),
+        }
+    }
+}
+impl From<Refunded> for ReturnStatus {
+    fn from(branch: Refunded) -> Self {
+        Self::Refunded(branch)
+    }
+}
+impl From<Exchanged> for ReturnStatus {
+    fn from(branch: Exchanged) -> Self {
+        Self::Exchanged(branch)
+    }
+}
+impl ReturnStatus {
+    #[must_use]
+    pub const fn records(&self) -> &[ReturnRecord] {
+        match self {
+            Self::Refunded(branch) => branch.records.as_slice(),
+            Self::Exchanged(branch) => branch.records.as_slice(),
+        }
+    }
+}
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
+    #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+    pub struct Refunded {
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "not_null"
+        )]
+        pub kind: Option<RefundedKind>,
+        pub refund: i64,
+        pub records: Vec<ReturnRecord>,
+    }
+}
+impl Refunded {
+    #[must_use]
+    pub fn new(refund: impl Into<i64>, records: Vec<ReturnRecord>) -> Self {
+        Self {
+            kind: None,
+            refund: refund.into(),
+            records,
+        }
+    }
+}
+impl XmlShape for Refunded {
+    fn xml() -> &'static XmlNode {
+        static NODE: XmlNode = XmlNode {
+            name: "Refunded",
+            namespace: "",
+            prefix: "",
+            fields: &[
+                XmlField::new("kind"),
+                XmlField {
+                    required: true,
+                    ..XmlField::new("refund")
+                },
+                XmlField {
+                    placement: Placement::List,
+                    required: true,
+                    child: Some(<ReturnRecord as XmlShape>::xml),
+                    ..XmlField::new("records")
+                },
+            ],
+        };
+        &NODE
+    }
+}
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
+    #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+    pub struct Exchanged {
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "not_null"
+        )]
+        pub kind: Option<ExchangedKind>,
+        pub exchange: i64,
+        pub records: Vec<ReturnRecord>,
+    }
+}
+impl Exchanged {
+    #[must_use]
+    pub fn new(exchange: impl Into<i64>, records: Vec<ReturnRecord>) -> Self {
+        Self {
+            kind: None,
+            exchange: exchange.into(),
+            records,
+        }
+    }
+}
+impl XmlShape for Exchanged {
+    fn xml() -> &'static XmlNode {
+        static NODE: XmlNode = XmlNode {
+            name: "Exchanged",
+            namespace: "",
+            prefix: "",
+            fields: &[
+                XmlField::new("kind"),
+                XmlField {
+                    required: true,
+                    ..XmlField::new("exchange")
+                },
+                XmlField {
+                    placement: Placement::List,
+                    required: true,
+                    child: Some(<ReturnRecord as XmlShape>::xml),
+                    ..XmlField::new("records")
+                },
+            ],
+        };
+        &NODE
+    }
+}
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Document {
     Object(std::collections::BTreeMap<String, serde_json::Value>),
@@ -2223,6 +2359,18 @@ impl XmlShape for Customer {
         &NODE
     }
 }
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
+pub struct RefundedKind;
+impl RefundedKind {
+    pub const VALUE: &'static str = "Refunded";
+}
+::honig::const_impls!(RefundedKind, VALUE);
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
+pub struct ExchangedKind;
+impl ExchangedKind {
+    pub const VALUE: &'static str = "Exchanged";
+}
+::honig::const_impls!(ExchangedKind, VALUE);
 ::honig::object! {
     #[impls(Serialize, Deserialize)]
     /// Refund
@@ -5617,6 +5765,154 @@ impl TryFrom<serde_json::Value> for TwoElsesAllOf1Then {
 pub mod builders {
     use ::honig::__private::{self, parse_unless_failed, set_value};
     use super::super::types;
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct Refunded<Refund = ::honig::Unset, Records = ::honig::Unset> {
+        refund: Option<i64>,
+        records: Option<Vec<types::ReturnRecord>>,
+        kind: Option<types::RefundedKind>,
+        __state: ::core::marker::PhantomData<(Refund, Records)>,
+    }
+    impl Refunded {
+        pub const fn new() -> Self {
+            Self {
+                refund: None,
+                records: None,
+                kind: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for Refunded {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::Refunded {
+        pub fn builder() -> Refunded {
+            Refunded::new()
+        }
+    }
+    impl<Refund, Records> Refunded<Refund, Records> {
+        fn with_state<RefundNext, RecordsNext>(
+            self,
+        ) -> Refunded<RefundNext, RecordsNext> {
+            Refunded {
+                refund: self.refund,
+                records: self.records,
+                kind: self.kind,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl<Records> Refunded<::honig::Unset, Records> {
+        pub fn refund(
+            mut self,
+            value: impl Into<i64>,
+        ) -> Refunded<::honig::Set<i64>, Records> {
+            self.refund = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl<Refund> Refunded<Refund, ::honig::Unset> {
+        pub fn records(
+            mut self,
+            value: impl Into<Vec<types::ReturnRecord>>,
+        ) -> Refunded<Refund, ::honig::Set<Vec<types::ReturnRecord>>> {
+            self.records = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl<Refund, Records> Refunded<Refund, Records> {
+        pub fn kind(mut self, value: impl Into<types::RefundedKind>) -> Self {
+            self.kind = Some(value.into());
+            self
+        }
+    }
+    impl Refunded<::honig::Set<i64>, ::honig::Set<Vec<types::ReturnRecord>>> {
+        #[must_use]
+        pub fn build(self) -> super::Refunded {
+            super::Refunded {
+                refund: set_value(self.refund),
+                records: set_value(self.records),
+                kind: self.kind,
+            }
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct Exchanged<Exchange = ::honig::Unset, Records = ::honig::Unset> {
+        exchange: Option<i64>,
+        records: Option<Vec<types::ReturnRecord>>,
+        kind: Option<types::ExchangedKind>,
+        __state: ::core::marker::PhantomData<(Exchange, Records)>,
+    }
+    impl Exchanged {
+        pub const fn new() -> Self {
+            Self {
+                exchange: None,
+                records: None,
+                kind: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for Exchanged {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::Exchanged {
+        pub fn builder() -> Exchanged {
+            Exchanged::new()
+        }
+    }
+    impl<Exchange, Records> Exchanged<Exchange, Records> {
+        fn with_state<ExchangeNext, RecordsNext>(
+            self,
+        ) -> Exchanged<ExchangeNext, RecordsNext> {
+            Exchanged {
+                exchange: self.exchange,
+                records: self.records,
+                kind: self.kind,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl<Records> Exchanged<::honig::Unset, Records> {
+        pub fn exchange(
+            mut self,
+            value: impl Into<i64>,
+        ) -> Exchanged<::honig::Set<i64>, Records> {
+            self.exchange = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl<Exchange> Exchanged<Exchange, ::honig::Unset> {
+        pub fn records(
+            mut self,
+            value: impl Into<Vec<types::ReturnRecord>>,
+        ) -> Exchanged<Exchange, ::honig::Set<Vec<types::ReturnRecord>>> {
+            self.records = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl<Exchange, Records> Exchanged<Exchange, Records> {
+        pub fn kind(mut self, value: impl Into<types::ExchangedKind>) -> Self {
+            self.kind = Some(value.into());
+            self
+        }
+    }
+    impl Exchanged<::honig::Set<i64>, ::honig::Set<Vec<types::ReturnRecord>>> {
+        #[must_use]
+        pub fn build(self) -> super::Exchanged {
+            super::Exchanged {
+                exchange: set_value(self.exchange),
+                records: set_value(self.records),
+                kind: self.kind,
+            }
+        }
+    }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
     pub struct RefundClaim<Records = ::honig::Unset> {
