@@ -498,7 +498,7 @@ impl serde::Serialize for EventCharge {
 }
 impl<'de> serde::Deserialize<'de> for EventCharge {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::exact(d)?;
+        let v = Content::members(d)?;
         let fit_0 = v.kind() == Kind::Object
             && fits_fields(&v, &[("refund", Presence::Required, &[])]);
         let fit_1 = v.kind() == Kind::Object

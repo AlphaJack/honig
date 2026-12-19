@@ -356,7 +356,7 @@ impl serde::Serialize for OrderPayment {
 }
 impl<'de> serde::Deserialize<'de> for OrderPayment {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::exact(d)?;
+        let v = Content::members(d)?;
         let fit_0 = v.kind() == Kind::Object
             && fits_fields(&v, &[("last4", Presence::Required, &[Kind::String])]);
         let fit_1 = v.kind() == Kind::Object

@@ -82,7 +82,7 @@ pub fn json_decode<T: DeserializeOwned, S: DecodeSide>(side: S, body: &[u8]) -> 
         return Ok(value);
     }
     let value = crate::json::reread(body, |de| {
-        crate::path::deserialize(crate::integral::Ints(&mut *de))
+        crate::path::deserialize(crate::integral::Ints(&mut *de, body))
             .and_then(|v| de.end().map(|()| v).map_err(|e| (String::new(), e)))
     });
     value.map_err(|(pointer, e)| {

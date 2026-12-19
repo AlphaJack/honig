@@ -775,7 +775,7 @@ impl serde::Serialize for CardOptions {
 }
 impl<'de> serde::Deserialize<'de> for CardOptions {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::exact(d)?;
+        let v = Content::members(d)?;
         let out = Self {
             settings: v.branch::<CardSettings>(),
             client_settings: v.branch::<CardClientSettings>(),
@@ -1433,7 +1433,7 @@ impl serde::Serialize for Payment {
 }
 impl<'de> serde::Deserialize<'de> for Payment {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::exact(d)?;
+        let v = Content::members(d)?;
         let fit_00 = v.kind() == Kind::Object
             && fits_fields(&v, &[("card", Presence::Required, &[Kind::String])]);
         let fit_01 = v.kind() == Kind::Object
@@ -4714,7 +4714,7 @@ impl serde::Serialize for Overlap {
 }
 impl<'de> serde::Deserialize<'de> for Overlap {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::exact(d)?;
+        let v = Content::members(d)?;
         let fit_0 = v.kind() == Kind::Object
             && fits_fields(
                 &v,
@@ -4787,7 +4787,7 @@ impl serde::Serialize for PricedOverlap {
 }
 impl<'de> serde::Deserialize<'de> for PricedOverlap {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::exact(d)?;
+        let v = Content::members(d)?;
         let fit_0 = v.kind() == Kind::Object
             && fits_fields(
                 &v,
@@ -4853,7 +4853,7 @@ impl serde::Serialize for OneOfOverlap {
 }
 impl<'de> serde::Deserialize<'de> for OneOfOverlap {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::exact(d)?;
+        let v = Content::members(d)?;
         let fit_0 = v.kind() == Kind::Object
             && fits_fields(
                 &v,
@@ -4940,7 +4940,7 @@ impl serde::Serialize for Tie {
 }
 impl<'de> serde::Deserialize<'de> for Tie {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::exact(d)?;
+        let v = Content::members(d)?;
         let out = Self {
             object1: v.branch::<TieObject1>(),
             object2: v.branch::<TieObject2>(),
@@ -5984,7 +5984,7 @@ impl serde::Serialize for Lookup {
 }
 impl<'de> serde::Deserialize<'de> for Lookup {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::exact(d)?;
+        let v = Content::members(d)?;
         let fit_0 = v.kind() == Kind::Object
             && fits_fields(&v, &[("a", Presence::Required, &[Kind::String])]);
         let fit_1 = v.kind() == Kind::String;
@@ -6078,7 +6078,7 @@ impl serde::Serialize for LookupFlipped {
 }
 impl<'de> serde::Deserialize<'de> for LookupFlipped {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::exact(d)?;
+        let v = Content::members(d)?;
         let fit_0 = v.kind() == Kind::String;
         let fit_1 = v.kind() == Kind::Object
             && fits_fields(&v, &[("b", Presence::Required, &[Kind::String])]);
@@ -6194,7 +6194,7 @@ impl serde::Serialize for Candles {
 }
 impl<'de> serde::Deserialize<'de> for Candles {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::exact(d)?;
+        let v = Content::members(d)?;
         let fit_0 = v.kind() == Kind::Object
             && fits_fields(
                 &v,
@@ -8540,7 +8540,7 @@ impl serde::Serialize for ConsignmentShipping {
 }
 impl<'de> serde::Deserialize<'de> for ConsignmentShipping {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::exact(d)?;
+        let v = Content::members(d)?;
         let fit_0 = v.kind() == Kind::Object
             && fits_fields(&v, &[("carrier", Presence::Required, &[Kind::String])]);
         let fit_1 = v.kind() == Kind::Object
@@ -11047,7 +11047,7 @@ impl serde::Serialize for CropVariants {
 }
 impl<'de> serde::Deserialize<'de> for CropVariants {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::exact(d)?;
+        let v = Content::members(d)?;
         let fit_0 = v.kind() == Kind::String;
         let mut first: FirstFailure = None;
         let mut matches = 0usize;
@@ -11298,7 +11298,7 @@ impl serde::Serialize for BuildVariants {
 }
 impl<'de> serde::Deserialize<'de> for BuildVariants {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::exact(d)?;
+        let v = Content::members(d)?;
         let fit_0 = v.kind() == Kind::Object
             && fits_fields(
                 &v,
@@ -11506,7 +11506,7 @@ impl serde::Serialize for WrappedVariants {
 }
 impl<'de> serde::Deserialize<'de> for WrappedVariants {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::exact(d)?;
+        let v = Content::members(d)?;
         let fit_0 = v.kind() == Kind::Object;
         let fit_1 = v.kind() == Kind::Object;
         let mut first: FirstFailure = None;
@@ -11607,7 +11607,7 @@ impl serde::Serialize for FulfillmentVariants {
 }
 impl<'de> serde::Deserialize<'de> for FulfillmentVariants {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::exact(d)?;
+        let v = Content::members(d)?;
         let fit_0 = v.kind() == Kind::Object;
         let fit_1 = v.kind() == Kind::Object;
         let mut first: FirstFailure = None;

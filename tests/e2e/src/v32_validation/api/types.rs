@@ -60,7 +60,7 @@ impl serde::Serialize for Return {
 }
 impl<'de> serde::Deserialize<'de> for Return {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::exact(d)?;
+        let v = Content::members(d)?;
         let fit_0 = v.kind() == Kind::Object
             && fits_fields(
                 &v,
@@ -782,7 +782,7 @@ impl serde::Serialize for LooseKind {
 }
 impl<'de> serde::Deserialize<'de> for LooseKind {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::exact(d)?;
+        let v = Content::members(d)?;
         let fit_0 = v.kind() == Kind::Object
             && fits_fields(
                 &v,
@@ -974,7 +974,7 @@ impl Tree {
 }
 impl<'de> serde::Deserialize<'de> for Tree {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::exact(d)?;
+        let v = Content::members(d)?;
         let memo = Memo::open::<Self>(&v);
         let decided = memo.recorded();
         if let Some(Err(e)) = &decided {
@@ -1090,7 +1090,7 @@ impl Bundle {
 }
 impl<'de> serde::Deserialize<'de> for Bundle {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::exact(d)?;
+        let v = Content::members(d)?;
         let memo = Memo::open::<Self>(&v);
         let decided = memo.recorded();
         if let Some(Err(e)) = &decided {
@@ -4195,7 +4195,7 @@ impl serde::Serialize for TaggedVariants {
 }
 impl<'de> serde::Deserialize<'de> for TaggedVariants {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::exact(d)?;
+        let v = Content::members(d)?;
         let fit_0 = v.kind() == Kind::Object
             && fits_fields(
                 &v,
@@ -4307,7 +4307,7 @@ impl serde::Serialize for ReachVariants {
 }
 impl<'de> serde::Deserialize<'de> for ReachVariants {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::exact(d)?;
+        let v = Content::members(d)?;
         let fit_0 = v.kind() == Kind::Object
             && fits_fields(
                 &v,

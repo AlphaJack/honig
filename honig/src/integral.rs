@@ -7,8 +7,9 @@ use std::fmt;
 
 use serde::de::{self, DeserializeSeed, Deserializer, EnumAccess, MapAccess, SeqAccess, VariantAccess, Visitor};
 
-/// A deserializer whose integral floats arrive as integers, at every depth.
-pub(crate) struct Ints<D>(pub D);
+/// A deserializer whose integral floats arrive as integers, at every depth. The text is the JSON that `D` parses: a raw
+/// value is lent from it.
+pub(crate) struct Ints<'de, D>(pub D, pub &'de [u8]);
 
 /// Returns an integral float in the range of `u64` or `i64` as that integer.
 fn integral(v: f64) -> Option<Result<u64, i64>> {
@@ -28,18 +29,18 @@ fn integral(v: f64) -> Option<Result<u64, i64>> {
 }
 
 /// A visitor whose integral floats arrive as integers and whose nested values decode through [`Ints`].
-struct Visit<V>(V);
+struct Visit<'de, V>(V, &'de [u8]);
 
-impl<'de, V: Visitor<'de>> Visitor<'de> for Visit<V> {
+impl<'de, V: Visitor<'de>> Visitor<'de> for Visit<'de, V> {
     type Value = V::Value;
 
     fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let Self(v) = self;
+        let Self(v, _) = self;
         v.expecting(f)
     }
 
     fn visit_f64<E: de::Error>(self, n: f64) -> Result<Self::Value, E> {
-        let Self(v) = self;
+        let Self(v, _) = self;
         match integral(n) {
             Some(Ok(u)) => v.visit_u64(u),
             Some(Err(i)) => v.visit_i64(i),
@@ -68,46 +69,46 @@ impl<'de, V: Visitor<'de>> Visitor<'de> for Visit<V> {
     );
 
     fn visit_none<E: de::Error>(self) -> Result<Self::Value, E> {
-        let Self(v) = self;
+        let Self(v, _) = self;
         v.visit_none()
     }
 
     fn visit_some<D: Deserializer<'de>>(self, d: D) -> Result<Self::Value, D::Error> {
-        let Self(v) = self;
-        v.visit_some(Ints(d))
+        let Self(v, text) = self;
+        v.visit_some(Ints(d, text))
     }
 
     fn visit_unit<E: de::Error>(self) -> Result<Self::Value, E> {
-        let Self(v) = self;
+        let Self(v, _) = self;
         v.visit_unit()
     }
 
     fn visit_newtype_struct<D: Deserializer<'de>>(self, d: D) -> Result<Self::Value, D::Error> {
-        let Self(v) = self;
-        v.visit_newtype_struct(Ints(d))
+        let Self(v, text) = self;
+        v.visit_newtype_struct(Ints(d, text))
     }
 
     fn visit_seq<A: SeqAccess<'de>>(self, seq: A) -> Result<Self::Value, A::Error> {
-        let Self(v) = self;
-        v.visit_seq(Ints(seq))
+        let Self(v, text) = self;
+        v.visit_seq(Ints(seq, text))
     }
 
     fn visit_map<A: MapAccess<'de>>(self, map: A) -> Result<Self::Value, A::Error> {
-        let Self(v) = self;
-        v.visit_map(Ints(map))
+        let Self(v, text) = self;
+        v.visit_map(Ints(map, text))
     }
 
     fn visit_enum<A: EnumAccess<'de>>(self, data: A) -> Result<Self::Value, A::Error> {
-        let Self(v) = self;
-        v.visit_enum(Ints(data))
+        let Self(v, text) = self;
+        v.visit_enum(Ints(data, text))
     }
 }
 
 /// A visitor of a raw JSON value. `serde_json` answers with its one-entry map. `sonic-rs` does not know that request
 /// and is asked for its own raw text, which goes on as that map.
-struct Raw<V>(V);
+struct Raw<'de, V>(V, &'de [u8]);
 
-impl<'de, V: Visitor<'de>> Visitor<'de> for Raw<V> {
+impl<'de, V: Visitor<'de>> Visitor<'de> for Raw<'de, V> {
     type Value = V::Value;
 
     fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -115,7 +116,7 @@ impl<'de, V: Visitor<'de>> Visitor<'de> for Raw<V> {
     }
 
     fn visit_map<A: MapAccess<'de>>(self, map: A) -> Result<Self::Value, A::Error> {
-        let Self(v) = self;
+        let Self(v, _) = self;
         v.visit_map(map)
     }
 
@@ -123,103 +124,112 @@ impl<'de, V: Visitor<'de>> Visitor<'de> for Raw<V> {
         d.deserialize_newtype_struct(crate::raw_value::SONIC_RAW_VALUE, self)
     }
 
-    fn visit_borrowed_str<E: de::Error>(self, text: &'de str) -> Result<Self::Value, E> {
-        let Self(v) = self;
+    fn visit_borrowed_str<E: de::Error>(self, raw: &'de str) -> Result<Self::Value, E> {
+        let Self(v, _) = self;
         let raw = (
             de::value::BorrowedStrDeserializer::new(crate::raw_value::RAW_VALUE),
-            de::value::BorrowedStrDeserializer::new(text),
+            de::value::BorrowedStrDeserializer::new(raw),
         );
         v.visit_map(de::value::MapDeserializer::new(std::iter::once(raw)))
     }
 
-    // `sonic-rs` copies text with an escape. The fast path fails, and `serde_json` decodes the body and lends it.
-    fn visit_str<E: de::Error>(self, _: &str) -> Result<Self::Value, E> {
-        Err(E::custom("raw text with an escape"))
+    // `sonic-rs` lends text with an escape for a shorter lifetime. It is still the input's: lent again from the text.
+    fn visit_str<E: de::Error>(self, raw: &str) -> Result<Self::Value, E> {
+        match lent(self.1, raw) {
+            Some(raw) => self.visit_borrowed_str(raw),
+            None => Err(E::custom("raw text that is not the input's")),
+        }
     }
 }
 
-impl<'de, S: DeserializeSeed<'de>> DeserializeSeed<'de> for Ints<S> {
+/// Returns `part` as the slice of `text` at the same address, `None` when it lies elsewhere.
+fn lent<'de>(text: &'de [u8], part: &str) -> Option<&'de str> {
+    let start = part.as_ptr().addr().checked_sub(text.as_ptr().addr())?;
+    std::str::from_utf8(text.get(start..start + part.len())?).ok()
+}
+
+impl<'de, S: DeserializeSeed<'de>> DeserializeSeed<'de> for Ints<'de, S> {
     type Value = S::Value;
 
     fn deserialize<D: Deserializer<'de>>(self, d: D) -> Result<Self::Value, D::Error> {
-        let Self(seed) = self;
-        seed.deserialize(Ints(d))
+        let Self(seed, text) = self;
+        seed.deserialize(Ints(d, text))
     }
 }
 
-impl<'de, A: SeqAccess<'de>> SeqAccess<'de> for Ints<A> {
+impl<'de, A: SeqAccess<'de>> SeqAccess<'de> for Ints<'de, A> {
     type Error = A::Error;
 
     fn next_element_seed<T: DeserializeSeed<'de>>(&mut self, seed: T) -> Result<Option<T::Value>, A::Error> {
-        let Self(seq) = self;
-        seq.next_element_seed(Ints(seed))
+        let Self(seq, text) = self;
+        seq.next_element_seed(Ints(seed, text))
     }
 
     fn size_hint(&self) -> Option<usize> {
-        let Self(seq) = self;
+        let Self(seq, _) = self;
         seq.size_hint()
     }
 }
 
-impl<'de, A: MapAccess<'de>> MapAccess<'de> for Ints<A> {
+impl<'de, A: MapAccess<'de>> MapAccess<'de> for Ints<'de, A> {
     type Error = A::Error;
 
     fn next_key_seed<K: DeserializeSeed<'de>>(&mut self, seed: K) -> Result<Option<K::Value>, A::Error> {
         // Keys are strings: nothing to change.
-        let Self(map) = self;
+        let Self(map, _) = self;
         map.next_key_seed(seed)
     }
 
     fn next_value_seed<V: DeserializeSeed<'de>>(&mut self, seed: V) -> Result<V::Value, A::Error> {
-        let Self(map) = self;
-        map.next_value_seed(Ints(seed))
+        let Self(map, text) = self;
+        map.next_value_seed(Ints(seed, text))
     }
 
     fn size_hint(&self) -> Option<usize> {
-        let Self(map) = self;
+        let Self(map, _) = self;
         map.size_hint()
     }
 }
 
-impl<'de, A: EnumAccess<'de>> EnumAccess<'de> for Ints<A> {
+impl<'de, A: EnumAccess<'de>> EnumAccess<'de> for Ints<'de, A> {
     type Error = A::Error;
-    type Variant = Ints<A::Variant>;
+    type Variant = Ints<'de, A::Variant>;
 
     fn variant_seed<V: DeserializeSeed<'de>>(self, seed: V) -> Result<(V::Value, Self::Variant), A::Error> {
-        let Self(data) = self;
-        data.variant_seed(seed).map(|(v, variant)| (v, Ints(variant)))
+        let Self(data, text) = self;
+        data.variant_seed(seed).map(|(v, variant)| (v, Ints(variant, text)))
     }
 }
 
-impl<'de, A: VariantAccess<'de>> VariantAccess<'de> for Ints<A> {
+impl<'de, A: VariantAccess<'de>> VariantAccess<'de> for Ints<'de, A> {
     type Error = A::Error;
 
     fn unit_variant(self) -> Result<(), A::Error> {
-        let Self(variant) = self;
+        let Self(variant, _) = self;
         variant.unit_variant()
     }
 
     fn newtype_variant_seed<T: DeserializeSeed<'de>>(self, seed: T) -> Result<T::Value, A::Error> {
-        let Self(variant) = self;
-        variant.newtype_variant_seed(Ints(seed))
+        let Self(variant, text) = self;
+        variant.newtype_variant_seed(Ints(seed, text))
     }
 
     fn tuple_variant<V: Visitor<'de>>(self, len: usize, v: V) -> Result<V::Value, A::Error> {
-        let Self(variant) = self;
-        variant.tuple_variant(len, Visit(v))
+        let Self(variant, text) = self;
+        variant.tuple_variant(len, Visit(v, text))
     }
 
     fn struct_variant<V: Visitor<'de>>(self, fields: &'static [&'static str], v: V) -> Result<V::Value, A::Error> {
-        let Self(variant) = self;
-        variant.struct_variant(fields, Visit(v))
+        let Self(variant, text) = self;
+        variant.struct_variant(fields, Visit(v, text))
     }
 }
 
-impl<'de, D: Deserializer<'de>> Deserializer<'de> for Ints<D> {
+impl<'de, D: Deserializer<'de>> Deserializer<'de> for Ints<'de, D> {
     type Error = D::Error;
 
     deserialize_through!(
-        |this, v| this.0, Visit(v);
+        |this, v| this.0, Visit(v, this.1);
         deserialize_any,
         deserialize_bool,
         deserialize_i8,
@@ -248,22 +258,22 @@ impl<'de, D: Deserializer<'de>> Deserializer<'de> for Ints<D> {
     );
 
     fn deserialize_unit_struct<V: Visitor<'de>>(self, name: &'static str, v: V) -> Result<V::Value, Self::Error> {
-        let Self(d) = self;
-        d.deserialize_unit_struct(name, Visit(v))
+        let Self(d, text) = self;
+        d.deserialize_unit_struct(name, Visit(v, text))
     }
 
     fn deserialize_newtype_struct<V: Visitor<'de>>(self, name: &'static str, v: V) -> Result<V::Value, Self::Error> {
-        let Self(d) = self;
+        let Self(d, text) = self;
         // A raw JSON value keeps the text as written: decimals keep every digit.
         if name == crate::raw_value::RAW_VALUE {
-            return d.deserialize_newtype_struct(name, Raw(v));
+            return d.deserialize_newtype_struct(name, Raw(v, text));
         }
-        d.deserialize_newtype_struct(name, Visit(v))
+        d.deserialize_newtype_struct(name, Visit(v, text))
     }
 
     fn deserialize_tuple<V: Visitor<'de>>(self, len: usize, v: V) -> Result<V::Value, Self::Error> {
-        let Self(d) = self;
-        d.deserialize_tuple(len, Visit(v))
+        let Self(d, text) = self;
+        d.deserialize_tuple(len, Visit(v, text))
     }
 
     fn deserialize_tuple_struct<V: Visitor<'de>>(
@@ -272,8 +282,8 @@ impl<'de, D: Deserializer<'de>> Deserializer<'de> for Ints<D> {
         len: usize,
         v: V,
     ) -> Result<V::Value, Self::Error> {
-        let Self(d) = self;
-        d.deserialize_tuple_struct(name, len, Visit(v))
+        let Self(d, text) = self;
+        d.deserialize_tuple_struct(name, len, Visit(v, text))
     }
 
     fn deserialize_struct<V: Visitor<'de>>(
@@ -282,8 +292,8 @@ impl<'de, D: Deserializer<'de>> Deserializer<'de> for Ints<D> {
         fields: &'static [&'static str],
         v: V,
     ) -> Result<V::Value, Self::Error> {
-        let Self(d) = self;
-        d.deserialize_struct(name, fields, Visit(v))
+        let Self(d, text) = self;
+        d.deserialize_struct(name, fields, Visit(v, text))
     }
 
     fn deserialize_enum<V: Visitor<'de>>(
@@ -292,12 +302,12 @@ impl<'de, D: Deserializer<'de>> Deserializer<'de> for Ints<D> {
         variants: &'static [&'static str],
         v: V,
     ) -> Result<V::Value, Self::Error> {
-        let Self(d) = self;
-        d.deserialize_enum(name, variants, Visit(v))
+        let Self(d, text) = self;
+        d.deserialize_enum(name, variants, Visit(v, text))
     }
 
     fn is_human_readable(&self) -> bool {
-        let Self(d) = self;
+        let Self(d, _) = self;
         d.is_human_readable()
     }
 }
@@ -329,7 +339,7 @@ mod tests {
 
     fn decode<T: de::DeserializeOwned>(json: &str) -> Result<T, serde_json::Error> {
         let mut d = serde_json::Deserializer::from_str(json);
-        T::deserialize(Ints(&mut d))
+        T::deserialize(Ints(&mut d, json.as_bytes()))
     }
 
     #[test]

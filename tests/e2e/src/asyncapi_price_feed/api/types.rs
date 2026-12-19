@@ -499,7 +499,7 @@ impl serde::Serialize for FeedServerMessage {
 }
 impl<'de> serde::Deserialize<'de> for FeedServerMessage {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::exact(d)?;
+        let v = Content::members(d)?;
         let fit_0 = v.kind() == Kind::Object
             && fits_fields(
                 &v,
@@ -790,7 +790,7 @@ impl serde::Serialize for SubscriptionStatusVariants {
 }
 impl<'de> serde::Deserialize<'de> for SubscriptionStatusVariants {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::exact(d)?;
+        let v = Content::members(d)?;
         let fit_0 = v.kind() == Kind::Object
             && fits_fields(
                 &v,

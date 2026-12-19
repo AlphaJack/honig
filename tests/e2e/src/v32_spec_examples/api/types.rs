@@ -1070,7 +1070,7 @@ impl serde::Serialize for ServerSentEventStreamsBodyItemVariants {
 }
 impl<'de> serde::Deserialize<'de> for ServerSentEventStreamsBodyItemVariants {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::exact(d)?;
+        let v = Content::members(d)?;
         let fit_0 = v.kind() == Kind::Object
             && fits_fields(
                 &v,
