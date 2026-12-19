@@ -418,6 +418,10 @@ jobs:
           path: .bench-results
           key: bench-results-${{ matrix.bench }}-${{ github.sha }}
           restore-keys: bench-results-${{ matrix.bench }}-
+      # Runners differ in CPU, and a time row moves with it: the model says which kind this run got.
+      - name: Show the CPU
+        if: steps.changed.outputs.run == 'true'
+        run: lscpu | grep -E '^(Model name|CPU\(s\)|L3 cache):'
       - name: Bench
         if: steps.changed.outputs.run == 'true'
         env:
