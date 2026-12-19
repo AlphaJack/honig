@@ -28,48 +28,37 @@ serde_json = { version = "1", features = ["raw_value", "float_roundtrip"] }
 hmac-sha256 = { version = "1.1.15", optional = true }
 percent-encoding = "2.3"
 form_urlencoded = "1.2"
-# XML bodies and parts.
 quick-xml = { version = "0.42", optional = true }
-# Bodies and items that arrive or leave a piece at a time are a `Stream`.
 futures-core = { version = "0.3", default-features = false }
 futures-util = { version = "0.3", default-features = false, features = ["alloc"] }
-# Multipart boundaries and stream framing.
 memchr = "2"
-# UTF-8 checks of text bodies and parts, with SIMD where the CPU has it.
 simdutf8 = "0.1"
 # `Source::unfold` keeps the step it runs inside itself: polled in place, no box per item.
 pin-project-lite = "0.2"
 reqwest = { version = "0.13", optional = true, default-features = false }
 reqwest-middleware = { version = "0.5", optional = true }
 ureq = { version = "3", optional = true, default-features = false }
-# `format: byte`, base64 and quoted-printable parts, Basic auth and PKCE. SIMD where the CPU has it.
 encodify = { version = "1.0.3", optional = true }
 # `Blob::Bytes`: clones share one buffer. A transport sends it without a copy.
 bytes = "1.10"
 http = "1"
-# `server`: a tower `Service` over `http` requests. hyper and axum serve it as it is. `client`: a
-# transport over any such `Service`.
 http-body = "1"
 tower-service = { version = "0.3", optional = true }
 tower-layer = { version = "0.3", optional = true }
 # `websocket`: `Sec-WebSocket-Accept` is the SHA-1 of the client's key (RFC 6455 section 4.2.2).
 sha1_smol = { version = "1", optional = true }
-# `hyper`: the bytes of an HTTP/1.1 connection after `101 Switching Protocols`.
 hyper = { version = "1", optional = true, default-features = false }
 tracing = { version = "0.1", optional = true, default-features = false, features = ["std"] }
-# `traceparent` and `tracestate`: the OpenTelemetry span context of a `tracing` span.
 opentelemetry = { version = "0.33", optional = true, default-features = false, features = ["trace"] }
 tracing-opentelemetry = { version = "0.34", optional = true, default-features = false }
-# The types of string formats. Generated code refers to them through honig.
+# Generated code refers to these format types through honig.
 jiff = { version = "1", optional = true, default-features = false, features = ["std", "serde", "perf-inline"] }
 uuid = { version = "1", optional = true, features = ["serde"] }
 url = { version = "2", optional = true, features = ["serde"] }
 ipnet = { version = "2", optional = true, features = ["serde"] }
-# The formats `email`, `idn-email`, `hostname` and `idn-hostname`: IDNA2008 and punycode.
 idna = { version = "1", optional = true }
 # The general category of a code point (RFC 5892 section 2.1). `idna` depends on it already.
 icu_properties = { version = "2", optional = true }
-# `pattern` checks: ECMA-262 as JSON Schema interprets it.
 corvus-regex-ecma262 = { version = "0.2.7", optional = true }
 # `simd`: SIMD JSON. serde_json still reports where a body that fails to
 # decode is wrong.
@@ -79,9 +68,6 @@ corvus-regex-ecma262 = { version = "0.2.7", optional = true }
 # 0.5.11: the depth limit fits a 2 MiB stack in debug builds too (cloudwego/sonic-rs#267).
 sonic-rs = { version = "0.5.11", optional = true }
 
-# wasm32 receives reqwest responses through `bytes_stream`.
-# `Pkce::new`: a verifier from OS randomness. wasm32 has none without configuration: a browser passes its own to
-# `Pkce::from_verifier`.
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 getrandom = { version = "0.4", optional = true }
 # `reqwest` with `websocket`: the task that writes the frames of a socket to the connection that reqwest upgraded.
@@ -89,10 +75,10 @@ getrandom = { version = "0.4", optional = true }
 tokio = { version = "1", optional = true, default-features = false, features = ["rt", "io-util"] }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
+# wasm32 receives reqwest responses through `bytes_stream`.
 reqwest = { version = "0.13", optional = true, default-features = false, features = ["stream"] }
 # The wait before an event stream reconnects.
 gloo-timers = { version = "0.4", features = ["futures"] }
-# `GlooTransport`: browser `fetch` and its response body as a `ReadableStream`.
 gloo-net = { version = "0.8", optional = true, default-features = false, features = ["http"] }
 web-sys = { version = "0.3", optional = true, default-features = false, features = ["ReadableStream", "ReadableStreamDefaultReader", "ReadableStreamReadResult"] }
 # `Refreshing`: the clock of the browser. gloo-timers depends on it already.
@@ -145,12 +131,10 @@ simd = ["dep:sonic-rs"]
 [package.metadata.docs.rs]
 all-features = true
 
-# `tests/clients.rs`: reqwest needs a tokio runtime to send on.
 [dev-dependencies]
-# `assert_matches!`: the macro of std is unstable at the oldest Rust supported.
-assert_matches = "1"
-# The paths the benches time and the callgrind check of how they scale.
+assert_matches.workspace = true
 bench-support = { path = "../tests/bench-support" }
+# `tests/clients.rs`: reqwest needs a tokio runtime to send on.
 tokio = { version = "1", features = ["rt-multi-thread"] }
 divan = "0.1"
 # `service_fn`: a server in memory that a client sends to.

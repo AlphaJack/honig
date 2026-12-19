@@ -10,7 +10,6 @@ readme = "README.md"
 homepage.workspace = true
 keywords = ["openapi", "codegen", "swagger", "cargo-subcommand", "api"]
 categories = ["development-tools::cargo-plugins", "web-programming::http-server", "web-programming::http-client"]
-# What `cargo install` needs: the sources of the generator with its README and license.
 include = ["/src/**/*.rs", "!/src/tests.rs", "!/src/tests/**", "/src/config.toml", "/README.md", "/LICENSE", "/Cargo.toml"]
 
 [features]
@@ -19,12 +18,16 @@ default = ["remote-refs", "overlays"]
 remote-refs = ["dep:ureq", "dep:rustls", "dep:rustls-graviola"]
 # Apply `overlays`. Their JSONPath engine brings a second `syn`.
 overlays = ["dep:serde_json_path"]
-# `Generated::scaffold`: the code around a module that the playground writes as yours.
+# `Generated::scaffold`.
 scaffold = []
 
 [workspace]
 members = ["honig", "tests/e2e", "tests/cost", "tests/bench-support", "examples/shop", "examples/shop/browser", "docs/playground"]
 exclude = ["reference", "target"]
+
+[workspace.dependencies]
+# `assert_matches!`: the macro of std is unstable at the oldest Rust supported.
+assert_matches = "1"
 
 [workspace.package]
 # Generated code pins `honig = "=<version>"`: both crates share it.
@@ -62,20 +65,18 @@ serde-saphyr = { version = "3", default-features = false, features = ["deseriali
 toml_edit = "0.25"
 serde_json_path = { version = "0.7", optional = true }
 clap = { version = "4", features = ["derive"] }
-# Diagnostics with their line of the source; color only on a terminal and not under `NO_COLOR`.
+# Diagnostics with their line of the source.
 annotate-snippets = "0.12"
 anstream = "1"
 cargo_metadata = "0.23.1"
 # Which characters a Rust identifier may contain: names keep the letters of every script.
 unicode-ident = "1"
 
-# The allocator of the binary, faster than the system's on the many small allocations of a large description. The
-# library leaves the allocator to the program, and WebAssembly cannot build this one.
+# The library leaves the allocator to the program, and WebAssembly cannot build this one.
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 mimalloc = { version = "0.1", default-features = false }
 
-# HTTPS checks certificates against the store of the OS (`platform-verifier`). There are no bundled roots. The
-# cryptography, graviola, builds without a C compiler on these two architectures only.
+# graviola builds on these two architectures only.
 [target.'cfg(any(target_arch = "x86_64", target_arch = "aarch64"))'.dependencies]
 ureq = { version = "3", optional = true, default-features = false, features = ["rustls-no-provider", "platform-verifier"] }
 rustls = { version = "0.23", optional = true, default-features = false, features = ["std", "tls12"] }
@@ -100,8 +101,7 @@ pkg-fmt = "zip"
 bin-dir = "{ bin }{ binary-ext }"
 
 [dev-dependencies]
-# `assert_matches!`: the macro of std is unstable at the oldest Rust supported.
-assert_matches = "1"
+assert_matches.workspace = true
 anyhow = "1"
 # `benches/scaling.rs`: the callgrind check that honig's benches run too.
 bench-support = { path = "tests/bench-support" }
@@ -148,7 +148,6 @@ missing_docs = "warn"
 missing_debug_implementations = "warn"
 
 [workspace.lints.cargo]
-# A dependency no target uses fails the build.
 unused_dependencies = "deny"
 
 [workspace.lints.rustdoc]
@@ -203,7 +202,6 @@ assert_is_empty = "allow"
 # `write!` to a String returns a Result that every call would have to discard.
 format_push_string = "allow"
 format_collect = "allow"
-# A module with children is `foo.rs` next to `foo/`. It is never `foo/mod.rs`.
 mod_module_files = "deny"
 similar_names = "allow"
 # Matches on booleans look like tables of cases.
