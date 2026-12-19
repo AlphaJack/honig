@@ -1,0 +1,12 @@
+Validate under its own OpenAPI version and print diagnostics
+
+Usage: cargo honig validate [OPTIONS] [SPEC]
+
+Arguments:
+  [SPEC]  A description file, or a module name for its spec. Default: all modules
+
+Options:
+      --deny-warnings         Fail on a warning as on an error
+  -m, --manifest-path <PATH>  Cargo.toml to use [default: Cargo.toml]
+  -q, --quiet                 Only print errors
+  -h, --help                  Print help

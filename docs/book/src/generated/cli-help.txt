@@ -14,4 +14,9 @@ Options:
   -h, --help                  Print help
   -V, --version               Print version
 
+Exit codes:
+  0  Success
+  1  The description or the generated code is wrong
+  2  The command line or a file around the description, such as Cargo.toml, is wrong
+
 Settings of a module: https://alphajack.github.io/honig/settings.html

@@ -112,7 +112,8 @@ fn out_dir() -> PathBuf {
 
 /// Each page's file name and text:
 ///
-/// - `cli-help.txt`: the command's `--help`
+/// - `cli-help.txt`, `cli-help-init.txt`, `cli-help-generate.txt`, `cli-help-validate.txt`: the `--help` of `cargo honig`
+///   and of each command
 /// - `server-options.md`: the rustdoc of the `Server` builder of Honig with one section per method
 /// - `features.md`: the cargo features of Honig from the `##` comments of its `Cargo.toml`
 /// - `server-steps.md`, `ranges.md`: the module docs of the server and of its range requests
@@ -132,6 +133,7 @@ fn pages() -> Result<Vec<(&'static str, PathBuf, String)>> {
         src.join("client").join("reconnect.rs"),
     );
     let error_rs = src.join("error.rs");
+    let cli_rs = root.join("src").join("cli.rs");
     let auth_rs = src.join("server").join("auth.rs");
     let formats_rs = src.join("formats.rs");
     let runtime_toml = root.join("honig").join("Cargo.toml");
@@ -159,7 +161,10 @@ fn pages() -> Result<Vec<(&'static str, PathBuf, String)>> {
     let error = read(&error_rs)?;
     let auth = read(&auth_rs)?;
     Ok(vec![
-        ("cli-help.txt", root.join("src").join("cli.rs"), crate::cli::usage()),
+        ("cli-help.txt", cli_rs.clone(), crate::cli::usage(None)),
+        ("cli-help-init.txt", cli_rs.clone(), crate::cli::usage(Some("init"))),
+        ("cli-help-generate.txt", cli_rs.clone(), crate::cli::usage(Some("generate"))),
+        ("cli-help-validate.txt", cli_rs, crate::cli::usage(Some("validate"))),
         ("server-options.md", service_rs.clone(), plain_links(&server)),
         ("features.md", runtime_toml, features_page(&runtime, turned_on)?),
         ("server-steps.md", service_rs.clone(), plain_links(&module_docs(&service))),

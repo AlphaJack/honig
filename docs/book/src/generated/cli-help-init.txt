@@ -1,0 +1,12 @@
+Add a module to Cargo.toml and print the `cargo add` lines that the crate needs
+
+Usage: cargo honig init [OPTIONS] <SPEC>
+
+Arguments:
+  <SPEC>  The description file
+
+Options:
+      --module <MODULE>       The module to add [default: api]
+  -m, --manifest-path <PATH>  Cargo.toml to use [default: Cargo.toml]
+  -q, --quiet                 Only print errors
+  -h, --help                  Print help
