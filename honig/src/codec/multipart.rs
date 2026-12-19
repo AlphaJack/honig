@@ -17,7 +17,7 @@ use crate::media::is_xml_media;
 use crate::media::media_essence;
 use crate::params::{key_order, ordered};
 use crate::text::{DecodeError, DecodeSide, push_all};
-use crate::{ClientError, coerce::Coerce};
+use crate::{ClientError, convert::Convert};
 
 const BOUNDARY: &str = concat!(env!("CARGO_PKG_NAME"), "-boundary-7MA4YWxkTrZu0gW");
 
@@ -315,7 +315,7 @@ fn multipart_decode_in<T: DeserializeOwned>(content_type: &str, body: &Bytes) ->
     let boundary =
         boundary_of(content_type).ok_or_else(|| DecodeError::malformed(body, "multipart body without boundary"))?;
     let value = parts_value(body, &boundary, 0).map_err(|e| DecodeError::malformed(body, e))?;
-    raw_parts(|| T::deserialize(Coerce(value))).map_err(|e| DecodeError::invalid(body, e))
+    raw_parts(|| T::deserialize(Convert(value))).map_err(|e| DecodeError::invalid(body, e))
 }
 
 /// Returns the parts of a multipart body. That is an object of the named ones or else a list.

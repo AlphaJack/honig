@@ -9,7 +9,7 @@ use serde_json::{Map, Value};
 
 use crate::error::to_value;
 use crate::text::{DecodeError, DecodeSide};
-use crate::{ClientError, coerce::Coerce};
+use crate::{ClientError, convert::Convert};
 
 /// Returns Server-Sent Events. The fields of each item (`event`, `data`, `id`, `retry`, ...) become SSE fields.
 /// Non-string values are written as JSON.
@@ -223,7 +223,7 @@ pub(crate) fn sse_item_of<T: DeserializeOwned, S: DecodeSide>(
     {
         return Ok(item);
     }
-    match T::deserialize(Coerce(Value::Object(fields.into_map()))) {
+    match T::deserialize(Convert(Value::Object(fields.into_map()))) {
         Ok(item) => Ok(item),
         // Items that are not objects travel as `data: <json>`.
         Err(e) => {

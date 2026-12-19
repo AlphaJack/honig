@@ -559,7 +559,7 @@ impl<'de> Visitor<'de> for TagSeed<'_> {
 /// an object or an array otherwise (a `serde_json::Value`, a reader).
 ///
 /// A checked type runs its checks on that value, members that `T` does not declare included, without writing `T` out
-/// for them. A deserializer that gives a scalar or coerces text (a form field, a multipart part) decodes `T` with its
+/// for them. A deserializer that gives a scalar or converts text (a form field, a multipart part) decodes `T` with its
 /// hints, and gives no value.
 ///
 /// # Errors
@@ -626,14 +626,14 @@ impl<'de, T: Deserialize<'de>> Visitor<'de> for ReadOnce<T> {
         T::deserialize(d).map(|t| (t, None))
     }
 
-    // A deserializer that answers the raw value with its text (a coerced form field) decodes `T` from that text as it
+    // A deserializer that answers the raw value with its text (a converted form field) decodes `T` from that text as it
     // decodes any value.
     fn visit_str<E: de::Error>(self, v: &str) -> Result<Self::Value, E> {
-        Self::plain(crate::coerce::Coerce(Value::String(v.to_owned())))
+        Self::plain(crate::convert::Convert(Value::String(v.to_owned())))
     }
 
     fn visit_string<E: de::Error>(self, v: String) -> Result<Self::Value, E> {
-        Self::plain(crate::coerce::Coerce(Value::String(v)))
+        Self::plain(crate::convert::Convert(Value::String(v)))
     }
 
     fn visit_bool<E: de::Error>(self, v: bool) -> Result<Self::Value, E> {

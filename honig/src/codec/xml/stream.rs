@@ -17,7 +17,7 @@ use serde::de::{
 };
 
 use super::XmlDe;
-use crate::coerce::CoerceError;
+use crate::convert::ConvertError;
 use std::borrow::Cow;
 
 use crate::xml_tree::name::local;
@@ -66,11 +66,11 @@ fn inline_takes_parent(node: &XmlNode) -> bool {
 }
 
 /// Returns the error that makes the stream give up: the body is decoded through the tree instead.
-fn give_up() -> CoerceError {
-    CoerceError::custom("decoded through the tree")
+fn give_up() -> ConvertError {
+    ConvertError::custom("decoded through the tree")
 }
 
-type Result<T> = std::result::Result<T, CoerceError>;
+type Result<T> = std::result::Result<T, ConvertError>;
 
 /// What decoding needs of a parser event. CDATA is text with `cdata` set.
 enum Ev<'a> {
@@ -96,7 +96,7 @@ impl<'a> Stream<'a> {
             return Ok(e);
         }
         loop {
-            return Ok(match self.reader.read_event().map_err(CoerceError::custom)? {
+            return Ok(match self.reader.read_event().map_err(ConvertError::custom)? {
                 Event::Start(s) => {
                     self.depth += 1;
                     if self.depth > MAX_DEPTH {
@@ -121,7 +121,7 @@ impl<'a> Stream<'a> {
                 Event::GeneralRef(r) => {
                     let name = r.xml_content(XmlVersion::Implicit1_0);
                     // An entity a DTD would define stays as it is written.
-                    let text = match r.resolve_char_ref().map_err(CoerceError::custom)? {
+                    let text = match r.resolve_char_ref().map_err(ConvertError::custom)? {
                         Some(c) => c.to_string(),
                         None => resolve_predefined_entity(&name).map_or_else(|| format!("&{name};"), str::to_owned),
                     };
@@ -179,11 +179,11 @@ impl<'a> Stream<'a> {
 fn attributes(start: &BytesStart<'_>) -> Result<(bool, Vec<(String, String)>)> {
     let (mut nil, mut out) = (false, vec![]);
     for a in start.attributes() {
-        let a = a.map_err(CoerceError::custom)?;
+        let a = a.map_err(ConvertError::custom)?;
         if a.key.as_ref().starts_with("xmlns") {
             continue;
         }
-        let value = a.normalized_value(XmlVersion::Implicit1_0).map_err(CoerceError::custom)?;
+        let value = a.normalized_value(XmlVersion::Implicit1_0).map_err(ConvertError::custom)?;
         let name = local(a.key);
         if name == "nil" && value == "true" {
             nil = true;
@@ -256,15 +256,15 @@ macro_rules! leaf {
     )*};
 }
 
-/// A number leaf parsed from its text without a copy, as [`crate::coerce::Coerce`] parses text.
+/// A number leaf parsed from its text without a copy, as [`crate::convert::Convert`] parses text.
 macro_rules! number_leaf {
     ($method:ident, $visit:ident, $ty:ty, $format:literal, $ok:expr) => {
         fn $method<V: Visitor<'de>>(self, v: V) -> Result<V::Value> {
             match self.role {
                 Role::Text { object } => match self.leaf_text(object)? {
-                    Ok(text) => match crate::coerce::number::<$ty>(&text, $ok) {
+                    Ok(text) => match crate::convert::number::<$ty>(&text, $ok) {
                         Some(n) => v.$visit(n),
-                        None => Err(crate::coerce::not_a_number($format)),
+                        None => Err(crate::convert::not_a_number($format)),
                     },
                     Err(value) => XmlDe(value).$method(v),
                 },
@@ -275,16 +275,16 @@ macro_rules! number_leaf {
 }
 
 impl<'de> Deserializer<'de> for Element<'_, '_> {
-    type Error = CoerceError;
+    type Error = ConvertError;
 
-    crate::coerce::numbers!(number_leaf);
+    crate::convert::numbers!(number_leaf);
 
     fn deserialize_bool<V: Visitor<'de>>(self, v: V) -> Result<V::Value> {
         match self.role {
             Role::Text { object } => match self.leaf_text(object)? {
-                Ok(text) => match crate::coerce::boolean(&text) {
+                Ok(text) => match crate::convert::boolean(&text) {
                     Some(b) => v.visit_bool(b),
-                    None => Err(crate::coerce::not_a_boolean()),
+                    None => Err(crate::convert::not_a_boolean()),
                 },
                 Err(value) => XmlDe(value).deserialize_bool(v),
             },
@@ -533,7 +533,7 @@ impl<'a> Fields<'_, 'a> {
 }
 
 impl<'de> MapAccess<'de> for Fields<'_, '_> {
-    type Error = CoerceError;
+    type Error = ConvertError;
 
     fn next_key_seed<K: DeserializeSeed<'de>>(&mut self, seed: K) -> Result<Option<K::Value>> {
         loop {
@@ -543,7 +543,7 @@ impl<'de> MapAccess<'de> for Fields<'_, '_> {
                 }
                 self.seen.insert(Some(i), Cow::Borrowed(key));
                 self.pending = Some(Pending::Value(v));
-                return seed.deserialize(StrDeserializer::<CoerceError>::new(key)).map(Some);
+                return seed.deserialize(StrDeserializer::<ConvertError>::new(key)).map(Some);
             }
             if self.done {
                 if self.ended {
@@ -570,7 +570,7 @@ impl<'de> MapAccess<'de> for Fields<'_, '_> {
                     if self.seen.contains(i, &key) {
                         return Err(give_up());
                     }
-                    let k = seed.deserialize(StrDeserializer::<CoerceError>::new(&key))?;
+                    let k = seed.deserialize(StrDeserializer::<ConvertError>::new(&key))?;
                     self.seen.insert(i, key);
                     self.pending = Some(pending);
                     return Ok(Some(k));
@@ -600,7 +600,7 @@ struct Items<'s, 'a, 't> {
 }
 
 impl<'de> Deserializer<'de> for Items<'_, '_, '_> {
-    type Error = CoerceError;
+    type Error = ConvertError;
 
     fn deserialize_any<V: Visitor<'de>>(self, v: V) -> Result<V::Value> {
         v.visit_seq(self)
@@ -622,7 +622,7 @@ impl<'de> Deserializer<'de> for Items<'_, '_, '_> {
 }
 
 impl<'de> SeqAccess<'de> for Items<'_, '_, '_> {
-    type Error = CoerceError;
+    type Error = ConvertError;
 
     fn next_element_seed<T: DeserializeSeed<'de>>(&mut self, seed: T) -> Result<Option<T::Value>> {
         let role = item_role(self.f);
@@ -655,7 +655,7 @@ struct Wrapped<'s, 'a> {
 }
 
 impl<'de> SeqAccess<'de> for Wrapped<'_, '_> {
-    type Error = CoerceError;
+    type Error = ConvertError;
 
     fn next_element_seed<T: DeserializeSeed<'de>>(&mut self, seed: T) -> Result<Option<T::Value>> {
         while !self.done {

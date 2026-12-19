@@ -1,4 +1,5 @@
-//! [`Coerce`]: a deserializer of JSON values whose scalars may be wire text.
+//! [`Convert`]: a deserializer of JSON values whose scalars may be wire text, the data type conversion of OpenAPI 3.2
+//! (Appendix B).
 
 use std::fmt;
 
@@ -8,37 +9,37 @@ use serde_json::{Map, Value};
 use crate::binary::{BINARY, raw_part};
 use crate::raw_value::RAW_VALUE;
 
-/// Serde name of a `const` type: [`Coerce`] answers it with the text as sent.
+/// Serde name of a `const` type: [`Convert`] answers it with the text as sent.
 pub(crate) const CONST: &str = concat!(env!("CARGO_PKG_NAME"), "::Const");
 
 /// Decodes a JSON value whose scalars may be strings (paths, queries, headers, forms).
 #[derive(Debug)]
-pub struct Coerce(pub Value);
+pub struct Convert(pub Value);
 
-/// Error of the [`Coerce`] deserializer.
+/// Error of the [`Convert`] deserializer.
 #[derive(Debug)]
-pub struct CoerceError(pub(crate) String);
+pub struct ConvertError(pub(crate) String);
 
-impl fmt::Display for CoerceError {
+impl fmt::Display for ConvertError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(&self.0)
     }
 }
-impl std::error::Error for CoerceError {}
-impl de::Error for CoerceError {
+impl std::error::Error for ConvertError {}
+impl de::Error for ConvertError {
     fn custom<T: fmt::Display>(msg: T) -> Self {
         Self(msg.to_string())
     }
 }
 
-impl From<serde_json::Error> for CoerceError {
+impl From<serde_json::Error> for ConvertError {
     fn from(e: serde_json::Error) -> Self {
         Self(e.to_string())
     }
 }
 
 /// Each number that text is parsed as: the method of the deserializer, the method of the visitor, the type, the
-/// `format` of the schema and what a value must be. [`Coerce`] and the XML stream parse text through it.
+/// `format` of the schema and what a value must be. [`Convert`] and the XML stream parse text through it.
 macro_rules! numbers {
     ($each:ident) => {
         $each!(deserialize_i8, visit_i8, i8, "int8", |_| true);
@@ -62,8 +63,8 @@ pub(crate) fn number<T: std::str::FromStr>(text: &str, ok: impl FnOnce(&T) -> bo
 }
 
 /// Returns why a text is not a number of the `format` of a schema.
-pub(crate) fn not_a_number(format: &str) -> CoerceError {
-    CoerceError(format!("is not a number in the range of `{format}`"))
+pub(crate) fn not_a_number(format: &str) -> ConvertError {
+    ConvertError(format!("is not a number in the range of `{format}`"))
 }
 
 /// Returns `text` as a boolean: `true` or `1`, `false` or `0`, with spaces around.
@@ -76,8 +77,8 @@ pub(crate) fn boolean(text: &str) -> Option<bool> {
 }
 
 /// Returns why a text is not a boolean.
-pub(crate) fn not_a_boolean() -> CoerceError {
-    CoerceError("is not a boolean".to_owned())
+pub(crate) fn not_a_boolean() -> ConvertError {
+    ConvertError("is not a boolean".to_owned())
 }
 
 /// Whether the keys of `o` are the indexes 0 to n-1, as `deepObject` items `name[0][key]` decode.
@@ -86,24 +87,24 @@ fn is_indexed(o: &Map<String, Value>) -> bool {
 }
 
 /// Text parsed as a number of `$ty` by [`number`].
-macro_rules! coerce_num {
+macro_rules! convert_num {
     ($method:ident, $visit:ident, $ty:ty, $format:literal, $ok:expr) => {
-        fn $method<V: Visitor<'de>>(self, v: V) -> Result<V::Value, CoerceError> {
+        fn $method<V: Visitor<'de>>(self, v: V) -> Result<V::Value, ConvertError> {
             match self.0 {
                 Value::String(s) => match number::<$ty>(&s, $ok) {
                     Some(n) => v.$visit(n),
                     None => Err(not_a_number($format)),
                 },
-                other => other.$method(v).map_err(CoerceError::from),
+                other => other.$method(v).map_err(ConvertError::from),
             }
         }
     };
 }
 
-impl<'de> Deserializer<'de> for Coerce {
-    type Error = CoerceError;
+impl<'de> Deserializer<'de> for Convert {
+    type Error = ConvertError;
 
-    fn deserialize_any<V: Visitor<'de>>(self, v: V) -> Result<V::Value, CoerceError> {
+    fn deserialize_any<V: Visitor<'de>>(self, v: V) -> Result<V::Value, ConvertError> {
         match self.0 {
             // Untyped and union targets: wire text in the number grammar of JSON is a number. `42` in a path is the
             // integer 42. `+5` and `007` stay text. An integer past `u64` stays text too because an `f64` would round
@@ -126,63 +127,63 @@ impl<'de> Deserializer<'de> for Coerce {
                     v.visit_string(s)
                 }
             }
-            Value::Array(a) => v.visit_seq(CoerceSeq(a.into_iter())),
-            Value::Object(o) => v.visit_map(CoerceMap(o.into_iter(), None)),
+            Value::Array(a) => v.visit_seq(ConvertSeq(a.into_iter())),
+            Value::Object(o) => v.visit_map(ConvertMap(o.into_iter(), None)),
             other @ (Value::Null | Value::Bool(_) | Value::Number(_)) => {
-                other.deserialize_any(v).map_err(CoerceError::from)
+                other.deserialize_any(v).map_err(ConvertError::from)
             }
         }
     }
 
-    fn deserialize_bool<V: Visitor<'de>>(self, v: V) -> Result<V::Value, CoerceError> {
+    fn deserialize_bool<V: Visitor<'de>>(self, v: V) -> Result<V::Value, ConvertError> {
         match self.0 {
             Value::String(s) => match boolean(&s) {
                 Some(b) => v.visit_bool(b),
                 None => Err(not_a_boolean()),
             },
             other @ (Value::Null | Value::Bool(_) | Value::Number(_) | Value::Array(_) | Value::Object(_)) => {
-                other.deserialize_bool(v).map_err(CoerceError::from)
+                other.deserialize_bool(v).map_err(ConvertError::from)
             }
         }
     }
 
-    numbers!(coerce_num);
+    numbers!(convert_num);
 
-    fn deserialize_char<V: Visitor<'de>>(self, v: V) -> Result<V::Value, CoerceError> {
+    fn deserialize_char<V: Visitor<'de>>(self, v: V) -> Result<V::Value, ConvertError> {
         self.deserialize_string(v)
     }
 
-    fn deserialize_str<V: Visitor<'de>>(self, v: V) -> Result<V::Value, CoerceError> {
+    fn deserialize_str<V: Visitor<'de>>(self, v: V) -> Result<V::Value, ConvertError> {
         self.deserialize_string(v)
     }
 
-    fn deserialize_string<V: Visitor<'de>>(self, v: V) -> Result<V::Value, CoerceError> {
+    fn deserialize_string<V: Visitor<'de>>(self, v: V) -> Result<V::Value, ConvertError> {
         match self.0 {
             // Raw part bytes sent to a text field are its text: bytes that are not UTF-8 are no text.
             Value::String(s) => match raw_part(&s) {
                 Some(raw) => match String::from_utf8(raw.bytes.to_vec()) {
                     Ok(text) => v.visit_string(text),
-                    Err(_) => Err(CoerceError("a text field is not UTF-8".to_owned())),
+                    Err(_) => Err(ConvertError("a text field is not UTF-8".to_owned())),
                 },
                 None => v.visit_string(s),
             },
             Value::Number(n) => v.visit_string(n.to_string()),
             Value::Bool(b) => v.visit_string(b.to_string()),
             other @ (Value::Null | Value::Array(_) | Value::Object(_)) => {
-                other.deserialize_string(v).map_err(CoerceError::from)
+                other.deserialize_string(v).map_err(ConvertError::from)
             }
         }
     }
 
-    fn deserialize_bytes<V: Visitor<'de>>(self, v: V) -> Result<V::Value, CoerceError> {
+    fn deserialize_bytes<V: Visitor<'de>>(self, v: V) -> Result<V::Value, ConvertError> {
         self.deserialize_seq(v)
     }
 
-    fn deserialize_byte_buf<V: Visitor<'de>>(self, v: V) -> Result<V::Value, CoerceError> {
+    fn deserialize_byte_buf<V: Visitor<'de>>(self, v: V) -> Result<V::Value, ConvertError> {
         self.deserialize_seq(v)
     }
 
-    fn deserialize_option<V: Visitor<'de>>(self, v: V) -> Result<V::Value, CoerceError> {
+    fn deserialize_option<V: Visitor<'de>>(self, v: V) -> Result<V::Value, ConvertError> {
         match self.0 {
             Value::Null => v.visit_none(),
             other @ (Value::Bool(_) | Value::Number(_) | Value::String(_) | Value::Array(_) | Value::Object(_)) => {
@@ -191,21 +192,21 @@ impl<'de> Deserializer<'de> for Coerce {
         }
     }
 
-    fn deserialize_unit<V: Visitor<'de>>(self, v: V) -> Result<V::Value, CoerceError> {
+    fn deserialize_unit<V: Visitor<'de>>(self, v: V) -> Result<V::Value, ConvertError> {
         match self.0 {
             Value::Null => v.visit_unit(),
             Value::String(s) if s.is_empty() || s == "null" => v.visit_unit(),
             other @ (Value::Bool(_) | Value::Number(_) | Value::String(_) | Value::Array(_) | Value::Object(_)) => {
-                other.deserialize_unit(v).map_err(CoerceError::from)
+                other.deserialize_unit(v).map_err(ConvertError::from)
             }
         }
     }
 
-    fn deserialize_unit_struct<V: Visitor<'de>>(self, _name: &'static str, v: V) -> Result<V::Value, CoerceError> {
+    fn deserialize_unit_struct<V: Visitor<'de>>(self, _name: &'static str, v: V) -> Result<V::Value, ConvertError> {
         self.deserialize_unit(v)
     }
 
-    fn deserialize_newtype_struct<V: Visitor<'de>>(self, name: &'static str, v: V) -> Result<V::Value, CoerceError> {
+    fn deserialize_newtype_struct<V: Visitor<'de>>(self, name: &'static str, v: V) -> Result<V::Value, ConvertError> {
         // `Binary` decodes the marked string itself (no text conversion).
         match self.0 {
             Value::String(s) if name == BINARY => v.visit_string(s),
@@ -221,29 +222,29 @@ impl<'de> Deserializer<'de> for Coerce {
         }
     }
 
-    fn deserialize_seq<V: Visitor<'de>>(self, v: V) -> Result<V::Value, CoerceError> {
+    fn deserialize_seq<V: Visitor<'de>>(self, v: V) -> Result<V::Value, ConvertError> {
         match self.0 {
-            Value::Array(a) => v.visit_seq(CoerceSeq(a.into_iter())),
-            Value::Null => v.visit_seq(CoerceSeq(Vec::new().into_iter())),
+            Value::Array(a) => v.visit_seq(ConvertSeq(a.into_iter())),
+            Value::Null => v.visit_seq(ConvertSeq(Vec::new().into_iter())),
             Value::String(s) if s.trim_start().starts_with('[') => {
                 match crate::json::from_slice::<Value>(s.as_bytes()) {
                     Ok(parsed @ Value::Array(_)) => Self(parsed).deserialize_seq(v),
-                    _ => v.visit_seq(CoerceSeq(vec![Value::String(s)].into_iter())),
+                    _ => v.visit_seq(ConvertSeq(vec![Value::String(s)].into_iter())),
                 }
             }
             // `deepObject` items sent as `name[0][key]`: an object keyed by the indexes 0 to n-1.
             Value::Object(mut o) if is_indexed(&o) => {
                 let items: Vec<Value> = (0..o.len()).filter_map(|i| o.remove(&i.to_string())).collect();
-                v.visit_seq(CoerceSeq(items.into_iter()))
+                v.visit_seq(ConvertSeq(items.into_iter()))
             }
             // A single repeated-key value arrives as a scalar.
             other @ (Value::Bool(_) | Value::Number(_) | Value::String(_) | Value::Object(_)) => {
-                v.visit_seq(CoerceSeq(vec![other].into_iter()))
+                v.visit_seq(ConvertSeq(vec![other].into_iter()))
             }
         }
     }
 
-    fn deserialize_tuple<V: Visitor<'de>>(self, _len: usize, v: V) -> Result<V::Value, CoerceError> {
+    fn deserialize_tuple<V: Visitor<'de>>(self, _len: usize, v: V) -> Result<V::Value, ConvertError> {
         self.deserialize_seq(v)
     }
 
@@ -252,13 +253,13 @@ impl<'de> Deserializer<'de> for Coerce {
         _n: &'static str,
         _len: usize,
         v: V,
-    ) -> Result<V::Value, CoerceError> {
+    ) -> Result<V::Value, ConvertError> {
         self.deserialize_seq(v)
     }
 
-    fn deserialize_map<V: Visitor<'de>>(self, v: V) -> Result<V::Value, CoerceError> {
+    fn deserialize_map<V: Visitor<'de>>(self, v: V) -> Result<V::Value, ConvertError> {
         match self.0 {
-            Value::Object(o) => v.visit_map(CoerceMap(o.into_iter(), None)),
+            Value::Object(o) => v.visit_map(ConvertMap(o.into_iter(), None)),
             // A multipart part declared XML arrives as raw bytes. When an object is wanted it is parsed as XML.
             Value::String(s) => match raw_part(&s) {
                 #[cfg(feature = "xml")]
@@ -270,18 +271,18 @@ impl<'de> Deserializer<'de> for Coerce {
                             Self(Value::Object(Map::new())).deserialize_map(v)
                         }
                         Ok(_) => {
-                            Err(CoerceError("expected an object, found an XML element without children".to_owned()))
+                            Err(ConvertError("expected an object, found an XML element without children".to_owned()))
                         }
-                        Err(e) => Err(CoerceError(format!("invalid XML part: {e}"))),
+                        Err(e) => Err(ConvertError(format!("invalid XML part: {e}"))),
                     }
                 }
                 _ => match crate::json::from_slice::<Value>(s.as_bytes()) {
                     Ok(parsed @ Value::Object(_)) => Self(parsed).deserialize_map(v),
-                    _ => Err(CoerceError("expected an object".to_owned())),
+                    _ => Err(ConvertError("expected an object".to_owned())),
                 },
             },
             other @ (Value::Null | Value::Bool(_) | Value::Number(_) | Value::Array(_)) => {
-                other.deserialize_map(v).map_err(CoerceError::from)
+                other.deserialize_map(v).map_err(ConvertError::from)
             }
         }
     }
@@ -291,7 +292,7 @@ impl<'de> Deserializer<'de> for Coerce {
         _n: &'static str,
         _f: &'static [&'static str],
         v: V,
-    ) -> Result<V::Value, CoerceError> {
+    ) -> Result<V::Value, ConvertError> {
         self.deserialize_map(v)
     }
 
@@ -300,46 +301,46 @@ impl<'de> Deserializer<'de> for Coerce {
         name: &'static str,
         variants: &'static [&'static str],
         v: V,
-    ) -> Result<V::Value, CoerceError> {
-        self.0.deserialize_enum(name, variants, v).map_err(CoerceError::from)
+    ) -> Result<V::Value, ConvertError> {
+        self.0.deserialize_enum(name, variants, v).map_err(ConvertError::from)
     }
 
-    fn deserialize_identifier<V: Visitor<'de>>(self, v: V) -> Result<V::Value, CoerceError> {
+    fn deserialize_identifier<V: Visitor<'de>>(self, v: V) -> Result<V::Value, ConvertError> {
         self.deserialize_string(v)
     }
 
-    fn deserialize_ignored_any<V: Visitor<'de>>(self, v: V) -> Result<V::Value, CoerceError> {
+    fn deserialize_ignored_any<V: Visitor<'de>>(self, v: V) -> Result<V::Value, ConvertError> {
         v.visit_unit()
     }
 }
 
-struct CoerceSeq(std::vec::IntoIter<Value>);
+struct ConvertSeq(std::vec::IntoIter<Value>);
 
-impl<'de> SeqAccess<'de> for CoerceSeq {
-    type Error = CoerceError;
-    fn next_element_seed<T: de::DeserializeSeed<'de>>(&mut self, seed: T) -> Result<Option<T::Value>, CoerceError> {
+impl<'de> SeqAccess<'de> for ConvertSeq {
+    type Error = ConvertError;
+    fn next_element_seed<T: de::DeserializeSeed<'de>>(&mut self, seed: T) -> Result<Option<T::Value>, ConvertError> {
         match self.0.next() {
-            Some(v) => seed.deserialize(Coerce(v)).map(Some),
+            Some(v) => seed.deserialize(Convert(v)).map(Some),
             None => Ok(None),
         }
     }
 }
 
-struct CoerceMap(serde_json::map::IntoIter, Option<Value>);
+struct ConvertMap(serde_json::map::IntoIter, Option<Value>);
 
-impl<'de> MapAccess<'de> for CoerceMap {
-    type Error = CoerceError;
-    fn next_key_seed<K: de::DeserializeSeed<'de>>(&mut self, seed: K) -> Result<Option<K::Value>, CoerceError> {
+impl<'de> MapAccess<'de> for ConvertMap {
+    type Error = ConvertError;
+    fn next_key_seed<K: de::DeserializeSeed<'de>>(&mut self, seed: K) -> Result<Option<K::Value>, ConvertError> {
         match self.0.next() {
             Some((k, v)) => {
                 self.1 = Some(v);
-                seed.deserialize(Coerce(Value::String(k))).map(Some)
+                seed.deserialize(Convert(Value::String(k))).map(Some)
             }
             None => Ok(None),
         }
     }
-    fn next_value_seed<V: de::DeserializeSeed<'de>>(&mut self, seed: V) -> Result<V::Value, CoerceError> {
-        seed.deserialize(Coerce(self.1.take().unwrap_or(Value::Null)))
+    fn next_value_seed<V: de::DeserializeSeed<'de>>(&mut self, seed: V) -> Result<V::Value, ConvertError> {
+        seed.deserialize(Convert(self.1.take().unwrap_or(Value::Null)))
     }
 }
 
@@ -349,8 +350,8 @@ mod tests {
 
     use super::*;
 
-    fn read<T: Deserialize<'static>>(text: &str) -> Result<T, CoerceError> {
-        T::deserialize(Coerce(Value::String(text.to_owned())))
+    fn read<T: Deserialize<'static>>(text: &str) -> Result<T, ConvertError> {
+        T::deserialize(Convert(Value::String(text.to_owned())))
     }
 
     /// The `OpenAPI` numbers are the numbers of JSON (RFC 8259 section 6). They follow its grammar, are finite and are
@@ -411,7 +412,7 @@ mod tests {
         let part = |text: &'static str, media: &str| {
             crate::binary::raw_parts(|| {
                 let mark = crate::binary::raw_mark(&bytes::Bytes::from(text), None, Some(media));
-                Fields::deserialize(Coerce(Value::String(mark))).ok()
+                Fields::deserialize(Convert(Value::String(mark))).ok()
             })
         };
         assert_eq!(part("<a><b>1</b></a>", "application/xml"), Some(Fields::from([("b".into(), "1".into())])));
@@ -423,7 +424,7 @@ mod tests {
     /// Only an object keyed `0` to `n-1` is a list of its values. Any other object, the empty one too, is one item.
     #[test]
     fn only_an_object_of_indexes_is_a_list() {
-        let list = |v: Value| Vec::<Value>::deserialize(Coerce(v)).unwrap();
+        let list = |v: Value| Vec::<Value>::deserialize(Convert(v)).unwrap();
         assert_eq!(list(serde_json::json!({"1": "b", "0": "a"})), [serde_json::json!("a"), serde_json::json!("b")]);
         assert_eq!(list(serde_json::json!({"a": 1})), [serde_json::json!({"a": 1})]);
         assert_eq!(list(serde_json::json!({})), [serde_json::json!({})]);

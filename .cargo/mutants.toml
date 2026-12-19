@@ -100,7 +100,7 @@ exclude_re = [
   # serde_json refuses an optional map key itself.
   'honig/src/unique_keys\.rs:\d+:\d+: replace <impl Serializer for KeyText>::serialize_some -> ',
   # Text that does not start with `[` parses to no array: the guard only saves the parse.
-  'honig/src/coerce\.rs:\d+:\d+: replace match guard s\.trim_start\(\)\.starts_with\(.*\) with true ',
+  'honig/src/convert\.rs:\d+:\d+: replace match guard s\.trim_start\(\)\.starts_with\(.*\) with true ',
   # `None` and the error both send the value down the `Value` path.
   'honig/src/scalar\.rs:\d+:\d+: replace <impl Serializer for ScalarText>::serialize_(bytes|newtype_variant) -> .* with Ok\(None\)$',
   'honig/src/scalar\.rs:\d+:\d+: replace <impl fmt::Display for NotScalar>::fmt ',
