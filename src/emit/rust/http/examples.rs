@@ -307,7 +307,7 @@ pub(crate) fn tests(api: &Api, space: &Space<'_>) -> Option<TokenStream> {
     let param_fn = uses_param.then(|| {
         quote! {
             fn param<T: serde::de::DeserializeOwned>(at: &'static str, text: &str) -> Option<String> {
-                // A parameter is decoded as its style coerces it: the documented value is parsed once for that. The
+                // A parameter is decoded as its style converts it: the documented value is parsed once for that. The
                 // error points to `at`.
                 ::honig::__private::from_param::<T>(serde_json::from_str(text).ok(), at).err().map(|e| e.to_string())
             }

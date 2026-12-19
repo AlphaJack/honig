@@ -95,7 +95,7 @@ pub fn json_decode<T: DeserializeOwned, S: DecodeSide>(side: S, body: &[u8]) -> 
 /// Decodes a `const`: only `want` or a string that spells a number or bool `want`.
 /// Errors: any other value.
 pub fn expect_const<'de, D: Deserializer<'de>>(d: D, want: &Value) -> Result<(), D::Error> {
-    let got = d.deserialize_newtype_struct(crate::coerce::CONST, Arrived)?;
+    let got = d.deserialize_newtype_struct(crate::convert::CONST, Arrived)?;
     let spelt = match (&got, want) {
         (Value::String(s), Value::Bool(b)) => s == if *b { "true" } else { "false" },
         (Value::String(s), Value::Number(n)) => {
@@ -206,7 +206,7 @@ mod tests {
     /// boolean and is refused.
     #[test]
     fn text_is_the_string_that_a_string_const_wants() {
-        let text = |s: &str, want: Value| super::expect_const(crate::coerce::Coerce(Value::from(s)), &want).is_ok();
+        let text = |s: &str, want: Value| super::expect_const(crate::convert::Convert(Value::from(s)), &want).is_ok();
         assert!(text("true", json!("true")));
         assert!(text("42", json!("42")));
         assert!(!text("false", json!("true")));

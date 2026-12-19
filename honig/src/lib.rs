@@ -20,7 +20,7 @@ mod client;
 #[cfg(feature = "websocket")]
 mod close;
 mod codec;
-mod coerce;
+mod convert;
 mod decimal;
 mod duration;
 mod error;
@@ -175,7 +175,7 @@ pub mod __private {
     #[cfg(feature = "client")]
     pub use crate::client::transport::*;
     pub use crate::codec::*;
-    pub use crate::coerce::*;
+    pub use crate::convert::*;
     pub use crate::error::to_value;
     pub use crate::error::{not_implemented, unexpected_status};
     pub use crate::exact::{compare, is_multiple};

@@ -11,7 +11,7 @@ use crate::binary::{raw_mark, raw_part, raw_parts};
 use crate::error::to_value;
 use crate::media::{json_type, media_essence};
 use crate::text::{DecodeError, DecodeSide, utf8};
-use crate::{ClientError, coerce::Coerce};
+use crate::{ClientError, convert::Convert};
 
 /// Encodes positional multipart: one part per array item.
 ///
@@ -95,7 +95,7 @@ fn mixed_decode_in<T: DeserializeOwned>(
         let rest = items.split_off(n.min(items.len()));
         items.push(Value::Array(rest));
     }
-    raw_parts(|| T::deserialize(Coerce(Value::Array(items)))).map_err(|e| DecodeError::invalid(body, e))
+    raw_parts(|| T::deserialize(Convert(Value::Array(items)))).map_err(|e| DecodeError::invalid(body, e))
 }
 
 /// Decodes one part of a positional multipart body, headers included, as [`mixed_decode`] decodes each part.
@@ -104,7 +104,7 @@ pub(crate) fn mixed_part_decode<T: DeserializeOwned, S: DecodeSide>(side: S, chu
         let mut part = positional_part(&Bytes::copy_from_slice(chunk)).map_err(|e| DecodeError::malformed(chunk, e))?;
         transfer_decode(&mut part).map_err(|e| DecodeError::malformed(chunk, e))?;
         let value = item(chunk, &part)?;
-        T::deserialize(Coerce(value)).map_err(|e| DecodeError::invalid(chunk, e))
+        T::deserialize(Convert(value)).map_err(|e| DecodeError::invalid(chunk, e))
     })
     .map_err(|e| side.fail(e))
 }

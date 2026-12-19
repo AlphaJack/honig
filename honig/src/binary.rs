@@ -17,7 +17,7 @@ use std::cmp::Ordering;
 /// multipart encode or decode. Never leaves this module.
 pub(crate) const RAW_MARK: &str = concat!("\u{0}", env!("CARGO_PKG_NAME"), "-raw:");
 
-/// Serde name [`Coerce`](crate::coerce::Coerce) recognizes to hand [`Binary`] the marked string.
+/// Serde name [`Convert`](crate::convert::Convert) recognizes to hand [`Binary`] the marked string.
 pub(crate) const BINARY: &str = concat!(env!("CARGO_PKG_NAME"), "::Binary");
 
 thread_local! {

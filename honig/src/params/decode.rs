@@ -10,7 +10,7 @@ use super::cookie_pairs;
 use super::{EmptyValue, Explode, Query, QueryMedia, Shape, Style, form_text, parse_query, pct_decode};
 use crate::json::push_multi;
 use crate::message::lines;
-use crate::{ClientError, Rejection, coerce::Coerce, coerce::CoerceError, error::to_value};
+use crate::{ClientError, Rejection, convert::Convert, convert::ConvertError, error::to_value};
 
 /// Splits a parameter value in its style. `None` for an object member without `=` or a list of names and values
 /// that ends on a name.
@@ -390,7 +390,7 @@ fn refused(at: &str, e: impl std::fmt::Display) -> Rejection {
 /// request (`/query/limit`): a violation points to it.
 ///
 /// Numbers and booleans parse straight from the text with no `Value` and no allocation. Every other target decodes it
-/// as [`Coerce`] decodes a JSON string.
+/// as [`Convert`] decodes a JSON string.
 pub fn from_text<T: DeserializeOwned>(v: Option<Cow<'_, str>>, at: &str) -> Result<T, Rejection> {
     match v {
         None => from_param(None, at),
@@ -542,15 +542,15 @@ fn pct_decode_cow(s: &str) -> Option<Cow<'_, str>> {
     if s.contains('%') { pct_decode(s).map(Cow::Owned) } else { Some(Cow::Borrowed(s)) }
 }
 
-/// The methods of a deserializer of text that decode a struct, a tuple or an enum: as [`Coerce`] decodes the text.
-macro_rules! coerced_compounds {
+/// The methods of a deserializer of text that decode a struct, a tuple or an enum: as [`Convert`] decodes the text.
+macro_rules! converted_compounds {
     () => {
-        fn deserialize_unit_struct<V: Visitor<'de>>(self, name: &'static str, v: V) -> Result<V::Value, CoerceError> {
-            self.coerce().deserialize_unit_struct(name, v)
+        fn deserialize_unit_struct<V: Visitor<'de>>(self, name: &'static str, v: V) -> Result<V::Value, ConvertError> {
+            self.convert().deserialize_unit_struct(name, v)
         }
 
-        fn deserialize_tuple<V: Visitor<'de>>(self, len: usize, v: V) -> Result<V::Value, CoerceError> {
-            self.coerce().deserialize_tuple(len, v)
+        fn deserialize_tuple<V: Visitor<'de>>(self, len: usize, v: V) -> Result<V::Value, ConvertError> {
+            self.convert().deserialize_tuple(len, v)
         }
 
         fn deserialize_tuple_struct<V: Visitor<'de>>(
@@ -558,8 +558,8 @@ macro_rules! coerced_compounds {
             name: &'static str,
             len: usize,
             v: V,
-        ) -> Result<V::Value, CoerceError> {
-            self.coerce().deserialize_tuple_struct(name, len, v)
+        ) -> Result<V::Value, ConvertError> {
+            self.convert().deserialize_tuple_struct(name, len, v)
         }
 
         fn deserialize_struct<V: Visitor<'de>>(
@@ -567,8 +567,8 @@ macro_rules! coerced_compounds {
             name: &'static str,
             fields: &'static [&'static str],
             v: V,
-        ) -> Result<V::Value, CoerceError> {
-            self.coerce().deserialize_struct(name, fields, v)
+        ) -> Result<V::Value, ConvertError> {
+            self.convert().deserialize_struct(name, fields, v)
         }
 
         fn deserialize_enum<V: Visitor<'de>>(
@@ -576,8 +576,8 @@ macro_rules! coerced_compounds {
             name: &'static str,
             variants: &'static [&'static str],
             v: V,
-        ) -> Result<V::Value, CoerceError> {
-            self.coerce().deserialize_enum(name, variants, v)
+        ) -> Result<V::Value, ConvertError> {
+            self.convert().deserialize_enum(name, variants, v)
         }
     };
 }
@@ -586,38 +586,38 @@ macro_rules! coerced_compounds {
 struct Text<'a>(Cow<'a, str>);
 
 impl Text<'_> {
-    fn coerce(self) -> Coerce {
-        Coerce(Value::String(self.0.into_owned()))
+    fn convert(self) -> Convert {
+        Convert(Value::String(self.0.into_owned()))
     }
 }
 
-/// Text parsed as a number of `$ty` in the grammar of JSON, as [`crate::coerce::number`] parses it everywhere.
+/// Text parsed as a number of `$ty` in the grammar of JSON, as [`crate::convert::number`] parses it everywhere.
 macro_rules! text_num {
     ($method:ident, $visit:ident, $ty:ty, $format:literal, $ok:expr) => {
-        fn $method<V: Visitor<'de>>(self, v: V) -> Result<V::Value, CoerceError> {
-            match crate::coerce::number::<$ty>(&self.0, $ok) {
+        fn $method<V: Visitor<'de>>(self, v: V) -> Result<V::Value, ConvertError> {
+            match crate::convert::number::<$ty>(&self.0, $ok) {
                 Some(n) => v.$visit(n),
-                None => Err(crate::coerce::not_a_number($format)),
+                None => Err(crate::convert::not_a_number($format)),
             }
         }
     };
 }
 
 impl<'de> Deserializer<'de> for Text<'_> {
-    type Error = CoerceError;
+    type Error = ConvertError;
 
-    crate::coerce::numbers!(text_num);
+    crate::convert::numbers!(text_num);
 
-    fn deserialize_bool<V: Visitor<'de>>(self, v: V) -> Result<V::Value, CoerceError> {
-        crate::coerce::boolean(&self.0).map_or_else(|| Err(crate::coerce::not_a_boolean()), |b| v.visit_bool(b))
+    fn deserialize_bool<V: Visitor<'de>>(self, v: V) -> Result<V::Value, ConvertError> {
+        crate::convert::boolean(&self.0).map_or_else(|| Err(crate::convert::not_a_boolean()), |b| v.visit_bool(b))
     }
 
-    fn deserialize_option<V: Visitor<'de>>(self, v: V) -> Result<V::Value, CoerceError> {
+    fn deserialize_option<V: Visitor<'de>>(self, v: V) -> Result<V::Value, ConvertError> {
         v.visit_some(self)
     }
 
     deserialize_through!(
-        |this, v| this.coerce(), v;
+        |this, v| this.convert(), v;
         deserialize_any,
         deserialize_i128,
         deserialize_u128,
@@ -633,46 +633,46 @@ impl<'de> Deserializer<'de> for Text<'_> {
         deserialize_ignored_any
     );
 
-    fn deserialize_newtype_struct<V: Visitor<'de>>(self, name: &'static str, v: V) -> Result<V::Value, CoerceError> {
-        self.coerce().deserialize_newtype_struct(name, v)
+    fn deserialize_newtype_struct<V: Visitor<'de>>(self, name: &'static str, v: V) -> Result<V::Value, ConvertError> {
+        self.convert().deserialize_newtype_struct(name, v)
     }
 
-    coerced_compounds!();
+    converted_compounds!();
 }
 
 /// The deserializer of [`from_list`]: a sequence of [`Text`].
 struct List<'a>(Vec<Cow<'a, str>>);
 
 impl List<'_> {
-    fn coerce(self) -> Coerce {
-        Coerce(Value::Array(self.0.into_iter().map(|s| Value::String(s.into_owned())).collect()))
+    fn convert(self) -> Convert {
+        Convert(Value::Array(self.0.into_iter().map(|s| Value::String(s.into_owned())).collect()))
     }
 }
 
 impl<'de> Deserializer<'de> for List<'_> {
-    type Error = CoerceError;
+    type Error = ConvertError;
 
-    fn deserialize_any<V: Visitor<'de>>(self, v: V) -> Result<V::Value, CoerceError> {
+    fn deserialize_any<V: Visitor<'de>>(self, v: V) -> Result<V::Value, ConvertError> {
         let mut items = serde::de::value::SeqDeserializer::new(self.0.into_iter().map(Text));
         let out = v.visit_seq(&mut items)?;
         items.end()?;
         Ok(out)
     }
 
-    fn deserialize_seq<V: Visitor<'de>>(self, v: V) -> Result<V::Value, CoerceError> {
+    fn deserialize_seq<V: Visitor<'de>>(self, v: V) -> Result<V::Value, ConvertError> {
         self.deserialize_any(v)
     }
 
-    fn deserialize_option<V: Visitor<'de>>(self, v: V) -> Result<V::Value, CoerceError> {
+    fn deserialize_option<V: Visitor<'de>>(self, v: V) -> Result<V::Value, ConvertError> {
         v.visit_some(self)
     }
 
-    fn deserialize_newtype_struct<V: Visitor<'de>>(self, _: &'static str, v: V) -> Result<V::Value, CoerceError> {
+    fn deserialize_newtype_struct<V: Visitor<'de>>(self, _: &'static str, v: V) -> Result<V::Value, ConvertError> {
         v.visit_newtype_struct(self)
     }
 
     deserialize_through!(
-        |this, v| this.coerce(), v;
+        |this, v| this.convert(), v;
         deserialize_bool,
         deserialize_i8,
         deserialize_i16,
@@ -697,10 +697,10 @@ impl<'de> Deserializer<'de> for List<'_> {
         deserialize_ignored_any
     );
 
-    coerced_compounds!();
+    converted_compounds!();
 }
 
-impl serde::de::IntoDeserializer<'_, CoerceError> for Text<'_> {
+impl serde::de::IntoDeserializer<'_, ConvertError> for Text<'_> {
     type Deserializer = Self;
 
     fn into_deserializer(self) -> Self {
@@ -711,13 +711,13 @@ impl serde::de::IntoDeserializer<'_, CoerceError> for Text<'_> {
 /// Turns a parsed parameter into its typed value.
 ///
 /// Missing becomes `null`. That is fine for `Option` and an error for required parameters. A missing one is decoded
-/// strictly. The lenient [`Coerce`] would decode `null` as an empty list. Then a required array would pass when it
+/// strictly. The lenient [`Convert`] would decode `null` as an empty list. Then a required array would pass when it
 /// was not sent. `at` is where the parameter is in the request (`/query/limit`): a violation points to it.
 pub fn from_param<T: DeserializeOwned>(v: Option<Value>, at: &str) -> Result<T, Rejection> {
     match v {
         // Not sent: what the decoder says about `null` adds nothing.
         None => T::deserialize(Value::Null).map_err(|_not_optional| Rejection::invalid(at, "is required")),
-        Some(v) => T::deserialize(Coerce(v)).map_err(|e| refused(at, e)),
+        Some(v) => T::deserialize(Convert(v)).map_err(|e| refused(at, e)),
     }
 }
 

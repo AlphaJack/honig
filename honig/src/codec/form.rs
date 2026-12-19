@@ -5,7 +5,7 @@ use serde::de::value::StrDeserializer;
 use serde::de::{DeserializeOwned, DeserializeSeed, Deserializer, MapAccess, Visitor};
 use serde_json::{Map, Value};
 
-use crate::coerce::CoerceError;
+use crate::convert::ConvertError;
 use crate::json::push_multi;
 #[cfg(feature = "xml")]
 use crate::media::is_xml_media;
@@ -14,7 +14,7 @@ use crate::params::{Explode, Pair, QueryMedia, encode_query_value};
 use crate::scalar::scalar;
 use crate::text::{DecodeError, DecodeSide, utf8_body, utf8_text};
 use crate::{
-    ClientError, coerce::Coerce, params::Serialization, params::Shape, params::Style, params::decode_query,
+    ClientError, convert::Convert, params::Serialization, params::Shape, params::Style, params::decode_query,
     params::parse_query,
 };
 
@@ -131,12 +131,12 @@ pub fn form_decode_with<T: DeserializeOwned, S: DecodeSide>(
     types: &[(&str, &str)],
 ) -> Result<T, S::Error> {
     let fields = form_fields(body, styles, types).map_err(|e| side.fail(e))?;
-    T::deserialize(Coerce(Value::Object(fields))).map_err(|e| {
+    T::deserialize(Convert(Value::Object(fields))).map_err(|e| {
         // Tracking the pointer allocates per key. So only a body that fails is decoded again with tracking to say
         // where.
         let pointer = form_fields(body, styles, types)
             .ok()
-            .and_then(|fields| crate::path::deserialize::<_, T>(Coerce(Value::Object(fields))).err())
+            .and_then(|fields| crate::path::deserialize::<_, T>(Convert(Value::Object(fields))).err())
             .map(|(pointer, _)| pointer)
             .unwrap_or_default();
         side.fail(DecodeError::invalid(body, e).at(pointer))
@@ -203,28 +203,28 @@ fn sorted_pairs(text: &str) -> Vec<Pair<'_>> {
 }
 
 /// The fields of a form sorted by name and decoded as their object. A field once is its text. A repeated one is the
-/// list of its texts. Each goes through [`Coerce`] as a `Value` would but without the object or its keys.
+/// list of its texts. Each goes through [`Convert`] as a `Value` would but without the object or its keys.
 struct Form<'a>(Vec<Pair<'a>>);
 
 impl Form<'_> {
     /// Returns the object of the fields for a type that decodes the form as something else than an object.
-    fn object(self) -> Coerce {
+    fn object(self) -> Convert {
         let mut o = Map::new();
         for (k, v, _) in self.0 {
             push_multi(&mut o, k.into_owned(), Value::String(v.into_owned()));
         }
-        Coerce(Value::Object(o))
+        Convert(Value::Object(o))
     }
 }
 
 impl<'de> Deserializer<'de> for Form<'_> {
-    type Error = CoerceError;
+    type Error = ConvertError;
 
-    fn deserialize_any<V: Visitor<'de>>(self, v: V) -> Result<V::Value, CoerceError> {
+    fn deserialize_any<V: Visitor<'de>>(self, v: V) -> Result<V::Value, ConvertError> {
         self.deserialize_map(v)
     }
 
-    fn deserialize_map<V: Visitor<'de>>(self, v: V) -> Result<V::Value, CoerceError> {
+    fn deserialize_map<V: Visitor<'de>>(self, v: V) -> Result<V::Value, ConvertError> {
         v.visit_map(Fields { pairs: self.0.into_iter().peekable(), value: None })
     }
 
@@ -233,27 +233,27 @@ impl<'de> Deserializer<'de> for Form<'_> {
         _name: &'static str,
         _fields: &'static [&'static str],
         v: V,
-    ) -> Result<V::Value, CoerceError> {
+    ) -> Result<V::Value, ConvertError> {
         self.deserialize_map(v)
     }
 
-    fn deserialize_option<V: Visitor<'de>>(self, v: V) -> Result<V::Value, CoerceError> {
+    fn deserialize_option<V: Visitor<'de>>(self, v: V) -> Result<V::Value, ConvertError> {
         v.visit_some(self)
     }
 
-    fn deserialize_newtype_struct<V: Visitor<'de>>(self, _name: &'static str, v: V) -> Result<V::Value, CoerceError> {
+    fn deserialize_newtype_struct<V: Visitor<'de>>(self, _name: &'static str, v: V) -> Result<V::Value, ConvertError> {
         v.visit_newtype_struct(self)
     }
 
-    fn deserialize_ignored_any<V: Visitor<'de>>(self, v: V) -> Result<V::Value, CoerceError> {
+    fn deserialize_ignored_any<V: Visitor<'de>>(self, v: V) -> Result<V::Value, ConvertError> {
         v.visit_unit()
     }
 
-    fn deserialize_unit_struct<V: Visitor<'de>>(self, name: &'static str, v: V) -> Result<V::Value, CoerceError> {
+    fn deserialize_unit_struct<V: Visitor<'de>>(self, name: &'static str, v: V) -> Result<V::Value, ConvertError> {
         self.object().deserialize_unit_struct(name, v)
     }
 
-    fn deserialize_tuple<V: Visitor<'de>>(self, len: usize, v: V) -> Result<V::Value, CoerceError> {
+    fn deserialize_tuple<V: Visitor<'de>>(self, len: usize, v: V) -> Result<V::Value, ConvertError> {
         self.object().deserialize_tuple(len, v)
     }
 
@@ -262,7 +262,7 @@ impl<'de> Deserializer<'de> for Form<'_> {
         name: &'static str,
         len: usize,
         v: V,
-    ) -> Result<V::Value, CoerceError> {
+    ) -> Result<V::Value, ConvertError> {
         self.object().deserialize_tuple_struct(name, len, v)
     }
 
@@ -271,7 +271,7 @@ impl<'de> Deserializer<'de> for Form<'_> {
         name: &'static str,
         variants: &'static [&'static str],
         v: V,
-    ) -> Result<V::Value, CoerceError> {
+    ) -> Result<V::Value, ConvertError> {
         self.object().deserialize_enum(name, variants, v)
     }
 
@@ -306,9 +306,9 @@ struct Fields<'a> {
 }
 
 impl<'de> MapAccess<'de> for Fields<'_> {
-    type Error = CoerceError;
+    type Error = ConvertError;
 
-    fn next_key_seed<K: DeserializeSeed<'de>>(&mut self, seed: K) -> Result<Option<K::Value>, CoerceError> {
+    fn next_key_seed<K: DeserializeSeed<'de>>(&mut self, seed: K) -> Result<Option<K::Value>, ConvertError> {
         let Some((name, first, _)) = self.pairs.next() else { return Ok(None) };
         let mut more = vec![];
         while let Some((_, v, _)) = self.pairs.next_if(|(k, _, _)| *k == name) {
@@ -321,11 +321,11 @@ impl<'de> MapAccess<'de> for Fields<'_> {
             more.insert(0, first);
             Value::Array(more)
         });
-        seed.deserialize(StrDeserializer::<CoerceError>::new(&name)).map(Some)
+        seed.deserialize(StrDeserializer::<ConvertError>::new(&name)).map(Some)
     }
 
-    fn next_value_seed<V: DeserializeSeed<'de>>(&mut self, seed: V) -> Result<V::Value, CoerceError> {
-        seed.deserialize(Coerce(self.value.take().unwrap_or(Value::Null)))
+    fn next_value_seed<V: DeserializeSeed<'de>>(&mut self, seed: V) -> Result<V::Value, ConvertError> {
+        seed.deserialize(Convert(self.value.take().unwrap_or(Value::Null)))
     }
 }
 
@@ -392,7 +392,7 @@ mod tests {
         for (k, v, _) in parse_query(text) {
             push_multi(&mut o, k.into_owned(), Value::String(v.into_owned()));
         }
-        T::deserialize(Coerce(Value::Object(o))).map_err(|e| e.to_string())
+        T::deserialize(Convert(Value::Object(o))).map_err(|e| e.to_string())
     }
 
     #[test]
@@ -479,7 +479,7 @@ mod tests {
         encode_querystring(&mut out, &v, QueryMedia::Form);
         let raw = out.join("&");
         assert_eq!(raw, "filters=%7B%22k%22%3A%22v%22%7D&sorting=a&sorting=b");
-        let back: Advanced = serde::Deserialize::deserialize(Coerce(
+        let back: Advanced = serde::Deserialize::deserialize(Convert(
             crate::params::decode_querystring(&raw, "/querystring/q", QueryMedia::Form).unwrap().unwrap(),
         ))
         .unwrap();
