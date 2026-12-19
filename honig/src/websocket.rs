@@ -36,6 +36,7 @@ mod frame;
 pub(crate) mod handshake;
 #[cfg(feature = "hyper")]
 pub mod hyper;
+mod pointer;
 mod senders;
 #[cfg(feature = "client")]
 mod session;
