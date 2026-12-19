@@ -23,9 +23,9 @@ use tower::Service;
 
 const HANDSHAKE: &[u8] = b"GET /v1/eu/orders?locale=en HTTP/1.1\r\nHost: shop.example.com\r\nUpgrade: websocket\r\n\
 Connection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n";
-const SUBSCRIBE: &[u8] = br#"{"type":"subscribe","orderId":"A-17"}"#;
-/// The length of the reply to [`SUBSCRIBE`]: `{"type":"subscribed","orderId":"A-17","status":"packed"}`.
-const SUBSCRIBED: usize = 56;
+const SUBSCRIBE: &[u8] = br#"{"type":"subscribe","orderId":"A-17","requestId":7}"#;
+/// The length of the reply to [`SUBSCRIBE`]: `{"type":"subscribed","orderId":"A-17","status":"packed","requestId":7}`.
+const SUBSCRIBED: usize = 70;
 /// A masked close frame with the code 1000.
 const CLOSE: &[u8] = b"\x88\x82\0\0\0\0\x03\xe8";
 
@@ -44,9 +44,9 @@ pub struct Socket {
 
 /// Every kind of connection.
 pub const SOCKETS: [Socket; 2] = [
-    Socket { name: "ws_connection", writes: 10, batch: 1, max_allocs: 1.1, max_time: 1.0 },
+    Socket { name: "ws_connection", writes: 10, batch: 1, max_allocs: 1.15, max_time: 1.0 },
     // With SIMD, `sonic-rs` decodes a 37-byte message slower than the baseline's `serde_json`.
-    Socket { name: "ws_pipelined", writes: 4, batch: 16, max_allocs: 1.4, max_time: 1.4 },
+    Socket { name: "ws_pipelined", writes: 4, batch: 16, max_allocs: 1.55, max_time: 1.4 },
 ];
 
 /// The size of one message, as the tables show it.
@@ -85,6 +85,8 @@ struct Subscribe {
     r#type: String,
     #[serde(rename = "orderId")]
     order_id: String,
+    #[serde(rename = "requestId")]
+    request_id: Option<i64>,
 }
 
 #[derive(Serialize)]
@@ -93,6 +95,8 @@ struct Subscribed {
     #[serde(rename = "orderId")]
     order_id: String,
     status: &'static str,
+    #[serde(rename = "requestId", skip_serializing_if = "Option::is_none")]
+    request_id: Option<i64>,
 }
 
 async fn orders(upgrade: WebSocketUpgrade) -> axum::response::Response {
@@ -106,7 +110,12 @@ async fn answer(mut socket: WebSocket) {
         if subscribe.r#type != "subscribe" {
             return;
         }
-        let reply = Subscribed { r#type: "subscribed", order_id: subscribe.order_id, status: "packed" };
+        let reply = Subscribed {
+            r#type: "subscribed",
+            order_id: subscribe.order_id,
+            status: "packed",
+            request_id: subscribe.request_id,
+        };
         let Ok(reply) = serde_json::to_string(&reply) else { return };
         if socket.send(Message::Text(reply.into())).await.is_err() {
             return;

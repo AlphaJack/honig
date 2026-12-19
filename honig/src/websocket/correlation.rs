@@ -6,7 +6,9 @@ use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 
+use super::pointer::{pointer, unescape};
 use super::{CloseCode, CloseFrame, Message};
+use crate::member::WithMember;
 
 /// Decodes a JSON message and returns it with its correlation ID: the value at the first pointer of `at` that it has.
 ///
@@ -22,9 +24,8 @@ pub fn decode_correlated<T: DeserializeOwned>(
         Message::Binary(bytes) => bytes,
     };
     let invalid = |e: &dyn std::fmt::Display| CloseFrame::new(CloseCode::INVALID_FRAME_PAYLOAD_DATA, e.to_string());
-    let value: Value = crate::json::from_slice(bytes).map_err(|e| invalid(&e))?;
-    let id = at.iter().find_map(|at| value.pointer(at)).cloned();
-    Ok((T::deserialize(&value).map_err(|e| invalid(&e))?, id))
+    let decoded = crate::json::from_slice(bytes).map_err(|e| invalid(&e))?;
+    Ok((decoded, at.iter().find_map(|at| pointer(bytes, at))))
 }
 
 /// Encodes `reply` as JSON in a text message, with `id` at the pointer `at` when the request carried one.
@@ -34,11 +35,18 @@ pub fn decode_correlated<T: DeserializeOwned>(
 #[doc(hidden)]
 pub fn encode_correlated<T: Serialize>(reply: &T, at: &str, id: Option<Value>) -> Result<Message, CloseFrame> {
     let internal = |e: &dyn std::fmt::Display| CloseFrame::new(CloseCode::INTERNAL_ERROR, e.to_string());
-    let mut value = crate::json::to_value(reply, false).map_err(|e| internal(&e))?;
-    if let Some(id) = id {
-        set(&mut value, at, id);
-    }
-    crate::json::to_string(&value).map(Message::Text).map_err(|e| internal(&e))
+    let text = match (id, at.strip_prefix('/').filter(|name| !name.contains('/'))) {
+        (Some(id), Some(name)) => {
+            crate::json::to_string(&WithMember { value: reply, name: &unescape(name), member: &id })
+        }
+        (Some(id), None) => {
+            let mut value = crate::json::to_value(reply, false).map_err(|e| internal(&e))?;
+            set(&mut value, at, id);
+            crate::json::to_string(&value)
+        }
+        (None, _) => crate::json::to_string(reply),
+    };
+    text.map(Message::Text).map_err(|e| internal(&e))
 }
 
 /// Decodes a JSON message.
@@ -85,7 +93,7 @@ fn set(value: &mut Value, at: &str, id: Value) {
     }
     let Some((parent, key)) = at.rsplit_once('/') else { return };
     if let Some(Value::Object(object)) = value.pointer_mut(parent) {
-        object.insert(key.replace("~1", "/").replace("~0", "~"), id);
+        object.insert(unescape(key).into_owned(), id);
     }
 }
 

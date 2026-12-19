@@ -37,7 +37,10 @@ async fn orders_session<A: Api>(
     mut socket: ::honig::websocket::Socket,
 ) {
     while let Some(Ok(message)) = socket.recv().await {
-        let message = match ::honig::websocket::decode_json(message) {
+        let (message, id) = match ::honig::websocket::decode_correlated(
+            &message,
+            &["/requestId"],
+        ) {
             Ok(decoded) => decoded,
             Err(close) => {
                 socket.close(close).await;
@@ -49,7 +52,11 @@ async fn orders_session<A: Api>(
             ::honig::websocket::Close<::honig::websocket::Message>,
         > = match message {
             super::types::OrdersClientMessage::Subscribe(message) => {
-                let encode = ::honig::websocket::encode_json;
+                let encode = |reply| ::honig::websocket::encode_correlated(
+                    &reply,
+                    "/requestId",
+                    id,
+                );
                 match api.receive_subscribe(&mut connection, message).await {
                     Ok(reply) => {
                         encode(reply).map(Some).map_err(::honig::websocket::Close::from)

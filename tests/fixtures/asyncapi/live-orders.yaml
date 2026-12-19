@@ -45,13 +45,16 @@ operations:
 components:
   messages:
     Subscribe:
+      correlationId: {location: '$message.payload#/requestId'}
       payload:
         type: object
         required: [type, orderId]
         properties:
           type: {const: subscribe}
           orderId: {type: string}
+          requestId: {type: integer, description: Comes back on the reply.}
     Subscribed:
+      correlationId: {location: '$message.payload#/requestId'}
       payload:
         type: object
         required: [type, orderId, status]
@@ -59,6 +62,7 @@ components:
           type: {const: subscribed}
           orderId: {type: string}
           status: {type: string, enum: [placed, packed, shipped]}
+          requestId: {type: integer}
     Track:
       payload:
         type: object
