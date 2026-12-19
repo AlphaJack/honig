@@ -251,7 +251,6 @@ impl Problem {
 }
 
 /// Returns the error whose body is the problem, with its status and headers. A status that is no HTTP status is `500`.
-/// The generated `Problem` of an API whose description declares no error schema calls it.
 #[must_use]
 pub fn problem_error(problem: Problem) -> ApiError {
     let status = http::StatusCode::from_u16(problem.status).unwrap_or(http::StatusCode::INTERNAL_SERVER_ERROR);

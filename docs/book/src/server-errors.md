@@ -20,21 +20,21 @@ The server rejects some requests without a handler, such as one without a route 
 
 Each of these answers goes out before or without your handler:
 
-| Status | Cause |
+| Status | Rustdoc |
 |---|---|
-| `400` | The request target is not a path (`*` or the authority of a `CONNECT`); a parameter or a value of the body is missing, does not decode or breaks a constraint; or the body did not arrive |
-| `401` | No credential that the operation asks for is present, or a `verify_` method rejected it; an `http` scheme adds `WWW-Authenticate` |
-| `403` | A credential passed but lacks a scope |
-| `404` | No operation has this path |
-| `405` | The path exists but the method does not; `Allow` lists the methods |
-| `406` | `Accept` matches no media type that the response declares |
-| `412` | A handler called `req.context.preconditions` and a condition of the request, such as `If-Match`, was false |
-| `413` | The body is larger than `max_body_bytes` |
-| `415` | The `Content-Type` of the body is none that the operation declares |
-| `426` | A request to the address of a WebSocket that is no handshake; `Upgrade: websocket` asks for one |
-| `500` | A handler panicked, or its response could not be encoded |
-| `501` | No operation declares the method of the request; or the `Api` lacks the method, with `server = { allow_unimplemented = true }` |
-| `503` | A generic tower layer added with `operation_layer` failed, such as a timeout |
+| `400` | [`Rejection::InvalidTarget`](https://docs.rs/honig/latest/honig/enum.Rejection.html#variant.InvalidTarget), [`Rejection::InvalidHost`](https://docs.rs/honig/latest/honig/enum.Rejection.html#variant.InvalidHost), [`Rejection::Invalid`](https://docs.rs/honig/latest/honig/enum.Rejection.html#variant.Invalid), [`Rejection::Decode`](https://docs.rs/honig/latest/honig/enum.Rejection.html#variant.Decode), [`Rejection::Unreadable`](https://docs.rs/honig/latest/honig/enum.Rejection.html#variant.Unreadable) |
+| `401` | [`Rejection::Unauthorized`](https://docs.rs/honig/latest/honig/enum.Rejection.html#variant.Unauthorized) |
+| `403` | [`Granted`](https://docs.rs/honig/latest/honig/struct.Granted.html), [`Rejection::CrossOrigin`](https://docs.rs/honig/latest/honig/enum.Rejection.html#variant.CrossOrigin) |
+| `404` | [`Rejection::NotFound`](https://docs.rs/honig/latest/honig/enum.Rejection.html#variant.NotFound) |
+| `405` | [`Rejection::MethodNotAllowed`](https://docs.rs/honig/latest/honig/enum.Rejection.html#variant.MethodNotAllowed) |
+| `406` | [`Rejection::NotAcceptable`](https://docs.rs/honig/latest/honig/enum.Rejection.html#variant.NotAcceptable) |
+| `412` | [`Context::preconditions`](https://docs.rs/honig/latest/honig/struct.Context.html#method.preconditions) |
+| `413` | [`Rejection::PayloadTooLarge`](https://docs.rs/honig/latest/honig/enum.Rejection.html#variant.PayloadTooLarge) |
+| `415` | [`Rejection::UnsupportedMediaType`](https://docs.rs/honig/latest/honig/enum.Rejection.html#variant.UnsupportedMediaType), [`Rejection::UnsupportedEncoding`](https://docs.rs/honig/latest/honig/enum.Rejection.html#variant.UnsupportedEncoding) |
+| `426` | [`Rejection::UpgradeRequired`](https://docs.rs/honig/latest/honig/enum.Rejection.html#variant.UpgradeRequired) |
+| `500` | [`Rejection::Encode`](https://docs.rs/honig/latest/honig/enum.Rejection.html#variant.Encode), [a handler that panics](observability.md#the-span-of-a-request) |
+| `501` | [`Rejection::NotImplemented`](https://docs.rs/honig/latest/honig/enum.Rejection.html#variant.NotImplemented), an `Api` method left out with `allow_unimplemented` |
+| `503` | [`Server`](https://docs.rs/honig/latest/honig/struct.Server.html) |
 
 ## Decide whether to write `error_response()`
 
@@ -56,7 +56,7 @@ Return `Err(api::ApiError)` from code that several operations share, or from a l
 
 ## Change the default problem body
 
-`rejection.problem()` returns the default body as a typed RFC 9457 `Problem`. Its `errors` member lists one `honig::ProblemError` per invalid value: a `pointer` into the request and a `detail`. Set a member and send it with `into_response()`. The public API sends a handler's `ApiError` body as it is, and sets `instance` to the request's trace ID:
+[`RejectedRequest::problem`](https://docs.rs/honig/latest/honig/struct.RejectedRequest.html#method.problem) returns the default body: a `Problem` with one `ProblemError` per invalid value. The public API sends a handler's `ApiError` body as it is, and sets `instance` to the request's trace ID:
 
 ```rust
 {{#include ../../../examples/shop/src/public.rs:problem-instance}}

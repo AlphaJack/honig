@@ -53,7 +53,7 @@ A call returns `Err(api::ClientError)` when no declared response arrived:
 
 {{#include generated/errors.md}}
 
-`Decode`, `UnexpectedMediaType` and `UnexpectedStatus` contain the raw response body. `UnexpectedStatus` also keeps the response headers, such as `Retry-After`.
+[`ClientError`](https://docs.rs/honig/latest/honig/enum.ClientError.html) lists what each variant keeps, such as the response headers of `UnexpectedStatus`.
 
 ## Media types, conditions and links
 

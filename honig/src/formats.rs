@@ -1,7 +1,6 @@
-//! Formats whose library type accepts more than the format allows. `jiff` accepts `2024-06-19 08:30Z` as a `date-time`.
-//! `uuid` accepts `{...}` and `url` accepts a space. Generated code decodes such a value through [`read`]. The text is
-//! matched against its format as [`check_format`](crate::checks::check_format) does, then the library parses it. A
-//! server decoding a request and a client decoding a response decode alike.
+//! Formats whose library type accepts more than the format allows. Generated code decodes such a value through
+//! [`read`]. The text is matched against its format as [`check_format`](crate::checks::check_format) does, then the
+//! library parses it. A server decoding a request and a client decoding a response decode alike.
 //!
 //! [`Holds`] says where the text sits in the type: the value itself ([`Text`]) or the items of a list, the values of a
 //! map and so on. The types stay those of the library.
