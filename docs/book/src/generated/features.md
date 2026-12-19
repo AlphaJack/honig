@@ -20,4 +20,4 @@
 | `websocket` | `sha1_smol` | WebSocket (RFC 6455) sockets over any HTTP version, with no runtime: the request body brings the peer's frames and the response body takes this end's; not on wasm32, where a browser opens sockets only through its own API | Required by the description |
 | `hyper` | `hyper` | WebSocket over HTTP/1.1 under hyper or axum: `handoff` turns the upgraded connection into the bodies of the socket | For this library |
 | `xml` | `quick-xml` | XML bodies and parts | Required by the description |
-| `simd` | `sonic-rs` | SIMD for large JSON bodies with `sonic-rs` (`x86_64` and `aarch64`); UTF-8 checks, base64 and multipart boundaries use SIMD with or without it | For large JSON bodies |
+| `simd` | `sonic-rs` | SIMD for JSON bodies with `sonic-rs`, where the build enables its CPU instructions: `aarch64`, and `x86_64` with AVX2 and PCLMULQDQ | For large JSON bodies |

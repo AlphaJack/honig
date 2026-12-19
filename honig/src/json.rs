@@ -1,16 +1,18 @@
-//! The one place that parses and writes JSON text. The engine is `serde_json`, or `sonic-rs` with the `simd` feature on
-//! the targets that it has SIMD for. A value that fails to decode is decoded again by `serde_json` ([`reread`]). That
-//! says where.
+//! The one place that parses and writes JSON text, with the engine that the `simd` feature picks. A value that fails to
+//! decode is decoded again by `serde_json` ([`reread`]). That says where.
 
-#[cfg(not(all(feature = "simd", any(target_arch = "x86_64", target_arch = "aarch64"))))]
-mod plain;
-#[cfg(all(feature = "simd", any(target_arch = "x86_64", target_arch = "aarch64")))]
-mod sonic;
-
-#[cfg(not(all(feature = "simd", any(target_arch = "x86_64", target_arch = "aarch64"))))]
-use plain as imp;
-#[cfg(all(feature = "simd", any(target_arch = "x86_64", target_arch = "aarch64")))]
-use sonic as imp;
+#[cfg(all(
+    feature = "simd",
+    any(target_arch = "aarch64", all(target_arch = "x86_64", target_feature = "avx2", target_feature = "pclmulqdq"))
+))]
+#[path = "json/sonic.rs"]
+mod imp;
+#[cfg(not(all(
+    feature = "simd",
+    any(target_arch = "aarch64", all(target_arch = "x86_64", target_feature = "avx2", target_feature = "pclmulqdq"))
+)))]
+#[path = "json/plain.rs"]
+mod imp;
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};

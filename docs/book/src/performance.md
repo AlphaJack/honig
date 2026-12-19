@@ -4,14 +4,14 @@ Make a Honig server or client faster.
 
 ## Turn on the `simd` feature
 
-The `simd` feature turns on `sonic-rs` for JSON. It runs on x86_64 and aarch64 only, and selects its CPU instructions at compile time. Other targets, such as wasm32, use `serde_json`.
+The `simd` feature decodes and encodes JSON with `sonic-rs`. `sonic-rs` selects its CPU instructions at compile time, so Honig uses it only where the build enables them: on aarch64 always, on x86_64 with AVX2 and PCLMULQDQ. Elsewhere, and on other targets such as wasm32, JSON stays on `serde_json`.
 
-UTF-8 checks, base64 and quoted-printable use SIMD regardless of that feature. They select their CPU instructions when the program starts.
-
-A plain x86_64 build of `sonic-rs` uses SSE2, which every x86_64 CPU has. `RUSTFLAGS="-C target-cpu=native"` adds AVX2. aarch64 needs no flag.
+On x86_64, build with `RUSTFLAGS="-C target-cpu=native"` on the machine that runs the server, or with `RUSTFLAGS="-C target-cpu=x86-64-v3 -C target-feature=+pclmulqdq"` for a binary that runs on any CPU with AVX2. aarch64 needs no flag.
 
 > [!WARNING]
-> A binary built with `target-cpu=native` stops with an illegal instruction on a CPU without AVX2. Target the oldest CPU that you deploy to.
+> A binary built with `target-cpu=native` stops with an illegal instruction on an older CPU. Target the oldest CPU that you deploy to.
+
+UTF-8 checks, base64 and quoted-printable use SIMD regardless of that feature. They select their CPU instructions when the program starts.
 
 ## Serve the API without a router
 
