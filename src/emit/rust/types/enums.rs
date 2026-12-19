@@ -222,6 +222,9 @@ pub(super) fn union_deserialize_impl(
     u: &Union,
     memo: bool,
 ) -> TokenStream {
+    if matches!(u.mode, UnionMode::ByKind) && !u.open && !has_other(u) && !reads_added(def, u) {
+        return direct(space, n, u);
+    }
     let de = union_deserialize(space, def, u, memo);
     if memo {
         return remembered(n, u, &de);
@@ -231,6 +234,43 @@ pub(super) fn union_deserialize_impl(
             fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
                 let v = ::honig::__private::Content::exact(d)?;
                 #de
+            }
+        }
+    }
+}
+
+/// Returns `impl Deserialize` of a closed union whose branches differ by JSON kind: the branch of the value's kind
+/// decodes it straight from the deserializer, in one pass without a buffer.
+fn direct(space: &Space<'_>, n: &proc_macro2::Ident, u: &Union) -> TokenStream {
+    let (kinds, _) = kind_arms(space, u);
+    let methods = kinds.iter().flat_map(|(ks, name, vty)| {
+        let vn = ident(name);
+        let decode = match holds(space, vty) {
+            Some(h) => {
+                let t = ty(space, vty, false);
+                quote!(serde::Deserialize::deserialize(d).map(|c: ::honig::__private::formats::Validated<#t, #h>| Self::#vn(c.into_inner())))
+            }
+            None => quote!(serde::Deserialize::deserialize(d).map(Self::#vn)),
+        };
+        // The methods are named after JSON Schema's `type` keyword; `kind_arms` spreads `Any` over the kinds.
+        ks.iter().filter_map(|k| k.keyword()).map(move |k| {
+            let method = quote::format_ident!("{k}");
+            quote! {
+                fn #method<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+                    #decode
+                }
+            }
+        })
+    });
+    let keyword = union_keyword(u);
+    quote! {
+        impl<'de> ::honig::__private::ByKind<'de> for #n {
+            const KEYWORD: ::honig::__private::Keyword = #keyword;
+            #(#methods)*
+        }
+        impl<'de> serde::Deserialize<'de> for #n {
+            fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+                ::honig::__private::by_kind(d)
             }
         }
     }

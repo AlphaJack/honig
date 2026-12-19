@@ -12,6 +12,7 @@ mod base64;
 mod binary;
 mod builder;
 mod builder_typestate;
+mod by_kind;
 mod canonical;
 mod checks;
 #[cfg(feature = "client")]
@@ -164,6 +165,7 @@ pub mod __private {
     pub use crate::binary::*;
     pub use crate::builder::{Builder, parse_field};
     pub use crate::builder_typestate::{parse_unless_failed, set_value};
+    pub use crate::by_kind::{ByKind, by_kind};
     /// Library types of formats, decoded with their text checked.
     pub mod formats {
         pub use crate::formats::*;
