@@ -18,7 +18,7 @@ pub fn normalize_path(path: &str) -> Cow<'_, str> {
     if !path.contains('%') {
         return Cow::Borrowed(path);
     }
-    let hex = crate::escape::hex_digit;
+    let hex = crate::uri::hex_digit;
     let bytes = path.as_bytes();
     let mut out = String::with_capacity(path.len());
     let mut i = 0;
@@ -27,10 +27,10 @@ pub fn normalize_path(path: &str) -> Cow<'_, str> {
             && let (Some(&h), Some(&l)) = (bytes.get(i + 1), bytes.get(i + 2))
             && let (Some(h), Some(l)) = (hex(h), hex(l))
         {
-            let c = char::from(u8::try_from(h * crate::escape::HEX + l).unwrap_or(0));
+            let c = char::from(u8::try_from(h * crate::uri::HEX + l).unwrap_or(0));
             if c.is_ascii_alphanumeric() || matches!(c, '-' | '.' | '_' | '~') {
                 out.push(c);
-                i += crate::escape::PCT_ESCAPE;
+                i += crate::uri::PCT_ESCAPE;
                 continue;
             }
         }
