@@ -58,6 +58,9 @@ pub(crate) struct Builder<'a> {
     /// Pointer of a non-component schema to its converted type (memo).
     ptr_cache: BTreeMap<Pointer, Ty>,
     in_progress: BTreeSet<Pointer>,
+    /// A `$ref` with siblings being converted: its target and the siblings that constrain, to where it was met first.
+    /// Met again inside its own conversion, it is the type being built there.
+    ref_with_siblings: BTreeMap<(Pointer, String), Pointer>,
     /// Nesting depth of `ty` calls: a guard against runaway inline expansion.
     depth: usize,
     /// Objects without `additionalProperties` keep unknown keys too (config
@@ -117,6 +120,7 @@ impl<'a> Builder<'a> {
             claimed: BTreeMap::new(),
             ptr_cache: BTreeMap::new(),
             in_progress: BTreeSet::new(),
+            ref_with_siblings: BTreeMap::new(),
             depth: 0,
             keep_unknown: false,
             crates: vec![],
@@ -491,10 +495,25 @@ impl<'a> Builder<'a> {
                     merged.insert(k.as_str().to_owned(), v);
                 }
             }
+            let constraints: serde_json::Map<_, _> =
+                rest.iter().filter(|(k, _)| !annotation(k)).map(|(k, v)| (k.clone(), v.clone())).collect();
+            let key = self.doc.local_pointer(r).map(|target| (target, Value::Object(constraints).to_string()));
+            if let Some(id) =
+                key.as_ref().and_then(|k| self.ref_with_siblings.get(k)).and_then(|at| self.by_ptr.get(at))
+            {
+                return Ty::Named(*id);
+            }
             let all_of = serde_json::json!([{Keyword::Ref.as_str(): r}, Value::Object(rest)]);
             merged.insert(Keyword::AllOf.as_str().to_owned(), all_of);
             let merged = Value::Object(merged);
-            return self.ty_non_null(&merged, ptr, hint);
+            if let Some(k) = &key {
+                self.ref_with_siblings.insert(k.clone(), ptr.to_owned());
+            }
+            let ty = self.ty_non_null(&merged, ptr, hint);
+            if let Some(k) = &key {
+                self.ref_with_siblings.remove(k);
+            }
+            return ty;
         }
         // `anyOf: [{$ref: X}, {type: null}]` beside annotations is `X` that accepts `null`: the field says so, and no
         // alias of `X` is named after it.
