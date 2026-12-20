@@ -242,7 +242,7 @@ pub fn paths(size: usize) -> Vec<Path> {
             body: order_form(size),
             // A value per part: the baseline streams each part and keeps two lists.
             max_peak: 2.8,
-            ..path("multipart_fields", "POST", "/mp/orders", "*/*", ([0.55, 0.35, 0.25, 0.2], [1.15, 0.65, 0.55, 0.75]))
+            ..path("multipart_fields", "POST", "/mp/orders", "*/*", ([0.55, 0.35, 0.25, 0.2], [0.95, 0.6, 0.45, 0.45]))
         },
         Path {
             content_type: SCAN_TYPE,
