@@ -24,7 +24,7 @@
   - [Give your API one error format](server-errors.md)
   - [Add a timeout, a rate limit and CORS](layers.md)
 - [Plug in your HTTP library](adapters.md)
-- [Serve a web app on another site, behind a proxy](deploy.md)
+- [Serve behind a proxy](deploy.md)
 - [Record each request and trace it across services](observability.md)
 - [Sign in with a session cookie](login.md)
 - [Sign in with OAuth2](authorization-code.md)
