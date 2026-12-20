@@ -48,6 +48,8 @@ pub enum Kind {
     JsonPut,
     /// Hive events as server-sent events.
     Sse,
+    /// Hive events as server-sent events whose items are a union.
+    SseUnion,
     /// Hive events as JSON Lines.
     Jsonl,
     /// A shipment sent as XML and echoed.
@@ -66,6 +68,7 @@ impl Kind {
             Self::JsonGet => "json_get",
             Self::JsonPut => "json_put",
             Self::Sse => "sse",
+            Self::SseUnion => "sse_union",
             Self::Jsonl => "jsonl",
             Self::Xml => "xml",
             Self::Form => "form",
@@ -93,13 +96,14 @@ const fn trip(
 }
 
 /// Every kind of roundtrip: the kinds of path of `crate::paths`.
-pub const TRIPS: [Trip; 9] = [
+pub const TRIPS: [Trip; 10] = [
     trip(Kind::Upload, ([1.05, 1.05, 1.05, 1.05], [1.75, 1.75, 1.75, 1.75])),
     trip(Kind::MultipartB64, ([1.65, 1.65, 1.65, 1.65], [2.1, 1.9, 1.4, 1.1])),
     trip(Kind::Download, ([1.15, 1.15, 1.15, 1.15], [1.85, 1.8, 1.55, 1.05])),
     trip(Kind::JsonGet, ([1.05, 1.0, 1.0, 1.05], [1.65, 1.25, 1.1, 1.1])),
     trip(Kind::JsonPut, ([1.05, 1.0, 1.0, 1.05], [1.45, 1.2, 1.05, 1.05])),
     trip(Kind::Sse, ([1.3, 1.1, 1.05, 1.05], [1.65, 1.6, 1.6, 1.6])),
+    trip(Kind::SseUnion, ([1.4, 1.45, 1.5, 1.5], [2.4, 3.0, 3.2, 3.25])),
     trip(Kind::Jsonl, ([1.15, 1.05, 1.05, 1.05], [1.55, 1.65, 1.65, 1.7])),
     trip(Kind::Xml, ([0.6, 0.35, 0.25, 0.25], [1.15, 1.1, 1.05, 1.05])),
     trip(Kind::Form, ([1.35, 1.35, 1.35, 1.35], [1.7, 1.7, 1.7, 1.7])),
@@ -282,6 +286,10 @@ pub async fn head(c: &Head, trip: Kind) -> Result<Seen, String> {
             Streamed::Stream(items) => Seen::Hives(streamed_hives(items).await?),
             Streamed::Whole(_) => return Err("a whole response".to_owned()),
         },
+        Kind::SseUnion => match c.sse.hive_changes(crate::payload::HIVE.to_owned()).await.map_err(failed)? {
+            Streamed::Stream(items) => Seen::Hives(changed_hives(items).await?),
+            Streamed::Whole(_) => return Err("a whole response".to_owned()),
+        },
         Kind::Jsonl => match c.sse.hive_lines(crate::payload::HIVE.to_owned()).await.map_err(failed)? {
             Streamed::Stream(items) => Seen::Hives(streamed_hives(items).await?),
             Streamed::Whole(_) => return Err("a whole response".to_owned()),
@@ -335,6 +343,21 @@ async fn streamed_hives(
     items.no_reconnect().map_ok(|t| (t.hive, t.jars)).try_collect().await.map_err(|e| e.to_string())
 }
 
+/// The hives of a stream of changes: each change counts jars.
+async fn changed_hives(
+    items: honig::ItemStream<v32_sse_items::api::types::HiveChange>,
+) -> Result<Vec<(String, i64)>, String> {
+    use futures_util::TryStreamExt as _;
+    use v32_sse_items::api::types::HiveChange;
+    let changes: Vec<HiveChange> = items.no_reconnect().try_collect().await.map_err(|e| e.to_string())?;
+    (changes.into_iter())
+        .map(|change| match change {
+            HiveChange::Event(t) => Ok((t.hive, t.jars)),
+            HiveChange::Closed(t) => Err(format!("hive {} closed", t.hive)),
+        })
+        .collect()
+}
+
 fn hives<'a>(records: impl Iterator<Item = &'a [u8]>) -> Result<Seen, String> {
     let mut hives = vec![];
     for record in records {
@@ -371,6 +394,10 @@ pub async fn base(c: &Base, trip: Kind) -> Result<Seen, String> {
         }
         Kind::Sse => {
             let body = call(r, get("/sse/hives/north/stream", "text/event-stream"), 200).await?;
+            hives(body.split(|&b| b == b'\n').filter_map(|line| line.strip_prefix(b"data: ")))?
+        }
+        Kind::SseUnion => {
+            let body = call(r, get("/sse/hives/north/changes", "text/event-stream"), 200).await?;
             hives(body.split(|&b| b == b'\n').filter_map(|line| line.strip_prefix(b"data: ")))?
         }
         Kind::Jsonl => {

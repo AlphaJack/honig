@@ -43,6 +43,13 @@ impl api::Api for Hives {
     async fn hive_stream(&self, req: ops::hive_stream::Request) -> Result<ops::hive_stream::Response, api::ApiError> {
         Ok(ops::hive_stream::Response::Ok(api::Items::stream(events(&self.0, req.params.hive))))
     }
+    async fn hive_changes(
+        &self,
+        req: ops::hive_changes::Request,
+    ) -> Result<ops::hive_changes::Response, api::ApiError> {
+        let changes = events(&self.0, req.params.hive).map(types::HiveChange::from);
+        Ok(ops::hive_changes::Response::Ok(api::Items::stream(changes)))
+    }
     async fn hive_lines(&self, req: ops::hive_lines::Request) -> Result<ops::hive_lines::Response, api::ApiError> {
         Ok(ops::hive_lines::Response::Ok(api::Items::stream(events(&self.0, req.params.hive))))
     }

@@ -4,6 +4,7 @@ pub const SERVERS: &[::honig::ServerUrl] = &[];
 pub enum Operation {
     HiveStream,
     HiveLines,
+    HiveChanges,
     HiveUpdates,
     SupportStream,
     HiveBatch,
@@ -345,6 +346,154 @@ pub mod hive_lines {
                     body,
                     ::honig::Framing::JsonLines,
                 )?;
+                r
+            })
+        }
+    }
+}
+pub mod hive_changes {
+    use ::honig::__private::{
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
+        Serialization, Style, apply_auth, encode_path, new_request, new_response,
+        path_param, set_items,
+    };
+    use ::honig::http;
+    use super::super::types;
+    pub const NAME: &str = "hive_changes";
+    pub const METHOD: &str = "GET";
+    pub const PATH: &str = "/hives/{hive}/changes";
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct Params {
+        pub hive: String,
+    }
+    impl Params {
+        #[must_use]
+        pub fn new(hive: impl Into<String>) -> Self {
+            Self { hive: hive.into() }
+        }
+    }
+    pub mod builders {
+        use ::honig::__private::set_value;
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<Hive = ::honig::Unset> {
+            hive: Option<String>,
+            __state: ::core::marker::PhantomData<(Hive,)>,
+        }
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    hive: None,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
+            }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl<Hive> Params<Hive> {
+            fn with_state<HiveNext>(self) -> Params<HiveNext> {
+                Params {
+                    hive: self.hive,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Params<::honig::Unset> {
+            pub fn hive(
+                mut self,
+                value: impl Into<String>,
+            ) -> Params<::honig::Set<String>> {
+                self.hive = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl Params<::honig::Set<String>> {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    hive: set_value(self.hive),
+                }
+            }
+        }
+    }
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// One event per change of a hive, its jars counted or the hive closed.
+        Ok(::honig::Items<types::HiveChange>),
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::Ok(..) => f.write_str("status 200 (Ok)"),
+            }
+        }
+    }
+    impl std::error::Error for Response {}
+    pub type ErrorResponse = std::convert::Infallible;
+    impl Response {
+        #[must_use]
+        pub fn into_result(
+            self,
+        ) -> Result<::honig::Items<types::HiveChange>, ErrorResponse> {
+            match self {
+                Self::Ok(body) => Ok(body),
+            }
+        }
+        #[must_use]
+        pub const fn ok(body: ::honig::Items<types::HiveChange>) -> Self {
+            Self::Ok(body)
+        }
+    }
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
+    ::honig::value_arg!(String;);
+    ::honig::built_arg!(String);
+    pub fn encode_request<'p>(
+        base_url: &str,
+        p: impl IntoArg<'p, Params>,
+        credentials: &impl ClientCredentials,
+    ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
+        let p = IntoArg::into_arg(p);
+        let mut path = String::from(base_url);
+        path.push_str("/hives/");
+        path.push_str(&encode_path("hive", &p.hive, Serialization::SIMPLE)?);
+        path.push_str("/changes");
+        let query = Vec::new();
+        let mut req = new_request("GET", path, query)?;
+        req.headers_mut()
+            .append(
+                http::header::ACCEPT,
+                http::HeaderValue::from_static("text/event-stream"),
+            );
+        apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
+        Ok(req.map(|body| body.into_parts().0))
+    }
+    impl DecodeRequest for Params {
+        fn decode_request(
+            incoming: DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let DecoderInput { captures, .. } = incoming;
+            Ok(Self {
+                hive: path_param(captures, 0, Style::Simple, "/path/hive")?,
+            })
+        }
+    }
+    impl EncodeResponse for Response {
+        fn encode_response(
+            self,
+            _: usize,
+        ) -> Result<::honig::Response, ::honig::ClientError> {
+            let Self::Ok(body) = self;
+            Ok({
+                let mut r = new_response(http::StatusCode::OK);
+                set_items(&mut r, "text/event-stream", body, ::honig::Framing::Sse)?;
                 r
             })
         }

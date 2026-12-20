@@ -222,9 +222,9 @@ pub(crate) fn sse_item_of<T: DeserializeOwned, S: DecodeSide>(
     }
     if !event_shaped
         && declared.is_none()
-        && let Some(Ok(Value::Object(inner))) = data.map(|d| crate::json::from_slice::<Value>(d.as_bytes()))
-        && !inner.keys().all(|k| is_event_key(k))
-        && let Ok(item) = T::deserialize(Value::Object(inner))
+        && let Some(d) = data
+        && crate::json::from_slice::<ItemKeys>(d.as_bytes()).is_ok_and(|keys| keys.0)
+        && let Ok(item) = crate::json::from_slice::<T>(d.as_bytes())
     {
         return Ok(item);
     }
@@ -328,6 +328,30 @@ fn sse_data(block: &str) -> Option<String> {
 /// Returns a field that `text/event-stream` defines. Every parser ignores other names. `EventSource` does too.
 fn is_event_key(key: &str) -> bool {
     matches!(key, "data" | "event" | "id" | "retry")
+}
+
+/// Whether a JSON object has a key that is no field of an event: then it is a whole item. Its values are skipped.
+struct ItemKeys(bool);
+
+impl<'de> de::Deserialize<'de> for ItemKeys {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        struct V;
+        impl<'de> Visitor<'de> for V {
+            type Value = ItemKeys;
+            fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+                f.write_str("an object")
+            }
+            fn visit_map<A: de::MapAccess<'de>>(self, mut map: A) -> Result<ItemKeys, A::Error> {
+                let mut item = false;
+                while let Some(crate::tagged::Key(key)) = map.next_key()? {
+                    item |= !is_event_key(&key);
+                    map.next_value::<de::IgnoredAny>()?;
+                }
+                Ok(ItemKeys(item))
+            }
+        }
+        d.deserialize_map(V)
+    }
 }
 
 /// Returns an item type that describes the event itself. It declares fields and all of them are event fields.

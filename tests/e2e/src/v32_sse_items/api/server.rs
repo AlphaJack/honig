@@ -18,6 +18,10 @@ pub trait Api: Send + Sync + Sized + 'static {
         &self,
         req: ops::hive_lines::Request,
     ) -> impl Future<Output = Result<ops::hive_lines::Response, ApiError>> + Send;
+    fn hive_changes(
+        &self,
+        req: ops::hive_changes::Request,
+    ) -> impl Future<Output = Result<ops::hive_changes::Response, ApiError>> + Send;
     fn hive_updates(
         &self,
         req: ops::hive_updates::Request,
@@ -42,6 +46,7 @@ impl ::honig::Operation for Operation {
         match self {
             Self::HiveStream => &HIVE_STREAM_OP,
             Self::HiveLines => &HIVE_LINES_OP,
+            Self::HiveChanges => &HIVE_CHANGES_OP,
             Self::HiveUpdates => &HIVE_UPDATES_OP,
             Self::SupportStream => &SUPPORT_STREAM_OP,
             Self::HiveBatch => &HIVE_BATCH_OP,
@@ -69,21 +74,28 @@ static METHODS: &[&[(&str, Operation)]] = &[
     &[("GET", Operation::HiveTop)],
     &[("GET", Operation::HiveStream)],
     &[("GET", Operation::HiveLines)],
+    &[("GET", Operation::HiveChanges)],
     &[("GET", Operation::HiveUpdates)],
     &[("POST", Operation::SupportStream)],
 ];
 static ROUTES: &[Node] = &[
-    node(&[("hives", 1), ("support", 8)], &[], Node::NONE, Node::NONE),
+    node(&[("hives", 1), ("support", 9)], &[], Node::NONE, Node::NONE),
     node(&[("top", 3), ("batch", 2)], &[], 4, Node::NONE),
     node(&[], &[], Node::NONE, 0),
     node(&[], &[], Node::NONE, 1),
-    node(&[("lines", 6), ("stream", 5), ("updates", 7)], &[], Node::NONE, Node::NONE),
+    node(
+        &[("lines", 6), ("stream", 5), ("changes", 7), ("updates", 8)],
+        &[],
+        Node::NONE,
+        Node::NONE,
+    ),
     node(&[], &[], Node::NONE, 2),
     node(&[], &[], Node::NONE, 3),
     node(&[], &[], Node::NONE, 4),
-    node(&[], &[], 9, Node::NONE),
-    node(&[("stream", 10)], &[], Node::NONE, Node::NONE),
     node(&[], &[], Node::NONE, 5),
+    node(&[], &[], 10, Node::NONE),
+    node(&[("stream", 11)], &[], Node::NONE, Node::NONE),
+    node(&[], &[], Node::NONE, 6),
 ];
 pub struct Routes<A>(std::sync::Arc<A>);
 impl<A> std::fmt::Debug for Routes<A> {
@@ -163,6 +175,9 @@ fn dispatch<A: Api>(
         Operation::HiveLines => {
             Box::pin(call.serve(routes, Routes::api, req, hive_lines))
         }
+        Operation::HiveChanges => {
+            Box::pin(call.serve(routes, Routes::api, req, hive_changes))
+        }
         Operation::HiveUpdates => {
             Box::pin(call.serve(routes, Routes::api, req, hive_updates))
         }
@@ -207,6 +222,21 @@ async fn hive_lines<A: Api>(
     let req = req.read_body().await?;
     let req = req.decode()?;
     let done = req.call(api, A::hive_lines).await?;
+    done.encode()
+}
+static HIVE_CHANGES_OP: OperationSpec = OperationSpec {
+    produces: &["text/event-stream"],
+    ..::honig::op!(ops::hive_changes)
+};
+async fn hive_changes<A: Api>(
+    api: &A,
+    routed: Routed<'_>,
+    call: OpCall<A>,
+) -> Result<::honig::Response, Box<RejectedRequest>> {
+    let req = Arrived::new(routed, call).anonymous();
+    let req = req.read_body().await?;
+    let req = req.decode()?;
+    let done = req.call(api, A::hive_changes).await?;
     done.encode()
 }
 static HIVE_UPDATES_OP: OperationSpec = OperationSpec {
