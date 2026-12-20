@@ -30,6 +30,10 @@ pub trait Api: Send + Sync + Sized + 'static {
         &self,
         req: ops::request_quote::Request,
     ) -> impl Future<Output = Result<ops::request_quote::Response, ApiError>> + Send;
+    fn add_batch(
+        &self,
+        req: ops::add_batch::Request,
+    ) -> impl Future<Output = Result<ops::add_batch::Response, ApiError>> + Send;
     fn deploy(
         &self,
         req: ops::deploy::Request,
@@ -45,6 +49,7 @@ impl ::honig::Operation for Operation {
             Self::UploadScan => &UPLOAD_SCAN_OP,
             Self::PlaceOrder => &PLACE_ORDER_OP,
             Self::RequestQuote => &REQUEST_QUOTE_OP,
+            Self::AddBatch => &ADD_BATCH_OP,
             Self::Deploy => &DEPLOY_OP,
         }
     }
@@ -70,6 +75,7 @@ static METHODS: &[&[(&str, Operation)]] = &[
     &[("POST", Operation::UploadScan)],
     &[("POST", Operation::PlaceOrder)],
     &[("POST", Operation::RequestQuote)],
+    &[("POST", Operation::AddBatch)],
     &[("POST", Operation::Deploy)],
 ];
 static ROUTES: &[Node] = &[
@@ -77,10 +83,11 @@ static ROUTES: &[Node] = &[
         &[
             ("icons", 2),
             ("scans", 3),
-            ("deploy", 6),
+            ("deploy", 7),
             ("orders", 4),
             ("photos", 1),
             ("quotes", 5),
+            ("batches", 6),
         ],
         &[],
         Node::NONE,
@@ -92,6 +99,7 @@ static ROUTES: &[Node] = &[
     node(&[], &[], Node::NONE, 3),
     node(&[], &[], Node::NONE, 4),
     node(&[], &[], Node::NONE, 5),
+    node(&[], &[], Node::NONE, 6),
 ];
 pub struct Routes<A>(std::sync::Arc<A>);
 impl<A> std::fmt::Debug for Routes<A> {
@@ -176,6 +184,7 @@ fn dispatch<A: Api>(
         Operation::RequestQuote => {
             Box::pin(call.serve(routes, Routes::api, req, request_quote))
         }
+        Operation::AddBatch => Box::pin(call.serve(routes, Routes::api, req, add_batch)),
         Operation::Deploy => Box::pin(call.serve(routes, Routes::api, req, deploy)),
     }
 }
@@ -241,6 +250,18 @@ async fn request_quote<A: Api>(
     let req = req.read_body().await?;
     let req = req.decode()?;
     let done = req.call(api, A::request_quote).await?;
+    done.encode()
+}
+static ADD_BATCH_OP: OperationSpec = ::honig::op!(ops::add_batch);
+async fn add_batch<A: Api>(
+    api: &A,
+    routed: Routed<'_>,
+    call: OpCall<A>,
+) -> Result<::honig::Response, Box<RejectedRequest>> {
+    let req = Arrived::new(routed, call).anonymous();
+    let req = req.read_body().await?;
+    let req = req.decode()?;
+    let done = req.call(api, A::add_batch).await?;
     done.encode()
 }
 static DEPLOY_OP: OperationSpec = ::honig::op!(ops::deploy);

@@ -4052,6 +4052,12 @@ impl TryFrom<String> for CreateCustomerXTeam {
             deserialize_with = "not_null"
         )]
         pub tags: Option<Vec<String>>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "not_null"
+        )]
+        pub notes: Option<Vec<String>>,
         pub address: AddAddressBodyAddress,
     }
 }
@@ -4061,6 +4067,7 @@ impl AddAddressBody {
         Self {
             name: name.into(),
             tags: None,
+            notes: None,
             address,
         }
     }
@@ -4079,6 +4086,10 @@ impl XmlShape for AddAddressBody {
                 XmlField {
                     placement: Placement::List,
                     ..XmlField::new("tags")
+                },
+                XmlField {
+                    placement: Placement::List,
+                    ..XmlField::new("notes")
                 },
                 XmlField {
                     required: true,
@@ -10069,6 +10080,7 @@ pub mod builders {
         name: Option<String>,
         address: Option<types::AddAddressBodyAddress>,
         tags: Option<Vec<String>>,
+        notes: Option<Vec<String>>,
         __state: ::core::marker::PhantomData<(Name, Address)>,
     }
     impl AddAddressBody {
@@ -10077,6 +10089,7 @@ pub mod builders {
                 name: None,
                 address: None,
                 tags: None,
+                notes: None,
                 __state: ::core::marker::PhantomData,
             }
         }
@@ -10099,6 +10112,7 @@ pub mod builders {
                 name: self.name,
                 address: self.address,
                 tags: self.tags,
+                notes: self.notes,
                 __state: ::core::marker::PhantomData,
             }
         }
@@ -10126,6 +10140,10 @@ pub mod builders {
             self.tags = Some(value.into());
             self
         }
+        pub fn notes(mut self, value: impl Into<Vec<String>>) -> Self {
+            self.notes = Some(value.into());
+            self
+        }
     }
     impl AddAddressBody<
         ::honig::Set<String>,
@@ -10137,6 +10155,7 @@ pub mod builders {
                 name: set_value(self.name),
                 address: set_value(self.address),
                 tags: self.tags,
+                notes: self.notes,
             }
         }
     }

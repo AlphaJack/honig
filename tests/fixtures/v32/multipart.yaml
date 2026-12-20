@@ -121,6 +121,22 @@ paths:
               lines: {contentType: application/json}
       responses:
         "204": {description: Quoted.}
+  /batches:
+    post:
+      operationId: addBatch
+      requestBody:
+        required: true
+        content:
+          multipart/mixed:
+            schema:
+              type: array
+              items:
+                type: object
+                required: [sku, quantity]
+                properties: {sku: {type: string}, quantity: {type: integer}}
+            itemEncoding: {contentType: application/json}
+      responses:
+        "204": {description: Added.}
   /deploy:
     post:
       operationId: deploy

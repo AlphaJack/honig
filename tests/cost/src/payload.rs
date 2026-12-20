@@ -72,6 +72,24 @@ pub fn scan_form(raw: &[u8]) -> Bytes {
     body.into()
 }
 
+/// About the bytes of one part of [`batch_body`].
+const BATCH_PART: usize = 70;
+
+/// A `multipart/mixed` batch of about `n` bytes: one JSON line per part, its `Content-Type` in mixed case.
+pub fn batch_body(n: usize) -> Bytes {
+    let mut body = String::new();
+    for i in 0..(n / BATCH_PART).max(1) {
+        body.push_str("--batch\r\nContent-Type: Application/JSON\r\n\r\n");
+        body.push_str(&format!(r#"{{"sku": "kb-{i:04}", "quantity": {}}}"#, i % 9 + 1));
+        body.push_str("\r\n");
+    }
+    body.push_str("--batch--\r\n");
+    body.into()
+}
+
+/// The content type of [`batch_body`].
+pub const BATCH_TYPE: &str = "multipart/mixed; boundary=batch";
+
 /// The content type of [`scan_body`] and [`order_form`].
 pub const SCAN_TYPE: &str = "multipart/form-data; boundary=XyZ";
 
@@ -184,7 +202,7 @@ const DOCUMENT_RECORD: usize = 70;
 
 /// A form of an address whose `tags` and `address` fields have a style: it is small whatever the size.
 pub fn address_body() -> Bytes {
-    Bytes::from_static(b"name=Alice&tags=gift,fragile&address%5Bstreet%5D=1+Market+Square&address%5Bpostcode%5D=10115")
+    Bytes::from_static(b"name=Alice&tags=gift,fragile&notes=boxed&notes=dry&address%5Bstreet%5D=1+Market+Square&address%5Bpostcode%5D=10115")
 }
 
 /// The uid, title and price of each record of a return of about [`SIZE`] bytes, as [`return_body`] writes them.

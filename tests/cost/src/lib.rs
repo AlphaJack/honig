@@ -30,8 +30,8 @@ pub mod servers;
 pub mod websocket;
 
 use payload::{
-    FRAME, SCAN_TYPE, address_body, claim_body, document_body, manifest_body, member_body, order_body, order_form,
-    quote_form, return_body, scan_body, shipment_body, size, upload_body,
+    BATCH_TYPE, FRAME, SCAN_TYPE, address_body, batch_body, claim_body, document_body, manifest_body, member_body,
+    order_body, order_form, quote_form, return_body, scan_body, shipment_body, size, upload_body,
 };
 use servers::SECTIONS;
 
@@ -233,6 +233,13 @@ pub fn paths(size: usize) -> Vec<Path> {
             ..path("upload", "PUT", "/up/files/a", "*/*", ([0.73, 0.73, 0.73, 0.73], [1.6, 1.65, 1.65, 1.8]))
         },
         Path {
+            content_type: BATCH_TYPE,
+            body: batch_body(size),
+            // The parts and the items they decode into are held at once: the baseline decodes each part as it reads it.
+            max_peak: 2.7,
+            ..path("multipart_mixed", "POST", "/mp/batches", "*/*", ([1.05, 1.45, 1.9, 2.0], [1.9, 1.9, 1.85, 1.85]))
+        },
+        Path {
             content_type: SCAN_TYPE,
             body: scan_body(size),
             ..path("multipart_b64", "POST", "/mp/scans", "*/*", ([0.9, 0.9, 0.9, 0.9], [1.4, 1.4, 1.45, 1.25]))
@@ -294,7 +301,7 @@ pub fn paths(size: usize) -> Vec<Path> {
                 "POST",
                 "/val/customers/addresses",
                 "*/*",
-                ([1.1, 1.1, 1.1, 1.1], [1.9, 1.9, 1.9, 1.9]),
+                ([1.15, 1.15, 1.15, 1.15], [1.9, 1.9, 1.9, 1.9]),
             )
         },
         Path {
