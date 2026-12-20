@@ -68,8 +68,9 @@ struct State {
     hasher: RandomState,
     /// Each value stored, by its hash.
     values: BTreeMap<u64, Vec<Key>>,
-    /// The decision of each union for each value: the index of the branch that won, or the error.
-    decisions: BTreeMap<(TypeId, Key), Result<usize, String>>,
+    /// The decision of each union for each value: the index of the branch that won, or the error. An error made by a
+    /// trial has no text.
+    decisions: BTreeMap<(TypeId, Key), Result<usize, Option<String>>>,
     /// How many [`Memo`]s are alive: the state lives while one is.
     open: usize,
 }
@@ -150,14 +151,20 @@ impl Memo {
         })
     }
 
-    /// Returns the decision made for this value before: the index of the branch that won, or the error.
+    /// Returns the decision made for this value before: the index of the branch that won, or the error. An error a
+    /// trial recorded counts only in a trial: a decode that writes the error decides again.
     #[must_use]
     pub fn recorded(&self) -> Option<Result<usize, String>> {
-        STATE.with_borrow(|state| state.as_ref()?.decisions.get(&self.at).cloned())
+        STATE.with_borrow(|state| match state.as_ref()?.decisions.get(&self.at)? {
+            Ok(branch) => Some(Ok(*branch)),
+            Err(Some(e)) => Some(Err(e.clone())),
+            Err(None) => crate::tagged::in_trial().then(|| Err(String::new())),
+        })
     }
 
     /// Records the decision for this value.
     pub fn record(&self, decision: Result<usize, String>) {
+        let decision = decision.map_err(|e| (!crate::tagged::in_trial()).then_some(e));
         STATE.with_borrow_mut(|state| {
             if let Some(state) = state {
                 state.decisions.insert(self.at.clone(), decision);
@@ -194,6 +201,18 @@ mod tests {
         a.record(Ok(1));
         assert_eq!(Memo::open::<u8>(&inner.clone()).recorded(), Some(Ok(1)));
         assert_eq!(Memo::open::<u16>(&inner).recorded(), None, "another union decides on its own");
+    }
+
+    /// An error recorded in a trial has no text: a decode that writes the error decides again, a trial does not.
+    #[test]
+    fn an_error_of_a_trial_counts_only_in_a_trial() {
+        let v = Content::U64(1);
+        let memo = Memo::open::<u8>(&v);
+        crate::tagged::trial(|| memo.record(Err("does not match".to_owned())));
+        assert_eq!(memo.recorded(), None);
+        assert_eq!(crate::tagged::trial(|| memo.recorded()), Some(Err(String::new())));
+        memo.record(Err("matches 2 of `oneOf`".to_owned()));
+        assert_eq!(crate::tagged::trial(|| memo.recorded()), Some(Err("matches 2 of `oneOf`".to_owned())));
     }
 
     /// The decisions go with the last `Memo` of the thread.

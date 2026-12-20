@@ -226,7 +226,7 @@ impl<'de> Content<'de> {
     /// [`explain`] does, when no branch fits.
     #[must_use]
     pub fn branch<T: Deserialize<'de>>(&self) -> Option<T> {
-        let Self::Raw(text) = self else { return T::deserialize(self).ok() };
+        let Self::Raw(text) = self else { return trial(|| T::deserialize(Probe(self)).ok()) };
         crate::json::fits(text.as_bytes())
     }
 
@@ -238,6 +238,30 @@ impl<'de> Content<'de> {
         };
         crate::json::from_slice(text.as_bytes())
     }
+}
+
+thread_local! {
+    /// How many trials run on this thread: their errors have no text.
+    static TRIALS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+/// Runs `f`, a trial whose errors write no text. A union that fails inside it records that it failed, not why.
+pub(crate) fn trial<R>(f: impl FnOnce() -> R) -> R {
+    /// Ends the trial, on a panic too.
+    struct Ended;
+    impl Drop for Ended {
+        fn drop(&mut self) {
+            TRIALS.set(TRIALS.get() - 1);
+        }
+    }
+    TRIALS.set(TRIALS.get() + 1);
+    let _ended = Ended;
+    f()
+}
+
+/// Does a trial run on this thread?
+pub(crate) fn in_trial() -> bool {
+    TRIALS.get() > 0
 }
 
 /// Returns the value of raw text that is a string without an escape: it needs no engine to decode. The engine checked
@@ -270,8 +294,18 @@ pub fn explain<T: de::DeserializeOwned>(v: &Content<'_>) -> String {
 /// inside `v` where that branch fails, or "matches no variant" when no branch fits.
 pub fn no_branch<E: de::Error>(keyword: crate::Keyword, v: &Content<'_>, first: FirstFailure) -> E {
     match first {
-        Some(explain) => crate::violation::fail(keyword, explain(v)),
+        Some(explain) => crate::violation::fail(keyword, Explained(explain, v)),
         None => crate::violation::fail(keyword, "matches no variant"),
+    }
+}
+
+/// The error of the first branch that failed, found only when it is written: a union tried inside a branch of another
+/// fails with an error that says nothing, and that error writes none.
+struct Explained<'a, 'de>(fn(&Content<'_>) -> String, &'a Content<'de>);
+
+impl fmt::Display for Explained<'_, '_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&(self.0)(self.1))
     }
 }
 
@@ -948,7 +982,7 @@ impl<'de> Content<'de> {
             | Self::F64(_)
             | Self::Str(_)
             | Self::Seq(_)
-            | Self::Map(_) => T::deserialize(Probe(self)).is_ok(),
+            | Self::Map(_) => trial(|| T::deserialize(Probe(self)).is_ok()),
         }
     }
 }
@@ -1062,6 +1096,8 @@ impl<'de, E: de::Error> de::IntoDeserializer<'de, E> for KeyRef<'_, 'de, E> {
 
 #[cfg(test)]
 mod tests {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
     use assert_matches::assert_matches;
 
     use super::*;
@@ -1072,6 +1108,34 @@ mod tests {
     }
 
     const BODY: &str = r#"{"amount": 12345678901234567.89}"#;
+
+    /// How many times [`counted`] explained a failure.
+    static EXPLAINED: AtomicUsize = AtomicUsize::new(0);
+
+    /// Explains a failure and counts it.
+    fn counted(_: &Content<'_>) -> String {
+        EXPLAINED.fetch_add(1, Ordering::Relaxed);
+        "has no `sku`".to_owned()
+    }
+
+    /// A union that no value matches: it fails as one does, with [`counted`] to explain it.
+    #[derive(Debug)]
+    struct Unmatched;
+
+    impl<'de> Deserialize<'de> for Unmatched {
+        fn deserialize<D: Deserializer<'de>>(_: D) -> Result<Self, D::Error> {
+            Err(no_branch(crate::Keyword::OneOf, &Content::Null, Some(counted)))
+        }
+    }
+
+    /// A union explains its failure only for an error that says why. Tried as a branch of another, it explains none.
+    #[test]
+    fn a_union_explains_its_failure_only_for_an_error_that_says_why() {
+        assert!(Content::Map(vec![]).branch::<Unmatched>().is_none());
+        assert_eq!(EXPLAINED.load(Ordering::Relaxed), 0);
+        let e = serde_json::from_str::<Unmatched>("{}").unwrap_err();
+        assert_eq!((e.to_string(), EXPLAINED.load(Ordering::Relaxed)), ("has no `sku`".to_owned(), 1));
+    }
 
     /// A checked value inside a buffered one reads that value with every member, those its type drops included.
     #[test]
