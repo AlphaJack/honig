@@ -84,6 +84,14 @@ impl api::Api for Hives {
     async fn hive_stream(&self, req: ops::hive_stream::Request) -> Result<ops::hive_stream::Response, api::ApiError> {
         Ok(ops::hive_stream::Response::Ok(self.one_then_held(req.params.hive)))
     }
+    async fn hive_changes(
+        &self,
+        req: ops::hive_changes::Request,
+    ) -> Result<ops::hive_changes::Response, api::ApiError> {
+        let name = req.params.hive;
+        let changes = vec![hive(&name, 3).into(), types::HiveClosed::new(name, true).into()];
+        Ok(ops::hive_changes::Response::Ok(api::Items::from(changes)))
+    }
     async fn hive_lines(&self, req: ops::hive_lines::Request) -> Result<ops::hive_lines::Response, api::ApiError> {
         Ok(ops::hive_lines::Response::Ok(self.one_then_held(req.params.hive)))
     }
@@ -234,6 +242,17 @@ async fn an_event_answers_from_its_request() {
     let Ok(api::Streamed::Stream(events)) = client.support_stream(7).await else { panic!("the support events") };
     let events: Vec<_> = events.no_reconnect().map(Result::unwrap).collect().await;
     assert_eq!(events, [[("ticket".to_owned(), serde_json::json!(7))].into()]);
+}
+
+/// Each event of a stream of a union decodes as the branch its data fits.
+#[tokio::test]
+async fn each_event_of_a_union_decodes_as_its_branch() {
+    let client = api::Client::new("", api::Server::new(Hives::default()).into_service()).unwrap();
+    let Ok(api::Streamed::Stream(changes)) = client.hive_changes("north".to_owned()).await else {
+        panic!("the changes")
+    };
+    let changes: Vec<_> = changes.no_reconnect().map(Result::unwrap).collect().await;
+    assert_eq!(changes, [hive("north", 3).into(), types::HiveClosed::new("north", true).into()]);
 }
 
 /// How long a test waits for what must arrive while the server holds the next hive.

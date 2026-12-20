@@ -25,6 +25,17 @@ paths:
           content:
             application/jsonl:
               schema: {$ref: "#/components/schemas/HiveEvent"}
+  /hives/{hive}/changes:
+    get:
+      operationId: hiveChanges
+      parameters:
+        - {name: hive, in: path, required: true, schema: {type: string}}
+      responses:
+        "200":
+          description: One event per change of a hive, its jars counted or the hive closed.
+          content:
+            text/event-stream:
+              schema: {$ref: "#/components/schemas/HiveChange"}
   /hives/{hive}/updates:
     get:
       operationId: hiveUpdates
@@ -92,3 +103,13 @@ components:
       properties:
         hive: {type: string}
         jars: {type: integer}
+    HiveClosed:
+      type: object
+      required: [hive, closed]
+      properties:
+        hive: {type: string}
+        closed: {type: boolean}
+    HiveChange:
+      oneOf:
+        - $ref: "#/components/schemas/HiveEvent"
+        - $ref: "#/components/schemas/HiveClosed"

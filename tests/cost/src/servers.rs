@@ -161,6 +161,15 @@ impl v32_sse_items::api::Api for Hives {
             v32_sse_items::api::Items::stream(futures_util::stream::iter((0..items()).map(move |i| hive(&name, i))));
         Ok(v32_sse_items::api::operations::hive_stream::Response::Ok(items))
     }
+    async fn hive_changes(
+        &self,
+        req: v32_sse_items::api::operations::hive_changes::Request,
+    ) -> Result<v32_sse_items::api::operations::hive_changes::Response, v32_sse_items::api::ApiError> {
+        let name = req.params.hive;
+        let changes = (0..items()).map(move |i| hive(&name, i).into());
+        let items = v32_sse_items::api::Items::stream(futures_util::stream::iter(changes));
+        Ok(v32_sse_items::api::operations::hive_changes::Response::Ok(items))
+    }
     async fn hive_lines(
         &self,
         req: v32_sse_items::api::operations::hive_lines::Request,
@@ -881,6 +890,7 @@ pub fn baseline() -> Router {
             "/sse",
             Router::new()
                 .route("/hives/{hive}/stream", get(baseline_events))
+                .route("/hives/{hive}/changes", get(baseline_events))
                 .route("/hives/{hive}/lines", get(baseline_lines))
                 .route("/hives/{hive}/updates", get(baseline_updates)),
         )

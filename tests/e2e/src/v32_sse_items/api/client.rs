@@ -170,6 +170,72 @@ impl Client {
             .await;
         Ok(::honig::Streamed::Whole(other?))
     }
+    pub async fn hive_changes(
+        &self,
+        p: impl IntoArg<'_, ops::hive_changes::Params>,
+    ) -> Result<
+        ::honig::Streamed<
+            ::honig::ItemStream<types::HiveChange>,
+            ops::hive_changes::Response,
+        >,
+        ::honig::ClientError,
+    > {
+        let credentials = self
+            .credentials
+            .resolve(&[], ops::Operation::HiveChanges)
+            .await?;
+        let mut req = ops::hive_changes::encode_request(&self.base_url, p, &credentials)?
+            .map(::honig::Body::new);
+        propagate_trace(&mut req);
+        let limit = self.max_pattern_time;
+        let decode = move |resp: ::honig::Response| __private::limited(
+            limit,
+            async move {
+                let (head, body, _) = response_parts(resp);
+                unexpected_status(head, body)
+            },
+        );
+        let again = resendable(&req);
+        let declared = move |
+            resp,
+        | -> ::honig::BoxFuture<'static, Option<::honig::ClientError>> {
+            Box::pin(async move {
+                match decode(resp).await {
+                    Ok(r) => {
+                        ops::hive_changes::Response::into_result(r).err().map(Into::into)
+                    }
+                    Err(e) => Some(e),
+                }
+            })
+        };
+        let resp = send_streaming(&self.transport, req).await?;
+        let status = resp.status().as_u16();
+        if resp.status() == ::honig::http::StatusCode::OK {
+            check_response_media(
+                resp.status(),
+                Message::content_type(&resp),
+                None,
+                &["text/event-stream"],
+            )?;
+            let body = resp.into_body().into_stream();
+            return Ok(
+                ::honig::Streamed::Stream(
+                    (::honig::ItemStream::new(Some(status), body, ::honig::Framing::Sse)
+                        .reconnecting(self.transport.clone(), again, declared))
+                        .max_pattern_time(self.max_pattern_time)
+                        .max_item_bytes(self.max_body_bytes),
+                ),
+            );
+        }
+        let (head, body) = resp.into_parts();
+        let body = body.collect_within(self.max_body_bytes).await?;
+        let resp = ::honig::Response::from_parts(head, ::honig::Body::new(body));
+        let other: Result<ops::hive_changes::Response, ::honig::ClientError> = decode(
+                resp,
+            )
+            .await;
+        Ok(::honig::Streamed::Whole(other?))
+    }
     pub async fn hive_updates(
         &self,
         p: impl IntoArg<'_, ops::hive_updates::Params>,
