@@ -20,6 +20,7 @@ struct Store {
     icon: Mutex<Option<ops::put_icon::Params>>,
     scan: Mutex<Option<ops::upload_scan::Params>>,
     deploy: Mutex<Option<ops::deploy::Params>>,
+    batch: Mutex<Option<ops::add_batch::Params>>,
     order: Mutex<Option<ops::place_order::Params>>,
     quote: Mutex<Option<ops::request_quote::Params>>,
 }
@@ -28,6 +29,10 @@ impl api::Api for Store {
     async fn upload(&self, req: ops::upload::Request) -> Result<ops::upload::Response, api::ApiError> {
         *self.upload.lock().unwrap() = Some(req.params);
         Ok(ops::upload::Response::Created)
+    }
+    async fn add_batch(&self, req: ops::add_batch::Request) -> Result<ops::add_batch::Response, api::ApiError> {
+        *self.batch.lock().unwrap() = Some(req.params);
+        Ok(ops::add_batch::Response::NoContent)
     }
     async fn deploy(&self, req: ops::deploy::Request) -> Result<ops::deploy::Response, api::ApiError> {
         *self.deploy.lock().unwrap() = Some(req.params);
@@ -92,6 +97,20 @@ async fn a_base64_part_arrives_decoded() {
     let store = Arc::new(Store::default());
     served(&store).upload_scan(ops::upload_scan::Params::new(scan.clone())).await.unwrap();
     assert_eq!(store.scan.lock().unwrap().take().map(|p| p.body), Some(scan));
+}
+
+/// Each part of a `multipart/mixed` body is an item, whatever the case of its `Content-Type`.
+#[tokio::test]
+async fn each_part_of_a_mixed_body_is_an_item() {
+    let store = Arc::new(Store::default());
+    let body = "--b\r\nContent-Type: Application/JSON\r\n\r\n{\"sku\": \"kb-01\", \"quantity\": 2}\r\n--b--\r\n";
+    let mut req = new_request("POST", "/batches".to_owned(), vec![]).unwrap();
+    req.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("multipart/mixed; boundary=b"));
+    *req.body_mut() = Body::from(body);
+    let resp = api::Server::new(Arc::clone(&store)).into_service().handle(req).await;
+    assert_eq!(resp.status(), StatusCode::NO_CONTENT, "{}", String::from_utf8_lossy(resp.body().bytes()));
+    let items = store.batch.lock().unwrap().take().map(|p| p.body);
+    assert_eq!(items, Some(vec![types::AddBatchBodyItem::new("kb-01", 2)]));
 }
 
 /// A schemaless `multipart/form-data` body. Each part is a field of the map. Also no body at all.

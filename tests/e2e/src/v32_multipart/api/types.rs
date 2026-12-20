@@ -239,6 +239,23 @@ impl RequestQuoteBodyLinesItemQuantity {
     }
 }
 ::honig::checked_num_impls!(RequestQuoteBodyLinesItemQuantity, i64);
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct AddBatchBodyItem {
+        pub sku: String,
+        pub quantity: i64,
+    }
+}
+impl AddBatchBodyItem {
+    #[must_use]
+    pub fn new(sku: impl Into<String>, quantity: impl Into<i64>) -> Self {
+        Self {
+            sku: sku.into(),
+            quantity: quantity.into(),
+        }
+    }
+}
 pub mod builders {
     use ::honig::__private::{parse_unless_failed, set_value};
     use super::super::types;
@@ -823,6 +840,70 @@ pub mod builders {
                 quantity,
             };
             Ok(value)
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct AddBatchBodyItem<Sku = ::honig::Unset, Quantity = ::honig::Unset> {
+        sku: Option<String>,
+        quantity: Option<i64>,
+        __state: ::core::marker::PhantomData<(Sku, Quantity)>,
+    }
+    impl AddBatchBodyItem {
+        pub const fn new() -> Self {
+            Self {
+                sku: None,
+                quantity: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for AddBatchBodyItem {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::AddBatchBodyItem {
+        pub fn builder() -> AddBatchBodyItem {
+            AddBatchBodyItem::new()
+        }
+    }
+    impl<Sku, Quantity> AddBatchBodyItem<Sku, Quantity> {
+        fn with_state<SkuNext, QuantityNext>(
+            self,
+        ) -> AddBatchBodyItem<SkuNext, QuantityNext> {
+            AddBatchBodyItem {
+                sku: self.sku,
+                quantity: self.quantity,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl<Quantity> AddBatchBodyItem<::honig::Unset, Quantity> {
+        pub fn sku(
+            mut self,
+            value: impl Into<String>,
+        ) -> AddBatchBodyItem<::honig::Set<String>, Quantity> {
+            self.sku = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl<Sku> AddBatchBodyItem<Sku, ::honig::Unset> {
+        pub fn quantity(
+            mut self,
+            value: impl Into<i64>,
+        ) -> AddBatchBodyItem<Sku, ::honig::Set<i64>> {
+            self.quantity = Some(value.into());
+            self.with_state()
+        }
+    }
+    impl AddBatchBodyItem<::honig::Set<String>, ::honig::Set<i64>> {
+        #[must_use]
+        pub fn build(self) -> super::AddBatchBodyItem {
+            super::AddBatchBodyItem {
+                sku: set_value(self.sku),
+                quantity: set_value(self.quantity),
+            }
         }
     }
 }

@@ -51,6 +51,13 @@ impl v32_multipart::api::Api for Scans {
         std::hint::black_box(req.params.body.scan.bytes.len());
         Ok(v32_multipart::api::operations::upload_scan::Response::NoContent)
     }
+    async fn add_batch(
+        &self,
+        req: v32_multipart::api::operations::add_batch::Request,
+    ) -> Result<v32_multipart::api::operations::add_batch::Response, v32_multipart::api::ApiError> {
+        std::hint::black_box(req.params.body);
+        Ok(v32_multipart::api::operations::add_batch::Response::NoContent)
+    }
     async fn deploy(
         &self,
         req: v32_multipart::api::operations::deploy::Request,
@@ -388,6 +395,28 @@ pub fn generated() -> Router {
         .nest_service("/val", val_service)
 }
 
+/// The lines of a `multipart/mixed` batch: each part after its headers is one line as JSON.
+async fn baseline_batch(body: Bytes) -> StatusCode {
+    let Some(parts) = body.strip_prefix(b"--batch\r\n") else { return StatusCode::BAD_REQUEST };
+    let mut lines = vec![];
+    for part in std::str::from_utf8(parts).unwrap_or_default().split("\r\n--batch") {
+        let Some((_, json)) = part.split_once("\r\n\r\n") else { continue };
+        match sonic_rs::from_str::<BatchLine>(json) {
+            Ok(line) => lines.push((line.sku, line.quantity)),
+            Err(_) => return StatusCode::BAD_REQUEST,
+        }
+    }
+    std::hint::black_box(lines);
+    StatusCode::NO_CONTENT
+}
+
+/// A line of a batch.
+#[derive(serde::Deserialize)]
+struct BatchLine {
+    sku: String,
+    quantity: i64,
+}
+
 async fn baseline_scan(mut form: Multipart) -> StatusCode {
     let mut scanned = false;
     while let Ok(Some(field)) = form.next_field().await {
@@ -649,21 +678,22 @@ struct Member {
     tier: Tier,
 }
 
-/// The fields of the address form as their schema and encoding ask: `name`, `tags` as one comma-separated field and
-/// `address` as `address[street]` and `address[postcode]`.
+/// The fields of the address form as their schema and encoding ask: `name`, `tags` as one comma-separated field,
+/// `notes` as one field per note and `address` as `address[street]` and `address[postcode]`.
 async fn baseline_address(axum::Form(pairs): axum::Form<Vec<(String, String)>>) -> StatusCode {
-    let (mut name, mut tags, mut street, mut postcode) = (None, None, None, None);
+    let (mut name, mut tags, mut notes, mut street, mut postcode) = (None, None, vec![], None, None);
     for (k, v) in pairs {
         match k.as_str() {
             "name" => name = Some(v),
             "tags" => tags = Some(v.split(',').map(str::to_owned).collect::<Vec<_>>()),
+            "notes" => notes.push(v),
             "address[street]" => street = Some(v),
             "address[postcode]" => postcode = Some(v),
             _ => {}
         }
     }
     let (Some(name), Some(street), Some(postcode)) = (name, street, postcode) else { return StatusCode::BAD_REQUEST };
-    std::hint::black_box((name, tags, street, postcode));
+    std::hint::black_box((name, tags, notes, street, postcode));
     StatusCode::CREATED
 }
 
@@ -875,6 +905,7 @@ pub fn baseline() -> Router {
             "/mp",
             Router::new()
                 .route("/scans", post(baseline_scan))
+                .route("/batches", post(baseline_batch))
                 .route("/orders", post(baseline_order_form))
                 .route("/quotes", post(baseline_quote_form)),
         )

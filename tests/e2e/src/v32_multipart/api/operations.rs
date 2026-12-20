@@ -7,6 +7,7 @@ pub enum Operation {
     UploadScan,
     PlaceOrder,
     RequestQuote,
+    AddBatch,
     Deploy,
 }
 pub mod upload {
@@ -872,6 +873,155 @@ pub mod request_quote {
             check_media(Message::content_type(req), &["multipart/form-data"])?;
             Ok(Self {
                 body: multipart_decode(Incoming, Message::content_type(req), body)?,
+            })
+        }
+    }
+    impl EncodeResponse for Response {
+        fn encode_response(
+            self,
+            _: usize,
+        ) -> Result<::honig::Response, ::honig::ClientError> {
+            let Self::NoContent = &self;
+            Ok(new_response(http::StatusCode::NO_CONTENT))
+        }
+    }
+}
+pub mod add_batch {
+    use ::honig::__private::{
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Incoming,
+        IntoArg, Message, apply_auth, check_media, mixed_decode, mixed_encode,
+        new_request, new_response, response_parts, unexpected_status,
+    };
+    use ::honig::http;
+    use super::super::types;
+    pub const NAME: &str = "add_batch";
+    pub const METHOD: &str = "POST";
+    pub const PATH: &str = "/batches";
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct Params {
+        pub body: Vec<types::AddBatchBodyItem>,
+    }
+    impl Params {
+        #[must_use]
+        pub const fn new(body: Vec<types::AddBatchBodyItem>) -> Self {
+            Self { body }
+        }
+    }
+    pub mod builders {
+        use ::honig::__private::set_value;
+        use super::types;
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<Body = ::honig::Unset> {
+            body: Option<Vec<types::AddBatchBodyItem>>,
+            __state: ::core::marker::PhantomData<(Body,)>,
+        }
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    body: None,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
+            }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl<Body> Params<Body> {
+            fn with_state<BodyNext>(self) -> Params<BodyNext> {
+                Params {
+                    body: self.body,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Params<::honig::Unset> {
+            pub fn body(
+                mut self,
+                value: impl Into<Vec<types::AddBatchBodyItem>>,
+            ) -> Params<::honig::Set<Vec<types::AddBatchBodyItem>>> {
+                self.body = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl Params<::honig::Set<Vec<types::AddBatchBodyItem>>> {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    body: set_value(self.body),
+                }
+            }
+        }
+    }
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// Added.
+        NoContent,
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::NoContent => f.write_str("status 204 (NoContent)"),
+            }
+        }
+    }
+    impl std::error::Error for Response {}
+    pub type ErrorResponse = std::convert::Infallible;
+    impl Response {
+        #[must_use]
+        pub fn into_result(self) -> Result<(), ErrorResponse> {
+            match self {
+                Self::NoContent => Ok(()),
+            }
+        }
+    }
+    pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
+    ::honig::value_arg!(Vec<types::AddBatchBodyItem>;);
+    ::honig::built_arg!(Vec<types::AddBatchBodyItem>);
+    pub fn encode_request<'p>(
+        base_url: &str,
+        p: impl IntoArg<'p, Params>,
+        credentials: &impl ClientCredentials,
+    ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
+        let p = IntoArg::into_arg(p);
+        let mut path = String::from(base_url);
+        path.push_str("/batches");
+        let query = Vec::new();
+        let mut req = new_request("POST", path, query)?;
+        let (ct, bytes) = mixed_encode(
+            &p.body,
+            "multipart/mixed",
+            &[("*", "application/json")],
+        )?;
+        Message::set_body(&mut req, ct, bytes);
+        apply_auth(&mut req, credentials.values(), &[], credentials.with())?;
+        Ok(req.map(|body| body.into_parts().0))
+    }
+    pub fn decode_response(
+        resp: http::Response<::honig::Bytes>,
+    ) -> Result<Response, ::honig::ClientError> {
+        let (head, body, _) = response_parts(resp);
+        if head.status == http::StatusCode::NO_CONTENT {
+            Ok(Response::NoContent)
+        } else {
+            unexpected_status(head, body)
+        }
+    }
+    impl DecodeRequest for Params {
+        fn decode_request(
+            incoming: DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let DecoderInput { request: req, body, .. } = incoming;
+            check_media(Message::content_type(req), &["multipart/mixed"])?;
+            Ok(Self {
+                body: mixed_decode(Incoming, Message::content_type(req), body, None)?,
             })
         }
     }

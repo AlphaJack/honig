@@ -139,6 +139,18 @@ impl Client {
             )
             .await
     }
+    pub async fn add_batch(
+        &self,
+        p: impl IntoArg<'_, ops::add_batch::Params>,
+    ) -> Result<ops::add_batch::Response, ::honig::ClientError> {
+        let encode = |credentials: &Credentials| ops::add_batch::encode_request(
+            &self.base_url,
+            p,
+            credentials,
+        );
+        self.call(&[], ops::Operation::AddBatch, encode, ops::add_batch::decode_response)
+            .await
+    }
     pub async fn deploy(
         &self,
         p: impl IntoArg<'_, ops::deploy::Params>,
