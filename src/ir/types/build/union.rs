@@ -261,10 +261,12 @@ impl Builder<'_> {
     }
 
     /// Returns whether each branch of the union in `s` takes in the keywords `beside` it: they are object keywords that
-    /// [`Self::sibling_union`] distributes. Then every value that the type decodes meets them already.
+    /// [`Self::sibling_union`] distributes. Then every value that the type decodes meets them already. A branch stores
+    /// the names that `patternProperties` allows for the check of `s` to judge, so they are not met.
     pub(super) fn in_every_branch(&self, s: &Value, beside: &Value, at: &Pointer) -> bool {
-        beside.as_object().is_some_and(|b| b.keys().all(|k| distributed_keyword(k)))
-            && s.as_object().and_then(|o| self.sibling_union(o, at)).is_some()
+        beside.as_object().is_some_and(|b| {
+            b.keys().all(|k| distributed_keyword(k) && Keyword::of(k) != Some(Keyword::PatternProperties))
+        }) && s.as_object().and_then(|o| self.sibling_union(o, at)).is_some()
     }
 
     /// Returns the name of the type of the subschema at `at`: the nearest type that holds it, then the keywords on the
@@ -796,16 +798,22 @@ pub(super) fn branch_ref(b: &Value) -> Option<&str> {
     })
 }
 
-/// Returns the object keywords of a schema that apply beside its `allOf` or union: `type`, `properties`, `required` and
-/// `additionalProperties`. `None` when it has no properties or requirements of its own.
 /// Returns whether `key` is an object keyword that applies to every branch of a union beside it.
 fn distributed_keyword(key: &str) -> bool {
     matches!(
         Keyword::of(key),
-        Some(Keyword::Type | Keyword::Properties | Keyword::Required | Keyword::AdditionalProperties)
+        Some(
+            Keyword::Type
+                | Keyword::Properties
+                | Keyword::PatternProperties
+                | Keyword::Required
+                | Keyword::AdditionalProperties
+        )
     )
 }
 
+/// Returns the object keywords of a schema that apply beside its `allOf` or union, as [`distributed_keyword`] says.
+/// `None` when it has no properties or requirements of its own.
 pub(super) fn own_object_keywords(o: Option<&serde_json::Map<String, Value>>) -> Option<Value> {
     let o = o?;
     let has = |k: Keyword| match o.keyword(k) {
