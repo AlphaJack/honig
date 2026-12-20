@@ -77,4 +77,4 @@ The test builds the client on the stub and calls the code under test:
 
 TLS comes from your own `reqwest` or `ureq` dependency, whose default is rustls. [`ReqwestTransport`](https://docs.rs/honig/latest/honig/struct.ReqwestTransport.html) and [`UreqTransport`](https://docs.rs/honig/latest/honig/struct.UreqTransport.html) explain what a crate without their default features needs.
 
-Next: [serve a web app on another site, behind a proxy](deploy.md).
+Next: [serve behind a proxy](deploy.md).

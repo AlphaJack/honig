@@ -1,10 +1,10 @@
-# Serve a web app on another site, behind a proxy
+# Serve behind a proxy
 
-In this example we serve the API for a web app on another site, with gzip both ways and a limit on the body. The rest of the page lists what a proxy that ends TLS in front of the server must do for it.
+In this example we serve the API with gzip both ways and a limit on the body. The rest of the page lists what a proxy that ends TLS in front of the server must do for it.
 
 ## Run it
 
-The program sends a browser's preflight from two sites, then two uploads compressed with gzip to a server with a body limit:
+The program sends two uploads compressed with gzip to a server with a body limit:
 
 ```console
 {{#include generated/run/deploy.console}}
@@ -25,13 +25,6 @@ The program sends a browser's preflight from two sites, then two uploads compres
 ## Client certificates through the proxy
 
 For `mutualTLS` the proxy verifies the certificate against your clients' CA and reports the result in headers, such as `X-Client-Verify`, which the `verify_` method of [Verify a client certificate](authentication.md#verify-a-client-certificate) checks. The proxy also adds a secret that only it and the server know, such as `X-Proxy-Secret`, and removes any copy of these headers that the client sent. Without the secret a client that reaches the server another way could vouch for itself. It also lets a client without a certificate connect, for the operations that other schemes protect.
-
-## A web app on another site
-
-A web app at `https://app.example.com` that calls the API at `https://api.example.com` signs in with the session cookie. A browser sends that cookie across sites only when both allow it:
-
-- The cookie has `SameSite=None; Secure`. `SameSite=Lax` or `Strict` keeps it to requests from the API's site.
-- The answer allows credentials for the web app's origin. `CorsLayer::permissive()` answers `*`, which a browser does not accept with credentials, so list the origins, as [the program](#the-program) does.
 
 ## Large uploads
 
