@@ -820,6 +820,23 @@ impl Client {
             )
             .await
     }
+    pub async fn filter_orders(
+        &self,
+        p: impl IntoArg<'_, ops::filter_orders::Params>,
+    ) -> Result<ops::filter_orders::Response, ::honig::ClientError> {
+        let encode = |credentials: &Credentials| ops::filter_orders::encode_request(
+            &self.base_url,
+            p,
+            credentials,
+        );
+        self.call(
+                ops::SECURITY_0,
+                ops::Operation::FilterOrders,
+                encode,
+                ops::filter_orders::decode_response,
+            )
+            .await
+    }
     pub async fn search(
         &self,
         p: impl IntoArg<'_, ops::search::Params>,

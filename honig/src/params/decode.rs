@@ -319,10 +319,11 @@ pub fn empty_value(v: Option<Value>, empty: EmptyValue) -> Option<Value> {
     }
 }
 
-/// Parses the whole query string (3.2 `in: querystring`). A text one is the query string as it arrived.
+/// Parses the whole query string (3.2 `in: querystring`). A text one is the query string as it arrived, a JSON one its
+/// text for [`from_json_param`].
 ///
 /// # Errors
-/// A JSON query string does not parse.
+/// The query string is not percent-encoded UTF-8.
 pub fn decode_querystring(raw_query: &str, at: &str, media: QueryMedia) -> Result<Option<Value>, Rejection> {
     if raw_query.is_empty() {
         return Ok(None);
@@ -335,12 +336,10 @@ pub fn decode_querystring(raw_query: &str, at: &str, media: QueryMedia) -> Resul
             }
             Ok(Some(Value::Object(o)))
         }
-        QueryMedia::Json => {
-            let text = pct_decode(raw_query).ok_or_else(|| malformed(at))?;
-            crate::json::from_str(&text).map(Some).map_err(|e| refused(at, e))
-        }
         QueryMedia::Text => Ok(Some(Value::String(raw_query.to_owned()))),
-        QueryMedia::AsIs => pct_decode(raw_query).map(|s| Some(Value::String(s))).ok_or_else(|| malformed(at)),
+        QueryMedia::Json | QueryMedia::AsIs => {
+            pct_decode(raw_query).map(|s| Some(Value::String(s))).ok_or_else(|| malformed(at))
+        }
     }
 }
 
@@ -811,8 +810,12 @@ mod tests {
     /// A JSON query string that does not parse is an error at its pointer, not an absent parameter.
     #[test]
     fn a_json_query_string_that_does_not_parse_is_refused() {
-        assert!(super::decode_querystring("%7B", "/querystring/q", QueryMedia::Json).is_err());
-        assert_eq!(super::decode_querystring("%7B%7D", "/querystring/q", QueryMedia::Json), Ok(Some(json!({}))));
+        let decode = |raw: &str| {
+            let text = super::decode_querystring(raw, "/querystring/q", QueryMedia::Json)?;
+            super::from_json_param::<serde_json::Value>(text, "/querystring/q")
+        };
+        assert!(decode("%7B").is_err());
+        assert_eq!(decode("%7B%7D"), Ok(json!({})));
     }
 
     #[test]
