@@ -637,6 +637,13 @@ pub(crate) const PATHS: &[Path] = &[
         },
     },
     Path {
+        name: "sse_decode_text",
+        prepare: |size| {
+            let body = built(__private::sse_encode(&vec![MIXED; size.div_ceil(MIXED.len())]));
+            (body.len(), on(body, |b| __private::sse_decode::<String, _>(None, b)))
+        },
+    },
+    Path {
         name: "jsonl_stream",
         prepare: |size| {
             let body = built(__private::jsonl_encode(&items(size)));
@@ -776,6 +783,13 @@ pub(crate) const PATHS: &[Path] = &[
         prepare: |size| {
             let text = mixed(size);
             (text.len(), on(text, |t| __private::text_encode(t)))
+        },
+    },
+    Path {
+        name: "text_encode_as",
+        prepare: |size| {
+            let text = mixed(size);
+            (text.len(), on(text, |t| __private::text_encode_as(t)))
         },
     },
     Path {
