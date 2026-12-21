@@ -583,7 +583,7 @@ macro_rules! converted_compounds {
 }
 
 /// The deserializer of [`from_text`].
-struct Text<'a>(Cow<'a, str>);
+pub(crate) struct Text<'a>(pub(crate) Cow<'a, str>);
 
 impl Text<'_> {
     fn convert(self) -> Convert {
@@ -616,6 +616,10 @@ impl<'de> Deserializer<'de> for Text<'_> {
         v.visit_some(self)
     }
 
+    fn deserialize_identifier<V: Visitor<'de>>(self, v: V) -> Result<V::Value, ConvertError> {
+        v.visit_str(&self.0)
+    }
+
     deserialize_through!(
         |this, v| this.convert(), v;
         deserialize_any,
@@ -629,7 +633,6 @@ impl<'de> Deserializer<'de> for Text<'_> {
         deserialize_unit,
         deserialize_seq,
         deserialize_map,
-        deserialize_identifier,
         deserialize_ignored_any
     );
 

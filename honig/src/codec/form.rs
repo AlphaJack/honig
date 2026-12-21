@@ -1,12 +1,12 @@
 //! `application/x-www-form-urlencoded` bodies.
 
-use serde::Serialize;
-use serde::de::value::StrDeserializer;
-use serde::de::{DeserializeOwned, DeserializeSeed, Deserializer, MapAccess, Visitor};
-use serde_json::{Map, Value};
+use std::borrow::Cow;
 
-use crate::convert::ConvertError;
-use crate::json::push_multi;
+use serde::Serialize;
+use serde::de::{DeserializeOwned, IgnoredAny};
+use serde_json::Value;
+
+use super::part_value::PartValue;
 #[cfg(feature = "xml")]
 use crate::media::is_xml_media;
 use crate::media::json_type;
@@ -14,8 +14,7 @@ use crate::params::{Explode, Pair, QueryMedia, encode_query_value};
 use crate::scalar::scalar;
 use crate::text::{DecodeError, DecodeSide, utf8_body, utf8_text};
 use crate::{
-    ClientError, convert::Convert, params::Serialization, params::Shape, params::Style, params::decode_query,
-    params::parse_query,
+    ClientError, params::Serialization, params::Shape, params::Style, params::decode_query, params::parse_query,
 };
 
 /// Returns the text of a form field in its `encoding.contentType`. That is XML elements or JSON or else
@@ -30,25 +29,18 @@ fn form_field_text(v: &Value, media: Option<&str>) -> Result<String, ClientError
     }
 }
 
-/// Returns the reverse of [`form_field_text`] on a decoded field (a string or one per repeated key).
+/// Returns the reverse of [`form_field_text`] on a styled field (a string or a list of them).
 fn typed_field(field: &mut Value, media: &str) -> Result<(), String> {
-    let read = |s: &str| -> Result<Value, String> {
-        match media {
-            #[cfg(feature = "xml")]
-            xml if is_xml_media(xml) => crate::codec::xml::tree::xml_fields_value(s),
-            json if json_type(json) => crate::json::from_str(s).map_err(|e| e.to_string()),
-            _ => Ok(Value::String(s.to_owned())),
-        }
-    };
     match field {
-        Value::String(s) => *field = read(s)?,
-        Value::Array(items) => {
-            for item in items.iter_mut() {
-                if let Value::String(s) = item {
-                    *item = read(s)?;
-                }
+        Value::String(s) => {
+            *field = match media {
+                #[cfg(feature = "xml")]
+                xml if is_xml_media(xml) => crate::codec::xml::tree::xml_fields_value(s)?,
+                json if json_type(json) => crate::json::from_str(s).map_err(|e| e.to_string())?,
+                _ => return Ok(()),
             }
         }
+        Value::Array(items) => items.iter_mut().try_for_each(|item| typed_field(item, media))?,
         Value::Null | Value::Bool(_) | Value::Number(_) | Value::Object(_) => {}
     }
     Ok(())
@@ -130,47 +122,59 @@ pub fn form_decode_with<T: DeserializeOwned, S: DecodeSide>(
     styles: &[(&'static str, Style, Shape, Explode)],
     types: &[(&str, &str)],
 ) -> Result<T, S::Error> {
-    let fields = form_fields(body, styles, types).map_err(|e| side.fail(e))?;
-    T::deserialize(Convert(Value::Object(fields))).map_err(|e| {
-        let pointer = form_fields(body, styles, types)
-            .ok()
-            .and_then(|fields| crate::path::deserialize::<_, T>(Convert(Value::Object(fields))).err())
-            .map(|(pointer, _)| pointer)
-            .unwrap_or_default();
-        side.fail(DecodeError::invalid(body, e).at(pointer))
-    })
+    let mut pairs = sorted_pairs(utf8_text(side, body)?);
+    let fields = form_fields(body, &mut pairs, styles, types).map_err(|e| side.fail(e))?;
+    T::deserialize(fields).or_else(|_| form_redecode(body, styles, types)).map_err(|e| side.fail(e))
 }
 
-/// Returns the fields of a form body as an object: styled fields decode like query parameters, typed ones in their
-/// media type. Errors: a styled field or a typed one does not decode.
-fn form_fields(
+/// Decodes a form body that failed again, to say where and why: tracking the pointer allocates per key.
+/// Errors: a field is not in its type or the fields do not fit `T`.
+fn form_redecode<T: DeserializeOwned>(
     body: &[u8],
     styles: &[(&'static str, Style, Shape, Explode)],
     types: &[(&str, &str)],
-) -> Result<Map<String, Value>, DecodeError> {
-    let text = utf8_body(body)?;
-    let pairs = parse_query(text);
-    let mut o = Map::new();
-    for (name, style, shape, explode) in styles {
-        if let Some(v) =
-            decode_query(&pairs, name, "", *style, *shape, *explode).map_err(|e| field_err(body, name, &e))?
+) -> Result<T, DecodeError> {
+    let mut pairs = sorted_pairs(utf8_body(body).unwrap_or_default());
+    for (name, value, _) in &pairs {
+        if types.iter().any(|(prop, media)| prop == name && json_type(media))
+            && let Err(e) = crate::json::from_str::<IgnoredAny>(value)
         {
-            o.insert((*name).to_owned(), v);
+            return Err(DecodeError::malformed(body, e));
+        }
+    }
+    let fields = form_fields(body, &mut pairs, styles, types)?.explained();
+    crate::path::deserialize(fields).map_err(|(pointer, e)| DecodeError::invalid(body, e).at(pointer))
+}
+
+/// Returns the fields of a form from its sorted `pairs`: styled fields decode like query parameters, typed ones in their
+/// media type. A field that is a JSON object is lent. Errors: a styled field or an XML one does not decode.
+fn form_fields<'p>(
+    body: &[u8],
+    pairs: &'p mut [Pair<'_>],
+    styles: &[(&'static str, Style, Shape, Explode)],
+    types: &[(&str, &str)],
+) -> Result<PartValue<'p>, DecodeError> {
+    let mut fields = vec![];
+    for (name, style, shape, explode) in styles {
+        let decoded = decode_query(pairs, name, "", *style, *shape, *explode).map_err(|e| field_err(body, name, &e))?;
+        if let Some(mut v) = decoded {
+            if let Some((_, media)) = types.iter().find(|(prop, _)| prop == name) {
+                typed_field(&mut v, media).map_err(|e| DecodeError::malformed(body, e))?;
+            }
+            fields.push((Cow::Borrowed(*name), PartValue::Value(v)));
         }
     }
     let styled =
         |k: &str| styles.iter().any(|(n, ..)| k == *n || k.strip_prefix(*n).is_some_and(|r| r.starts_with('[')));
-    for (k, v, _) in pairs {
-        if !styled(&k) {
-            push_multi(&mut o, k.into_owned(), Value::String(v.into_owned()));
+    for (name, value, _) in pairs.iter_mut().filter(|(name, ..)| !styled(name)) {
+        let media = types.iter().find(|(prop, _)| prop == name).map(|(_, media)| *media);
+        let value = field_value(value, media).map_err(|e| DecodeError::malformed(body, e))?;
+        match fields.last_mut() {
+            Some((last, first)) if *last == *name => first.repeat(value),
+            _ => fields.push((Cow::Borrowed(&**name), value)),
         }
     }
-    for (prop, media) in types {
-        if let Some(field) = o.get_mut(*prop) {
-            typed_field(field, media).map_err(|e| DecodeError::malformed(body, e))?;
-        }
-    }
-    Ok(o)
+    Ok(PartValue::Named(fields))
 }
 
 /// Returns the error of the form field `name` that does not decode: it is at `/name` in the body.
@@ -181,14 +185,21 @@ fn field_err(body: &[u8], name: &str, e: &crate::Rejection) -> DecodeError {
 
 /// Decodes an `application/x-www-form-urlencoded` body.
 pub fn form_decode<T: DeserializeOwned, S: DecodeSide>(side: S, body: &[u8]) -> Result<T, S::Error> {
-    let text = utf8_text(side, body)?;
-    T::deserialize(Form(sorted_pairs(text))).map_err(|e| {
-        // Read again with tracking only once it failed, to say where: tracking allocates per key.
-        let pointer = crate::path::deserialize::<_, T>(Form(sorted_pairs(text)))
-            .err()
-            .map(|(pointer, _)| pointer)
-            .unwrap_or_default();
-        side.fail(DecodeError::invalid(body, e).at(pointer))
+    form_decode_with(side, body, &[], &[])
+}
+
+/// Returns the value of a form field in its `encoding.contentType`. A JSON object or a field declared JSON is lent.
+/// Any other text is moved out of `text`. Errors: an XML field does not parse.
+#[cfg_attr(not(feature = "xml"), expect(clippy::unnecessary_wraps, reason = "only an XML field can fail"))]
+fn field_value<'p>(text: &'p mut Cow<'_, str>, media: Option<&str>) -> Result<PartValue<'p>, String> {
+    let whole = media.is_some_and(json_type);
+    Ok(match media {
+        #[cfg(feature = "xml")]
+        Some(xml) if is_xml_media(xml) => PartValue::Value(crate::codec::xml::tree::xml_fields_value(text)?),
+        _ if whole || text.trim_start().starts_with('{') => {
+            PartValue::Json { text: text.as_bytes(), whole, explain: false }
+        }
+        _ => PartValue::Text(std::mem::take(text)),
     })
 }
 
@@ -198,133 +209,6 @@ fn sorted_pairs(text: &str) -> Vec<Pair<'_>> {
     let mut pairs = parse_query(text);
     pairs.sort_by(|a, b| a.0.cmp(&b.0));
     pairs
-}
-
-/// The fields of a form sorted by name and decoded as their object. A field once is its text. A repeated one is the
-/// list of its texts. Each goes through [`Convert`] as a `Value` would but without the object or its keys.
-struct Form<'a>(Vec<Pair<'a>>);
-
-impl Form<'_> {
-    /// Returns the object of the fields for a type that decodes the form as something else than an object.
-    fn object(self) -> Convert {
-        let mut o = Map::new();
-        for (k, v, _) in self.0 {
-            push_multi(&mut o, k.into_owned(), Value::String(v.into_owned()));
-        }
-        Convert(Value::Object(o))
-    }
-}
-
-impl<'de> Deserializer<'de> for Form<'_> {
-    type Error = ConvertError;
-
-    fn deserialize_any<V: Visitor<'de>>(self, v: V) -> Result<V::Value, ConvertError> {
-        self.deserialize_map(v)
-    }
-
-    fn deserialize_map<V: Visitor<'de>>(self, v: V) -> Result<V::Value, ConvertError> {
-        v.visit_map(Fields { pairs: self.0.into_iter().peekable(), value: None })
-    }
-
-    fn deserialize_struct<V: Visitor<'de>>(
-        self,
-        _name: &'static str,
-        _fields: &'static [&'static str],
-        v: V,
-    ) -> Result<V::Value, ConvertError> {
-        self.deserialize_map(v)
-    }
-
-    fn deserialize_option<V: Visitor<'de>>(self, v: V) -> Result<V::Value, ConvertError> {
-        v.visit_some(self)
-    }
-
-    fn deserialize_newtype_struct<V: Visitor<'de>>(self, _name: &'static str, v: V) -> Result<V::Value, ConvertError> {
-        v.visit_newtype_struct(self)
-    }
-
-    fn deserialize_ignored_any<V: Visitor<'de>>(self, v: V) -> Result<V::Value, ConvertError> {
-        v.visit_unit()
-    }
-
-    fn deserialize_unit_struct<V: Visitor<'de>>(self, name: &'static str, v: V) -> Result<V::Value, ConvertError> {
-        self.object().deserialize_unit_struct(name, v)
-    }
-
-    fn deserialize_tuple<V: Visitor<'de>>(self, len: usize, v: V) -> Result<V::Value, ConvertError> {
-        self.object().deserialize_tuple(len, v)
-    }
-
-    fn deserialize_tuple_struct<V: Visitor<'de>>(
-        self,
-        name: &'static str,
-        len: usize,
-        v: V,
-    ) -> Result<V::Value, ConvertError> {
-        self.object().deserialize_tuple_struct(name, len, v)
-    }
-
-    fn deserialize_enum<V: Visitor<'de>>(
-        self,
-        name: &'static str,
-        variants: &'static [&'static str],
-        v: V,
-    ) -> Result<V::Value, ConvertError> {
-        self.object().deserialize_enum(name, variants, v)
-    }
-
-    deserialize_through!(
-        |this, v| this.object(), v;
-        deserialize_bool,
-        deserialize_i8,
-        deserialize_i16,
-        deserialize_i32,
-        deserialize_i64,
-        deserialize_u8,
-        deserialize_u16,
-        deserialize_u32,
-        deserialize_u64,
-        deserialize_f32,
-        deserialize_f64,
-        deserialize_char,
-        deserialize_str,
-        deserialize_string,
-        deserialize_bytes,
-        deserialize_byte_buf,
-        deserialize_unit,
-        deserialize_seq,
-        deserialize_identifier
-    );
-}
-
-/// The fields of a form one name at a time. The run of pairs with that name is its value.
-struct Fields<'a> {
-    pairs: std::iter::Peekable<std::vec::IntoIter<Pair<'a>>>,
-    value: Option<Value>,
-}
-
-impl<'de> MapAccess<'de> for Fields<'_> {
-    type Error = ConvertError;
-
-    fn next_key_seed<K: DeserializeSeed<'de>>(&mut self, seed: K) -> Result<Option<K::Value>, ConvertError> {
-        let Some((name, first, _)) = self.pairs.next() else { return Ok(None) };
-        let mut more = vec![];
-        while let Some((_, v, _)) = self.pairs.next_if(|(k, _, _)| *k == name) {
-            more.push(Value::String(v.into_owned()));
-        }
-        let first = Value::String(first.into_owned());
-        self.value = Some(if more.is_empty() {
-            first
-        } else {
-            more.insert(0, first);
-            Value::Array(more)
-        });
-        seed.deserialize(StrDeserializer::<ConvertError>::new(&name)).map(Some)
-    }
-
-    fn next_value_seed<V: DeserializeSeed<'de>>(&mut self, seed: V) -> Result<V::Value, ConvertError> {
-        seed.deserialize(Convert(self.value.take().unwrap_or(Value::Null)))
-    }
 }
 
 /// Encodes a whole query string from one value (3.2 `in: querystring`).
@@ -360,7 +244,11 @@ pub fn encode_querystring(out: &mut Vec<String>, v: &Value, media: QueryMedia) {
 
 #[cfg(test)]
 mod tests {
+    use serde_json::Map;
+
     use super::*;
+    use crate::convert::Convert;
+    use crate::json::push_multi;
 
     /// A form writes the fields in their order, a list as one pair per item, and leaves out a `None`. A value that does
     /// not encode is an error, not an empty form.
@@ -534,6 +422,52 @@ mod tests {
         ];
         let decoded: Order = form_decode_styled(None, &body, &styles).unwrap();
         assert_eq!(decoded, order);
+    }
+
+    #[derive(Debug, PartialEq, serde::Deserialize)]
+    struct Line {
+        qty: u32,
+    }
+
+    /// An object in a field is JSON, so a string in it is no number. The error points into the field.
+    #[test]
+    fn an_object_in_a_field_decodes_as_json() {
+        #[derive(Debug, PartialEq, serde::Deserialize)]
+        struct Order {
+            line: Line,
+        }
+        let decode = |body: &[u8], types| form_decode_with::<Order, _>(None, body, &[], types);
+        for types in [&[][..], &[("line", "application/json")][..]] {
+            assert_eq!(decode(b"line=%7B%22qty%22%3A3.0%7D", types).unwrap(), Order { line: Line { qty: 3 } });
+            let refused = form_redecode::<Order>(b"line=%7B%22qty%22%3A%223%22%7D", &[], types).unwrap_err();
+            let refused = crate::text::Incoming.fail(refused);
+            assert_eq!(refused.violations()[0].instance_location, "/body/line/qty", "{types:?}");
+        }
+    }
+
+    /// A field sent more than once is a list, one JSON object each, and a field sent once is a list of one.
+    #[test]
+    fn repeated_json_fields_are_a_list() {
+        #[derive(Debug, PartialEq, serde::Deserialize)]
+        struct Order {
+            lines: Vec<Line>,
+        }
+        let qty = |body: &[u8]| {
+            let order: Order = form_decode(None, body).unwrap();
+            order.lines.into_iter().map(|l| l.qty).collect::<Vec<_>>()
+        };
+        assert_eq!(qty(b"lines=%7B%22qty%22%3A1%7D"), [1]);
+        assert_eq!(qty(b"lines=%7B%22qty%22%3A1%7D&lines=%7B%22qty%22%3A2%7D"), [1, 2]);
+    }
+
+    /// Text that looks like JSON stays the text of a string field.
+    #[test]
+    fn json_text_in_a_text_field_is_its_text() {
+        let note = |body: &[u8]| form_decode::<std::collections::BTreeMap<String, String>, _>(None, body).unwrap();
+        assert_eq!(note(b"note=%7Burgent%7D")["note"], "{urgent}");
+        let tags = |body: &[u8]| form_decode::<std::collections::BTreeMap<String, Vec<String>>, _>(None, body).unwrap();
+        assert_eq!(tags(b"tags=%5Burgent%5D")["tags"], ["[urgent]"]);
+        assert_eq!(tags(b"tags=%7Burgent%7D")["tags"], ["{urgent}"]);
     }
 
     /// A field of a media type that is not JSON is its plain text, not a JSON string.

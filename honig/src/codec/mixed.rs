@@ -1,5 +1,7 @@
 //! Positional `multipart/*` bodies (`multipart/mixed` and the like): one part per array item.
 
+use std::borrow::Cow;
+
 use bytes::Bytes;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
@@ -120,7 +122,7 @@ fn item<'p>(part: &'p Part<'_>) -> PartValue<'p> {
         return PartValue::Json { text: &part.data, whole: true, explain: false };
     }
     match ct.starts_with("text/").then(|| utf8(&part.data)).flatten() {
-        Some(text) => PartValue::Text(text),
+        Some(text) => PartValue::Text(Cow::Borrowed(text)),
         None => PartValue::Value(Value::String(raw_mark(&part.data, None, Some(ct.as_str())))),
     }
 }

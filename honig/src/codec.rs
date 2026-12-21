@@ -7,7 +7,6 @@ mod linkset;
 mod mixed;
 #[cfg(feature = "base64")]
 mod multipart;
-#[cfg(feature = "base64")]
 mod part_value;
 #[cfg(feature = "base64")]
 pub(crate) mod parts;

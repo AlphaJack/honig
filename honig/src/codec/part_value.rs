@@ -1,20 +1,20 @@
-//! The parts of a multipart body as a deserializer. Each part decodes by its media type: a JSON part straight into the
-//! type of its field, an XML part through its document, and any other part as wire text.
+//! The parts of a multipart body, or the fields of a form, as a deserializer. Each decodes by its media type: a JSON part
+//! straight into the type of its field, an XML part through its document, and any other part as wire text.
 
 use std::borrow::Cow;
 
 use serde::de::{self, DeserializeSeed, Deserializer, MapAccess, SeqAccess, Visitor};
-use serde_json::{Map, Value};
+use serde_json::Value;
 
 use crate::binary::BINARY;
 use crate::convert::{CONST, Convert, ConvertError};
-use crate::json::push_multi;
+use crate::params::Text;
 use crate::raw_value::RAW_VALUE;
 
 /// The value of one part, or of the parts of a body.
 pub(super) enum PartValue<'p> {
     /// Wire text: decoded as [`Convert`] decodes it. Copied only when its field is decoded.
-    Text(&'p str),
+    Text(Cow<'p, str>),
     /// The mark of raw bytes, or a nested body: decoded as [`Convert`] decodes it.
     Value(Value),
     /// A part sent as JSON. With `whole` (a positional part) every value is JSON. Otherwise (a named part) only an
@@ -22,20 +22,33 @@ pub(super) enum PartValue<'p> {
     /// quotes none of the text.
     Json { text: &'p [u8], whole: bool, explain: bool },
     /// A part sent as XML: an object parses its document, anything else gets the raw bytes that `mark` refers to.
-    #[cfg(feature = "xml")]
+    #[cfg(all(feature = "xml", feature = "base64"))]
     Xml { text: &'p [u8], mark: String },
-    /// Named parts: each name once, with its values in the order they came.
-    Named(Vec<(Cow<'p, str>, Vec<Self>)>),
+    /// Named parts: each name once, a repeated one with the list of its values in the order they came.
+    Named(Vec<(Cow<'p, str>, Self)>),
     /// Parts without a name.
     List(Vec<Self>),
 }
 
+#[cfg(feature = "base64")]
 impl<'p> PartValue<'p> {
     /// Adds a part named `name`: a name already there gets one more value.
-    pub(super) fn push(named: &mut Vec<(Cow<'p, str>, Vec<Self>)>, name: Cow<'p, str>, value: Self) {
+    pub(super) fn push(named: &mut Vec<(Cow<'p, str>, Self)>, name: Cow<'p, str>, value: Self) {
         match named.iter_mut().find(|(n, _)| *n == name) {
-            Some((_, values)) => values.push(value),
-            None => named.push((name, vec![value])),
+            Some((_, first)) => first.repeat(value),
+            None => named.push((name, value)),
+        }
+    }
+}
+
+impl PartValue<'_> {
+    /// Adds `value` to the values of a name.
+    pub(super) fn repeat(&mut self, value: Self) {
+        if let Self::List(values) = self {
+            values.push(value);
+        } else {
+            let first = std::mem::replace(self, Self::Value(Value::Null));
+            *self = Self::List(vec![first, value]);
         }
     }
 
@@ -43,14 +56,11 @@ impl<'p> PartValue<'p> {
     pub(super) fn explained(self) -> Self {
         match self {
             Self::Json { text, whole, .. } => Self::Json { text, whole, explain: true },
-            Self::Named(named) => Self::Named(
-                named
-                    .into_iter()
-                    .map(|(name, values)| (name, values.into_iter().map(Self::explained).collect()))
-                    .collect(),
-            ),
+            Self::Named(named) => {
+                Self::Named(named.into_iter().map(|(name, value)| (name, value.explained())).collect())
+            }
             Self::List(items) => Self::List(items.into_iter().map(Self::explained).collect()),
-            #[cfg(feature = "xml")]
+            #[cfg(all(feature = "xml", feature = "base64"))]
             other @ Self::Xml { .. } => other,
             other @ (Self::Text(_) | Self::Value(_)) => other,
         }
@@ -59,32 +69,16 @@ impl<'p> PartValue<'p> {
     /// Returns the value as wire text for [`Convert`]: a JSON or XML part is its text or mark, as it was sent.
     pub(super) fn into_value(self) -> Value {
         match self {
-            Self::Text(text) => Value::String(text.to_owned()),
+            Self::Text(text) => Value::String(text.into_owned()),
             Self::Value(v) => v,
             Self::Json { text, .. } => Value::String(String::from_utf8_lossy(text).into_owned()),
-            #[cfg(feature = "xml")]
+            #[cfg(all(feature = "xml", feature = "base64"))]
             Self::Xml { mark, .. } => Value::String(mark),
             Self::Named(named) => {
-                let mut o = Map::new();
-                for (name, values) in named {
-                    for value in values {
-                        push_multi(&mut o, name.clone().into_owned(), value.into_value());
-                    }
-                }
-                Value::Object(o)
+                Value::Object(named.into_iter().map(|(name, value)| (name.into_owned(), value.into_value())).collect())
             }
             Self::List(items) => Value::from_iter(items.into_iter().map(Self::into_value)),
         }
-    }
-
-    /// Returns the values of one name: one is itself, several are a list.
-    fn of(mut values: Vec<Self>) -> Self {
-        if values.len() == 1
-            && let Some(one) = values.pop()
-        {
-            return one;
-        }
-        Self::List(values)
     }
 }
 
@@ -131,7 +125,7 @@ macro_rules! dispatch {
                         .ok_or_else(|| ConvertError(String::new()))
                 }
             }
-            #[cfg(feature = "xml")]
+            #[cfg(all(feature = "xml", feature = "base64"))]
             (PartValue::Xml { text, .. }, Wants::Object) => {
                 let $d = Convert(xml_object(text)?);
                 $call
@@ -144,6 +138,14 @@ macro_rules! dispatch {
                 let $d = Parts::List(items.into_iter());
                 $call
             }
+            (item @ PartValue::Json { .. }, Wants::List) => {
+                let $d = Parts::List(vec![item].into_iter());
+                $call
+            }
+            (PartValue::Text(text), _) => {
+                let $d = Text(text);
+                $call
+            }
             (other, _) => {
                 let $d = Convert(other.into_value());
                 $call
@@ -153,11 +155,11 @@ macro_rules! dispatch {
 }
 
 /// Returns the document of an XML part as an object. An empty root (`<address/>`) is an object with no properties set.
-#[cfg(feature = "xml")]
+#[cfg(all(feature = "xml", feature = "base64"))]
 fn xml_object(text: &[u8]) -> Result<Value, ConvertError> {
     match crate::codec::xml::tree::xml_document_value(text) {
         Ok(parsed @ Value::Object(_)) => Ok(parsed),
-        Ok(Value::String(text)) if text.trim().is_empty() => Ok(Value::Object(Map::new())),
+        Ok(Value::String(text)) if text.trim().is_empty() => Ok(Value::Object(serde_json::Map::new())),
         Ok(_) => Err(ConvertError("expected an object, found an XML element without children".to_owned())),
         Err(e) => Err(ConvertError(format!("invalid XML part: {e}"))),
     }
@@ -217,7 +219,7 @@ impl<'p> Deserializer<'p> for PartValue<'p> {
 
 /// The named parts as a map, or the parts without a name as a list.
 enum Parts<'p> {
-    Named(std::vec::IntoIter<(Cow<'p, str>, Vec<PartValue<'p>>)>, Option<Vec<PartValue<'p>>>),
+    Named(std::vec::IntoIter<(Cow<'p, str>, PartValue<'p>)>, Option<PartValue<'p>>),
     List(std::vec::IntoIter<PartValue<'p>>),
 }
 
@@ -242,14 +244,14 @@ impl<'p> MapAccess<'p> for Parts<'p> {
 
     fn next_key_seed<K: DeserializeSeed<'p>>(&mut self, seed: K) -> Result<Option<K::Value>, ConvertError> {
         let Self::Named(entries, value) = self else { return Ok(None) };
-        let Some((name, values)) = entries.next() else { return Ok(None) };
-        *value = Some(values);
-        seed.deserialize(Convert(Value::String(name.into_owned()))).map(Some)
+        let Some((name, sent)) = entries.next() else { return Ok(None) };
+        *value = Some(sent);
+        seed.deserialize(Text(name)).map(Some)
     }
 
     fn next_value_seed<V: DeserializeSeed<'p>>(&mut self, seed: V) -> Result<V::Value, ConvertError> {
         let Self::Named(_, value) = self else { return Err(de::Error::custom("a value without a name")) };
-        seed.deserialize(PartValue::of(value.take().unwrap_or_default()))
+        seed.deserialize(value.take().unwrap_or(PartValue::Value(Value::Null)))
     }
 }
 
@@ -262,7 +264,7 @@ impl<'p> SeqAccess<'p> for Parts<'p> {
     }
 }
 
-#[cfg(all(test, feature = "xml"))]
+#[cfg(all(test, feature = "xml", feature = "base64"))]
 mod tests {
     use std::collections::BTreeMap;
 
