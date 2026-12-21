@@ -161,7 +161,6 @@ pub(crate) struct Content {
     pub kind: MediaKind,
     /// The type of the body (for sequences: a list of items).
     pub ty: Ty,
-    /// The root element of an XML body that is a list or a value.
     pub xml: Option<XmlRoot>,
     /// Variant name when several media types are declared.
     pub variant: Name,
@@ -173,7 +172,6 @@ pub(crate) struct Content {
     pub response: bool,
     /// Positional multipart `(P0, .., Vec<Item>)`: the number of fixed parts.
     pub positional_prefix: Option<usize>,
-    /// Documented examples of this media type as (JSON pointer, value).
     pub examples: Vec<(Pointer, Value)>,
     /// Form fields with an `encoding` `style`/`explode`/`allowReserved` as
     /// (property, style, explode, allowReserved, shape: `Array`/`Object`/`Prim`).
@@ -417,7 +415,7 @@ impl Http {
         self.operations.iter_mut().chain(&mut self.handshakes)
     }
 
-    /// Writes each named type that has a type in `targets` as that type.
+    /// Calls [`inline`](super::types::inline) on the type of every body, header and parameter.
     pub(crate) fn inline(&mut self, targets: &[Option<Ty>]) {
         for op in self.all_mut() {
             let bodies = op.body.iter_mut().flat_map(|b| b.contents.iter_mut()).map(|c| &mut c.ty);
@@ -566,8 +564,7 @@ fn methods_of(b: &Builder<'_>, path: &str, item_ptr: &Pointer, kind: &OpKind, qu
         .collect()
 }
 
-/// Builds each found operation. Names that clash are numbered in the sorted order of their wire names, so a reorder
-/// of the description changes no name, and each numbered name warns at its operation.
+/// Builds each found operation. Each name that [`unique_sorted`] numbers warns at its operation.
 fn build_all(
     b: &mut Builder<'_>,
     found: Vec<Found>,

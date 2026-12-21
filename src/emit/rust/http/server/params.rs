@@ -242,7 +242,6 @@ pub(crate) fn server_params(
             if p.content.is_some() { quote!(::honig::__private::Shape::Primitive) } else { shape(space, &p.ty) };
         let (s, explode) = (style(p), explode_of(p.explode));
         // Scalars decode from their text: no `Value` in between.
-        // A library type has the text of its format checked first.
         let checked = crate::emit::rust::http::codec::validated_map(space, &p.ty);
         if let Some(decode) = text_decode(space, p, &vars, &s, &wire, &at) {
             let n = snake_ident(&p.name);

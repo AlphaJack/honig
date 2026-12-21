@@ -226,8 +226,7 @@ pub(crate) fn join(pointer: &Pointer, token: &str) -> Pointer {
     Pointer(out)
 }
 
-/// Returns whether `key` describes a schema and asserts nothing about its value: a descriptive keyword or an extension
-/// (`x-`).
+/// Returns whether `key` is a keyword of [`Category::Descriptive`] or an extension (`x-`).
 pub(crate) fn describes(key: &str) -> bool {
     Keyword::of(key).is_some_and(|k| k.is(Category::Descriptive)) || key.starts_with("x-")
 }

@@ -142,7 +142,7 @@ fn cycles(graph: &BTreeMap<Pointer, Vec<Edge>>) -> Vec<BTreeSet<Pointer>> {
 const CUT: &str = "refers back to the schema that it is in, on the same value: checking it would never end (JSON \
                    Schema 2020-12 section 9.4.1), so here it accepts no value. Remove this `$ref`";
 
-/// Is `k` text for the reader alone ([`Category::Prose`]): a member of a union group may carry it beside its `anyOf`.
+/// Is `k` a keyword of [`Category::Prose`]?
 fn prose(k: &str) -> bool {
     Keyword::of(k).is_some_and(|k| k.is(Category::Prose))
 }

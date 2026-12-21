@@ -87,10 +87,9 @@ pub(crate) struct Settings {
     pub keep_unknown: bool,
     /// The crate has no library target (no `[lib]` and no `src/lib.rs`). The module is visible to the crate only.
     pub binary: bool,
-    /// `operations = { ids, tags }`: the only operations that the client calls and the server serves. `None` for every
-    /// one.
+    /// `operations = { ids, tags }`: [`Options::operations`](crate::emit::Options::operations).
     pub operations: Option<Selection>,
-    /// `overlays`: Overlay files applied in order to the spec. They are relative to `root`.
+    /// `overlays`, relative to `root`: [`Options::overlays`](crate::emit::Options::overlays).
     pub overlays: Vec<PathBuf>,
 }
 

@@ -56,8 +56,8 @@ fn links(b: &Builder<'_>, r: &Value, rptr: &Pointer) -> Vec<Link> {
         .collect()
 }
 
-/// Returns responses: explicit codes, then ranges and then default. `responses` is optional since 3.1. Without any
-/// there is one `default` without a body. The handler then picks the status.
+/// Returns responses in their [`Resp::order`]. `responses` is optional since 3.1. Without any there is one
+/// `default` without a body. The handler then picks the status.
 pub(super) fn responses(b: &mut Builder<'_>, site: &Site<'_>, prefix: &Name) -> Vec<Resp> {
     let mut out = vec![];
     let rs = site.op.keyword(Member::Responses).and_then(Value::as_object);

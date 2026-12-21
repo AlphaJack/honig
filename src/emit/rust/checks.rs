@@ -765,7 +765,7 @@ fn object_dependent_checks(
     quote!(#(#checks)*)
 }
 
-/// Returns `enum` and `const` of `c` on `json` when no type represents their values: the value is compared as JSON.
+/// Returns the checks of [`Constraints::enum_values`] and [`Constraints::const_value`] on `json`.
 fn value_checks(c: &Constraints, path: &TokenStream) -> TokenStream {
     let one_of_values = c.enum_values.as_ref().map(|values| {
         let values = values.iter().map(super::syntax::json_tokens);
@@ -788,8 +788,7 @@ fn value_checks(c: &Constraints, path: &TokenStream) -> TokenStream {
     quote!(#one_of_values #constant)
 }
 
-/// Returns each `if` of `c` on `json`: a value that decodes as the type of `if` decodes as that of `then`, any other as
-/// that of `else`.
+/// Returns the checks of [`Constraints::conditions`] on `json`.
 fn condition_checks(c: &Constraints, ty: &dyn Fn(usize) -> TokenStream, path: &TokenStream) -> TokenStream {
     let conditions = c.conditions.iter().map(|&(cond, then, otherwise)| {
         // Each branch as (the `let` that its error binds, the violation).

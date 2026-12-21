@@ -164,8 +164,8 @@ pub(crate) fn xml_child<'a>(space: &'a Space<'_>, c: &'a Content) -> Option<&'a 
     None
 }
 
-/// Returns the shape of the root element of an XML body that is a list or a value. Its one field, `value`, holds the
-/// items or the text.
+/// Returns the shape of the [`XmlRoot`](crate::ir::media::XmlRoot) of `c`. Its one field, `value`, contains the items
+/// or the text.
 pub(crate) fn xml_root(space: &Space<'_>, c: &Content) -> Option<TokenStream> {
     let root = c.xml.as_ref()?;
     let name = lit(&root.name);
@@ -371,7 +371,6 @@ fn decode_sequence(space: &Space<'_>, c: &Content, d: &Decode) -> (TokenStream, 
     // A sequential request body the adapter left unread reaches the handler as it arrives.
     if let (true, Some(stream), Held::Taken) = (c.streams(), &d.stream, d.held) {
         let framing = framing(c.kind);
-        // Each item has the text of its library formats checked first.
         let checked = if let Ty::Vec(item) = &c.ty { holds(space, item) } else { None };
         let received = match checked {
             Some(h) => quote!(::honig::Items::from_request_validated::<#h>(&#body, &#stream, #framing)),

@@ -587,7 +587,6 @@ components:
     }
 
     /// The handshake asks for the `security` of its server, each scheme one alternative with the scopes that it lists.
-    /// The OpenAPI document gets each scheme as the scheme of the same HTTP credential.
     #[test]
     fn a_handshake_asks_for_the_security_of_its_server() {
         let text = secured(

@@ -23,7 +23,6 @@ use crate::json::{Category, Fields, Keyword, Member, Pointer, join};
 use crate::spec::{OLDER_DRAFTS, TYPE_NAMES, dialect_id};
 use crate::walk::{self, Obj, Visit};
 
-/// Returns `doc` as a 3.2 document, with the values that moved.
 pub(super) fn upgrade(mut doc: Value, diags: &mut Diagnostics) -> (Value, Vec<Move>) {
     let drafts = Drafts::new(&doc);
     let mut migrate = Migrate { diags, drafts, moves: Moves::default() };

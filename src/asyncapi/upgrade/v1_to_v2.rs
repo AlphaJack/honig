@@ -23,7 +23,6 @@ use crate::upgrade::Move;
 
 type Obj = Map<String, Value>;
 
-/// Returns `doc` as a 2.0 document, its `$ref`s not yet rewritten, with each value that moved.
 pub(super) fn upgrade(doc: Value, diags: &mut Diagnostics) -> (Value, Vec<Move>) {
     let Value::Object(mut doc) = doc else { return (doc, vec![]) };
     let mut moves = vec![];

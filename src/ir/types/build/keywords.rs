@@ -624,7 +624,7 @@ pub(super) trait Evaluation: Default {
     fn own(o: &serde_json::Map<String, Value>, depth: usize, index: &dyn Fn(&Value) -> usize) -> Self;
     /// Adds what `other` evaluates.
     fn merge(&mut self, other: Self);
-    /// What it evaluates only when the value decodes as a schema, or when it does not.
+    /// Returns [`Evaluated::branches`] or [`EvaluatedItems::branches`].
     fn branches(&mut self) -> &mut Vec<(usize, bool, Self)>;
 }
 
@@ -685,7 +685,6 @@ pub(super) fn references<'s>(s: &'s Value, keys: &[Keyword], out: &mut Vec<&'s s
             for (k, v) in o {
                 match Keyword::of(k) {
                     Some(k) if k.is(Category::Data) || matches!(k, Keyword::Defs | Keyword::Definitions) => {}
-                    // A map of names to schemas: a name such as `$defs` is no keyword there.
                     Some(k) if k.is(Category::SchemaMap) => {
                         v.as_object()
                             .into_iter()
@@ -822,8 +821,7 @@ pub(crate) fn type_set(o: &serde_json::Map<String, Value>) -> (Vec<String>, bool
     (types, nullable)
 }
 
-/// Returns the names of a schema that has `required` and annotations alone: a value matches it when it is no object or
-/// has each name.
+/// Returns the names of a [`Branch::Required`](crate::ir::types::Branch::Required): `required` and annotations alone.
 pub(super) fn required_only(s: &Value) -> Option<Vec<String>> {
     let o = s.as_object()?;
     let names = o.keyword(Keyword::Required)?.as_array()?;
