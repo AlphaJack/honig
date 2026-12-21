@@ -51,7 +51,7 @@ impl fmt::Debug for Reconnected {
 /// A reconnection of an event stream under way.
 pub type Connecting = BoxFuture<'static, Reconnected>;
 
-/// Sends the request of an event stream again. It resumes after the last event that it received.
+/// Sends the request of an event stream again.
 pub trait Reconnect: crate::transport::MaybeSend {
     /// Returns the request again with `Last-Event-ID` when `last_event_id` is not empty. An answer that is not the
     /// stream is read up to `limit` bytes.
@@ -66,9 +66,8 @@ pub fn resendable(req: &Request) -> Option<Request> {
 
 /// Items of a sequential body that arrive or leave one at a time.
 ///
-/// They are a request body that the server has not consumed, a response body that a client consumes as it arrives, or
-/// items that your code produces. It is a `Stream` of items. Read them one at a time with [`ItemStream::recv`]. Clones
-/// share it: what one consumes the others do not.
+/// It is a [`ByteStream`] of items: it has the same sources, and its clones share it the same way.
+/// Read them one at a time with [`ItemStream::recv`].
 ///
 /// An arriving item is decoded where it lies as bytes arrive. A `text/event-stream` keeps the last event ID and
 /// reconnection time of the stream from every block that it parses. The WHATWG `EventSource` does the same. A stream

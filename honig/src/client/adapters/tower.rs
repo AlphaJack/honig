@@ -1,5 +1,4 @@
-//! A transport over any tower `Service` of `http` requests. That is a hyper-util client under tower-http layers or a
-//! stack of your own. It is included when the crate depends on `tower`.
+//! A transport over a tower `Service`: a hyper-util client under tower-http layers or a stack of your own.
 
 use std::future::Future;
 use std::pin::Pin;
@@ -39,14 +38,12 @@ where
     B: HttpBody<Data = bytes::Bytes> + MaybeSend + 'static,
     B::Error: Into<BoxError>,
 {
-    /// Sends `req` and returns the response once its head is in. The body is still to come.
     fn start(&self, req: Request) -> impl Future<Output = Result<Response, ClientError>> + MaybeSend + use<S, B> {
         let mut service = self.service.clone();
         async move {
             std::future::poll_fn(|cx| service.poll_ready(cx)).await.map_err(failed)?;
             let resp = service.call(req).await.map_err(failed)?;
             Ok(resp.map(|body| {
-                // An exact size lets `collect` reserve the body once.
                 let len = http_body::Body::size_hint(&body).exact();
                 Body::stream(ByteStream::chunks(Frames(Box::pin(body)), len))
             }))

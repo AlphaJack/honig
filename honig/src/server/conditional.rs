@@ -81,7 +81,7 @@ fn failed(header: &str) -> ApiError {
     ApiError::detailed(http::StatusCode::PRECONDITION_FAILED, format!("precondition failed: {header}"))
 }
 
-/// The conditions of a `GET` or `HEAD` that a `304` answers. They are kept while the request goes through the layers.
+/// The conditions of a `GET` or `HEAD` that a `304` answers.
 #[derive(Debug, Default)]
 pub(crate) struct Conditions {
     if_none_match: Option<String>,

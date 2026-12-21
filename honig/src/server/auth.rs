@@ -97,8 +97,7 @@ impl<V, S> From<V> for Granted<V, S> {
 /// The Security Requirement Object of an operation's `security` that a request passed.
 ///
 /// Its index and the value of each of its schemes in its order. The generated code makes the `Security` of the
-/// operation of it. A layer finds it with [`OperationRequest::security`](crate::OperationRequest::security). It is absent for an anonymous request that an empty
-/// alternative (`{}`) let in.
+/// operation of it. A layer finds it with [`OperationRequest::security`](crate::OperationRequest::security).
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct SecurityRequirement<V> {

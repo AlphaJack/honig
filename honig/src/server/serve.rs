@@ -26,7 +26,7 @@ pub struct Config<Id> {
     /// When a WebSocket pings a quiet client.
     #[cfg(feature = "websocket")]
     pub(crate) keepalive: crate::websocket::Keepalive,
-    /// Renders a request the server answers without your handler's response: the `error_response` of the `Api`.
+    /// The `error_response` of the `Api`.
     pub(crate) errors: fn(RejectedRequest<Id>) -> Response,
 }
 
@@ -184,8 +184,8 @@ impl<C, Id> Call<C, Id> {
         (security, Call { config, operation, security: (), event, matched })
     }
 
-    /// Returns the call with `f` of what the server verified: the generated code makes the `Security` of the operation
-    /// of it, or `()` for an operation without `security`.
+    /// Returns the call with `f` of what the server verified: the `Security` of the operation, or `()` for an operation
+    /// without `security`.
     pub fn map<D>(self, f: impl FnOnce(C) -> D) -> Call<D, Id> {
         let Self { config, operation, security, event, matched } = self;
         Call { config, operation, security: f(security), event, matched }

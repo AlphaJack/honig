@@ -35,8 +35,6 @@ pub fn xml_decode_root<T: DeserializeOwned, S: DecodeSide>(
 /// Decodes an XML body whose root element has the shape `node`.
 fn decode_as<T: DeserializeOwned>(body: &[u8], node: &'static XmlNode) -> Result<T, DecodeError> {
     let text = crate::text::utf8_body(body)?;
-    // Most bodies decode straight from the events of the parser. The others go through the converted elements. So do
-    // those that do not decode. The converted elements also say what is wrong.
     if let Some(v) = stream::decode(text, node) {
         return Ok(v);
     }

@@ -19,6 +19,11 @@ use serde::{Deserialize, Serialize};
 use serde_json::value::RawValue;
 use serde_json::{Map, Value};
 
+// Every engine has these two:
+//
+// - `read` returns what `f` decodes from a deserializer over `text`. With `whole`, nothing but whitespace may follow.
+//   Its error is that of the engine, which builds no message until it is shown.
+// - `to_writer` appends `v` as JSON text to `out`. With `finite`, a float JSON cannot write is an error.
 pub(crate) use imp::{Engine, EngineError, read, to_writer};
 
 /// Ends the [`reread`] of `text` by `d`.
@@ -71,7 +76,7 @@ fn refused<'de, T: Deserialize<'de>>(text: &'de [u8]) -> Result<T, serde_json::E
 /// The bytes reserved for JSON text before it is written, as `serde_json::to_string` reserves.
 const ENCODED_CAPACITY: usize = 128;
 
-/// Returns `v` as JSON text. With `finite`, a float JSON cannot write is an error.
+/// Returns `v` as JSON text, as `to_writer` writes it.
 /// Errors: `v` does not encode.
 pub(crate) fn to_vec<T: Serialize + ?Sized>(v: &T, finite: bool) -> Result<Vec<u8>, String> {
     let mut out = Vec::with_capacity(ENCODED_CAPACITY);

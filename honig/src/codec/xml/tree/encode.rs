@@ -1144,7 +1144,6 @@ mod tests {
         }
     }
 
-    /// The element `k` with `fields`, for as long as the test runs.
     fn node_k(fields: Vec<XmlField<XmlNode>>) -> &'static XmlNode {
         Box::leak(Box::new(XmlNode { name: "k", namespace: "", prefix: "", fields: fields.leak() }))
     }

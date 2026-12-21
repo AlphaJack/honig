@@ -40,8 +40,7 @@ const TRACEPARENT: http::HeaderName = http::HeaderName::from_static("traceparent
 #[cfg(all(feature = "server", feature = "tracing-opentelemetry"))]
 const TRACESTATE: http::HeaderName = http::HeaderName::from_static("tracestate");
 
-/// The span of the sender that a request identifies in its `traceparent`. It is kept while the request goes through the
-/// layers.
+/// The span of the sender that a request identifies in its `traceparent`.
 #[cfg(feature = "server")]
 #[derive(Debug, Default)]
 pub(crate) struct Remote(

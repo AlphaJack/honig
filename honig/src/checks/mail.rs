@@ -25,8 +25,7 @@ const LOCAL: usize = 64;
 const ADDRESS: usize = 254;
 
 /// Returns a host name with RFC 1123 labels (`hostname`) or IDNA2008 labels (`idn-hostname`). In ASCII each label
-/// contains 1 to 63 octets of letters, digits and inner hyphens. The name contains 253 in all. A punycode label
-/// (`xn--`) must decode to a valid one.
+/// contains 1 to 63 octets of letters, digits and inner hyphens. The name contains 253 in all.
 fn hostname(value: &str, charset: Charset) -> bool {
     plain_name(value) || mapped_name(value, charset)
 }
@@ -135,8 +134,7 @@ fn letter_digit(c: char) -> bool {
         )
 }
 
-/// Returns an RFC 5321 Mailbox (`email`) or an RFC 6531 one that may contain UTF-8 (`idn-email`). It is a dot-atom
-/// or a quoted local part, then `@`, then a host name or an address literal (`[192.0.2.1]` or `[IPv6:::1]`).
+/// Returns whether `value` is an RFC 5321 Mailbox (`email`) or an RFC 6531 one that may contain UTF-8 (`idn-email`).
 fn email(value: &str, charset: Charset) -> bool {
     // A quoted local part may contain `@`; the domain cannot.
     let Some((local, domain)) = value.rsplit_once('@') else { return false };

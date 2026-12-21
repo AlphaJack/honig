@@ -504,8 +504,7 @@ pub(crate) fn unique_key<T: Serialize>(x: &T) -> Option<String> {
     crate::json::to_value(x, false).ok().map(|v| crate::canonical::text(&v))
 }
 
-/// Returns 16 bytes that stand for the canonical JSON of `x`, hashed as it is serialized. Two keyed hashes make a
-/// false duplicate as likely as a 128-bit collision. `None` when it does not encode.
+/// Returns the key of an item for `uniqueItems`: its [`fingerprint`](crate::canonical::fingerprint).
 pub(crate) fn unique_fingerprint<T: Serialize>(x: &T) -> Option<u128> {
     crate::canonical::fingerprint(x)
 }

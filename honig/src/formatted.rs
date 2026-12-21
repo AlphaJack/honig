@@ -191,8 +191,7 @@ pub type IdnHostnameStr = Formatted<format::IdnHostname>;
 /// significant digits, so it would refuse values that the description declares valid. Calculate with a crate of your
 /// choice, or map the format to a type of your own with the `formats` setting.
 pub type DecimalStr = Formatted<format::Decimal>;
-/// `{type: string, format: decimal128}`: a decimal that IEEE 754 decimal128 represents exactly, at most 34 significant
-/// digits within its exponent range.
+/// `{type: string, format: decimal128}`: the limits of [`Decimal128`](crate::Decimal128) on a string.
 ///
 /// A common decimal crate stores about 28 significant digits, fewer than decimal128, so Honig maps none. See
 /// [`DecimalStr`].

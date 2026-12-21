@@ -120,7 +120,6 @@ impl<'a> Stream<'a> {
                 Event::CData(c) => Ev::Text(c.into_inner(), true),
                 Event::GeneralRef(r) => {
                     let name = r.xml_content(XmlVersion::Implicit1_0);
-                    // An entity a DTD would define stays as it is written.
                     let text = match r.resolve_char_ref().map_err(ConvertError::custom)? {
                         Some(c) => c.to_string(),
                         None => resolve_predefined_entity(&name).map_or_else(|| format!("&{name};"), str::to_owned),
@@ -362,7 +361,6 @@ impl<'de> Deserializer<'de> for Element<'_, '_> {
                 }
                 let mut queue = vec![];
                 for (i, f) in node.fields.iter().enumerate().filter(|(_, f)| f.attribute()) {
-                    // 3.2 "Handling `null` Values": an omitted attribute is `null` where the schema allows it.
                     match attrs.iter().find(|(k, _)| k == f.name) {
                         Some((_, value)) => queue.push((i, f.wire, Xml::Text(value.clone()))),
                         None if f.nullable => queue.push((i, f.wire, Xml::Null)),
@@ -437,7 +435,6 @@ struct Fields<'s, 'a> {
     /// The properties its end decides were queued.
     ended: bool,
     text: String,
-    /// The CDATA sections alone for a `nodeType: cdata` field.
     cdata: Option<String>,
     /// Every property given so far. A second one with a name is a repeat apart. The tree joins it.
     seen: Seen,
@@ -898,7 +895,6 @@ mod tests {
         assert_eq!(boxed, Boxed { id: serde_json::Value::Null, lines: vec![] });
     }
 
-    /// Character and predefined references are their text. An entity that a DTD would define stays as written.
     #[test]
     fn references_are_their_text() {
         let o: Order =

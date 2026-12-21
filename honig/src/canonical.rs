@@ -40,7 +40,7 @@ impl Sink for String {
     }
 }
 
-/// Two hashes of the text written, each keyed apart.
+/// Two hashes of the text written, each keyed apart: a false duplicate is as likely as a 128-bit collision.
 struct Fingerprint(std::hash::DefaultHasher, std::hash::DefaultHasher);
 
 impl Fingerprint {

@@ -1,4 +1,4 @@
-//! Blocking `ureq` transport. It is included when the crate depends on `ureq`.
+//! Blocking `ureq` transport.
 
 use std::io::Read;
 
@@ -12,8 +12,7 @@ const CHUNK: usize = 16 << 10;
 /// Blocking `ureq` transport: `api::Client::new("https://api.example.com", api::UreqTransport::new())?`,
 /// then `api::block_on(client.some_operation(params))`. Each call blocks its thread.
 ///
-/// TLS comes from your own `ureq` dependency: honig turns off its default features, so cargo adds the ones that your
-/// crate turns on. With none of `rustls` or `native-tls` every `https` request fails.
+/// TLS and redirects: see [`Transport`](crate::Transport).
 #[derive(Debug, Clone)]
 pub struct UreqTransport {
     /// The underlying agent. Configure timeouts, proxies, TLS and middleware on it. Error statuses come back as
@@ -28,9 +27,8 @@ impl Default for UreqTransport {
 }
 
 impl UreqTransport {
-    /// Creates a transport with a default agent that follows no redirect: a `3xx` is the answer, as the description
-    /// declares it, and a request never reaches an address that its caller did not name. To follow redirects, pass an
-    /// agent that does to [`with_agent`](Self::with_agent).
+    /// Creates a transport with a default agent that follows no redirect. To follow them, pass an agent that does to
+    /// [`with_agent`](Self::with_agent).
     #[must_use]
     pub fn new() -> Self {
         Self::with_agent(ureq::Agent::new_with_config(ureq::Agent::config_builder().max_redirects(0).build()))
@@ -47,7 +45,6 @@ impl UreqTransport {
         req.with_agent(&self.agent).configure().http_status_as_error(false).run()
     }
 
-    /// Sends `req` and returns once the head of the response has arrived. Its body is still to come.
     fn start(&self, req: Request) -> Result<http::Response<ureq::Body>, ClientError> {
         let (mut head, body) = req.into_parts();
         let (bytes, stream) = body.into_parts();

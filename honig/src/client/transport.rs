@@ -1,4 +1,4 @@
-//! The client's side of a transport: any tower `Service` of `http` requests.
+//! The client's side of a transport.
 
 use std::borrow::Cow;
 use std::future::Future;
@@ -8,8 +8,7 @@ use tower_service::Service;
 use crate::transport::{BoxFuture, MaybeSend, MaybeSync};
 use crate::{Body, ClientError, Request, Response};
 
-/// Marks a request of an operation whose description declares the `Idempotency-Key` header: the server runs it once per
-/// key, so `IdempotentOnly` lets a retry send it again.
+/// Marks a request that `IdempotentOnly` lets a retry send again for its declared `Idempotency-Key`.
 #[derive(Clone, Copy, Debug)]
 pub struct DeclaresIdempotencyKey;
 
@@ -23,6 +22,13 @@ type BoxError = Box<dyn std::error::Error + Send + Sync>;
 ///
 /// The response body may stream. A client collects it whole when the operation does not stream. The service is cloned
 /// for each request as tower's `oneshot` does. It is `Send` natively but not on `wasm32`.
+///
+/// `ReqwestTransport` and `UreqTransport` share two rules:
+///
+/// - TLS comes from your own `reqwest` or `ureq` dependency: Honig turns off its default features, so cargo adds the
+///   ones that your crate turns on. With none of `rustls` or `native-tls` every `https` request fails.
+/// - Their `new` follows no redirect: a `3xx` is the answer, as the description declares it, and a request never
+///   reaches an address that its caller did not give.
 pub trait Transport:
     Service<Request, Response = Response, Error: Into<BoxError>, Future: MaybeSend>
     + Clone

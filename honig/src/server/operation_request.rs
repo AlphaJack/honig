@@ -35,13 +35,13 @@ impl<Id: Copy, V> OperationRequest<Id, V> {
         self.operation
     }
 
-    /// Returns what the `verify_` method of each scheme of the alternative that passed returned, in its order. Empty
-    /// for an anonymous request that an empty alternative (`{}`) let in.
+    /// Returns the [`values`](SecurityRequirement::values) of [`security`](Self::security), empty when it is `None`.
     pub fn verified(&self) -> &[V] {
         self.passed.as_ref().map_or(&[], |p| &p.values)
     }
 
-    /// Returns the alternative of the operation's `security` that passed. `None` for an anonymous request.
+    /// Returns the alternative of the operation's `security` that passed. `None` for an anonymous request: an empty
+    /// alternative (`{}`) let it in, or the operation has no `security`.
     pub fn security(&self) -> Option<&SecurityRequirement<V>> {
         self.passed.as_ref()
     }

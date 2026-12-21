@@ -451,8 +451,6 @@ mod tests {
         assert_eq!(back["note"], "Gr\u{fc}\u{df}e\r\nsoftbreak");
     }
 
-    /// `multipart/mixed` went through this parser before `form-data` did. A missing end and a line that only starts with
-    /// the boundary were read as parts.
     #[test]
     fn a_mixed_body_without_its_end_or_with_a_lookalike_boundary_is_refused() {
         let ct = format!("multipart/mixed; boundary={BOUNDARY}");

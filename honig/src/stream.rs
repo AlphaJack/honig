@@ -58,7 +58,7 @@ pub struct Items<T>(Repr<T>);
 enum Repr<T> {
     /// Every item in memory.
     List(Vec<T>),
-    /// Items still to come: a request body the server has not consumed or items that your code produces.
+    /// Items still to come.
     Stream(ItemStream<T>),
     /// Items and comments that your code produces while the response is sent. A `text/event-stream` writes a comment
     /// as `: text` and clients skip it. This is a keep-alive on an idle stream. Other framings drop it.
@@ -181,8 +181,7 @@ impl<T: DeserializeOwned + Send + 'static> Stream for Items<T> {
 }
 
 impl<T: DeserializeOwned + Send + 'static> Items<T> {
-    /// Waits for the next item: `None` once the body has ended. It is the `next` of the `Stream`, with no trait to
-    /// import.
+    /// Waits for the next item, as [`ItemStream::recv`] does.
     pub async fn recv(&mut self) -> Option<Result<T, ClientError>> {
         futures_util::StreamExt::next(self).await
     }

@@ -120,8 +120,7 @@ impl Event {
 /// }
 /// ```
 ///
-/// Its `Debug` shows the method, the path, the schemes of the credentials and the operation, and no header, query or
-/// credential.
+/// Its `Debug` shows what that of [`OperationRequest`](crate::OperationRequest) shows.
 #[non_exhaustive]
 pub struct Context<Id = ()> {
     /// The request as received. An operation that consumes its body finds it empty here.

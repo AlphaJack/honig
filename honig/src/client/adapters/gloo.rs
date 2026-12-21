@@ -1,5 +1,4 @@
-//! Browser `fetch` transport through `gloo-net`. It is included when the crate
-//! depends on `gloo-net` and compiled only for `wasm32`.
+//! Browser `fetch` transport through `gloo-net`.
 
 use std::rc::Rc;
 
@@ -76,7 +75,6 @@ fn forbidden(name: &str) -> bool {
 }
 
 impl GlooTransport {
-    /// Sends `req` and returns once the head of the response has arrived. Its body is still to come.
     async fn start(&self, req: Request) -> Result<(Response, gloo_net::http::Response), ClientError> {
         // `fetch` accepts no streamed request body: its pieces are collected first.
         let (head, body) = req.into_parts();

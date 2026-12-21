@@ -152,7 +152,6 @@ impl<T: DeserializeOwned> Decoder<T> {
                     if let Some(ms) = fields.retry {
                         sse.retry = Duration::from_millis(ms);
                     }
-                    // A block without `data` dispatches no event: only comments, or only `id`, `event` or `retry`.
                     if fields.data.is_none() {
                         continue;
                     }
@@ -250,8 +249,7 @@ impl<T: DeserializeOwned> Decoder<T> {
         })
     }
 
-    /// Returns the next item of a line framing. It is decoded where it lies in its frame. A line that spans two frames
-    /// is joined in `buf` first. Nothing else is copied.
+    /// Returns the next item of a line framing.
     fn poll_line(&mut self, cx: &mut Context<'_>) -> Poll<Option<Result<T, ClientError>>> {
         let State::Lines { framing, frame, at } = &mut self.state else { return Poll::Ready(None) };
         let framing = *framing;
