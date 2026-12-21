@@ -226,12 +226,10 @@ impl<'de> Deserializer<'de> for Convert {
         match self.0 {
             Value::Array(a) => v.visit_seq(ConvertSeq(a.into_iter())),
             Value::Null => v.visit_seq(ConvertSeq(Vec::new().into_iter())),
-            Value::String(s) if s.trim_start().starts_with('[') => {
-                match crate::json::from_slice::<Value>(s.as_bytes()) {
-                    Ok(parsed @ Value::Array(_)) => Self(parsed).deserialize_seq(v),
-                    _ => v.visit_seq(ConvertSeq(vec![Value::String(s)].into_iter())),
-                }
-            }
+            Value::String(s) if s.trim_start().starts_with('[') => match crate::json::from_str::<Value>(&s) {
+                Ok(parsed @ Value::Array(_)) => Self(parsed).deserialize_seq(v),
+                _ => v.visit_seq(ConvertSeq(vec![Value::String(s)].into_iter())),
+            },
             // `deepObject` items sent as `name[0][key]`: an object keyed by the indexes 0 to n-1.
             Value::Object(mut o) if is_indexed(&o) => {
                 let items: Vec<Value> = (0..o.len()).filter_map(|i| o.remove(&i.to_string())).collect();
@@ -260,7 +258,7 @@ impl<'de> Deserializer<'de> for Convert {
     fn deserialize_map<V: Visitor<'de>>(self, v: V) -> Result<V::Value, ConvertError> {
         match self.0 {
             Value::Object(o) => v.visit_map(ConvertMap(o.into_iter(), None)),
-            Value::String(s) => match crate::json::from_slice::<Value>(s.as_bytes()) {
+            Value::String(s) => match crate::json::from_str::<Value>(&s) {
                 Ok(parsed @ Value::Object(_)) => Self(parsed).deserialize_map(v),
                 _ => Err(ConvertError("expected an object".to_owned())),
             },

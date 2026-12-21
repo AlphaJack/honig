@@ -805,18 +805,18 @@ impl<'de> serde::Deserialize<'de> for Remark {
         let v = Content::members(d)?;
         match v.kind() {
             Kind::Integer => {
-                Ok(
-                    v
-                        .branch::<i64>()
-                        .map_or_else(|| Self::Other(v.into_value()), Self::Integer),
-                )
+                v.branch::<i64>()
+                    .map_or_else(
+                        || v.into_value().map(Self::Other),
+                        |x| Ok(Self::Integer(x)),
+                    )
             }
             Kind::Null
             | Kind::Bool
             | Kind::Number
             | Kind::String
             | Kind::Array
-            | Kind::Object => Ok(Self::Other(v.into_value())),
+            | Kind::Object => v.into_value().map(Self::Other),
         }
     }
 }
@@ -6417,7 +6417,7 @@ impl<'de> serde::Deserialize<'de> for Pickup {
             | Kind::Integer
             | Kind::Number
             | Kind::String
-            | Kind::Array => Ok(Self::Other(v.into_value())),
+            | Kind::Array => v.into_value().map(Self::Other),
         }
     }
 }
@@ -6449,7 +6449,7 @@ impl<'de> serde::Deserialize<'de> for Delivery {
             | Kind::Integer
             | Kind::Number
             | Kind::String
-            | Kind::Array => Ok(Self::Other(v.into_value())),
+            | Kind::Array => v.into_value().map(Self::Other),
         }
     }
 }
@@ -8434,7 +8434,7 @@ impl<'de> serde::Deserialize<'de> for MixedBag2 {
             | Kind::Integer
             | Kind::Number
             | Kind::String
-            | Kind::Array => Ok(Self::Other(v.into_value())),
+            | Kind::Array => v.into_value().map(Self::Other),
         }
     }
 }
@@ -9431,7 +9431,7 @@ impl<'de> serde::Deserialize<'de> for JarIf {
             | Kind::Integer
             | Kind::Number
             | Kind::String
-            | Kind::Array => Ok(Self::Other(v.into_value())),
+            | Kind::Array => v.into_value().map(Self::Other),
         }
     }
 }
@@ -9493,7 +9493,7 @@ impl<'de> serde::Deserialize<'de> for TextNoteThen {
             | Kind::Integer
             | Kind::Number
             | Kind::String
-            | Kind::Array => Ok(Self::Other(v.into_value())),
+            | Kind::Array => v.into_value().map(Self::Other),
         }
     }
 }
@@ -9549,7 +9549,7 @@ impl<'de> serde::Deserialize<'de> for TextNoteElse {
             | Kind::Integer
             | Kind::Number
             | Kind::String
-            | Kind::Array => Ok(Self::Other(v.into_value())),
+            | Kind::Array => v.into_value().map(Self::Other),
         }
     }
 }
@@ -9946,7 +9946,7 @@ impl<'de> serde::Deserialize<'de> for DimensionIf {
             | Kind::Integer
             | Kind::Number
             | Kind::String
-            | Kind::Array => Ok(Self::Other(v.into_value())),
+            | Kind::Array => v.into_value().map(Self::Other),
         }
     }
 }
@@ -10028,7 +10028,7 @@ impl<'de> serde::Deserialize<'de> for DimensionThen {
             | Kind::Integer
             | Kind::Number
             | Kind::String
-            | Kind::Array => Ok(Self::Other(v.into_value())),
+            | Kind::Array => v.into_value().map(Self::Other),
         }
     }
 }
@@ -10105,7 +10105,7 @@ impl<'de> serde::Deserialize<'de> for DimensionElse {
             | Kind::Integer
             | Kind::Number
             | Kind::String
-            | Kind::Array => Ok(Self::Other(v.into_value())),
+            | Kind::Array => v.into_value().map(Self::Other),
         }
     }
 }
@@ -10255,7 +10255,7 @@ impl<'de> serde::Deserialize<'de> for UntypedConditionalThen {
             | Kind::Integer
             | Kind::Number
             | Kind::String
-            | Kind::Array => Ok(Self::Other(v.into_value())),
+            | Kind::Array => v.into_value().map(Self::Other),
         }
     }
 }
@@ -10311,7 +10311,7 @@ impl<'de> serde::Deserialize<'de> for UntypedConditionalElse {
             | Kind::Integer
             | Kind::Number
             | Kind::String
-            | Kind::Array => Ok(Self::Other(v.into_value())),
+            | Kind::Array => v.into_value().map(Self::Other),
         }
     }
 }
@@ -10395,7 +10395,7 @@ impl<'de> serde::Deserialize<'de> for ContactIf {
             | Kind::Integer
             | Kind::Number
             | Kind::String
-            | Kind::Array => Ok(Self::Other(v.into_value())),
+            | Kind::Array => v.into_value().map(Self::Other),
         }
     }
 }
@@ -10519,7 +10519,7 @@ impl<'de> serde::Deserialize<'de> for ScoresAllOf1 {
             | Kind::Integer
             | Kind::Number
             | Kind::String
-            | Kind::Array => Ok(Self::Other(v.into_value())),
+            | Kind::Array => v.into_value().map(Self::Other),
         }
     }
 }
@@ -10575,7 +10575,7 @@ impl<'de> serde::Deserialize<'de> for ScoresAllOf0 {
             | Kind::Integer
             | Kind::Number
             | Kind::String
-            | Kind::Array => Ok(Self::Other(v.into_value())),
+            | Kind::Array => v.into_value().map(Self::Other),
         }
     }
 }
@@ -12012,7 +12012,7 @@ impl<'de> serde::Deserialize<'de> for OrderLineBatch2Variants {
             | Kind::Integer
             | Kind::Number
             | Kind::String
-            | Kind::Object => Ok(Self::Other(v.into_value())),
+            | Kind::Object => v.into_value().map(Self::Other),
         }
     }
 }
@@ -12121,7 +12121,7 @@ impl<'de> serde::Deserialize<'de> for ShelvesItemVariants {
             | Kind::Integer
             | Kind::Number
             | Kind::String
-            | Kind::Object => Ok(Self::Other(v.into_value())),
+            | Kind::Object => v.into_value().map(Self::Other),
         }
     }
 }
@@ -12171,7 +12171,7 @@ impl<'de> serde::Deserialize<'de> for UntypedPatternsVariants {
             | Kind::Integer
             | Kind::Number
             | Kind::String
-            | Kind::Array => Ok(Self::Other(v.into_value())),
+            | Kind::Array => v.into_value().map(Self::Other),
         }
     }
 }
@@ -12203,7 +12203,7 @@ impl<'de> serde::Deserialize<'de> for UntypedShapeContainsVariants {
             | Kind::Integer
             | Kind::Number
             | Kind::String
-            | Kind::Array => Ok(Self::Other(v.into_value())),
+            | Kind::Array => v.into_value().map(Self::Other),
         }
     }
 }
@@ -12235,7 +12235,7 @@ impl<'de> serde::Deserialize<'de> for UntypedShapeDependsVariants {
             | Kind::Integer
             | Kind::Number
             | Kind::String
-            | Kind::Array => Ok(Self::Other(v.into_value())),
+            | Kind::Array => v.into_value().map(Self::Other),
         }
     }
 }
@@ -12305,7 +12305,7 @@ impl<'de> serde::Deserialize<'de> for UntypedShapeRequiredVariants {
             | Kind::Integer
             | Kind::Number
             | Kind::String
-            | Kind::Array => Ok(Self::Other(v.into_value())),
+            | Kind::Array => v.into_value().map(Self::Other),
         }
     }
 }
@@ -12337,7 +12337,7 @@ impl<'de> serde::Deserialize<'de> for UntypedShapeMinItemsVariants {
             | Kind::Integer
             | Kind::Number
             | Kind::String
-            | Kind::Object => Ok(Self::Other(v.into_value())),
+            | Kind::Object => v.into_value().map(Self::Other),
         }
     }
 }
@@ -12371,7 +12371,7 @@ impl<'de> serde::Deserialize<'de> for UntypedMapVariants {
             | Kind::Integer
             | Kind::Number
             | Kind::String
-            | Kind::Array => Ok(Self::Other(v.into_value())),
+            | Kind::Array => v.into_value().map(Self::Other),
         }
     }
 }
@@ -12403,7 +12403,7 @@ impl<'de> serde::Deserialize<'de> for UntypedNamedVariants {
             | Kind::Integer
             | Kind::Number
             | Kind::String
-            | Kind::Array => Ok(Self::Other(v.into_value())),
+            | Kind::Array => v.into_value().map(Self::Other),
         }
     }
 }
@@ -12436,7 +12436,7 @@ impl<'de> serde::Deserialize<'de> for MixedList2Variants {
             | Kind::Integer
             | Kind::Number
             | Kind::String
-            | Kind::Object => Ok(Self::Other(v.into_value())),
+            | Kind::Object => v.into_value().map(Self::Other),
         }
     }
 }
@@ -12468,7 +12468,7 @@ impl<'de> serde::Deserialize<'de> for BinTagsCommonVariants {
             | Kind::Integer
             | Kind::Number
             | Kind::String
-            | Kind::Array => Ok(Self::Other(v.into_value())),
+            | Kind::Array => v.into_value().map(Self::Other),
         }
     }
 }
@@ -12501,7 +12501,7 @@ impl<'de> serde::Deserialize<'de> for EngravingDependentSchemasTextVariants {
             | Kind::Integer
             | Kind::Number
             | Kind::String
-            | Kind::Array => Ok(Self::Other(v.into_value())),
+            | Kind::Array => v.into_value().map(Self::Other),
         }
     }
 }
@@ -12534,7 +12534,7 @@ impl<'de> serde::Deserialize<'de> for UntypedConditionalIfVariants {
             | Kind::Integer
             | Kind::Number
             | Kind::String
-            | Kind::Array => Ok(Self::Other(v.into_value())),
+            | Kind::Array => v.into_value().map(Self::Other),
         }
     }
 }
@@ -12566,7 +12566,7 @@ impl<'de> serde::Deserialize<'de> for ContactThenVariants {
             | Kind::Integer
             | Kind::Number
             | Kind::String
-            | Kind::Array => Ok(Self::Other(v.into_value())),
+            | Kind::Array => v.into_value().map(Self::Other),
         }
     }
 }

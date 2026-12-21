@@ -583,7 +583,7 @@ fn answer<R: DeserializeOwned, M>(
     pattern_time: Option<Duration>,
 ) -> Option<Result<R, ClientError>> {
     let Message::Text(text) = message else { return None };
-    let value = crate::json::from_slice::<Value>(text.as_bytes()).ok()?;
+    let value = crate::json::from_str::<Value>(text).ok()?;
     if id.is_some_and(|id| answers_at.and_then(|at| value.pointer(at)) != Some(id)) {
         return None;
     }

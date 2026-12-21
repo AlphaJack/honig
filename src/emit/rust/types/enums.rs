@@ -118,7 +118,7 @@ pub(super) const fn reads_added(def: &TypeDef, u: &Union) -> bool {
 /// fails.
 pub(super) fn no_variant(u: &Union) -> TokenStream {
     if has_other(u) {
-        quote!(Ok(Self::Other(v.into_value())))
+        quote!(v.into_value().map(Self::Other))
     } else {
         let keyword = union_keyword(u);
         quote!(Err(::honig::__private::fail(#keyword, "matches no variant")))
@@ -440,12 +440,12 @@ pub(super) fn union_deserialize(space: &Space<'_>, def: &TypeDef, u: &Union, mem
             // The tag borrows `v`: `Other` keeps a copy of it.
             let fallback = match default {
                 Some(i) => conv(space, &pascal(&u.variants[*i].name), &u.variants[*i].ty),
-                None if has_other(u) => quote!(Ok(Self::Other(v.clone().into_value()))),
+                None if has_other(u) => quote!(v.clone().into_value().map(Self::Other)),
                 None => no_variant(u),
             };
             // A lenient client decodes a tag that matches no variant as `Other`: the server added the member. A value
             // without a tag still fails.
-            let added = reads_added(def, u).then(|| quote!(Some(_) => Ok(Self::Other(v.clone().into_value())),));
+            let added = reads_added(def, u).then(|| quote!(Some(_) => v.clone().into_value().map(Self::Other),));
             quote! {
                 match v.tag(#property).as_deref() {
                     #(#arms)*
@@ -570,7 +570,7 @@ pub(super) fn untagged(space: &Space<'_>, u: &Union, memo: bool) -> TokenStream 
     });
     // When none decodes, an open union has a branch that accepts any value: `Other` stores it.
     let end = if u.open {
-        quote!(Ok(Self::Other(v.into_value())))
+        quote!(v.into_value().map(Self::Other))
     } else {
         quote!(Err(::honig::__private::no_branch(#keyword, #value, first)))
     };
@@ -780,7 +780,7 @@ pub(super) fn by_kind(space: &Space<'_>, u: &Union) -> TokenStream {
             // An open union has a branch that accepts any value. A value of this kind that does not decode as the
             // variant, which checks its keywords, is that branch's: `Other` stores it.
             let (vn, decoded) = (ident(name), branch(space, vty));
-            quote!(Ok(#decoded.map_or_else(|| Self::Other(v.into_value()), Self::#vn)))
+            quote!(#decoded.map_or_else(|| v.into_value().map(Self::Other), |x| Ok(Self::#vn(x))))
         } else {
             conv(space, name, vty)
         };

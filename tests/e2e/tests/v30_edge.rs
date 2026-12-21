@@ -3,7 +3,7 @@
 use crate::support;
 
 use assert_matches::assert_matches;
-use honig::__private::new_request;
+use honig::__private::{json_decode, new_request};
 use honig::Body;
 use honig::http::HeaderValue;
 use honig::http::header;
@@ -259,6 +259,21 @@ async fn a_branch_that_takes_any_value_lets_any_value_through() {
         body["discount"] = discount.clone();
         // 201: the handler ran. 400 would be a violation.
         assert_eq!(create_order(&body).await, 201, "discount {discount}");
+    }
+}
+
+/// `Other` stores what the client sent. A member that no `serde_json::Value` can store is an error, never `null`.
+#[test]
+fn a_member_that_other_cannot_store_is_refused() {
+    let decode = |body: &[u8]| json_decode::<types::OrderDiscount, _>(None, body);
+    assert_matches!(decode(br#"{"code": "SPRING"}"#), Ok(types::OrderDiscount::Other(v)) if v == json!({"code": "SPRING"}));
+    for body in [
+        b"{\"code\": \"SPR\xffNG\"}".as_slice(),
+        br#"{"code": "\uqqqq"}"#,
+        br#"{"code": "\ud800"}"#,
+        br#"{"code": 1e999}"#,
+    ] {
+        assert_matches!(decode(body), Err(_), "{}", body.escape_ascii());
     }
 }
 

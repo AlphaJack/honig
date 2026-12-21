@@ -10,7 +10,9 @@ use serde_json::Value;
 /// Returns the value at the JSON pointer `at` in `text`, every other value skipped. Integral floats are integers.
 /// `None`: there is none, or `text` is no JSON.
 pub(super) fn pointer(text: &[u8], at: &str) -> Option<Value> {
-    crate::json::read(text, true, |d| At(at).deserialize(crate::integral::Ints(d, text))).ok().flatten()
+    crate::json::read(crate::text::utf8(text)?, true, |d| At(at).deserialize(crate::integral::Ints(d, text)))
+        .ok()
+        .flatten()
 }
 
 /// Returns a reference token with its `~1` and `~0` unescaped.

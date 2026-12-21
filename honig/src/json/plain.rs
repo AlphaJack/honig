@@ -2,8 +2,8 @@
 
 use serde::Serialize;
 
-/// The deserializer of the engine over a slice.
-pub(crate) type Engine<'de> = serde_json::Deserializer<serde_json::de::SliceRead<'de>>;
+/// The deserializer of the engine over text.
+pub(crate) type Engine<'de> = serde_json::Deserializer<serde_json::de::StrRead<'de>>;
 
 /// The error of the engine.
 pub(crate) type EngineError = serde_json::Error;
@@ -11,11 +11,11 @@ pub(crate) type EngineError = serde_json::Error;
 /// Returns what `f` reads from a deserializer over `text`. With `whole`, nothing but whitespace may follow.
 /// Errors: `f` fails, or something follows: the error of the engine, which builds no message until it is shown.
 pub(crate) fn read<'de, R>(
-    text: &'de [u8],
+    text: &'de str,
     whole: bool,
     f: impl FnOnce(&mut Engine<'de>) -> Result<R, EngineError>,
 ) -> Result<R, EngineError> {
-    let mut d = serde_json::Deserializer::from_slice(text);
+    let mut d = serde_json::Deserializer::from_str(text);
     let v = f(&mut d)?;
     if whole { d.end().map(|()| v) } else { Ok(v) }
 }

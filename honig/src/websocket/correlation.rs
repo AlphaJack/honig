@@ -143,7 +143,7 @@ mod tests {
         for (text, at) in cases {
             let message = Message::Text(text.to_owned());
             let expected = at.iter().find_map(|at| pointer(text.as_bytes(), at));
-            match crate::json::from_slice::<Subscribe>(text.as_bytes()) {
+            match crate::json::from_str::<Subscribe>(text) {
                 Ok(decoded) => assert_eq!(decode_correlated(&message, at).unwrap(), (decoded, expected), "{text}"),
                 Err(_) => assert_eq!(
                     decode_correlated::<Subscribe>(&message, at).unwrap_err(),

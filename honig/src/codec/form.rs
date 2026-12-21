@@ -36,7 +36,7 @@ fn typed_field(field: &mut Value, media: &str) -> Result<(), String> {
         match media {
             #[cfg(feature = "xml")]
             xml if is_xml_media(xml) => crate::codec::xml::tree::xml_fields_value(s),
-            json if json_type(json) => crate::json::from_slice(s.as_bytes()).map_err(|e| e.to_string()),
+            json if json_type(json) => crate::json::from_str(s).map_err(|e| e.to_string()),
             _ => Ok(Value::String(s.to_owned())),
         }
     };

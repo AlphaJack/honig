@@ -215,7 +215,7 @@ pub(crate) fn sse_item_of<T: DeserializeOwned, S: DecodeSide>(
         && declared.is_some()
         && let Some(d) = data.filter(|d| d.trim_start().starts_with('{'))
     {
-        match crate::json::from_slice::<T>(d.as_bytes()) {
+        match crate::json::from_str::<T>(d) {
             Ok(item) => return Ok(item),
             Err(e) => whole = Some(e),
         }
@@ -223,8 +223,8 @@ pub(crate) fn sse_item_of<T: DeserializeOwned, S: DecodeSide>(
     if !event_shaped
         && declared.is_none()
         && let Some(d) = data
-        && crate::json::from_slice::<ItemKeys>(d.as_bytes()).is_ok_and(|keys| keys.0)
-        && let Ok(item) = crate::json::from_slice::<T>(d.as_bytes())
+        && crate::json::from_str::<ItemKeys>(d).is_ok_and(|keys| keys.0)
+        && let Ok(item) = crate::json::from_str::<T>(d)
     {
         return Ok(item);
     }
@@ -233,12 +233,12 @@ pub(crate) fn sse_item_of<T: DeserializeOwned, S: DecodeSide>(
         // Items that are not objects travel as `data: <json>`.
         Err(e) => {
             let data = sse_data(block);
-            if let Some(item) = data.as_deref().and_then(|d| crate::json::from_slice::<T>(d.as_bytes()).ok()) {
+            if let Some(item) = data.as_deref().and_then(|d| crate::json::from_str::<T>(d).ok()) {
                 return Ok(item);
             }
             // An item written whole whose `data` is no JSON at all. An example is `[DONE]`, the end marker that some
             // APIs send. Say so and not which field the fields of the event lacked.
-            match data.filter(|d| !event_shaped && crate::json::from_slice::<de::IgnoredAny>(d.as_bytes()).is_err()) {
+            match data.filter(|d| !event_shaped && crate::json::from_str::<de::IgnoredAny>(d).is_err()) {
                 Some(d) => {
                     Err(side
                         .fail(DecodeError::malformed(block.as_bytes(), format!("the event's data is not JSON: `{d}`"))))

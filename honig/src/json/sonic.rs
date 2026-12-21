@@ -2,7 +2,7 @@
 
 use serde::Serialize;
 
-/// The deserializer of the engine over a slice.
+/// The deserializer of the engine over text.
 pub(crate) type Engine<'de> = sonic_rs::Deserializer<sonic_rs::Read<'de>>;
 
 /// The error of the engine.
@@ -11,11 +11,11 @@ pub(crate) type EngineError = sonic_rs::Error;
 /// Returns what `f` reads from a deserializer over `text`. With `whole`, nothing but whitespace may follow.
 /// Errors: `f` fails, or something follows: the error of the engine, which builds no message until it is shown.
 pub(crate) fn read<'de, R>(
-    text: &'de [u8],
+    text: &'de str,
     whole: bool,
     f: impl FnOnce(&mut Engine<'de>) -> Result<R, EngineError>,
 ) -> Result<R, EngineError> {
-    let mut d = sonic_rs::Deserializer::from_slice(text);
+    let mut d = sonic_rs::Deserializer::from_str(text);
     let v = f(&mut d)?;
     if whole { d.end().map(|()| v) } else { Ok(v) }
 }
@@ -63,9 +63,9 @@ mod tests {
             .stack_size(2 << 20)
             .spawn(move || {
                 for (shape, body) in [("objects", objects), ("lists", lists), ("values", values)] {
-                    assert!(crate::json::from_slice::<Node>(body.as_bytes()).is_ok(), "{shape}");
+                    assert!(crate::json::from_str::<Node>(&body).is_ok(), "{shape}");
                 }
-                assert!(crate::json::from_slice::<Value>(deeper.as_bytes()).is_err());
+                assert!(crate::json::from_str::<Value>(&deeper).is_err());
             })
             .unwrap()
             .join()

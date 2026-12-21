@@ -131,7 +131,7 @@ fn refused(body: &[u8], parts: &[Part<'_>], e: impl std::fmt::Display) -> Decode
     let syntax = parts.iter().filter(|p| p.content_type.is_some_and(json_type)).find_map(|p| {
         crate::json::reread(&p.data, |d| {
             <serde::de::IgnoredAny as serde::Deserialize>::deserialize(&mut *d)?;
-            d.end()
+            crate::json::end(d, &p.data)
         })
         .err()
     });

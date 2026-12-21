@@ -337,7 +337,7 @@ pub fn decode_querystring(raw_query: &str, at: &str, media: QueryMedia) -> Resul
         }
         QueryMedia::Json => {
             let text = pct_decode(raw_query).ok_or_else(|| malformed(at))?;
-            crate::json::from_slice(text.as_bytes()).map(Some).map_err(|e| refused(at, e))
+            crate::json::from_str(&text).map(Some).map_err(|e| refused(at, e))
         }
         QueryMedia::Text => Ok(Some(Value::String(raw_query.to_owned()))),
         QueryMedia::AsIs => pct_decode(raw_query).map(|s| Some(Value::String(s))).ok_or_else(|| malformed(at)),
@@ -730,7 +730,7 @@ pub fn json_param<T: Serialize>(v: &T) -> Result<Value, ClientError> {
 /// Decodes a parameter value. The error points to the parameter by `at` (`/header/X-Filter`).
 pub fn from_json_param<T: DeserializeOwned>(v: Option<Value>, at: &str) -> Result<T, Rejection> {
     match v {
-        Some(Value::String(s)) => crate::json::from_slice(s.as_bytes()).map_err(|e| refused(at, e)),
+        Some(Value::String(s)) => crate::json::from_str(&s).map_err(|e| refused(at, e)),
         other => from_param(other, at),
     }
 }
