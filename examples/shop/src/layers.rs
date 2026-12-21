@@ -1,8 +1,6 @@
 // ANCHOR: router
 //! The layers of the shop: one router of the internal API, built from named layers, and the attempt limit of the
 //! public API.
-//!
-//! Inside the server a timeout and a rate limit. Outside CORS, a limit on every request and the address of the client behind a proxy.
 
 use honig::ErrorResponses;
 use honig::OperationRequest;

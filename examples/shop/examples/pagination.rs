@@ -1,5 +1,4 @@
-//! A list page by page: the catalog sends a page and the cursor of the next one, and the client sends the cursor back
-//! until there is none. The shop runs in memory, with five products.
+//! A list page by page.
 
 use shop::Shop;
 use shop::api::internal::{self as api, operations as ops, types};

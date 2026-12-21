@@ -1,5 +1,4 @@
-//! OAuth2 on the client: a member of the staff signs in to a command line tool with the device flow, then a token
-//! source picks a token per operation. The shop runs in memory: its public API is the authorization server.
+//! OAuth2 on the client: the device flow and a token source.
 
 use honig::Credential;
 use honig::Operation as _;
@@ -16,8 +15,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let authorization = api::Client::new("", public::Server::new(Arc::clone(&shop)).into_service())?;
     let client = api::Client::new("", api::Server::new(Arc::clone(&shop)).into_service())?;
 
-    // The tool shows a code. The member of the staff types it on another device, and `exchange_device_access_token`
-    // polls until they did.
+    // The tool shows a code. Here the shop approves it for ann, who would type it on another device.
     let app = api::OAuthClient::new("shop-cli");
     let code = api::oauth::staff::exchange_device_code(&authorization, &app, &[ops::StaffScope::CatalogWrite]).await?;
     println!("open:     {} and enter the code", code.verification_uri);

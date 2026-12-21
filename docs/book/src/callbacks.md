@@ -33,8 +33,6 @@ The partner serves `exportReady` on its own port and asks the shop for an export
 {{#include ../../../examples/shop/examples/callbacks.rs}}
 ```
 
-`serve` comes from the shop's [`demo`](server.md#the-program) module.
-
 ## Find the URL
 
 A callback's URL comes from the request that declares it. The catalog notifies the URL in the `notify` parameter when the file is built. `ops::create_export::callbacks::export_ready_url(&params)` returns that URL. It also accepts an `api::Exchange` when the expression refers to more than the parameters: the URL, the method or the response.

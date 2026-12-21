@@ -1,5 +1,4 @@
-//! String formats: the public API of the shop has a mail address, a decimal total and a date-time. We parse each and
-//! see what a format rejects that a library alone accepts.
+//! String formats of the public API.
 
 use shop::api::public::{self as api, jiff, types};
 

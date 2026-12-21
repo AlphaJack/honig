@@ -3,8 +3,7 @@
 use shop::api::internal::{self as api, types};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    // The builder: `build` exists only once every required property is set. A checked field such as the SKU makes it
-    // return a `Result`.
+    // A checked field such as the SKU makes `build` return a `Result`.
     let honey = types::JarRequest::builder().name("Acacia honey").sku("ACA-0042").raw(true).build()?;
     println!("builder:             {}", serde_json::to_string(&honey)?);
 

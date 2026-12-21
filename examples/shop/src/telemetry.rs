@@ -14,8 +14,6 @@ use tracing_subscriber::registry::LookupSpan;
 ///
 /// The record has the fields of the span and of every event inside it, such as `tracing::info!(tenant = %tenant)` in a
 /// handler.
-///
-/// It keeps every failed or slow request and one in `sample` of the others.
 pub struct WideEvents<W> {
     write: W,
     slow: Duration,
@@ -30,7 +28,8 @@ impl<W> std::fmt::Debug for WideEvents<W> {
 }
 
 impl<W: Fn(String) + Send + Sync + 'static> WideEvents<W> {
-    /// Writes each kept record with `write`. Keeps every request slower than `slow` and one in `sample` of the others.
+    /// Writes each kept record with `write`. Keeps every failed request, every one slower than `slow` and one in
+    /// `sample` of the others.
     pub const fn new(write: W, slow: Duration, sample: u64) -> Self {
         Self { write, slow, sample, seen: AtomicU64::new(0) }
     }

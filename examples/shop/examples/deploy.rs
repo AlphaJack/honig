@@ -1,4 +1,4 @@
-//! Deploy: the API behind a proxy, with gzip both ways and a limit on the inflated body.
+//! Deploy: the API behind a proxy.
 
 use honig::Body;
 use honig::http::{Request, header};

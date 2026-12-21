@@ -1,5 +1,4 @@
-//! Retries and caching on the client: a `reqwest-middleware` stack. We serve the shop over HTTP, make it fail when we
-//! ask it to, and count the requests that reach it.
+//! Retries and caching on the client: a `reqwest-middleware` stack.
 
 use honig::ReqwestMiddlewareTransport;
 use honig::http::StatusCode;

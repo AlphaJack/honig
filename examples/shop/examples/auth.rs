@@ -1,5 +1,4 @@
-//! Who sent each request and what it may do. We send the public API of the shop requests with and without a session,
-//! its CSRF token and the tokens of apps, and the internal API a report of the warehouse with its client certificate.
+//! Who sent each request and what it may do.
 
 use honig::http::Method;
 use shop::api::public::operations::AccountScope;

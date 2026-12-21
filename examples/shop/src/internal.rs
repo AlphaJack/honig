@@ -125,7 +125,6 @@ impl api::Api for Shop {
         req: ops::list_products::Request<Self>,
     ) -> Result<ops::list_products::Response, api::ApiError> {
         let limit = usize::from(req.params.limit);
-        // The cursor is the ID that the page starts at, as text. A client only sends back what it got.
         let start = match req.params.cursor.map(|cursor| cursor.parse()) {
             Some(Ok(id)) => id,
             Some(Err(_not_an_id)) => {
@@ -239,8 +238,7 @@ impl api::Api for Shop {
         };
         // Before a byte of the upload arrives: a stale client sends no photo for nothing.
         check(&self.catalog.photos())?;
-        // Every byte in memory, with the media type of the upload. A chunk past `max_body_bytes` is an `Err`: `?`
-        // answers `413`.
+        // Every byte in memory, with the media type of the upload.
         let blob = req.params.body.buffered().await?;
         let mut photos = self.catalog.photos();
         // Again: another upload may have stored a version while this one arrived.

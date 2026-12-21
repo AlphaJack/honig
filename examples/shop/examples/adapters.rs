@@ -1,5 +1,4 @@
-//! Adapters: we serve the shop with axum beside a route of our own, call it with a `reqwest` client of our own that
-//! gives each request an ID, and call it again with ureq, without an async runtime.
+//! Adapters: axum in front of the server, `reqwest` and ureq under the client.
 
 use honig::http::HeaderValue;
 use honig::{ReqwestTransport, UreqTransport};

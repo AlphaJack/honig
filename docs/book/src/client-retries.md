@@ -16,8 +16,6 @@ In this example the stack caches with `http-cache-reqwest` and retries with `req
 {{#include ../../../examples/shop/examples/retries.rs}}
 ```
 
-`serve` comes from the shop's [`demo`](server.md#the-program) module.
-
 ## Retry only what may run twice
 
 `honig::IdempotentOnly` limits the retries to the methods that RFC 9110 calls idempotent and to the operations whose description declares the `Idempotency-Key` header. An `Idempotency-Key` header that the description doesn't declare doesn't count.

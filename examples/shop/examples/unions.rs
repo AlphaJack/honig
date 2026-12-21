@@ -1,5 +1,4 @@
-//! A union: the product of the shop is a `oneOf` of a jar and a course. We wrap a jar into a product, read it back and
-//! decode both branches.
+//! A union: the product of the shop.
 
 use shop::api::internal::{self as api, types};
 
