@@ -420,6 +420,12 @@ async fn a_return_is_a_refund_or_an_exchange() {
     let refused = send(r#"{"refund":4.5,"records":[{"title":"Panel \"Nova\""}]}"#).await;
     assert_eq!(refused.status().as_u16(), 400, "{}", String::from_utf8_lossy(refused.body().bytes()));
     assert_eq!(violations(&refused), ["#/refund invalid type: expected i64"]);
+    // Both branches have the same records: one that does not decode is refused for itself, whatever the branch.
+    for body in [r#"{"refund":4,"records":[{"uid":"7"}]}"#, r#"{"records":[{"uid":"7"}]}"#] {
+        assert_eq!(violations(&send(body).await), ["#/records/0/uid invalid type: expected i64"], "{body}");
+    }
+    let refused = send(r#"{"refund":4,"exchange":5,"records":[]}"#).await;
+    assert_eq!(violations(&refused), ["# matches 2 of `oneOf`, not exactly one"]);
     let returns = customers.returns.lock().unwrap();
     assert_matches!(&returns[..], [types::Return::Refund(refund), types::Return::Exchange(exchange)] => {
         assert_eq!((refund.refund, refund.records[0].title.as_deref()), (4, Some("Panel \"Nova\"")));

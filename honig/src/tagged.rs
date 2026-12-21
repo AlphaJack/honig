@@ -596,6 +596,53 @@ impl<'de> Visitor<'de> for TagSeed<'_> {
     }
 }
 
+/// Decodes a union whose branches are objects that all require the array `name` with the same items.
+///
+/// The items decode once, straight into `T`. `decide` picks the branch from the other members, with an empty array in
+/// place of the items, and `put` gives them to the branch.
+///
+/// # Errors
+/// The value is no object, an item does not decode or `decide` fails.
+pub fn shared_items<'de, D: Deserializer<'de>, T: Deserialize<'de>, U>(
+    d: D,
+    name: &'static str,
+    decide: impl FnOnce(Content<'de>) -> Result<U, D::Error>,
+    put: impl FnOnce(&mut U, Vec<T>),
+) -> Result<U, D::Error> {
+    let (members, items) = d.deserialize_map(SharedItems(name, PhantomData))?;
+    let mut out = decide(members)?;
+    if let Some(items) = items {
+        put(&mut out, items);
+    }
+    Ok(out)
+}
+
+/// The visitor of [`shared_items`]: the members as [`Content::members`] buffers them, and the items.
+struct SharedItems<T>(&'static str, PhantomData<T>);
+
+impl<'de, T: Deserialize<'de>> Visitor<'de> for SharedItems<T> {
+    type Value = (Content<'de>, Option<Vec<T>>);
+
+    fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("an object")
+    }
+
+    fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<Self::Value, A::Error> {
+        let (mut members, mut items) = (vec![], None);
+        while let Some(Key(k)) = map.next_key()? {
+            let value = if k != self.0 {
+                map.next_value_seed(ContentVisitor::Exact)?
+            } else if items.replace(map.next_value()?).is_none() {
+                Content::Seq(vec![])
+            } else {
+                return Err(de::Error::duplicate_field(self.0));
+            };
+            members.push((k, value));
+        }
+        Ok((Content::Map(members), items))
+    }
+}
+
 /// Decodes `T` from `d`, with the JSON value as `d` gave it.
 ///
 /// The value is parsed from its text when `d` is `serde_json` parsing a slice or a string. It is buffered when `d` gives
@@ -1332,5 +1379,25 @@ mod tests {
         assert!(!fits_fields(&v, &[("b", Presence::Required, &[])]));
         assert!(fits_fields(&v, &[("a", Presence::Required, &[])]));
         assert_eq!(NoMatch.to_string(), "does not match");
+    }
+
+    /// The items decode by the rules of JSON, and `decide` sees an empty array in their place. The array is sent once at
+    /// most, and a value without it is for `decide` to refuse.
+    #[test]
+    fn shared_items_decode_apart_from_the_other_members() {
+        let decode = |text: &str| {
+            crate::json::read(text, false, |d| {
+                let decide = |v: Content<'_>| Ok((v.into_value()?, vec![]));
+                shared_items(d, "lines", decide, |out: &mut (Value, Vec<u8>), items| out.1 = items)
+            })
+            .map_err(|e| e.to_string())
+        };
+        let (others, lines) = decode(r#"{"id": 1.50, "lines": [1, 2], "note": {"a": []}}"#).unwrap();
+        assert_eq!(others, serde_json::json!({"id": 1.5, "lines": [], "note": {"a": []}}));
+        assert_eq!(lines, [1, 2]);
+        assert_eq!(decode(r#"{"id": 1}"#).unwrap(), (serde_json::json!({"id": 1}), vec![]));
+        assert!(decode(r#"{"lines": [1], "lines": [2]}"#).unwrap_err().contains("duplicate field `lines`"));
+        assert!(decode(r#"{"lines": ["1"]}"#).is_err(), "a string is no number");
+        assert!(decode("[[1]]").is_err(), "an array is no object");
     }
 }
