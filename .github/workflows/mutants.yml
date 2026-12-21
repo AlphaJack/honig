@@ -45,7 +45,7 @@ jobs:
           # A cache whose key matches is never saved again: a new build command needs a new key.
           shared-key: mutants-all-features
       - name: Install cargo-nextest
-        uses: taiki-e/install-action@6b1983e84476c97f6b18dcdbcd440e2c7b9cb579 # v2.91.0
+        uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
         with:
           tool: cargo-nextest
       # The packages and features of the baseline build of cargo-mutants: other features build the dependencies again.
@@ -79,7 +79,7 @@ jobs:
           shared-key: mutants-all-features
           save-if: false
       - name: Install cargo-nextest and cargo-mutants
-        uses: taiki-e/install-action@6b1983e84476c97f6b18dcdbcd440e2c7b9cb579 # v2.91.0
+        uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
         with:
           tool: cargo-nextest,cargo-mutants
       - name: Mutate
