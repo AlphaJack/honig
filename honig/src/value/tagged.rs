@@ -8,7 +8,7 @@ use serde::Deserialize;
 use serde::de::{self, DeserializeSeed, Deserializer, IgnoredAny, MapAccess, SeqAccess, Visitor};
 use serde_json::Value;
 
-use crate::integral::Ints;
+use crate::value::{convert::Convert, integral::Ints, json, newtype, path};
 
 /// Items reserved up front from a size hint. A hint is a claim of the input and not a promise worth memory.
 const PREALLOCATE: usize = 64;
@@ -58,7 +58,7 @@ impl<'de> Content<'de> {
     #[must_use]
     pub fn tag(&self, property: &str) -> Option<Cow<'_, str>> {
         match self {
-            Self::Raw(text) => crate::json::read(text, false, |d| TagSeed(property).deserialize(d)).ok().flatten(),
+            Self::Raw(text) => json::read(text, false, |d| TagSeed(property).deserialize(d)).ok().flatten(),
             other @ (Self::Null
             | Self::Bool(_)
             | Self::U64(_)
@@ -73,7 +73,7 @@ impl<'de> Content<'de> {
                 if let Some(s) = plain(text) {
                     return Some(Cow::Borrowed(s));
                 }
-                crate::json::fits(text).map(Cow::Borrowed).or_else(|| crate::json::fits(text).map(Cow::Owned))
+                json::fits(text).map(Cow::Borrowed).or_else(|| json::fits(text).map(Cow::Owned))
             }
         }
     }
@@ -105,7 +105,7 @@ impl<'de> Content<'de> {
     /// Returns JSON text as a tree to look into, its strings borrowed from it where they need no unescaping. Integral
     /// floats are integers, as in a whole body. Errors: the text is no JSON value.
     pub fn parse(text: &'de str) -> Result<Self, serde_json::Error> {
-        crate::json::from_str(text)
+        json::from_str(text)
     }
 
     /// Returns the string if this is one.
@@ -160,7 +160,7 @@ impl<'de> Content<'de> {
             Self::Map(m) => Value::Object(
                 m.into_iter().map(|(k, v)| Ok((k.into_owned(), v.into_value()?))).collect::<Result<_, E>>()?,
             ),
-            Self::Raw(text) => crate::json::from_str(text).map_err(|e| E::custom(crate::text::without_position(&e)))?,
+            Self::Raw(text) => json::from_str(text).map_err(|e| E::custom(json::without_position(&e)))?,
         })
     }
 
@@ -193,7 +193,7 @@ impl<'de> Content<'de> {
         self.decode_ref().map(wrap).map_err(|e| {
             // Decoded again to say where inside the value it failed. The tracker of the whole body adds that.
             if let Some(pointer) = self.failure::<T>() {
-                crate::path::nested_failure(pointer);
+                path::nested_failure(pointer);
             }
             E::custom(e)
         })
@@ -204,10 +204,10 @@ impl<'de> Content<'de> {
         if let Some(buffered) = self.buffered() {
             return buffered.failure::<T>();
         }
-        let Self::Raw(text) = self else { return crate::path::deserialize::<_, T>(self).err().map(|(at, _)| at) };
-        crate::json::reread(text.as_bytes(), |d| crate::path::deserialize::<_, T>(Ints(d, text.as_bytes())))
-            .err()
-            .map(|(at, _)| at)
+        let Self::Raw(text) = self else {
+            return path::deserialize::<_, T>(self).err().map(|(at, _)| at);
+        };
+        json::reread(text.as_bytes(), |d| path::deserialize::<_, T>(Ints(d, text.as_bytes()))).err().map(|(at, _)| at)
     }
 
     /// Returns [`Content::members`] buffered at every depth, `None` for a value with no member or item as written. Its
@@ -231,7 +231,7 @@ impl<'de> Content<'de> {
     #[must_use]
     pub fn branch<T: Deserialize<'de>>(&self) -> Option<T> {
         let Self::Raw(text) = self else { return trial(|| T::deserialize(Probe(self)).ok()) };
-        crate::json::fits(text)
+        json::fits(text)
     }
 
     /// Returns [`Content::branch`] inside a trial, which asks whether the value fits and not why: the error says nothing.
@@ -245,7 +245,7 @@ impl<'de> Content<'de> {
         let Self::Raw(text) = self else {
             return T::deserialize(self).or_else(|e| self.buffered().map_or(Err(e), |b| T::deserialize(&b)));
         };
-        crate::json::from_str(text)
+        json::from_str(text)
     }
 }
 
@@ -283,9 +283,9 @@ pub(crate) fn plain(text: &str) -> Option<&str> {
 /// are integers, as in a whole body. Errors: `f` fails.
 fn stream<'de, R>(
     text: &'de str,
-    f: impl FnOnce(Ints<'de, &mut crate::json::Engine<'de>>) -> Result<R, crate::json::EngineError>,
+    f: impl FnOnce(Ints<'de, &mut json::Engine<'de>>) -> Result<R, json::EngineError>,
 ) -> Result<R, serde_json::Error> {
-    crate::json::read(text, false, |d| f(Ints(d, text.as_bytes()))).map_err(de::Error::custom)
+    json::read(text, false, |d| f(Ints(d, text.as_bytes()))).map_err(de::Error::custom)
 }
 
 /// The first branch of a union that failed to decode a value: [`explain`] of its type.
@@ -294,7 +294,7 @@ pub type FirstFailure = Option<fn(&Content<'_>) -> String>;
 /// Returns why `v` does not decode as `T`, and records where inside `v` for the path tracker of the whole body.
 pub fn explain<T: de::DeserializeOwned>(v: &Content<'_>) -> String {
     if let Some(pointer) = v.failure::<T>() {
-        crate::path::nested_failure(pointer);
+        path::nested_failure(pointer);
     }
     v.decode_ref::<T>().err().map(|e| e.to_string()).unwrap_or_default()
 }
@@ -403,7 +403,7 @@ pub enum Members<'a> {
 pub fn kept_members(v: &Content<'_>, kept: Members<'_>) -> usize {
     // Raw text keeps its numbers exact. Its names are counted from a buffered copy.
     if let Content::Raw(text) = v {
-        return crate::json::from_str::<Content<'_>>(text).map_or(0, |buffered| kept_members(&buffered, kept));
+        return json::from_str::<Content<'_>>(text).map_or(0, |buffered| kept_members(&buffered, kept));
     }
     v.as_object().map_or(0, |members| {
         members
@@ -461,7 +461,7 @@ impl<'de> DeserializeSeed<'de> for ContentVisitor {
 
     fn deserialize<D: Deserializer<'de>>(self, d: D) -> Result<Content<'de>, D::Error> {
         match self {
-            Self::Exact => d.deserialize_newtype_struct(crate::raw_value::RAW_VALUE, self),
+            Self::Exact => d.deserialize_newtype_struct(newtype::RAW_VALUE, self),
             Self::Buffered | Self::Members => d.deserialize_any(self),
         }
     }
@@ -532,12 +532,12 @@ impl<'de> Visitor<'de> for ContentVisitor {
         let mut out = vec![];
         if self == Self::Exact {
             let Some(Key(first)) = map.next_key()? else { return Ok(Content::Map(out)) };
-            if first == crate::raw_value::RAW_VALUE {
+            if first == newtype::RAW_VALUE {
                 // Text `serde_json` had to copy (a reader) does not live long enough to borrow: buffered instead.
                 let Key(text) = map.next_value()?;
                 return match text {
                     Cow::Borrowed(text) => Ok(Content::Raw(text)),
-                    Cow::Owned(text) => crate::json::from_str::<Value>(&text)
+                    Cow::Owned(text) => json::from_str::<Value>(&text)
                         .map_err(de::Error::custom)?
                         .deserialize_any(BUFFERED)
                         .map_err(de::Error::custom),
@@ -663,7 +663,7 @@ impl<'de, T: Deserialize<'de>> Visitor<'de> for SharedItems<T> {
 /// # Errors
 /// The value does not decode as `T`.
 pub fn read_once<'de, D: Deserializer<'de>, T: Deserialize<'de>>(d: D) -> Result<(T, Option<Content<'de>>), D::Error> {
-    d.deserialize_newtype_struct(crate::raw_value::RAW_VALUE, ReadOnce(PhantomData))
+    d.deserialize_newtype_struct(newtype::RAW_VALUE, ReadOnce(PhantomData))
 }
 
 /// Decodes `T` from `d` as [`read_once`] does, with the value buffered in one pass: `T` decodes from the buffer, not
@@ -676,7 +676,7 @@ pub fn read_once<'de, D: Deserializer<'de>, T: Deserialize<'de>>(d: D) -> Result
 pub fn read_buffered<'de, D: Deserializer<'de>, T: Deserialize<'de>>(
     d: D,
 ) -> Result<(T, Option<Content<'de>>), D::Error> {
-    d.deserialize_newtype_struct(crate::convert::BUFFERED, ReadBuffered(PhantomData))
+    d.deserialize_newtype_struct(newtype::BUFFERED, ReadBuffered(PhantomData))
 }
 
 /// The visitor of [`read_buffered`]. A union by kind decodes its branch from a value that it has already begun
@@ -730,7 +730,7 @@ impl<'de, T: Deserialize<'de>> Visitor<'de> for ReadBuffered<T> {
         ReadOnce::buffered(BUFFERED.visit_map(map)?)
     }
 
-    /// Wire text ([`crate::convert::newtype`]) decodes as `T` with its hints: buffered, it would lose them.
+    /// Wire text ([`crate::value::convert::newtype`]) decodes as `T` with its hints: buffered, it would lose them.
     fn visit_some<D: Deserializer<'de>>(self, d: D) -> Result<Self::Value, D::Error> {
         ReadOnce::plain(d)
     }
@@ -755,7 +755,7 @@ impl<'de, T: Deserialize<'de>> ReadOnce<T> {
             Ok(t) => Ok((t, Some(content))),
             Err(e) => {
                 if let Some(pointer) = content.failure::<T>() {
-                    crate::path::nested_failure(pointer);
+                    path::nested_failure(pointer);
                 }
                 Err(E::custom(e))
             }
@@ -774,7 +774,7 @@ impl<'de, T: Deserialize<'de>> Visitor<'de> for ReadOnce<T> {
         let Some(Key(first)) = map.next_key()? else {
             return Self::buffered(Content::Map(vec![]));
         };
-        if first == crate::raw_value::RAW_VALUE {
+        if first == newtype::RAW_VALUE {
             let Key(text) = map.next_value()?;
             return match text {
                 Cow::Borrowed(text) if in_trial() => {
@@ -786,15 +786,15 @@ impl<'de, T: Deserialize<'de>> Visitor<'de> for ReadOnce<T> {
                     // Read again to say where inside the value it failed. The tracker of the whole body adds that.
                     Err(e) => {
                         if let Some(pointer) = Content::Raw(text).failure::<T>() {
-                            crate::path::nested_failure(pointer);
+                            path::nested_failure(pointer);
                         }
                         // The position in the value's own text says nothing: the reader of the body adds its own.
-                        Err(de::Error::custom(crate::text::without_position(&e)))
+                        Err(de::Error::custom(json::without_position(&e)))
                     }
                 },
                 // Text that `serde_json` had to copy (a reader) does not live long enough to run the checks on.
                 Cow::Owned(text) => {
-                    let value: Value = crate::json::from_str(&text).map_err(de::Error::custom)?;
+                    let value: Value = json::from_str(&text).map_err(de::Error::custom)?;
                     Self::buffered(Content::owned(value))
                 }
             };
@@ -813,11 +813,11 @@ impl<'de, T: Deserialize<'de>> Visitor<'de> for ReadOnce<T> {
     // A deserializer that answers the raw value with its text (a converted form field) decodes `T` from that text as it
     // decodes any value.
     fn visit_str<E: de::Error>(self, v: &str) -> Result<Self::Value, E> {
-        Self::plain(crate::convert::Convert(Value::String(v.to_owned())))
+        Self::plain(Convert(Value::String(v.to_owned())))
     }
 
     fn visit_string<E: de::Error>(self, v: String) -> Result<Self::Value, E> {
-        Self::plain(crate::convert::Convert(Value::String(v)))
+        Self::plain(Convert(Value::String(v)))
     }
 
     fn visit_bool<E: de::Error>(self, v: bool) -> Result<Self::Value, E> {
@@ -930,7 +930,7 @@ impl<'de> Deserializer<'de> for Content<'de> {
         }
         // A buffered object or array answers a request for a raw value as itself, so a checked type's checks see
         // every member of it.
-        if name == crate::raw_value::RAW_VALUE && matches!(self, Self::Map(_) | Self::Seq(_)) {
+        if name == newtype::RAW_VALUE && matches!(self, Self::Map(_) | Self::Seq(_)) {
             return self.deserialize_any(v);
         }
         v.visit_newtype_struct(self)
@@ -1032,7 +1032,7 @@ impl<'de> Deserializer<'de> for &Content<'de> {
         if let Content::Raw(text) = self {
             return Content::Raw(text).deserialize_newtype_struct(name, v);
         }
-        if name == crate::raw_value::RAW_VALUE && matches!(self, Content::Map(_) | Content::Seq(_)) {
+        if name == newtype::RAW_VALUE && matches!(self, Content::Map(_) | Content::Seq(_)) {
             return self.deserialize_any(v);
         }
         v.visit_newtype_struct(self)
@@ -1168,7 +1168,7 @@ impl<'de> Deserializer<'de> for Probe<'_, 'de> {
         if let Content::Raw(text) = self.0 {
             return Content::Raw(text).deserialize_newtype_struct(name, v).map_err(NoMatch::from);
         }
-        if name == crate::raw_value::RAW_VALUE && matches!(self.0, Content::Map(_) | Content::Seq(_)) {
+        if name == newtype::RAW_VALUE && matches!(self.0, Content::Map(_) | Content::Seq(_)) {
             return self.deserialize_any(v);
         }
         v.visit_newtype_struct(self)
@@ -1372,13 +1372,13 @@ mod tests {
     /// A string with an escape is lent from the body as raw text, as any other value: the first decode keeps it.
     #[test]
     fn a_string_with_an_escape_is_lent_from_the_body() {
-        assert_matches!(crate::json::fits::<Lent>(r#""Panel \"Nova\"""#), Some(Lent(true)));
-        assert_matches!(crate::json::fits::<Vec<Lent>>(r#"["a\tb", 1]"#).as_deref(), Some([Lent(true), Lent(true)]));
+        assert_matches!(json::fits::<Lent>(r#""Panel \"Nova\"""#), Some(Lent(true)));
+        assert_matches!(json::fits::<Vec<Lent>>(r#"["a\tb", 1]"#).as_deref(), Some([Lent(true), Lent(true)]));
     }
 
     /// Returns `text` buffered member by member, as a union of the body buffers it.
     fn members(text: &str) -> Content<'_> {
-        crate::json::read(text, true, |d| Content::members(Ints(d, text.as_bytes()))).unwrap()
+        json::read(text, true, |d| Content::members(Ints(d, text.as_bytes()))).unwrap()
     }
 
     #[derive(Debug, Deserialize)]
@@ -1480,7 +1480,7 @@ mod tests {
     #[test]
     fn shared_items_decode_apart_from_the_other_members() {
         let decode = |text: &str| {
-            crate::json::read(text, false, |d| {
+            json::read(text, false, |d| {
                 let decide = |v: Content<'_>| Ok((v.into_value()?, vec![]));
                 shared_items(d, "lines", decide, |out: &mut (Value, Vec<u8>), items| out.1 = items)
             })

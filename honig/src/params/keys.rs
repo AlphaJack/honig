@@ -83,7 +83,7 @@ impl SerializeMap for Names {
     type Error = NoObject;
     fn serialize_key<T: Serialize + ?Sized>(&mut self, key: &T) -> Result<(), NoObject> {
         // A name that is no text (a number) is written as JSON writes it.
-        self.members.extend(crate::scalar::scalar_text(key).map(|k| (k, serde_json::Value::Null)));
+        self.members.extend(crate::value::scalar::scalar_text(key).map(|k| (k, serde_json::Value::Null)));
         Ok(())
     }
     fn serialize_value<T: Serialize + ?Sized>(&mut self, v: &T) -> Result<(), NoObject> {

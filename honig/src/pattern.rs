@@ -157,16 +157,18 @@ pub fn no_other_entries<'de, D: serde::Deserializer<'de>>(d: D, patterns: &[&str
 /// Returns the value of the undeclared name `name` decoded as `T`. Errors: it does not decode, with the name.
 fn decode<'de, T: serde::Deserialize<'de>, E: serde::de::Error>(
     name: &str,
-    value: &crate::tagged::Content<'de>,
+    value: &crate::value::tagged::Content<'de>,
 ) -> Result<T, E> {
     value.decode_ref().map_err(|e| E::custom(format!("`{name}`: {e}")))
 }
 
 /// The names and values of the object that `d` decodes, each value buffered.
-fn names<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<(String, crate::tagged::Content<'de>)>, D::Error> {
+fn names<'de, D: serde::Deserializer<'de>>(
+    d: D,
+) -> Result<Vec<(String, crate::value::tagged::Content<'de>)>, D::Error> {
     struct Names;
     impl<'de> serde::de::Visitor<'de> for Names {
-        type Value = Vec<(String, crate::tagged::Content<'de>)>;
+        type Value = Vec<(String, crate::value::tagged::Content<'de>)>;
         fn expecting(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
             f.write_str("an object")
         }

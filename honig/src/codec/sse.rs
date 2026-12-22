@@ -9,7 +9,7 @@ use serde_json::{Map, Value};
 
 use crate::error::to_value;
 use crate::text::{DecodeError, DecodeSide};
-use crate::{ClientError, convert::Convert};
+use crate::{ClientError, value::convert::Convert};
 
 /// Returns Server-Sent Events. The fields of each item (`event`, `data`, `id`, `retry`, ...) become SSE fields.
 /// Non-string values are written as JSON.
@@ -31,7 +31,7 @@ pub(crate) fn sse_write<T: Serialize>(out: &mut Vec<u8>, item: &T) -> Result<(),
     // would be a map, and its keys would come out sorted and not in the order that JSON Lines writes them.
     if declared.is_some_and(|d| !d.is_event()) {
         out.extend_from_slice(b"data: ");
-        crate::json::to_writer(out, item, true).map_err(ClientError::Encode)?;
+        crate::value::json::to_writer(out, item, true).map_err(ClientError::Encode)?;
         out.extend_from_slice(b"\n\n");
         return Ok(());
     }
@@ -217,7 +217,7 @@ pub(crate) fn sse_item_of<T: DeserializeOwned, S: DecodeSide>(
         Asked::Other => false,
     };
     if let Some(d) = data.filter(is_whole) {
-        match crate::json::from_str::<T>(d) {
+        match crate::value::json::from_str::<T>(d) {
             Ok(item) => return Ok(item),
             Err(e) => whole = Some(e),
         }
@@ -225,7 +225,7 @@ pub(crate) fn sse_item_of<T: DeserializeOwned, S: DecodeSide>(
     if matches!(asked, Asked::Other)
         && let Some(d) = data
         && has_item_key(d)
-        && let Ok(item) = crate::json::from_str::<T>(d)
+        && let Ok(item) = crate::value::json::from_str::<T>(d)
     {
         return Ok(item);
     }
@@ -235,13 +235,13 @@ pub(crate) fn sse_item_of<T: DeserializeOwned, S: DecodeSide>(
         Err(e) => {
             let data = sse_data(block);
             if whole.is_none()
-                && let Some(item) = data.as_deref().and_then(|d| crate::json::from_str::<T>(d).ok())
+                && let Some(item) = data.as_deref().and_then(|d| crate::value::json::from_str::<T>(d).ok())
             {
                 return Ok(item);
             }
             // An item written whole whose `data` is no JSON at all. An example is `[DONE]`, the end marker that some
             // APIs send. Say so and not which field the fields of the event lacked.
-            match data.filter(|d| !event_shaped && crate::json::from_str::<de::IgnoredAny>(d).is_err()) {
+            match data.filter(|d| !event_shaped && crate::value::json::from_str::<de::IgnoredAny>(d).is_err()) {
                 Some(d) => {
                     Err(side
                         .fail(DecodeError::malformed(block.as_bytes(), format!("the event's data is not JSON: `{d}`"))))
@@ -337,7 +337,7 @@ fn is_event_key(key: &str) -> bool {
 /// alone usually tells, with no pass over the values. The decoder of the item checks the rest.
 fn has_item_key(text: &str) -> bool {
     first_key(text).is_some_and(|key| !is_event_key(key))
-        || crate::json::from_str::<ItemKeys>(text).is_ok_and(|keys| keys.0)
+        || crate::value::json::from_str::<ItemKeys>(text).is_ok_and(|keys| keys.0)
 }
 
 /// Returns the first key of the JSON object `text`. `None` when it is no object, has no key or the key has an escape.
@@ -359,7 +359,7 @@ impl<'de> de::Deserialize<'de> for ItemKeys {
             }
             fn visit_map<A: de::MapAccess<'de>>(self, mut map: A) -> Result<ItemKeys, A::Error> {
                 let mut item = false;
-                while let Some(crate::tagged::Key(key)) = map.next_key()? {
+                while let Some(crate::value::tagged::Key(key)) = map.next_key()? {
                     item |= !is_event_key(&key);
                     map.next_value::<de::IgnoredAny>()?;
                 }
@@ -569,7 +569,7 @@ impl serde::ser::SerializeStruct for EventFields<'_> {
         }
         // JSON text has no line break: it is one line, and an `id` or `event` of it needs no check.
         push_text(self.0, &[key, ": "]);
-        crate::json::to_writer(self.0, v, true).map_err(EncodeError::Failed)?;
+        crate::value::json::to_writer(self.0, v, true).map_err(EncodeError::Failed)?;
         self.0.push(b'\n');
         Ok(())
     }

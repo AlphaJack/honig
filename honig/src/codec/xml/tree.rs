@@ -9,7 +9,7 @@ use quick_xml::events::{BytesStart, Event};
 use quick_xml::reader::Reader;
 use serde_json::{Map, Value};
 
-use crate::json::push_multi;
+use crate::value::json::push_multi;
 
 pub(crate) mod encode;
 pub(crate) mod name;

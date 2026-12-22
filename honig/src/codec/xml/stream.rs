@@ -17,7 +17,7 @@ use serde::de::{
 };
 
 use super::XmlDe;
-use crate::convert::ConvertError;
+use crate::value::convert::ConvertError;
 use std::borrow::Cow;
 
 use crate::codec::xml::tree::name::local;
@@ -255,13 +255,13 @@ macro_rules! leaf {
     )*};
 }
 
-/// A number leaf parsed from its text without a copy, as [`crate::convert::Convert`] parses text.
+/// A number leaf parsed from its text without a copy, as [`crate::value::convert::Convert`] parses text.
 macro_rules! number_leaf {
     ($method:ident, $visit:ident, $ty:ty, $format:literal, $ok:expr) => {
         fn $method<V: Visitor<'de>>(self, v: V) -> Result<V::Value> {
             match self.role {
                 Role::Text { object } => match self.leaf_text(object)? {
-                    Ok(text) => v.$visit(crate::convert::number::<$ty>(&text, $format, $ok)?),
+                    Ok(text) => v.$visit(crate::value::convert::number::<$ty>(&text, $format, $ok)?),
                     Err(value) => XmlDe(value).$method(v),
                 },
                 Role::Shaped(_) | Role::Wrapper(_) => Err(give_up()),
@@ -273,12 +273,12 @@ macro_rules! number_leaf {
 impl<'de> Deserializer<'de> for Element<'_, '_> {
     type Error = ConvertError;
 
-    crate::convert::numbers!(number_leaf);
+    crate::value::convert::numbers!(number_leaf);
 
     fn deserialize_bool<V: Visitor<'de>>(self, v: V) -> Result<V::Value> {
         match self.role {
             Role::Text { object } => match self.leaf_text(object)? {
-                Ok(text) => v.visit_bool(crate::convert::boolean(&text)?),
+                Ok(text) => v.visit_bool(crate::value::convert::boolean(&text)?),
                 Err(value) => XmlDe(value).deserialize_bool(v),
             },
             Role::Shaped(_) | Role::Wrapper(_) => Err(give_up()),
@@ -324,7 +324,7 @@ impl<'de> Deserializer<'de> for Element<'_, '_> {
     fn deserialize_newtype_struct<V: Visitor<'de>>(self, name: &'static str, v: V) -> Result<V::Value> {
         match self.role {
             Role::Text { object } => XmlDe(self.leaf(object)?).deserialize_newtype_struct(name, v),
-            Role::Shaped(_) | Role::Wrapper(_) => crate::convert::newtype(self, name, v),
+            Role::Shaped(_) | Role::Wrapper(_) => crate::value::convert::newtype(self, name, v),
         }
     }
 

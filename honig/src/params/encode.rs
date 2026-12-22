@@ -7,8 +7,8 @@ use serde_json::{Map, Value};
 
 use super::{Serialization, Style, pct_path, percent_encode, push_pct, push_pct_path};
 use crate::auth::add_cookie;
-use crate::scalar::{scalar_ref, scalar_text};
 use crate::text::push_all;
+use crate::value::scalar::{scalar_ref, scalar_text};
 use crate::{ClientError, Request, error::to_value};
 
 /// Encodes a path parameter. Returns the percent-encoded segment text.

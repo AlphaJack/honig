@@ -48,7 +48,7 @@ pub(crate) fn reread<'de, R, E>(
 /// Returns `text` decoded, `None` when it does not fit `T`. Integral floats are integers, as JSON Schema says. It builds
 /// no error message.
 pub(crate) fn fits<'de, T: Deserialize<'de>>(text: &'de str) -> Option<T> {
-    read(text, true, |d| T::deserialize(crate::integral::Ints(d, text.as_bytes()))).ok()
+    read(text, true, |d| T::deserialize(crate::value::integral::Ints(d, text.as_bytes()))).ok()
 }
 
 /// Creates `text` decoded, as [`from_slice`] does.
@@ -68,7 +68,7 @@ pub(crate) fn from_slice<'de, T: Deserialize<'de>>(text: &'de [u8]) -> Result<T,
 /// Errors: `text` does not decode.
 fn refused<'de, T: Deserialize<'de>>(text: &'de [u8]) -> Result<T, serde_json::Error> {
     reread(text, |d| {
-        let v = T::deserialize(crate::integral::Ints(&mut *d, text))?;
+        let v = T::deserialize(crate::value::integral::Ints(&mut *d, text))?;
         end(d, text).map(|()| v)
     })
 }
@@ -92,7 +92,14 @@ pub fn to_string<T: Serialize + ?Sized>(v: &T) -> Result<String, String> {
 /// Returns `v` as a JSON value. With `finite`, a float JSON cannot write is an error.
 /// Errors: `v` does not encode.
 pub(crate) fn to_value<T: Serialize + ?Sized>(v: &T, finite: bool) -> Result<Value, serde_json::Error> {
-    if finite { serde_json::to_value(crate::finite::Finite(v)) } else { serde_json::to_value(v) }
+    if finite { serde_json::to_value(crate::value::finite::Finite(v)) } else { serde_json::to_value(v) }
+}
+
+/// Returns the message of a JSON error without the ` at line N column M` that `serde_json` appends. A pointer says where.
+pub(crate) fn without_position(e: &serde_json::Error) -> String {
+    let message = e.to_string();
+    let at = format!(" at line {} column {}", e.line(), e.column());
+    message.strip_suffix(&at).map_or_else(|| message.clone(), str::to_owned)
 }
 
 /// Returns `T` decoded from a JSON value.

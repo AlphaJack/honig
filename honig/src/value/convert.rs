@@ -6,24 +6,21 @@ use std::fmt;
 use serde::de::{self, Deserializer, MapAccess, SeqAccess, Visitor};
 use serde_json::{Map, Value};
 
-use crate::binary::{BINARY, raw_part};
-use crate::raw_value::RAW_VALUE;
-
-/// Serde name of a `const` type: [`Convert`] answers it with the text as sent.
-pub(crate) const CONST: &str = concat!(env!("CARGO_PKG_NAME"), "::Const");
-
-/// Serde name of a checked type that buffers its value: a deserializer of wire text answers it through [`newtype`].
-pub(crate) const BUFFERED: &str = concat!(env!("CARGO_PKG_NAME"), "::Buffered");
+use crate::value::binary::raw_part;
+use crate::value::newtype::Newtype;
 
 /// Answers a request for the newtype `name` with `d`, a deserializer of wire text. A checked type that buffers JSON
-/// ([`BUFFERED`]) gets it as `Some`, which JSON never answers: whether `3` is a number or a list of one is for the type
+/// ([`Newtype::Buffered`]) gets it as `Some`, which JSON never answers: whether `3` is a number or a list of one is for the type
 /// to say, and a buffer has no type.
 pub(crate) fn newtype<'de, D: Deserializer<'de>, V: Visitor<'de>>(
     d: D,
     name: &'static str,
     v: V,
 ) -> Result<V::Value, D::Error> {
-    if name == BUFFERED { v.visit_some(d) } else { v.visit_newtype_struct(d) }
+    match Newtype::of(name) {
+        Newtype::Buffered => v.visit_some(d),
+        Newtype::Binary | Newtype::Const | Newtype::RawValue | Newtype::Other => v.visit_newtype_struct(d),
+    }
 }
 
 /// Decodes a JSON value whose scalars may be strings (paths, queries, headers, forms).
@@ -77,7 +74,7 @@ pub(crate) fn number<T: std::str::FromStr>(
     format: &str,
     ok: impl FnOnce(&T) -> bool,
 ) -> Result<T, ConvertError> {
-    let number = crate::decimal::is_json_number(text).then(|| text.parse::<T>().ok()).flatten().filter(ok);
+    let number = crate::value::decimal::is_json_number(text).then(|| text.parse::<T>().ok()).flatten().filter(ok);
     number.ok_or_else(|| ConvertError(format!("is not a number in the range of `{format}`")))
 }
 
@@ -115,7 +112,7 @@ impl<'de> Deserializer<'de> for Convert {
             // Untyped and union targets: wire text in the number grammar of JSON is a number. `42` in a path is the
             // integer 42. `+5` and `007` stay text. An integer past `u64` stays text too because an `f64` would round
             // it.
-            Value::String(s) if crate::decimal::is_json_number(&s) => {
+            Value::String(s) if crate::value::decimal::is_json_number(&s) => {
                 if let Ok(i) = s.parse::<i64>() {
                     v.visit_i64(i)
                 } else if let Ok(u) = s.parse::<u64>() {
@@ -210,18 +207,19 @@ impl<'de> Deserializer<'de> for Convert {
     }
 
     fn deserialize_newtype_struct<V: Visitor<'de>>(self, name: &'static str, v: V) -> Result<V::Value, ConvertError> {
-        // `Binary` decodes the marked string itself (no text conversion).
-        match self.0 {
-            Value::String(s) if name == BINARY => v.visit_string(s),
-            // A `format: decimal` number asks for its text. That is the digits as sent and not an `f64` parsed from
-            // them. A `const` asks for it too: the text `true` is not the boolean.
-            Value::String(s) if name == RAW_VALUE || name == CONST => v.visit_string(s),
-            other @ (Value::Null
-            | Value::Bool(_)
-            | Value::Number(_)
-            | Value::String(_)
-            | Value::Array(_)
-            | Value::Object(_)) => newtype(Self(other), name, v),
+        match (Newtype::of(name), self.0) {
+            // `Binary` decodes the marked string itself. A `format: decimal` number asks for its text: the digits as
+            // sent and not an `f64` parsed from them. A `const` asks for it too: the text `true` is not the boolean.
+            (Newtype::Binary | Newtype::RawValue | Newtype::Const, Value::String(s)) => v.visit_string(s),
+            (
+                Newtype::Binary | Newtype::RawValue | Newtype::Const | Newtype::Buffered | Newtype::Other,
+                other @ (Value::Null
+                | Value::Bool(_)
+                | Value::Number(_)
+                | Value::String(_)
+                | Value::Array(_)
+                | Value::Object(_)),
+            ) => newtype(Self(other), name, v),
         }
     }
 
@@ -229,7 +227,7 @@ impl<'de> Deserializer<'de> for Convert {
         match self.0 {
             Value::Array(a) => v.visit_seq(ConvertSeq(a.into_iter())),
             Value::Null => v.visit_seq(ConvertSeq(Vec::new().into_iter())),
-            Value::String(s) if s.trim_start().starts_with('[') => match crate::json::from_str::<Value>(&s) {
+            Value::String(s) if s.trim_start().starts_with('[') => match crate::value::json::from_str::<Value>(&s) {
                 Ok(parsed @ Value::Array(_)) => Self(parsed).deserialize_seq(v),
                 _ => v.visit_seq(ConvertSeq(vec![Value::String(s)].into_iter())),
             },
@@ -261,7 +259,7 @@ impl<'de> Deserializer<'de> for Convert {
     fn deserialize_map<V: Visitor<'de>>(self, v: V) -> Result<V::Value, ConvertError> {
         match self.0 {
             Value::Object(o) => v.visit_map(ConvertMap(o.into_iter(), None)),
-            Value::String(s) => match crate::json::from_str::<Value>(&s) {
+            Value::String(s) => match crate::value::json::from_str::<Value>(&s) {
                 Ok(parsed @ Value::Object(_)) => Self(parsed).deserialize_map(v),
                 _ => Err(ConvertError("expected an object".to_owned())),
             },

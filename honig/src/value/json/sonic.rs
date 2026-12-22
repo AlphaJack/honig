@@ -20,13 +20,13 @@ pub(crate) fn read<'de, R>(
 
 /// Returns `v` as JSON text.
 pub(crate) fn to_string<T: Serialize + ?Sized>(v: &T) -> Result<String, String> {
-    let rules = crate::finite::Rules { finite: false, raw: crate::raw_value::SONIC_RAW_VALUE };
-    sonic_rs::to_string(&crate::finite::With(v, rules)).map_err(|e| e.to_string())
+    let rules = crate::value::finite::Rules { finite: false, raw: crate::value::newtype::SONIC_RAW_VALUE };
+    sonic_rs::to_string(&crate::value::finite::With(v, rules)).map_err(|e| e.to_string())
 }
 
 pub(crate) fn to_writer<T: Serialize + ?Sized>(out: &mut Vec<u8>, v: &T, finite: bool) -> Result<(), String> {
-    let rules = crate::finite::Rules { finite, raw: crate::raw_value::SONIC_RAW_VALUE };
-    sonic_rs::to_writer(out, &crate::finite::With(v, rules)).map_err(|e| e.to_string())
+    let rules = crate::value::finite::Rules { finite, raw: crate::value::newtype::SONIC_RAW_VALUE };
+    sonic_rs::to_writer(out, &crate::value::finite::With(v, rules)).map_err(|e| e.to_string())
 }
 
 #[cfg(test)]
@@ -60,9 +60,9 @@ mod tests {
             .stack_size(2 << 20)
             .spawn(move || {
                 for (shape, body) in [("objects", objects), ("lists", lists), ("values", values)] {
-                    assert!(crate::json::from_str::<Node>(&body).is_ok(), "{shape}");
+                    assert!(crate::value::json::from_str::<Node>(&body).is_ok(), "{shape}");
                 }
-                assert!(crate::json::from_str::<Value>(&deeper).is_err());
+                assert!(crate::value::json::from_str::<Value>(&deeper).is_err());
             })
             .unwrap()
             .join()

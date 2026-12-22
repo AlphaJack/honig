@@ -11,8 +11,8 @@ use super::part_value::PartValue;
 use crate::media::is_xml_media;
 use crate::media::json_type;
 use crate::params::{Explode, Pair, QueryMedia, encode_query_value};
-use crate::scalar::scalar;
 use crate::text::{DecodeError, DecodeSide, utf8_body, utf8_text};
+use crate::value::scalar::scalar;
 use crate::{
     ClientError, params::Serialization, params::Shape, params::Style, params::decode_query, params::parse_query,
 };
@@ -36,7 +36,7 @@ fn typed_field(field: &mut Value, media: &str) -> Result<(), String> {
             *field = match media {
                 #[cfg(feature = "xml")]
                 xml if is_xml_media(xml) => crate::codec::xml::tree::xml_fields_value(s)?,
-                json if json_type(json) => crate::json::from_str(s).map_err(|e| e.to_string())?,
+                json if json_type(json) => crate::value::json::from_str(s).map_err(|e| e.to_string())?,
                 _ => return Ok(()),
             }
         }
@@ -137,13 +137,13 @@ fn form_redecode<T: DeserializeOwned>(
     let mut pairs = sorted_pairs(utf8_body(body).unwrap_or_default());
     for (name, value, _) in &pairs {
         if types.iter().any(|(prop, media)| prop == name && json_type(media))
-            && let Err(e) = crate::json::from_str::<IgnoredAny>(value)
+            && let Err(e) = crate::value::json::from_str::<IgnoredAny>(value)
         {
             return Err(DecodeError::malformed(body, e));
         }
     }
     let fields = form_fields(body, &mut pairs, styles, types)?.explained();
-    crate::path::deserialize(fields).map_err(|(pointer, e)| DecodeError::invalid(body, e).at(pointer))
+    crate::value::path::deserialize(fields).map_err(|(pointer, e)| DecodeError::invalid(body, e).at(pointer))
 }
 
 /// Returns the fields of a form from its sorted `pairs`: styled fields decode like query parameters, typed ones in their
@@ -247,8 +247,8 @@ mod tests {
     use serde_json::Map;
 
     use super::*;
-    use crate::convert::Convert;
-    use crate::json::push_multi;
+    use crate::value::convert::Convert;
+    use crate::value::json::push_multi;
 
     /// A form writes the fields in their order, a list as one pair per item, and leaves out a `None`. A value that does
     /// not encode is an error, not an empty form.

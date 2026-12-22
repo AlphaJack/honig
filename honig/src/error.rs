@@ -178,7 +178,7 @@ impl ApiError {
     /// gets, and what the span of the request records. A body that does not encode leaves the error without one.
     #[must_use]
     pub fn new(status: http::StatusCode, body: &impl ErrorBody) -> Self {
-        let body = crate::json::to_vec(body, true).ok().map(Into::into);
+        let body = crate::value::json::to_vec(body, true).ok().map(Into::into);
         Self { status, headers: Box::default(), body, detail: None, cause: None }
     }
 
@@ -317,7 +317,7 @@ pub enum Rejection {
 
 /// Converts a value to JSON. Failures become [`ClientError::Encode`].
 pub fn to_value<T: Serialize + ?Sized>(v: &T) -> Result<Value, ClientError> {
-    crate::json::to_value(v, true).map_err(|e| ClientError::Encode(e.to_string()))
+    crate::value::json::to_value(v, true).map_err(|e| ClientError::Encode(e.to_string()))
 }
 
 #[cfg(test)]

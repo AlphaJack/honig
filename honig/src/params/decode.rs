@@ -8,9 +8,9 @@ use serde_json::{Map, Value};
 
 use super::cookie_pairs;
 use super::{EmptyValue, Explode, Query, QueryMedia, Shape, Style, form_text, parse_query, pct_decode};
-use crate::json::push_multi;
 use crate::message::lines;
-use crate::{ClientError, Rejection, convert::Convert, convert::ConvertError, error::to_value};
+use crate::value::json::push_multi;
+use crate::{ClientError, Rejection, error::to_value, value::convert::Convert, value::convert::ConvertError};
 
 /// Splits a parameter value in its style. `None` for an object member without `=` or a list of names and values
 /// that ends on a name.
@@ -590,11 +590,11 @@ impl Text<'_> {
     }
 }
 
-/// Text parsed as a number of `$ty` in the grammar of JSON, as [`crate::convert::number`] parses it everywhere.
+/// Text parsed as a number of `$ty` in the grammar of JSON, as [`crate::value::convert::number`] parses it everywhere.
 macro_rules! text_num {
     ($method:ident, $visit:ident, $ty:ty, $format:literal, $ok:expr) => {
         fn $method<V: Visitor<'de>>(self, v: V) -> Result<V::Value, ConvertError> {
-            v.$visit(crate::convert::number::<$ty>(&self.0, $format, $ok)?)
+            v.$visit(crate::value::convert::number::<$ty>(&self.0, $format, $ok)?)
         }
     };
 }
@@ -602,10 +602,10 @@ macro_rules! text_num {
 impl<'de> Deserializer<'de> for Text<'_> {
     type Error = ConvertError;
 
-    crate::convert::numbers!(text_num);
+    crate::value::convert::numbers!(text_num);
 
     fn deserialize_bool<V: Visitor<'de>>(self, v: V) -> Result<V::Value, ConvertError> {
-        v.visit_bool(crate::convert::boolean(&self.0)?)
+        v.visit_bool(crate::value::convert::boolean(&self.0)?)
     }
 
     fn deserialize_option<V: Visitor<'de>>(self, v: V) -> Result<V::Value, ConvertError> {
@@ -667,7 +667,7 @@ impl<'de> Deserializer<'de> for List<'_> {
     }
 
     fn deserialize_newtype_struct<V: Visitor<'de>>(self, name: &'static str, v: V) -> Result<V::Value, ConvertError> {
-        crate::convert::newtype(self, name, v)
+        crate::value::convert::newtype(self, name, v)
     }
 
     deserialize_through!(
@@ -729,7 +729,7 @@ pub fn json_param<T: Serialize>(v: &T) -> Result<Value, ClientError> {
 /// Decodes a parameter value. The error points to the parameter by `at` (`/header/X-Filter`).
 pub fn from_json_param<T: DeserializeOwned>(v: Option<Value>, at: &str) -> Result<T, Rejection> {
     match v {
-        Some(Value::String(s)) => crate::json::from_str(&s).map_err(|e| refused(at, e)),
+        Some(Value::String(s)) => crate::value::json::from_str(&s).map_err(|e| refused(at, e)),
         other => from_param(other, at),
     }
 }

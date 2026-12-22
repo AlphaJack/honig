@@ -12,8 +12,8 @@ use serde::Serialize;
 use serde::ser::{self, Impossible};
 use serde_json::Value;
 
-use crate::raw_value::RAW_VALUE;
-use crate::tagged::Content;
+use crate::value::newtype::RAW_VALUE;
+use crate::value::tagged::Content;
 
 /// Returns the canonical JSON of `v`.
 pub(crate) fn text(v: &Value) -> String {
@@ -156,7 +156,7 @@ fn canonical_content<S: Sink>(v: &Content<'_>, out: &mut S) {
         Content::Null => out.text("null"),
         Content::Bool(b) => out.text(if *b { "true" } else { "false" }),
         Content::Str(s) => quoted(out, s),
-        Content::Raw(text) => match crate::json::from_str::<Value>(text) {
+        Content::Raw(text) => match crate::value::json::from_str::<Value>(text) {
             Ok(value) => canonical(&value, out),
             // Text that no value stores, such as `1e999`, equals only itself.
             Err(_) => out.text(text),
@@ -530,8 +530,8 @@ impl ser::SerializeStruct for Object<'_> {
     type Error = NotJson;
     fn serialize_field<T: Serialize + ?Sized>(&mut self, key: &'static str, v: &T) -> Result<(), NotJson> {
         if self.raw {
-            let text = crate::scalar::scalar_text(v).ok_or(NotJson)?;
-            let number: Value = crate::json::from_str(&text)?;
+            let text = crate::value::scalar::scalar_text(v).ok_or(NotJson)?;
+            let number: Value = crate::value::json::from_str(&text)?;
             canonical(&number, self.out);
             return Ok(());
         }

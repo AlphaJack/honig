@@ -11,14 +11,13 @@ use serde::{Deserialize, Serialize, Serializer};
 
 #[cfg(feature = "base64")]
 use crate::base64::{base64, unbase64};
+#[cfg(feature = "base64")]
+use crate::value::newtype::BINARY;
 use std::cmp::Ordering;
 
 /// Marks a JSON string that carries raw part bytes (base64) inside a
 /// multipart encode or decode. Never leaves this module.
 pub(crate) const RAW_MARK: &str = concat!("\u{0}", env!("CARGO_PKG_NAME"), "-raw:");
-
-/// Serde name [`Convert`](crate::convert::Convert) recognizes to hand [`Binary`] the marked string.
-pub(crate) const BINARY: &str = concat!(env!("CARGO_PKG_NAME"), "::Binary");
 
 thread_local! {
     /// The binary parts of a multipart body while it is converted. They travel through `serde_json::Value` as a

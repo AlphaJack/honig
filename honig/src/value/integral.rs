@@ -121,13 +121,13 @@ impl<'de, V: Visitor<'de>> Visitor<'de> for Raw<'de, V> {
     }
 
     fn visit_newtype_struct<D: Deserializer<'de>>(self, d: D) -> Result<Self::Value, D::Error> {
-        d.deserialize_newtype_struct(crate::raw_value::SONIC_RAW_VALUE, self)
+        d.deserialize_newtype_struct(crate::value::newtype::SONIC_RAW_VALUE, self)
     }
 
     fn visit_borrowed_str<E: de::Error>(self, raw: &'de str) -> Result<Self::Value, E> {
         let Self(v, _) = self;
         let raw = (
-            de::value::BorrowedStrDeserializer::new(crate::raw_value::RAW_VALUE),
+            de::value::BorrowedStrDeserializer::new(crate::value::newtype::RAW_VALUE),
             de::value::BorrowedStrDeserializer::new(raw),
         );
         v.visit_map(de::value::MapDeserializer::new(std::iter::once(raw)))
@@ -265,7 +265,7 @@ impl<'de, D: Deserializer<'de>> Deserializer<'de> for Ints<'de, D> {
     fn deserialize_newtype_struct<V: Visitor<'de>>(self, name: &'static str, v: V) -> Result<V::Value, Self::Error> {
         let Self(d, text) = self;
         // A raw JSON value keeps the text as written: decimals keep every digit.
-        if name == crate::raw_value::RAW_VALUE {
+        if name == crate::value::newtype::RAW_VALUE {
             return d.deserialize_newtype_struct(name, Raw(v, text));
         }
         d.deserialize_newtype_struct(name, Visit(v, text))

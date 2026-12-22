@@ -6,10 +6,9 @@ use std::borrow::Cow;
 use serde::de::{self, DeserializeSeed, Deserializer, MapAccess, SeqAccess, Visitor};
 use serde_json::Value;
 
-use crate::binary::BINARY;
-use crate::convert::{CONST, Convert, ConvertError, newtype};
 use crate::params::Text;
-use crate::raw_value::RAW_VALUE;
+use crate::value::convert::{Convert, ConvertError, newtype};
+use crate::value::newtype::Newtype;
 
 /// The value of one part, or of the parts of a body.
 pub(super) enum PartValue<'p> {
@@ -105,19 +104,19 @@ macro_rules! dispatch {
                     || (wants == Wants::List && text.trim_ascii_start().starts_with(b"[")) =>
             {
                 if explain {
-                    crate::json::reread(text, |d| {
+                    crate::value::json::reread(text, |d| {
                         let decoded = {
-                            let $d = crate::integral::Ints(&mut *d, text);
+                            let $d = crate::value::integral::Ints(&mut *d, text);
                             $call
                         }?;
-                        crate::json::end(d, text).map(|()| decoded)
+                        crate::value::json::end(d, text).map(|()| decoded)
                     })
                     .map_err(ConvertError::from)
                 } else {
                     crate::text::utf8(text)
                         .and_then(|json| {
-                            crate::json::read(json, true, |$d| {
-                                let $d = crate::integral::Ints($d, text);
+                            crate::value::json::read(json, true, |$d| {
+                                let $d = crate::value::integral::Ints($d, text);
                                 $call
                             })
                             .ok()
@@ -210,10 +209,12 @@ impl<'p> Deserializer<'p> for PartValue<'p> {
         if let Self::Value(value) = self {
             return Convert(value).deserialize_newtype_struct(name, v);
         }
-        if [BINARY, RAW_VALUE, CONST].contains(&name) {
-            return Convert(self.into_value()).deserialize_newtype_struct(name, v);
+        match Newtype::of(name) {
+            Newtype::Binary | Newtype::RawValue | Newtype::Const => {
+                Convert(self.into_value()).deserialize_newtype_struct(name, v)
+            }
+            Newtype::Buffered | Newtype::Other => newtype(self, name, v),
         }
-        newtype(self, name, v)
     }
 }
 
@@ -278,8 +279,8 @@ mod tests {
     #[test]
     fn an_xml_part_is_read_as_an_object() {
         let part = |text: &'static str, media: &str| {
-            crate::binary::raw_parts(|| {
-                let mark = crate::binary::raw_mark(&bytes::Bytes::from(text), None, Some(media));
+            crate::value::binary::raw_parts(|| {
+                let mark = crate::value::binary::raw_mark(&bytes::Bytes::from(text), None, Some(media));
                 let value = if crate::media::is_xml_media(media) {
                     PartValue::Xml { text: text.as_bytes(), mark }
                 } else {

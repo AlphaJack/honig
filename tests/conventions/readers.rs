@@ -53,13 +53,15 @@ fn the_runtime_parses_json_with_one_engine() {
     let found: Vec<String> = super::support::all_sources()
         .into_iter()
         .filter(|(file, _)| {
-            file.starts_with("honig/src/") && !file.starts_with("honig/src/json") && !super::support::is_test_file(file)
+            file.starts_with("honig/src/")
+                && !file.starts_with("honig/src/value/json")
+                && !super::support::is_test_file(file)
         })
         .flat_map(|(file, source)| engines(&source).into_iter().map(move |line| format!("{file}:{line}")))
         .collect();
     assert!(
         found.is_empty(),
-        "JSON text parsed or written outside `crate::json`, call it instead:\n{}",
+        "JSON text parsed or written outside `crate::value::json`, call it instead:\n{}",
         found.join("\n")
     );
 }

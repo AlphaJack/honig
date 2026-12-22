@@ -12,13 +12,13 @@ use super::part_value::PartValue;
 use super::parts::{Part, boundary_of, parts};
 use crate::ClientError;
 use crate::base64::base64;
-use crate::binary::{raw_mark, raw_part, raw_parts};
 use crate::error::to_value;
 #[cfg(feature = "xml")]
 use crate::media::is_xml_media;
 use crate::media::media_essence;
 use crate::params::{key_order, ordered};
 use crate::text::{DecodeError, DecodeSide, push_all};
+use crate::value::binary::{raw_mark, raw_part, raw_parts};
 
 const BOUNDARY: &str = concat!(env!("CARGO_PKG_NAME"), "-boundary-7MA4YWxkTrZu0gW");
 

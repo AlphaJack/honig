@@ -10,9 +10,11 @@ use serde_json::Value;
 /// Returns the value at the JSON pointer `at` in `text`, every other value skipped. Integral floats are integers.
 /// `None`: there is none, or `text` is no JSON.
 pub(super) fn pointer(text: &[u8], at: &str) -> Option<Value> {
-    crate::json::read(crate::text::utf8(text)?, true, |d| At(at).deserialize(crate::integral::Ints(d, text)))
-        .ok()
-        .flatten()
+    crate::value::json::read(crate::text::utf8(text)?, true, |d| {
+        At(at).deserialize(crate::value::integral::Ints(d, text))
+    })
+    .ok()
+    .flatten()
 }
 
 /// Returns a reference token with its `~1` and `~0` unescaped.
@@ -112,7 +114,7 @@ mod tests {
         assert_eq!(at("/id"), Some(Value::from(7)));
         assert_eq!(at("/order/lines/1/sku"), Some(Value::from("CUP-2")));
         assert_eq!(at("/order/lines/1/a~1b~0"), Some(Value::from(3)));
-        assert_eq!(at(""), crate::json::from_slice(text).ok());
+        assert_eq!(at(""), crate::value::json::from_slice(text).ok());
         for absent in ["/missing", "/id/x", "/order/lines/2", "/order/lines/01", "/order/lines/sku"] {
             assert_eq!(at(absent), None, "{absent}");
         }

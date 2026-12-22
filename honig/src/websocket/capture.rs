@@ -8,8 +8,8 @@ use serde::Deserialize;
 use serde::de::{self, DeserializeSeed, Deserializer, MapAccess, Visitor};
 
 use super::pointer::unescape;
-use crate::integral::Ints;
-use crate::tagged::{Content, ContentVisitor, Key, KeyRef, plain};
+use crate::value::integral::Ints;
+use crate::value::tagged::{Content, ContentVisitor, Key, KeyRef, plain};
 
 /// Returns the member name that the pointer `at` refers to when it refers to a member of the top object.
 pub(super) fn member(at: &str) -> Option<&str> {
@@ -21,7 +21,7 @@ pub(super) fn member(at: &str) -> Option<&str> {
 /// does not decode, or `T` does not decode it as an object.
 pub(super) fn decode<'de, T: Deserialize<'de>>(text: &'de [u8], at: &[&str]) -> Option<(T, Option<Content<'de>>)> {
     let mut captured = Captured { object: false, member: None };
-    let decoded = crate::json::read(crate::text::utf8(text)?, true, |d| {
+    let decoded = crate::value::json::read(crate::text::utf8(text)?, true, |d| {
         T::deserialize(Object { d: Ints(d, text), at, captured: &mut captured })
     });
     let decoded = decoded.ok()?;

@@ -27,7 +27,7 @@ fn encode<T: Serialize>(v: &T, finite: bool) -> Result<Vec<u8>, ClientError> {
     JSON_BUF.with(|buf| match buf.try_borrow_mut() {
         Ok(mut b) => {
             b.clear();
-            crate::json::to_writer(&mut b, v, finite).map_err(ClientError::Encode)?;
+            crate::value::json::to_writer(&mut b, v, finite).map_err(ClientError::Encode)?;
             // A large body leaves with the buffer itself (no copy); a small one
             // is copied out so the warm buffer stays for the next response.
             if b.len() > KEEP_BUFFER {
@@ -38,7 +38,7 @@ fn encode<T: Serialize>(v: &T, finite: bool) -> Result<Vec<u8>, ClientError> {
         // Re-entered (a `Serialize` impl encoding JSON itself): no buffer to share.
         Err(_) => {
             let mut out = vec![];
-            crate::json::to_writer(&mut out, v, finite).map(|()| out).map_err(ClientError::Encode)
+            crate::value::json::to_writer(&mut out, v, finite).map(|()| out).map_err(ClientError::Encode)
         }
     })
 }
@@ -55,7 +55,7 @@ const KEEP_BUFFER: usize = 1 << 16;
 /// # Errors
 /// `part` is no object, or gives a property of `out` another value.
 pub fn merge_branch<T: Serialize>(out: &mut serde_json::Map<String, Value>, part: &T) -> Result<(), String> {
-    let Value::Object(fields) = crate::json::to_value(part, true).map_err(|e| e.to_string())? else {
+    let Value::Object(fields) = crate::value::json::to_value(part, true).map_err(|e| e.to_string())? else {
         return Err("a branch of `anyOf` is not an object".to_owned());
     };
     for (k, v) in fields {
@@ -78,15 +78,15 @@ pub fn json_decode<T: DeserializeOwned, S: DecodeSide>(side: S, body: &[u8]) -> 
     let body = if body.iter().all(u8::is_ascii_whitespace) { b"null".as_slice() } else { body };
     // Tracking the pointer allocates per key. That doubles the cost of a large body. So only a body that fails
     // to decode is decoded again with tracking to say where.
-    if let Some(value) = crate::text::utf8(body).and_then(crate::json::fits) {
+    if let Some(value) = crate::text::utf8(body).and_then(crate::value::json::fits) {
         return Ok(value);
     }
-    let value = crate::json::reread(body, |de| {
-        crate::path::deserialize(crate::integral::Ints(&mut *de, body))
-            .and_then(|v| crate::json::end(de, body).map(|()| v).map_err(|e| (String::new(), e)))
+    let value = crate::value::json::reread(body, |de| {
+        crate::value::path::deserialize(crate::value::integral::Ints(&mut *de, body))
+            .and_then(|v| crate::value::json::end(de, body).map(|()| v).map_err(|e| (String::new(), e)))
     });
     value.map_err(|(pointer, e)| {
-        let message = crate::text::without_position(&e);
+        let message = crate::value::json::without_position(&e);
         let error = if e.is_syntax() || e.is_eof() { DecodeError::malformed } else { DecodeError::invalid };
         side.fail(error(body, message).at(pointer))
     })
@@ -95,11 +95,11 @@ pub fn json_decode<T: DeserializeOwned, S: DecodeSide>(side: S, body: &[u8]) -> 
 /// Decodes a `const`: only `want` or a string that spells a number or bool `want`.
 /// Errors: any other value.
 pub fn expect_const<'de, D: Deserializer<'de>>(d: D, want: &Value) -> Result<(), D::Error> {
-    let got = d.deserialize_newtype_struct(crate::convert::CONST, Arrived)?;
+    let got = d.deserialize_newtype_struct(crate::value::newtype::CONST, Arrived)?;
     let spelt = match (&got, want) {
         (Value::String(s), Value::Bool(b)) => s == if *b { "true" } else { "false" },
         (Value::String(s), Value::Number(n)) => {
-            s.trim() == s && crate::json::from_str::<serde_json::Number>(s).is_ok_and(|x| x == *n)
+            s.trim() == s && crate::value::json::from_str::<serde_json::Number>(s).is_ok_and(|x| x == *n)
         }
         _ => false,
     };
@@ -180,7 +180,7 @@ impl std::fmt::Display for Mismatch<'_> {
 /// Returns a value carried as JSON text inside a string (`contentMediaType: application/json`).
 /// Errors: the text is not JSON of type `T`.
 pub fn json_text<T: DeserializeOwned>(text: &str) -> Result<T, impl std::fmt::Display> {
-    crate::json::from_str(text)
+    crate::value::json::from_str(text)
 }
 
 #[cfg(test)]
@@ -206,7 +206,8 @@ mod tests {
     /// boolean and is refused.
     #[test]
     fn text_is_the_string_that_a_string_const_wants() {
-        let text = |s: &str, want: Value| super::expect_const(crate::convert::Convert(Value::from(s)), &want).is_ok();
+        let text =
+            |s: &str, want: Value| super::expect_const(crate::value::convert::Convert(Value::from(s)), &want).is_ok();
         assert!(text("true", json!("true")));
         assert!(text("42", json!("42")));
         assert!(!text("false", json!("true")));
