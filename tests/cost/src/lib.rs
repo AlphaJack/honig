@@ -10,6 +10,7 @@
 //!   server and back, against a hand-rolled client and server.
 //! - `roundtrip.rs` with `tests/e2e/benches/roundtrip.rs`: the time of the generated client against a hand-rolled one,
 //!   both sending to the hand-rolled server.
+//! - `connection.rs` with `tests/e2e/benches/scaling.rs`: the instructions of a request over a connection.
 //! - `tests/e2e/benches/memory.rs`: no kind keeps more peak heap than its limit at 1 MiB and 32 MiB.
 
 use std::convert::Infallible;
@@ -17,13 +18,15 @@ use std::time::{Duration, Instant};
 
 use axum::Router;
 use axum::body::{Body, Bytes, HttpBody};
-use axum::http::{Request, header};
+use axum::http::{Request, Version, header};
+use bench_support::Work;
 use bench_support::counting;
 use bench_support::results::Results;
 use bench_support::table::{self, Column, Table};
 use http_body_util::BodyExt;
 use tower::{Service, ServiceExt};
 
+mod connection;
 pub mod payload;
 pub mod roundtrip;
 pub mod servers;
@@ -357,6 +360,16 @@ fn request(path: &Path) -> Request<Body> {
     // No body is no body: hyper gives a `GET` an empty one.
     let body = if frames.is_empty() { Body::empty() } else { Body::from_stream(futures_util::stream::iter(frames)) };
     request.body(body).unwrap_or_default()
+}
+
+/// The work of one request of the kind `name` at `size` to the generated server, over a connection of `version`.
+///
+/// # Panics
+/// No kind has that name, or the server does not answer it with a success.
+pub fn over_connection(name: &str, version: Version, size: usize) -> Work {
+    let (generated, _) = servers::at(size);
+    let path = paths(size).into_iter().find(|p| p.name == name).expect("a kind of path");
+    connection::work(runtime(), generated, version, move || request(&path))
 }
 
 /// Serves one request and collects its whole response. Its status and the frames of its body.

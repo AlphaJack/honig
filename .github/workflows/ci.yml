@@ -356,9 +356,9 @@ jobs:
             paths: src benches tests/bench-support :!src/tests :!src/tests.rs
             valgrind: true
             run: cargo bench -p cargo-honig --bench scaling --locked
-          # Decoding into generated types: the code that the generator writes, run on bodies that grow.
+          # The code that the generator writes, run on bodies that grow: decoding, and a request over a connection.
           - bench: scaling-e2e
-            paths: honig src tests/e2e tests/bench-support :!honig/tests :!src/tests :!src/tests.rs :!tests/e2e/tests
+            paths: honig src tests/e2e tests/cost tests/bench-support :!honig/tests :!src/tests :!src/tests.rs :!tests/e2e/tests
             valgrind: true
             run: cargo bench -p e2e --bench scaling --locked
           # The time and the peak heap of each kind of request, and the time of a streamed event, one build for all.
