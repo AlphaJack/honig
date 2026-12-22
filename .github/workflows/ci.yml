@@ -299,7 +299,8 @@ jobs:
           echo "shards: $SHARDS generator: $GENERATOR"
           [ "$SHARDS" = success ] && [ "$GENERATOR" = success ]
 
-  test:
+  # Every test but those of the book: the book job runs them, and the generator job its fast one.
+  workspace:
     if: github.event.pull_request.draft != true
     runs-on: ubuntu-latest
     steps:
@@ -320,9 +321,67 @@ jobs:
         with:
           tool: cargo-nextest
       - name: Test
-        run: cargo nextest run --workspace --locked --run-ignored all
+        run: cargo nextest run --workspace --locked --run-ignored all -E 'not binary_id(cargo-honig::book)'
       - name: Doctests
         run: cargo test --workspace --doc --locked
+
+  # What the book shows a command print, from running it: `tests/book.rs`. These tests compile the shop, so a pull
+  # request runs them only when it changes the book or what they run: the shop, the runtime, the generator,
+  # `Cargo.toml` or `Cargo.lock`.
+  book:
+    if: github.event.pull_request.draft != true
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Check what changed
+        id: changed
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          PATHS: README.md docs/book examples/shop honig src tests/book.rs tests/bench-support :!honig/tests :!honig/benches :!src/tests :!src/tests.rs
+        run: |
+          # shellcheck disable=SC2086 # PATHS is a list of paths.
+          if [ "$EVENT" = pull_request ] && git diff --quiet "origin/$BASE_REF...HEAD" -- $PATHS Cargo.toml Cargo.lock; then
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Install Rust toolchain
+        if: steps.changed.outputs.run == 'true'
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: "stable"
+      - name: Cache cargo registry and target
+        if: steps.changed.outputs.run == 'true'
+        uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # master
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Install cargo-nextest
+        if: steps.changed.outputs.run == 'true'
+        uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
+        with:
+          tool: cargo-nextest
+      - name: Test the book
+        if: steps.changed.outputs.run == 'true'
+        run: cargo nextest run -p cargo-honig --test book --locked --run-ignored all
+
+  # The required check: it fails if a test failed or did not finish.
+  test:
+    needs: [workspace, book]
+    if: always() && github.event.pull_request.draft != true
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every test passed
+        env:
+          WORKSPACE: ${{ needs.workspace.result }}
+          BOOK: ${{ needs.book.result }}
+        run: |
+          echo "workspace: $WORKSPACE book: $BOOK"
+          [ "$WORKSPACE" = success ] && [ "$BOOK" = success ]
 
   # The scaling benches fail when a path costs more than n^1.3, or on a pull request over 3% more than on `main`.
   # They count instructions under callgrind, so their counts barely move between runs. The label `slower` on the pull
