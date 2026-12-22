@@ -5,12 +5,12 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
-/// The crates whose functions are judged. The standard library and libc are not: their algorithms are known, and their
-/// counts jump at sizes where a copy or an allocation changes strategy. A quadratic call of them still shows in the
-/// phase.
-const OWN: [&str; 4] = ["honig::", "cargo_honig::", "e2e::", "bench_support::"];
+/// The crates whose functions are judged, and the generated modules of `tests/cost`. The standard library and libc are
+/// not: their algorithms are known, and their counts jump at sizes where a copy or an allocation changes strategy. A
+/// quadratic call of them still shows in the phase.
+const OWN: [&str; 4] = ["honig::", "cargo_honig::", "cost::v32_", "bench_support::"];
 
-/// Does `function` belong to one of the [`OWN`] crates? A trait method of one of their types looks like `<honig::...>`.
+/// Does `function` belong to one of [`OWN`]? A trait method of one of their types looks like `<honig::...>`.
 fn own(function: &str) -> bool {
     let name = function.strip_prefix('<').unwrap_or(function);
     OWN.iter().any(|c| name.starts_with(c))

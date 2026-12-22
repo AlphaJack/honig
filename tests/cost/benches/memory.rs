@@ -5,8 +5,8 @@
 //! and the frames of the response body are shown beside the peak: `tests/allocations.rs` judges allocations, and the
 //! frames explain a streamed body (each is at least one write over a socket). `benches/time.rs` judges time.
 //!
-//! - `cargo bench -p e2e --bench memory`: both sizes, about 20 seconds.
-//! - `cargo bench -p e2e --bench memory -- 262144`: other sizes.
+//! - `cargo bench -p cost --bench memory`: both sizes, about 20 seconds.
+//! - `cargo bench -p cost --bench memory -- 262144`: other sizes.
 
 use std::process::ExitCode;
 

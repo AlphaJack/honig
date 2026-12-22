@@ -1,7 +1,7 @@
 //! The latency bench of streamed responses: the time from a handler sending an event to the client receiving it, over
 //! HTTP on loopback, for SSE and JSON Lines. One event is in flight at a time, so the time is that of one event alone
 //! and not of a queue. The generated server and client race a hand-rolled axum server read by plain `reqwest`. It
-//! needs a release build: `cargo bench -p e2e --bench latency`.
+//! needs a release build: `cargo bench -p cost --bench latency`.
 
 use std::convert::Infallible;
 use std::sync::{Arc, Mutex};
@@ -9,7 +9,7 @@ use std::time::{Duration, Instant};
 
 use axum::response::IntoResponse;
 use axum::response::sse::{Event, Sse};
-use e2e::v32_sse_items::api::{self, operations as ops, types, types::HiveEvent};
+use cost::v32_sse_items::api::{self, operations as ops, types, types::HiveEvent};
 use futures_util::{Stream, StreamExt};
 use honig::ReqwestTransport;
 use honig::http::header;

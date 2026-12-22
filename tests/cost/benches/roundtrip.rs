@@ -1,7 +1,7 @@
 //! The roundtrip bench: business code calls the generated client and gets its answer back, against a hand-rolled
 //! client. Both send to the same hand-rolled server, so the ratio is the clients alone: `benches/time.rs` times the
 //! server. No kind needs more than its `max_time` times its baseline at any of `cost::BENCH_SIZES`. It needs a
-//! release build: `cargo bench -p e2e --bench roundtrip`.
+//! release build: `cargo bench -p cost --bench roundtrip`.
 
 use std::time::{Duration, Instant};
 

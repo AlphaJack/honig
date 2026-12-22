@@ -1,6 +1,6 @@
 [package]
 name = "cost"
-description = "The cost of each kind of request against a hand-rolled baseline, shared by the allocation test and the benches of e2e"
+description = "The cost of each kind of request against a hand-rolled baseline, shared by the allocation test of e2e and the benches"
 version = "0.0.0"
 edition = "2024"
 publish = false
@@ -9,11 +9,12 @@ publish = false
 workspace = true
 
 [dependencies]
-e2e = { path = "../e2e" }
-honig = { path = "../../honig", features = ["server", "websocket", "hyper"] }
+# The features of `tests/e2e` that the generated code here needs, and `simd`.
+honig = { path = "../../honig", features = ["client", "server", "base64", "idn", "pattern", "xml", "simd", "url", "ipnet", "websocket", "hyper"] }
 bench-support = { path = "../bench-support" }
 serde = { version = "1", features = ["derive"] }
-serde_json = "1"
+# `preserve_order`: on in the workspace through the generator, so the counts are the same in `-p cost`.
+serde_json = { version = "1", features = ["preserve_order"] }
 axum = { version = "0.8", default-features = false, features = ["http1", "tokio", "ws", "form", "multipart"] }
 futures-util = { version = "0.3", default-features = false }
 quick-xml = { version = "0.42", features = ["serialize"] }
@@ -27,3 +28,28 @@ tokio = { version = "1", features = ["rt-multi-thread", "io-util", "macros"] }
 hyper = { version = "1", default-features = false, features = ["client", "server", "http1", "http2"] }
 hyper-util = { version = "0.1", default-features = false, features = ["tokio", "service"] }
 http-body-util = "0.1"
+
+[dev-dependencies]
+# `benches/latency.rs`: the generated client over HTTP, and plain `reqwest`.
+honig = { path = "../../honig", features = ["reqwest"] }
+reqwest = { version = "0.13", default-features = false, features = ["rustls"] }
+
+[[bench]]
+name = "time"
+harness = false
+
+[[bench]]
+name = "roundtrip"
+harness = false
+
+[[bench]]
+name = "memory"
+harness = false
+
+[[bench]]
+name = "latency"
+harness = false
+
+[[bench]]
+name = "scaling"
+harness = false

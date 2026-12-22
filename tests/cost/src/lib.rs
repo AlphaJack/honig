@@ -4,14 +4,14 @@
 //!
 //! - `tests/e2e/tests/allocations.rs`: no kind allocates more than `max_allocs` times its baseline at each of
 //!   [`BENCH_SIZES`].
-//! - `tests/e2e/benches/time.rs`: no kind needs more than `max_time` times its baseline in a release build at three of
+//! - `benches/time.rs`: no kind needs more than `max_time` times its baseline in a release build at three of
 //!   them, nor much more at one.
 //! - `roundtrip.rs` with `tests/e2e/tests/allocations.rs`: the same from the generated client through the generated
 //!   server and back, against a hand-rolled client and server.
-//! - `roundtrip.rs` with `tests/e2e/benches/roundtrip.rs`: the time of the generated client against a hand-rolled one,
+//! - `roundtrip.rs` with `benches/roundtrip.rs`: the time of the generated client against a hand-rolled one,
 //!   both sending to the hand-rolled server.
-//! - `connection.rs` with `tests/e2e/benches/scaling.rs`: the instructions of a request over a connection.
-//! - `tests/e2e/benches/memory.rs`: no kind keeps more peak heap than its limit at 1 MiB and 32 MiB.
+//! - `connection.rs` with `benches/scaling.rs`: the instructions of a request over a connection.
+//! - `benches/memory.rs`: no kind keeps more peak heap than its limit at 1 MiB and 32 MiB.
 
 use std::convert::Infallible;
 use std::time::{Duration, Instant};
@@ -31,6 +31,44 @@ pub mod payload;
 pub mod roundtrip;
 pub mod servers;
 pub mod websocket;
+
+// The generated code that is measured, compiled from the files of `tests/e2e`: a bench then builds these fixtures and
+// not every one.
+/// Generated from `tests/fixtures/asyncapi/live-orders.yaml`.
+#[path = "../../e2e/src/asyncapi_live_orders"]
+pub mod asyncapi_live_orders {
+    pub mod api;
+}
+/// Generated from `tests/fixtures/v32/download.yaml`.
+#[path = "../../e2e/src/v32_download"]
+pub mod v32_download {
+    pub mod api;
+}
+/// Generated from `tests/fixtures/v32/multipart.yaml`.
+#[path = "../../e2e/src/v32_multipart"]
+pub mod v32_multipart {
+    pub mod api;
+}
+/// Generated from `tests/fixtures/v32/sse-items.yaml`.
+#[path = "../../e2e/src/v32_sse_items"]
+pub mod v32_sse_items {
+    pub mod api;
+}
+/// Generated from `tests/fixtures/v32/uploads.yaml`.
+#[path = "../../e2e/src/v32_uploads"]
+pub mod v32_uploads {
+    pub mod api;
+}
+/// Generated from `tests/fixtures/v32/validation.yaml`.
+#[path = "../../e2e/src/v32_validation"]
+pub mod v32_validation {
+    pub mod api;
+}
+/// Generated from `tests/fixtures/v32/xml.yaml`.
+#[path = "../../e2e/src/v32_xml"]
+pub mod v32_xml {
+    pub mod api;
+}
 
 use payload::{
     BATCH_TYPE, FRAME, SCAN_TYPE, address_body, batch_body, claim_body, document_body, manifest_body, member_body,

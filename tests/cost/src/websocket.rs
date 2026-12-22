@@ -6,13 +6,13 @@
 
 use std::error::Error;
 
+use crate::asyncapi_live_orders::api::{ApiError, Problem, Server, operations, server, types};
 use axum::Router;
 use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
 use axum::http::StatusCode;
 use axum::http::{Request, Response};
 use axum::response::IntoResponse;
 use axum::routing::any;
-use e2e::asyncapi_live_orders::api::{ApiError, Problem, Server, operations, server, types};
 use honig::websocket::hyper::Handoff;
 use honig::websocket::{Close, CloseFrame};
 use hyper::body::{Body, Incoming};
