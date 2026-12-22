@@ -6583,6 +6583,47 @@ impl Lease {
         Self { ttl: None }
     }
 }
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct DeliveryReport {
+        pub id: String,
+        pub stats: DeliveryStats,
+        pub status: DeliveryReportStatus,
+    }
+}
+impl DeliveryReport {
+    #[must_use]
+    pub fn new(
+        id: impl Into<String>,
+        stats: DeliveryStats,
+        status: DeliveryReportStatus,
+    ) -> Self {
+        Self {
+            id: id.into(),
+            stats,
+            status,
+        }
+    }
+}
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
+    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct DeliveryStats {
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "not_null"
+        )]
+        pub parcels: Option<i64>,
+    }
+}
+impl DeliveryStats {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self { parcels: None }
+    }
+}
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]
 pub struct ProductCodesItem(pub(super) ::std::borrow::Cow<'static, str>);
@@ -8855,6 +8896,14 @@ impl LifetimeInteger1 {
     pub const VALUE: u64 = 1u64;
 }
 ::honig::const_impls!(LifetimeInteger1, VALUE);
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum DeliveryReportStatus {
+    Planned,
+    Delivered,
+}
+::honig::str_enum_impls!(
+    DeliveryReportStatus { Delivered => "delivered", Planned => "planned" }
+);
 ::honig::object! {
     #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -17473,6 +17522,50 @@ pub mod builders {
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
+    pub struct DeliveryReport<
+        Id: Into<String>,
+        Stats: Into<types::DeliveryStats>,
+        Status: Into<types::DeliveryReportStatus>,
+    > {
+        pub id: Id,
+        pub stats: Stats,
+        pub status: Status,
+    }
+    impl<
+        Id: Into<String>,
+        Stats: Into<types::DeliveryStats>,
+        Status: Into<types::DeliveryReportStatus>,
+    > DeliveryReport<Id, Stats, Status> {
+        #[must_use]
+        pub fn build(self) -> super::DeliveryReport {
+            super::DeliveryReport {
+                id: self.id.into(),
+                stats: self.stats.into(),
+                status: self.status.into(),
+            }
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct DeliveryStats;
+    impl DeliveryStats {
+        pub fn parcels(self, value: impl Into<i64>) -> super::optional::DeliveryStats {
+            Into::<super::optional::DeliveryStats>::into(self).parcels(value)
+        }
+        #[must_use]
+        pub fn build(self) -> super::DeliveryStats {
+            Into::<super::optional::DeliveryStats>::into(self).build()
+        }
+    }
+    impl From<DeliveryStats> for super::optional::DeliveryStats {
+        fn from(_: DeliveryStats) -> Self {
+            Self(super::DeliveryStats {
+                parcels: None,
+            })
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
     pub struct PriceRuleOtherwise<Price: Into<i64>> {
         pub price: Price,
     }
@@ -21932,6 +22025,19 @@ pub mod optional {
         }
         #[must_use]
         pub fn build(self) -> super::Lease {
+            self.0
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct DeliveryStats(pub(super) super::DeliveryStats);
+    impl DeliveryStats {
+        pub fn parcels(mut self, value: impl Into<i64>) -> Self {
+            self.0.parcels = Some(value.into());
+            self
+        }
+        #[must_use]
+        pub fn build(self) -> super::DeliveryStats {
             self.0
         }
     }
