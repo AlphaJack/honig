@@ -1,5 +1,4 @@
-//! Sign in with OAuth2: the web shop acts for a shopper with the authorization code flow and PKCE, and never sees
-//! the shopper's password. The shop runs in memory: its public API is the authorization server too.
+//! OAuth2 on the client: the authorization code flow with PKCE.
 
 use honig::OAuthClient;
 use honig::Pkce;
@@ -16,7 +15,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // The web shop at the authorization server: a public client, so with no secret.
     let app = OAuthClient::new("web-shop");
 
-    // Step 1: send the shopper to the authorization page. Keep the PKCE pair and the state until step 2.
+    // Step 1: send the shopper to the authorization server.
     let pkce = Pkce::new()?;
     let state = format!("{:016x}", getrandom::u64()?);
     let scopes = [ops::AccountScope::OrdersRead];
@@ -37,8 +36,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     request.code_challenge_method = query("code_challenge_method");
     let code = shop.consent(&request, AccountId(0)).map_err(|_refused| "the consent page refused the request")?;
 
-    // Step 2: the shopper comes back to the redirect URI with the code and the state. Check the state, then exchange
-    // the code and the PKCE verifier for a token.
+    // Step 2: exchange the code.
     if request.state != Some(state) {
         return Err("the state differs: this sign-in did not start here".into());
     }

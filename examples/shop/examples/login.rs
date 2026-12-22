@@ -1,5 +1,4 @@
-//! A session cookie: a shopper creates an account, signs in, checks out with the cookie and its CSRF token, and signs
-//! out. A browser would keep the cookie. Here the program does, and the shop runs in memory.
+//! A session cookie. A browser would keep it. Here the program does.
 
 use shop::Shop;
 use shop::api::public::{self as api, types};

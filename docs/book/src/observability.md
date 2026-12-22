@@ -18,8 +18,6 @@ The program prints the record of each request, the spans that OpenTelemetry expo
 {{#include ../../../examples/shop/examples/observability.rs}}
 ```
 
-`serve` comes from the shop's [`demo`](server.md#the-program) module.
-
 ## The span of a request
 
 The span is named `request`. It follows the HTTP server conventions of OpenTelemetry where they have a name:

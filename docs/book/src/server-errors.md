@@ -14,8 +14,6 @@ The server rejects some requests without a handler, such as one without a route 
 {{#include ../../../examples/shop/examples/errors.rs}}
 ```
 
-`request` and `shown` come from the shop's [`demo`](server.md#the-program) module.
-
 ## The errors that the server answers
 
 Each of these answers goes out before or without your handler:

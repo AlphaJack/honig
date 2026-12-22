@@ -1,5 +1,4 @@
-//! One error format per API, whether a handler or the server answers. The internal API of the shop declares its own
-//! `{message}` body, the public API answers refusals as RFC 9457 problem details. We send both the same mistakes.
+//! One error format per API, whether a handler or the server answers.
 
 use honig::http::Method;
 use shop::Shop;

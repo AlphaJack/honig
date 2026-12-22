@@ -1,5 +1,4 @@
-//! The client of the catalog: we create it, pass parameters, handle each answer, ask for CSV, send a conditional
-//! request and follow a link. The shop runs in memory, so the client sends each request straight to its server.
+//! The client of the catalog.
 
 use shop::Shop;
 use shop::api::internal::{self as api, operations as ops, types};

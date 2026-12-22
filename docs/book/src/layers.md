@@ -16,8 +16,6 @@ The program sends requests to the router of the shop's module `layers`. The sect
 {{#include ../../../examples/shop/examples/layers.rs}}
 ```
 
-`request` and `shown` come from the shop's [`demo`](server.md#the-program) module.
-
 ## Choose where a layer goes
 
 ```mermaid

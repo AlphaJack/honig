@@ -1,4 +1,4 @@
-//! The router of `shop::layers` at work: we send it requests and print what each layer does to them.
+//! The router of `shop::layers` at work.
 
 use axum::extract::ConnectInfo;
 use honig::http::Method;

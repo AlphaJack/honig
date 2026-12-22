@@ -30,7 +30,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     // After `101 Switching Protocols` hyper hands over the connection: `Handoff` gives its bytes to the socket.
     let public = Handoff::new(public::Server::new(Arc::clone(&shop)).into_service(), TokioExecutor::new());
     let internal = internal::Server::new(shop).into_service();
-    // One service picks the API by the prefix of the path. Each server accepts the path with its base path.
+    // One service picks the API by the prefix of the path.
     let service = tower::service_fn(move |request: Request<Incoming>| {
         if request.uri().path().starts_with("/api/internal/") {
             Either::Left(internal.clone().oneshot(request))
@@ -137,7 +137,6 @@ where
         if let Err(error) = stream.set_nodelay(true) {
             tracing::warn!(%error, "TCP_NODELAY failed");
         }
-        // A client that stops reading would otherwise keep its unsent answers and unread requests in memory.
         let mut stream = TimeoutStream::new(stream);
         stream.set_write_timeout(Some(WRITE_TIMEOUT));
         let stream = Box::pin(stream);

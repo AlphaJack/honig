@@ -1,5 +1,4 @@
-//! Checked types: a value that breaks its schema can't exist. We parse a SKU and a page size, use them as the values
-//! they are and build a gift note that the compiler checks.
+//! Checked types: a value that breaks its schema can't exist.
 
 use shop::api::internal::{self as api, types};
 use shop::api::public::types::SetGiftNoteBody;

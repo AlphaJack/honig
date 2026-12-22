@@ -1,5 +1,4 @@
-//! Files and streams: we upload a photo and download it again, send a label as a form, import the stock as JSON Lines
-//! and read the live feed of the catalog. The shop runs in memory, so the client sends each request straight to it.
+//! Files, forms, JSON Lines and a live feed.
 
 use futures_util::StreamExt as _;
 use shop::Shop;

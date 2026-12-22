@@ -1,5 +1,4 @@
-//! What the server does around the handlers of the shop: we send it plain HTTP requests, some of them wrong, and print
-//! each answer. The server runs in memory, with no network and no framework.
+//! What the server does around the handlers of the shop. It runs in memory, with no network and no framework.
 
 use honig::http::Method;
 use shop::Shop;
