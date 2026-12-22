@@ -65,7 +65,7 @@ pub(crate) fn client(api: &Api, space: &Space<'_>, opts: &crate::emit::Options) 
         (TokenStream::new(), TokenStream::new(), vec![], None)
     };
     let types_import = types_import(uses_types(api));
-    let ops_import = ops_import(api);
+    let ops_import = ops_import(uses_operations(api));
     let call = api.http.operations.iter().filter(called).any(calls).then(call_method);
     let requests: Vec<_> = api
         .messaging
@@ -129,6 +129,15 @@ pub(crate) fn client(api: &Api, space: &Space<'_>, opts: &crate::emit::Options) 
         #sockets
         #handles
     }
+}
+
+/// Returns whether the client refers to `operations.rs`: for an operation, its credentials, the parameters of a handshake
+/// or the scopes of an `OAuth` helper.
+fn uses_operations(api: &Api) -> bool {
+    !api.http.operations.is_empty()
+        || keeps_credentials(api)
+        || api.http.handshakes.iter().any(|op| !op.params.is_empty())
+        || api.schemes.iter().any(|s| accepts_scopes(api, s))
 }
 
 /// Do the client's methods spell out generated types? Methods that stream items and socket methods with JSON messages

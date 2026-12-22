@@ -271,6 +271,16 @@ fn flows(api: &Api, s: &SecurityScheme) -> Vec<TokenStream> {
     out
 }
 
+/// Returns whether a function of the flows of `s` accepts scopes: every flow but discovery and refresh does.
+pub(crate) fn accepts_scopes(api: &Api, s: &SecurityScheme) -> bool {
+    let scoped = s.token_url.is_some()
+        || s.password_url.is_some()
+        || s.code.is_some()
+        || s.implicit_url.is_some()
+        || s.device.is_some();
+    scoped && crate::emit::rust::http::security::scope_enum(api, s).is_some()
+}
+
 /// Returns `pub mod oauth`: one module per `OAuth2` or `OpenID Connect` scheme with flows, named after the scheme.
 /// `None` when no scheme declares a flow.
 pub(crate) fn oauth_module(api: &Api) -> Option<TokenStream> {
@@ -283,18 +293,13 @@ pub(crate) fn oauth_module(api: &Api) -> Option<TokenStream> {
                 return None;
             }
             let module = snake_ident(&Name::new(&s.name));
-            // Every flow but discovery and refresh accepts scopes. Every flow but the URLs sends through a client.
-            let scoped = s.token_url.is_some()
-                || s.password_url.is_some()
-                || s.code.is_some()
-                || s.implicit_url.is_some()
-                || s.device.is_some();
+            // Every flow but the URLs sends through a client.
             let sends = s.token_url.is_some()
                 || s.password_url.is_some()
                 || s.code.is_some()
                 || s.device.is_some()
                 || s.discovery_url.is_some();
-            let ops = crate::emit::rust::http::security::scope_enum(api, s).filter(|_| scoped).map(|_| {
+            let ops = accepts_scopes(api, s).then(|| {
                 quote!(
                     use super::super::ops;
                 )
