@@ -618,10 +618,16 @@ components:
       type: object
       properties:
         reservation: {type: string}
+    # Clippy's `result_large_err` faults an error of 128 bytes or more.
     WarehouseInventoryReservationCancellationServiceTemporarilyUnavailableProblem:
       type: object
       properties:
         retry: {type: string}
+        code: {type: string}
+        title: {type: string}
+        detail: {type: string}
+        warehouse: {type: string}
+        contact: {type: string}
     Price:
       anyOf:
         - type: integer
