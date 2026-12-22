@@ -6624,6 +6624,38 @@ impl DeliveryStats {
         Self { parcels: None }
     }
 }
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum StockCard {
+    Object(Box<StockCardObject>),
+    Other(serde_json::Value),
+}
+impl serde::Serialize for StockCard {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        match self {
+            Self::Object(v) => serde::Serialize::serialize(v, s),
+            Self::Other(v) => serde::Serialize::serialize(v, s),
+        }
+    }
+}
+impl<'de> serde::Deserialize<'de> for StockCard {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = Content::members(d)?;
+        match v.kind() {
+            Kind::Object => v.decode_into(Self::Object),
+            Kind::Null
+            | Kind::Bool
+            | Kind::Integer
+            | Kind::Number
+            | Kind::String
+            | Kind::Array => v.into_value().map(Self::Other),
+        }
+    }
+}
+impl From<StockCardObject> for StockCard {
+    fn from(branch: StockCardObject) -> Self {
+        Self::Object(Box::new(branch))
+    }
+}
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]
 pub struct ProductCodesItem(pub(super) ::std::borrow::Cow<'static, str>);
@@ -8904,6 +8936,110 @@ pub enum DeliveryReportStatus {
 ::honig::str_enum_impls!(
     DeliveryReportStatus { Delivered => "delivered", Planned => "planned" }
 );
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
+    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct StockCardObject {
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "not_null"
+        )]
+        pub sku: Option<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "not_null"
+        )]
+        pub name: Option<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "not_null"
+        )]
+        pub brand: Option<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "not_null"
+        )]
+        pub color: Option<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "not_null"
+        )]
+        pub size: Option<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "not_null"
+        )]
+        pub material: Option<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "not_null"
+        )]
+        pub origin: Option<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "not_null"
+        )]
+        pub supplier: Option<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "not_null"
+        )]
+        pub warehouse: Option<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "not_null"
+        )]
+        pub shelf: Option<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "not_null"
+        )]
+        pub barcode: Option<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "not_null"
+        )]
+        pub currency: Option<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "not_null"
+        )]
+        pub notes: Option<String>,
+    }
+}
+impl StockCardObject {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self {
+            sku: None,
+            name: None,
+            brand: None,
+            color: None,
+            size: None,
+            material: None,
+            origin: None,
+            supplier: None,
+            warehouse: None,
+            shelf: None,
+            barcode: None,
+            currency: None,
+            notes: None,
+        }
+    }
+}
 ::honig::object! {
     #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -18801,6 +18937,103 @@ pub mod builders {
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
+    pub struct StockCardObject;
+    impl StockCardObject {
+        pub fn sku(self, value: impl Into<String>) -> super::optional::StockCardObject {
+            Into::<super::optional::StockCardObject>::into(self).sku(value)
+        }
+        pub fn name(self, value: impl Into<String>) -> super::optional::StockCardObject {
+            Into::<super::optional::StockCardObject>::into(self).name(value)
+        }
+        pub fn brand(
+            self,
+            value: impl Into<String>,
+        ) -> super::optional::StockCardObject {
+            Into::<super::optional::StockCardObject>::into(self).brand(value)
+        }
+        pub fn color(
+            self,
+            value: impl Into<String>,
+        ) -> super::optional::StockCardObject {
+            Into::<super::optional::StockCardObject>::into(self).color(value)
+        }
+        pub fn size(self, value: impl Into<String>) -> super::optional::StockCardObject {
+            Into::<super::optional::StockCardObject>::into(self).size(value)
+        }
+        pub fn material(
+            self,
+            value: impl Into<String>,
+        ) -> super::optional::StockCardObject {
+            Into::<super::optional::StockCardObject>::into(self).material(value)
+        }
+        pub fn origin(
+            self,
+            value: impl Into<String>,
+        ) -> super::optional::StockCardObject {
+            Into::<super::optional::StockCardObject>::into(self).origin(value)
+        }
+        pub fn supplier(
+            self,
+            value: impl Into<String>,
+        ) -> super::optional::StockCardObject {
+            Into::<super::optional::StockCardObject>::into(self).supplier(value)
+        }
+        pub fn warehouse(
+            self,
+            value: impl Into<String>,
+        ) -> super::optional::StockCardObject {
+            Into::<super::optional::StockCardObject>::into(self).warehouse(value)
+        }
+        pub fn shelf(
+            self,
+            value: impl Into<String>,
+        ) -> super::optional::StockCardObject {
+            Into::<super::optional::StockCardObject>::into(self).shelf(value)
+        }
+        pub fn barcode(
+            self,
+            value: impl Into<String>,
+        ) -> super::optional::StockCardObject {
+            Into::<super::optional::StockCardObject>::into(self).barcode(value)
+        }
+        pub fn currency(
+            self,
+            value: impl Into<String>,
+        ) -> super::optional::StockCardObject {
+            Into::<super::optional::StockCardObject>::into(self).currency(value)
+        }
+        pub fn notes(
+            self,
+            value: impl Into<String>,
+        ) -> super::optional::StockCardObject {
+            Into::<super::optional::StockCardObject>::into(self).notes(value)
+        }
+        #[must_use]
+        pub fn build(self) -> super::StockCardObject {
+            Into::<super::optional::StockCardObject>::into(self).build()
+        }
+    }
+    impl From<StockCardObject> for super::optional::StockCardObject {
+        fn from(_: StockCardObject) -> Self {
+            Self(super::StockCardObject {
+                sku: None,
+                name: None,
+                brand: None,
+                color: None,
+                size: None,
+                material: None,
+                origin: None,
+                supplier: None,
+                warehouse: None,
+                shelf: None,
+                barcode: None,
+                currency: None,
+                notes: None,
+            })
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
     pub struct SubmitFormBody<
         Tags: Into<Vec<String>>,
         Priority: Into<types::SubmitFormBodyPriority>,
@@ -22614,6 +22847,67 @@ pub mod optional {
         }
         #[must_use]
         pub fn build(self) -> super::DeliveryObject {
+            self.0
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct StockCardObject(pub(super) super::StockCardObject);
+    impl StockCardObject {
+        pub fn sku(mut self, value: impl Into<String>) -> Self {
+            self.0.sku = Some(value.into());
+            self
+        }
+        pub fn name(mut self, value: impl Into<String>) -> Self {
+            self.0.name = Some(value.into());
+            self
+        }
+        pub fn brand(mut self, value: impl Into<String>) -> Self {
+            self.0.brand = Some(value.into());
+            self
+        }
+        pub fn color(mut self, value: impl Into<String>) -> Self {
+            self.0.color = Some(value.into());
+            self
+        }
+        pub fn size(mut self, value: impl Into<String>) -> Self {
+            self.0.size = Some(value.into());
+            self
+        }
+        pub fn material(mut self, value: impl Into<String>) -> Self {
+            self.0.material = Some(value.into());
+            self
+        }
+        pub fn origin(mut self, value: impl Into<String>) -> Self {
+            self.0.origin = Some(value.into());
+            self
+        }
+        pub fn supplier(mut self, value: impl Into<String>) -> Self {
+            self.0.supplier = Some(value.into());
+            self
+        }
+        pub fn warehouse(mut self, value: impl Into<String>) -> Self {
+            self.0.warehouse = Some(value.into());
+            self
+        }
+        pub fn shelf(mut self, value: impl Into<String>) -> Self {
+            self.0.shelf = Some(value.into());
+            self
+        }
+        pub fn barcode(mut self, value: impl Into<String>) -> Self {
+            self.0.barcode = Some(value.into());
+            self
+        }
+        pub fn currency(mut self, value: impl Into<String>) -> Self {
+            self.0.currency = Some(value.into());
+            self
+        }
+        pub fn notes(mut self, value: impl Into<String>) -> Self {
+            self.0.notes = Some(value.into());
+            self
+        }
+        #[must_use]
+        pub fn build(self) -> super::StockCardObject {
             self.0
         }
     }

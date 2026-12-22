@@ -1883,3 +1883,14 @@ fn a_bound_at_the_end_of_the_type_leaves_one_value() {
     assert!(types::BottomRank::new(i32::MIN).is_some());
     assert!(types::BottomRank::new(0).is_none());
 }
+
+/// The object of a schema without `type` is boxed when it is far larger than `Other`, and decodes as before.
+#[test]
+fn the_large_object_of_a_schema_without_a_type_is_boxed() {
+    assert!(size_of::<types::StockCard>() < size_of::<types::StockCardObject>());
+    let object = json!({"sku": "A-1", "notes": "fragile"});
+    let card: types::StockCard = serde_json::from_value(object.clone()).unwrap();
+    assert!(matches!(&card, types::StockCard::Object(card) if card.sku.as_deref() == Some("A-1")));
+    assert_eq!(serde_json::to_value(&card).unwrap(), object);
+    assert!(matches!(serde_json::from_value(json!(7)).unwrap(), types::StockCard::Other(_)));
+}
