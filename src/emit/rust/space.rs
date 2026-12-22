@@ -226,6 +226,9 @@ fn decimal_here(ty: &Ty) -> bool {
 pub(crate) const WORD: usize = 8;
 const COLLECTION: usize = 24;
 const JSON_VALUE: usize = 32;
+/// The largest size a definition counts as: in a chain where each struct contains the two before it, the sizes would
+/// overflow.
+const MAX_SIZE: usize = 1 << 20;
 
 /// Where finding the size of a definition is.
 #[derive(Clone, Copy)]
@@ -246,7 +249,7 @@ fn def_sizes(types: &TypeSpace) -> Vec<usize> {
             Size::Unknown => {}
         }
         found[i] = Size::Finding;
-        let size = def_size(&types.defs[i].kind, &mut |id| named(types, found, id.index()));
+        let size = def_size(&types.defs[i].kind, &mut |id| named(types, found, id.index())).min(MAX_SIZE);
         found[i] = Size::Found(size);
         size
     }
