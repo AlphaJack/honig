@@ -155,6 +155,9 @@ const RING_PRODUCT_BYTES: usize = 275;
 /// About how many bytes of description one product of [`products`] and its operation need.
 const PRODUCT_BYTES: usize = 370;
 
+/// About how many bytes a `default` response adds to an operation.
+const DEFAULT_BYTES: usize = 45;
+
 /// [`ref_chain`] of about `size` bytes.
 pub(crate) fn reference(size: usize) -> Value {
     ref_chain(size.div_ceil(SCHEMA_BYTES))
@@ -188,4 +191,15 @@ pub(crate) fn unevaluated(size: usize) -> Value {
 /// [`alias_chain`] of about `size` bytes.
 pub(crate) fn aliases(size: usize) -> Value {
     alias_chain(size.div_ceil(ALIAS_BYTES))
+}
+
+/// [`ref_chain`] of about `size` bytes whose operations each have a `default` response too.
+pub(crate) fn default_responses(size: usize) -> Value {
+    let mut description = ref_chain(size.div_ceil(SCHEMA_BYTES + DEFAULT_BYTES));
+    if let Some(paths) = description["paths"].as_object_mut() {
+        for path in paths.values_mut() {
+            path["get"]["responses"]["default"] = json!({"description": "Any other answer"});
+        }
+    }
+    description
 }
