@@ -667,8 +667,9 @@ pub fn read_once<'de, D: Deserializer<'de>, T: Deserialize<'de>>(d: D) -> Result
 }
 
 /// Decodes `T` from `d` as [`read_once`] does, with the value buffered in one pass: `T` decodes from the buffer, not
-/// from the text again. A number buffered loses digits that a `Decimal` keeps: a type that holds one needs
-/// [`read_once`].
+/// from the text again.
+///
+/// A number buffered loses digits that a `Decimal` keeps: a type that holds one needs [`read_once`].
 ///
 /// # Errors
 /// The value does not decode as `T`.
