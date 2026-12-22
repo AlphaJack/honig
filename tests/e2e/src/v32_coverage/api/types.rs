@@ -6657,6 +6657,30 @@ impl From<StockCardObject> for StockCard {
         Self::Object(Box::new(branch))
     }
 }
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
+    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct StockChange {
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "not_null"
+        )]
+        pub add: Option<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "not_null"
+        )]
+        pub sub: Option<String>,
+    }
+}
+impl StockChange {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self { add: None, sub: None }
+    }
+}
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]
 pub struct ProductCodesItem(pub(super) ::std::borrow::Cow<'static, str>);
@@ -17705,6 +17729,29 @@ pub mod builders {
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
+    pub struct StockChange;
+    impl StockChange {
+        pub fn add(self, value: impl Into<String>) -> super::optional::StockChange {
+            Into::<super::optional::StockChange>::into(self).add(value)
+        }
+        pub fn sub(self, value: impl Into<String>) -> super::optional::StockChange {
+            Into::<super::optional::StockChange>::into(self).sub(value)
+        }
+        #[must_use]
+        pub fn build(self) -> super::StockChange {
+            Into::<super::optional::StockChange>::into(self).build()
+        }
+    }
+    impl From<StockChange> for super::optional::StockChange {
+        fn from(_: StockChange) -> Self {
+            Self(super::StockChange {
+                add: None,
+                sub: None,
+            })
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
     pub struct PriceRuleOtherwise<Price: Into<i64>> {
         pub price: Price,
     }
@@ -22274,6 +22321,23 @@ pub mod optional {
         }
         #[must_use]
         pub fn build(self) -> super::DeliveryStats {
+            self.0
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct StockChange(pub(super) super::StockChange);
+    impl StockChange {
+        pub fn add(mut self, value: impl Into<String>) -> Self {
+            self.0.add = Some(value.into());
+            self
+        }
+        pub fn sub(mut self, value: impl Into<String>) -> Self {
+            self.0.sub = Some(value.into());
+            self
+        }
+        #[must_use]
+        pub fn build(self) -> super::StockChange {
             self.0
         }
     }
