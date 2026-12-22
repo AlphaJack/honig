@@ -34,6 +34,12 @@ impl Results {
         Self { path, main, now: BTreeMap::new() }
     }
 
+    /// Results where `main` measured `main`.
+    #[cfg(test)]
+    pub(crate) fn with_main<const N: usize>(main: [(String, f64); N]) -> Self {
+        Self { path: PathBuf::new(), main: BTreeMap::from(main), now: BTreeMap::new() }
+    }
+
     /// What `main` measured for `key`.
     #[must_use]
     pub fn main(&self, key: &str) -> Option<f64> {
