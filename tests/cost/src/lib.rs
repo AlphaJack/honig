@@ -315,7 +315,13 @@ pub fn paths(size: usize) -> Vec<Path> {
             refused: true,
             ..path("json_refused", "POST", "/val/orders", "*/*", ([2.25, 2.9, 3.4, 3.5], [3.2, 3.95, 4.25, 4.25]))
         },
-        path("json_tagged", "GET", "/val/returns/4", "application/json", ([0.75, 0.9, 1.0, 1.0], [1.9, 1.6, 1.6, 1.6])),
+        path(
+            "json_tagged_get",
+            "GET",
+            "/val/returns/4",
+            "application/json",
+            ([0.75, 0.9, 1.0, 1.0], [1.9, 1.6, 1.6, 1.6]),
+        ),
         Path {
             content_type: "application/json",
             body: document_body(size),
@@ -539,6 +545,15 @@ mod tests {
         (crate::BENCH_SIZES.into_iter().zip(ratios))
             .map(|(size, ratio)| Measured { path: "json_get", size, sides: [1.0, 1.0], ratio, max: 1.5 })
             .collect()
+    }
+
+    /// The name is the key of what `main` measured, and the sizes of one name are judged together.
+    #[test]
+    fn each_kind_has_its_own_name() {
+        let mut names: Vec<_> = super::paths(crate::BENCH_SIZES[0]).iter().map(|p| p.name).collect();
+        names.sort_unstable();
+        let repeated: Vec<_> = names.windows(2).filter(|pair| pair[0] == pair[1]).collect();
+        assert!(repeated.is_empty(), "{repeated:?}");
     }
 
     /// The noise of the runner puts one or two sizes of a kind a little over their budget: the run passes.
