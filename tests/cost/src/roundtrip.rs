@@ -98,7 +98,7 @@ const fn trip(
 /// Every kind of roundtrip: the kinds of path of `crate::paths`.
 pub const TRIPS: [Trip; 10] = [
     trip(Kind::Upload, ([1.05, 1.05, 1.05, 1.05], [1.75, 1.75, 1.75, 1.75])),
-    trip(Kind::MultipartB64, ([1.65, 1.65, 1.65, 1.65], [2.1, 1.9, 1.4, 1.1])),
+    trip(Kind::MultipartB64, ([1.3, 1.3, 1.3, 1.3], [2.1, 1.9, 1.4, 1.1])),
     trip(Kind::Download, ([1.15, 1.15, 1.15, 1.15], [1.85, 1.8, 1.55, 1.05])),
     trip(Kind::JsonGet, ([1.05, 1.0, 1.0, 1.05], [1.65, 1.25, 1.1, 1.1])),
     trip(Kind::JsonPut, ([1.05, 1.0, 1.0, 1.05], [1.45, 1.2, 1.05, 1.05])),
