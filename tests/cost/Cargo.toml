@@ -23,7 +23,7 @@ serde_urlencoded = "0.7"
 regex = "1"
 tower = { version = "0.5", default-features = false, features = ["util"] }
 tokio = { version = "1", features = ["rt-multi-thread", "io-util", "macros"] }
-# `src/websocket.rs`: both sockets under hyper's HTTP/1.1 upgrades.
-hyper = { version = "1", default-features = false, features = ["server", "http1"] }
+# `src/websocket.rs`: both sockets under hyper's HTTP/1.1 upgrades. `src/connection.rs`: a client and a server.
+hyper = { version = "1", default-features = false, features = ["client", "server", "http1", "http2"] }
 hyper-util = { version = "0.1", default-features = false, features = ["tokio", "service"] }
 http-body-util = "0.1"

@@ -2,10 +2,14 @@
 //! `n^1.3`. Honig's scaling bench uses hand-written types only. Here the types are the ones the generator
 //! writes, so a union that tries each branch on every level of a recursive value shows. Counted by callgrind: see
 //! `tests/bench-support/src/callgrind.rs`.
+//!
+//! The `http1` and `http2` paths send a request to a generated server through hyper: a body collected or streamed, each
+//! way, and a stream of events.
 
 use bench_support::{Path, Work, callgrind};
 use e2e::v32_validation::api::types;
 use honig::__private::json_decode;
+use honig::http::Version;
 use serde_json::{Value, json};
 
 /// Body sizes in bytes, each 4 times the one before.
@@ -47,9 +51,29 @@ fn decode(body: &Value) -> (usize, Work) {
     (len, work)
 }
 
+/// A request of the kind `name` over an HTTP/1.1 connection.
+fn http1(name: &str, size: usize) -> (usize, Work) {
+    (size, cost::over_connection(name, Version::HTTP_11, size))
+}
+
+/// A request of the kind `name` over an HTTP/2 connection.
+fn http2(name: &str, size: usize) -> (usize, Work) {
+    (size, cost::over_connection(name, Version::HTTP_2, size))
+}
+
 const PATHS: &[Path] = &[
     Path { name: "tree_binary", prepare: |size| decode(&binary(size / NODE_BYTES, 0)) },
     Path { name: "tree_wide", prepare: |size| decode(&wide(size / NODE_BYTES)) },
+    Path { name: "http1_json_get", prepare: |size| http1("json_get", size) },
+    Path { name: "http1_json_put", prepare: |size| http1("json_put", size) },
+    Path { name: "http1_upload", prepare: |size| http1("upload", size) },
+    Path { name: "http1_download", prepare: |size| http1("download", size) },
+    Path { name: "http1_sse", prepare: |size| http1("sse", size) },
+    Path { name: "http2_json_get", prepare: |size| http2("json_get", size) },
+    Path { name: "http2_json_put", prepare: |size| http2("json_put", size) },
+    Path { name: "http2_upload", prepare: |size| http2("upload", size) },
+    Path { name: "http2_download", prepare: |size| http2("download", size) },
+    Path { name: "http2_sse", prepare: |size| http2("sse", size) },
 ];
 
 fn main() -> std::process::ExitCode {
