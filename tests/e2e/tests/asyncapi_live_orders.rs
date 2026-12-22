@@ -96,9 +96,8 @@ async fn an_address_parameter_arrives_as_its_enum() {
 /// Returns the parameters of a handshake to `eu` in German for the app version `4.2`, a page of 20 orders with
 /// their items and totals.
 fn german_page() -> ops::orders_socket::Params {
-    ops::orders_socket::Params::builder()
+    ops::orders_socket::builders::Params { locale: "de" }
         .region(types::OrdersRegion::Eu)
-        .locale("de")
         .page_size(20)
         .include(vec![types::OrdersSocketIncludeItem::Items, types::OrdersSocketIncludeItem::Totals])
         .x_client_version("4.2")
@@ -144,7 +143,7 @@ async fn a_handshake_from_another_site_is_refused() {
 async fn the_client_sends_the_default_of_an_address_parameter() {
     let shop = Shop::default();
     let client = Client::new(&serve(shop.clone()).await, ReqwestTransport::new()).unwrap();
-    let params = ops::orders_socket::Params::builder().locale("en").build();
+    let params = ops::orders_socket::builders::Params { locale: "en" }.build();
     assert_eq!(params.region, types::OrdersRegion::Eu);
     let orders = client.open_orders(params.clone()).await.unwrap();
     orders.receive_subscribe(types::Subscribe::new("A-17")).await.unwrap();

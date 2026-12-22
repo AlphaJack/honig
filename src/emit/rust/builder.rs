@@ -1,51 +1,34 @@
-//! Builders that accept each value by name. Each required value is a type parameter that its setter moves from
-//! `Unset` to `Set` (or `Checked`, when the value parses), and `build` exists only once every one is set.
+//! Builders that accept each value by name. `builders::Name` is a struct with a field for each required value, so the
+//! compiler reports the ones that a literal leaves out. Each field accepts any type that converts into the member's.
+//! `optional::Name` is the value with its required members set: it has a setter for each optional one.
 
 use proc_macro2::{Ident, Literal, TokenStream};
 use quote::{format_ident, quote};
 
 use super::names::pascal;
-use super::syntax::{builder_setter, lit, names_ident, snake_ident};
+use super::syntax::{builder_setter, lit, names_ident, names_types, snake_ident};
 use crate::ir::names::Name;
 
 /// One member of a builder: a field of a struct or a parameter of an operation.
 pub(crate) struct Member {
     name: Ident,
     setter: Ident,
-    state: String,
+    param: String,
     ty: TokenStream,
     wire: Literal,
     deprecated: bool,
-    /// Is the member's type `()`? A plain setter then accepts `()` itself: `Some(value.into())` would pass a unit value
-    /// to a function (`clippy::unit_arg`).
+    /// Is the member's type `()`? A `plain` builder then accepts `()` itself: `Some(value.into())` would pass a unit
+    /// value to a function (`clippy::unit_arg`).
     unit: bool,
-    slot: Slot,
+    /// What an optional member is until its setter runs. `None` for a required one.
+    optional: Option<Optional>,
 }
 
-/// How a member reaches the value that the builder builds.
-enum Slot {
-    /// A type parameter: `build` exists once it is set.
-    Required,
-    /// A required member of type `Option`: it is `None` until its setter runs, which `build` waits for.
-    RequiredOption,
-    /// An `Option` field that stays `None` until it is set.
-    Option,
-    /// A field that is `start` until it is set.
-    Optional(Start),
-    /// A field of type `Option<inner>` that is `start` until it is set, to a value or to `None`.
-    OptionalOption { inner: TokenStream, start: TokenStream },
-    /// A field that is `Nullable::Absent` until it is set, and `Nullable::Value` after.
-    Nullable,
-}
-
-/// What an optional member is when it was not set.
-pub(crate) enum Start {
-    /// A constant expression.
-    Value(TokenStream),
-    /// The value that a function without arguments returns: the path of the function or a closure.
-    Call(TokenStream),
-    /// `Default::default()`.
-    Default,
+/// How an optional member starts and is set.
+struct Optional {
+    start: TokenStream,
+    /// The variant that a set value is wrapped in: `Some`.
+    set: Option<TokenStream>,
 }
 
 impl Member {
@@ -54,12 +37,12 @@ impl Member {
         Self {
             name: snake_ident(name),
             setter: builder_setter(name),
-            state: pascal(name),
+            param: pascal(name),
             ty,
             wire: lit(wire),
             deprecated: false,
             unit: false,
-            slot: Slot::Required,
+            optional: None,
         }
     }
 
@@ -77,318 +60,257 @@ impl Member {
 
     /// Makes the member optional: `None` until it is set.
     pub(crate) fn option(mut self) -> Self {
-        self.slot = Slot::Option;
+        self.optional = Some(Optional { start: quote!(None), set: Some(quote!(Some)) });
         self
     }
 
     /// Makes the member optional: `start` until it is set.
-    pub(crate) fn optional(mut self, start: Start) -> Self {
-        self.slot = Slot::Optional(start);
-        self
-    }
-
-    /// Makes the member, of type `Option<inner>`, optional: `start` until it is set, to a value or to `None`.
-    pub(crate) fn optional_option(mut self, inner: TokenStream, start: TokenStream) -> Self {
-        self.slot = Slot::OptionalOption { inner, start };
+    pub(crate) fn optional(mut self, start: TokenStream) -> Self {
+        self.optional = Some(Optional { start, set: None });
         self
     }
 
     /// Makes the member optional and nullable: `Nullable::Absent` until it is set, `Nullable::Value` after.
     pub(crate) fn nullable(mut self) -> Self {
-        self.slot = Slot::Nullable;
+        let (start, set) = (quote!(::honig::Nullable::Absent), Some(quote!(::honig::Nullable::Value)));
+        self.optional = Some(Optional { start, set });
         self
     }
 
-    /// Marks a required member whose type is an `Option`: the builder stores it as it is.
-    pub(crate) fn required_option(mut self, option: bool) -> Self {
-        if option {
-            self.slot = Slot::RequiredOption;
-        }
-        self
-    }
-
-    const fn required(&self) -> bool {
-        matches!(self.slot, Slot::Required | Slot::RequiredOption)
-    }
-
-    /// Returns the field of the built value: the set value, or the start of the member when it was not set.
-    fn finish(&self) -> TokenStream {
-        let f = &self.name;
-        match &self.slot {
-            Slot::Required => quote!(::honig::__private::set_value(self.#f)),
-            Slot::RequiredOption | Slot::Option => quote!(self.#f),
-            Slot::Nullable => quote!(self.#f.map_or(::honig::Nullable::Absent, ::honig::Nullable::Value)),
-            Slot::Optional(Start::Value(start)) => quote!(self.#f.unwrap_or(#start)),
-            Slot::Optional(Start::Call(start)) => quote!(self.#f.unwrap_or_else(#start)),
-            Slot::Optional(Start::Default) => quote!(self.#f.unwrap_or_default()),
-            Slot::OptionalOption { start, .. } => quote! {
-                match self.#f {
-                    ::honig::Nullable::Absent => #start,
-                    ::honig::Nullable::Null => None,
-                    ::honig::Nullable::Value(value) => Some(value),
-                }
-            },
-        }
-    }
-
-    /// Returns the type of the builder's field: `Option` of the member, or `Nullable` of the value when the member is
-    /// itself an `Option`.
-    fn storage(&self) -> TokenStream {
-        match &self.slot {
-            Slot::OptionalOption { inner, .. } => quote!(::honig::Nullable<#inner>),
-            Slot::RequiredOption => self.ty.clone(),
-            Slot::Required | Slot::Option | Slot::Optional(_) | Slot::Nullable => {
-                let t = &self.ty;
-                quote!(Option<#t>)
-            }
-        }
-    }
-
-    /// Returns the field of a builder that has not set the member.
-    fn empty(&self) -> TokenStream {
-        match &self.slot {
-            Slot::OptionalOption { .. } => quote!(::honig::Nullable::Absent),
-            Slot::Required | Slot::RequiredOption | Slot::Option | Slot::Optional(_) | Slot::Nullable => quote!(None),
-        }
-    }
-
-    /// Returns the type that the setter accepts and the statements that store it. A setter of a `plain` builder accepts
-    /// `impl Into`; any other parses its value and keeps the first error.
-    fn setter_input(&self, plain: bool) -> (TokenStream, TokenStream) {
+    /// Returns the bound of a type that converts into the member's.
+    fn bound(&self, plain: bool) -> TokenStream {
         let t = &self.ty;
-        if plain && self.unit {
-            (t.clone(), self.store(&quote!(value)))
-        } else if plain {
-            (quote!(impl Into<#t>), self.store(&quote!(value.into())))
-        } else {
-            (quote!(impl TryInto<#t, Error: ::core::fmt::Display>), store_parsed(&self.wire, self))
-        }
+        if plain { quote!(Into<#t>) } else { quote!(TryInto<#t, Error: std::fmt::Display>) }
     }
 
-    /// Returns the statement that stores `value`, of the member's type, in the builder's field.
-    fn store(&self, value: &TokenStream) -> TokenStream {
-        let f = &self.name;
-        match &self.slot {
-            Slot::OptionalOption { inner, .. } => quote!(self.#f = ::honig::Nullable::<#inner>::from(#value);),
-            Slot::RequiredOption => quote!(self.#f = #value;),
-            Slot::Required | Slot::Option | Slot::Optional(_) | Slot::Nullable => quote!(self.#f = Some(#value);),
+    /// Returns the setter of an optional member on `optional::Name`.
+    fn set(&self, plain: bool, optional: &Optional) -> TokenStream {
+        let (f, wire) = (&self.name, &self.wire);
+        let set = |value: TokenStream| optional.set.as_ref().map_or_else(|| value.clone(), |set| quote!(#set(#value)));
+        let body = if plain {
+            let value = set(if self.unit { quote!(value) } else { quote!(value.into()) });
+            quote! {
+                self.0.#f = #value;
+                self
+            }
+        } else {
+            let value = set(quote!(value));
+            quote!(Self(self.0.set(#wire, value, |built, value| built.#f = #value)))
+        };
+        let this = if plain { quote!(mut self) } else { quote!(self) };
+        self.setter(plain, &this, &quote!(Self), &body)
+    }
+
+    /// Returns the setter with this receiver, return type and body.
+    fn setter(&self, plain: bool, this: &TokenStream, returns: &TokenStream, body: &TokenStream) -> TokenStream {
+        let (setter, t, bound) = (&self.setter, &self.ty, self.bound(plain));
+        let deprecated = self.deprecated.then(|| quote!(#[deprecated]));
+        let input = if plain && self.unit { t.clone() } else { quote!(impl #bound) };
+        quote! {
+            #deprecated
+            pub fn #setter(#this, value: #input) -> #returns {
+                #body
+            }
         }
     }
 }
 
 /// A builder of `target`, named `name`.
 pub(crate) struct Builder {
-    /// The builder's type.
+    /// The name of the builder's types.
     pub(crate) name: Ident,
-    /// The type that `build` fills in.
+    /// The type that the builder fills in.
     pub(crate) target: TokenStream,
     /// The checked type that `build` converts the filled-in value into with `TryFrom`.
     pub(crate) outer: Option<TokenStream>,
-    /// Do the setters accept `impl Into` and `build` return the value, as nothing can fail to parse?
+    /// Does each value convert with `Into` and `build` return the value, as nothing can fail to parse?
     pub(crate) plain: bool,
     pub(crate) members: Vec<Member>,
     /// The fields that the builder sets itself, each ending in a comma: `kind: types::JarKind {},`.
     pub(crate) fixed: TokenStream,
 }
 
+/// The items of one builder, for the module `builders` and the module `optional`.
+pub(crate) struct Items {
+    pub(crate) required: TokenStream,
+    /// `None` when the value has no optional member.
+    pub(crate) optional: Option<TokenStream>,
+}
+
 impl Builder {
-    /// Returns the builder type, its constructors, each setter and `build`.
-    pub(crate) fn tokens(&self) -> TokenStream {
-        let required: Vec<&Member> = self.members.iter().filter(|m| m.required()).collect();
-        let states = self.states(&required);
-        let name = &self.name;
-        let fields: Vec<&Ident> = self.members.iter().map(|m| &m.name).collect();
-        let storages = self.members.iter().map(Member::storage);
-        let empties: Vec<TokenStream> = self.members.iter().map(Member::empty).collect();
-        let error = (!self.plain).then(|| quote!(__error: Option<::honig::BuildError>,));
-        let error_start = (!self.plain).then(|| quote!(__error: None,));
-        let error_move = (!self.plain).then(|| quote!(__error: self.__error,));
-        let made = self.outer.as_ref().unwrap_or(&self.target);
-        let generics = (!states.is_empty()).then(|| quote!(<#(#states),*>));
-        let setters = required.iter().enumerate().map(|(i, m)| self.set_required(&states, i, m));
-        let optional: Vec<&Member> = self.members.iter().filter(|m| !m.required()).collect();
-        let options = self.options(generics.as_ref(), &optional);
-        let build = self.build(&required);
-        let retype = (!states.is_empty()).then(|| {
-            let next: Vec<Ident> = states.iter().map(|s| format_ident!("{s}Next")).collect();
-            quote! {
-                impl #generics #name #generics {
-                    fn with_state<#(#next),*>(self) -> #name<#(#next),*> {
-                        #name { #(#fields: self.#fields,)* #error_move __state: ::core::marker::PhantomData }
-                    }
-                }
-            }
+    /// Returns the struct of the required values and the struct with the setters of the optional ones.
+    pub(crate) fn items(&self) -> Items {
+        let (name, params) = (&self.name, self.params());
+        let bounds: Vec<TokenStream> = params
+            .iter()
+            .filter_map(|(p, m)| Some((p.as_ref()?, m.bound(self.plain))))
+            .map(|(p, b)| quote!(#p: #b))
+            .collect();
+        let args: Vec<&Ident> = params.iter().filter_map(|(p, _)| p.as_ref()).collect();
+        let (generics, args) =
+            ((!args.is_empty()).then(|| quote!(<#(#bounds),*>)), (!args.is_empty()).then(|| quote!(<#(#args),*>)));
+        let fields = params.iter().map(|(p, m)| {
+            let (f, t) = (&m.name, &m.ty);
+            p.as_ref().map_or_else(|| quote!(pub #f: #t,), |p| quote!(pub #f: #p,))
         });
-        quote! {
-            #[derive(Debug)]
-            #[must_use = "a builder does nothing until `build`"]
-            pub struct #name<#(#states = ::honig::Unset),*> {
-                #(#fields: #storages,)*
-                #error
-                __state: ::core::marker::PhantomData<(#(#states,)*)>,
-            }
-
-            impl #name {
-                pub const fn new() -> Self {
-                    Self { #(#fields: #empties,)* #error_start __state: ::core::marker::PhantomData }
-                }
-            }
-
-            impl Default for #name {
-                fn default() -> Self {
-                    Self::new()
-                }
-            }
-
-            impl #made {
-                pub fn builder() -> #name {
-                    #name::new()
-                }
-            }
-
-            #retype
-            #(#setters)*
-            #options
-            #build
-        }
-    }
-
-    /// Returns the type parameter of each required member: its name, or `R<i>` when that name is taken.
-    fn states(&self, required: &[&Member]) -> Vec<Ident> {
-        let taken = |state: &str| {
-            ["Self", "Option", "Some", "None", "String", "Vec", "Box", "Result", "Default"].contains(&state)
-                || self.name == state
-                || names_ident(&self.target, state)
-                || self.members.iter().any(|m| names_ident(&m.ty, state))
-                || names_ident(&self.fixed, state)
-        };
-        let mut states: Vec<Ident> = Vec::with_capacity(required.len());
-        for (i, m) in required.iter().enumerate() {
-            let free = !taken(&m.state) && !states.iter().any(|s| *s == m.state);
-            states.push(if free { format_ident!("{}", m.state) } else { format_ident!("R{i}") });
-        }
-        states
-    }
-
-    /// Returns the state that a required member of type `t` is in once it is set.
-    fn filled(&self, t: &TokenStream) -> TokenStream {
-        if self.plain { quote!(::honig::Set<#t>) } else { quote!(::honig::Checked<#t>) }
-    }
-
-    /// Returns the setter of the `i`-th required member: it moves its state from `Unset` to set.
-    fn set_required(&self, states: &[Ident], i: usize, m: &Member) -> TokenStream {
-        let (name, setter, t) = (&self.name, &m.setter, &m.ty);
-        let others: Vec<&Ident> = states.iter().enumerate().filter(|(j, _)| *j != i).map(|(_, s)| s).collect();
-        let with = |state: TokenStream| {
-            let each = states.iter().enumerate().map(|(j, s)| if j == i { state.clone() } else { quote!(#s) });
-            quote!(#name<#(#each),*>)
-        };
-        let (from, to) = (with(quote!(::honig::Unset)), with(self.filled(t)));
-        let generics = (!others.is_empty()).then(|| quote!(<#(#others),*>));
-        let (input, store) = m.setter_input(self.plain);
-        quote! {
-            impl #generics #from {
-                pub fn #setter(mut self, value: #input) -> #to {
-                    #store
-                    self.with_state()
-                }
-            }
-        }
-    }
-
-    /// Returns the setters of the optional members, in every state of the builder.
-    fn options(&self, generics: Option<&TokenStream>, optional: &[&Member]) -> Option<TokenStream> {
-        if optional.is_empty() {
-            return None;
-        }
-        let setters = optional.iter().map(|m| {
+        let fields = if params.is_empty() { quote!(;) } else { quote!({ #(#fields)* }) };
+        let optional: Vec<(&Member, &Optional)> =
+            self.members.iter().filter_map(|m| Some((m, m.optional.as_ref()?))).collect();
+        let setters = optional.iter().map(|(m, _)| {
             let setter = &m.setter;
-            let deprecated = m.deprecated.then(|| quote!(#[deprecated]));
-            let (input, store) = m.setter_input(self.plain);
-            quote! {
-                #deprecated
-                pub fn #setter(mut self, value: #input) -> Self {
-                    #store
-                    self
-                }
-            }
+            let body = quote!(Into::<super::optional::#name>::into(self).#setter(value));
+            m.setter(self.plain, &quote!(self), &quote!(super::optional::#name), &body)
         });
-        let name = &self.name;
-        Some(quote! {
-            impl #generics #name #generics {
-                #(#setters)*
-            }
-        })
-    }
-
-    /// Returns `build`, which exists only once every required member is set.
-    fn build(&self, required: &[&Member]) -> TokenStream {
-        let name = &self.name;
-        let filled = required.iter().map(|m| self.filled(&m.ty));
-        let full = (!required.is_empty()).then(|| quote!(<#(#filled),*>));
-        let target = &self.target;
-        let fixed = &self.fixed;
-        if self.plain {
-            let fields = self.members.iter().map(|m| {
-                let (f, value) = (&m.name, m.finish());
-                quote!(#f: #value,)
-            });
+        let start = if optional.is_empty() {
             // A builder without members stores nothing: `build` consumes it all the same.
-            let consume = self.members.is_empty().then(|| quote!(let Self { __state: _ } = self;));
-            return quote! {
-                impl #name #full {
-                    #[must_use]
-                    pub fn build(self) -> #target {
-                        #consume
-                        #target { #(#fields)* #fixed }
-                    }
-                }
-            };
-        }
-        // A required `Option` is `None` both before its setter and when its value did not parse: `__error` tells.
-        let checked = required.iter().filter(|m| matches!(m.slot, Slot::Required)).map(|m| {
-            let f = &m.name;
-            quote!(let Some(#f) = self.#f else {
-                return Err(::honig::BuildError::value(::honig::Keyword::Required, String::new()));
-            };)
-        });
-        let fields = self.members.iter().map(|m| {
-            let f = &m.name;
-            if matches!(m.slot, Slot::Required) {
-                quote!(#f,)
-            } else {
-                let value = m.finish();
-                quote!(#f: #value,)
-            }
-        });
-        let (made, finish) = match &self.outer {
-            Some(outer) => (outer.clone(), quote!(#outer::try_from(value))),
-            None => (target.clone(), quote!(Ok(value))),
+            let consume = params.is_empty().then(|| quote!(let Self = self;));
+            let (value, finish) = (self.start(&params, &quote!(self)), self.finish());
+            if self.plain { quote!(#consume #value) } else { quote!(#consume let value = #value; #finish) }
+        } else {
+            quote!(Into::<super::optional::#name>::into(self).build())
         };
-        quote! {
-            impl #name #full {
-                pub fn build(self) -> Result<#made, ::honig::BuildError> {
-                    if let Some(e) = self.__error {
-                        return Err(e);
-                    }
-                    #(#checked)*
-                    let value = #target { #(#fields)* #fixed };
-                    #finish
+        let build = self.build(&start);
+        let convert = (!optional.is_empty()).then(|| self.convert(&params, generics.as_ref(), args.as_ref()));
+        let head = quote!(#[derive(Debug)] #[must_use = "a builder does nothing until `build`"]);
+        let required = quote! {
+            #head
+            pub struct #name #generics #fields
+
+            impl #generics #name #args {
+                #(#setters)*
+                #build
+            }
+
+            #convert
+        };
+        let optional = (!optional.is_empty()).then(|| {
+            let setters = optional.iter().map(|(m, o)| m.set(self.plain, o));
+            let (target, finish) = (&self.target, self.finish());
+            let (inner, built) = if self.plain {
+                (target.clone(), quote!(self.0))
+            } else if self.outer.is_some() {
+                (quote!(::honig::__private::Builder<#target>), quote!(let value = self.0.build()?; #finish))
+            } else {
+                (quote!(::honig::__private::Builder<#target>), quote!(self.0.build()))
+            };
+            let build = self.build(&built);
+            quote! {
+                #head
+                pub struct #name(pub(super) #inner);
+
+                impl #name {
+                    #(#setters)*
+                    #build
                 }
             }
+        });
+        Items { required, optional }
+    }
+
+    /// Returns the conversion of `builders::Name` into `optional::Name`, which each optional setter starts with. It is an
+    /// item of `builders`, so `optional` does not refer back to that module.
+    fn convert(
+        &self,
+        params: &[(Option<Ident>, &Member)],
+        generics: Option<&TokenStream>,
+        args: Option<&TokenStream>,
+    ) -> TokenStream {
+        let name = &self.name;
+        // Only a struct with a field is read.
+        let given = if params.is_empty() { quote!(_) } else { quote!(required) };
+        let start = self.start(params, &quote!(required));
+        let start = if self.plain { start } else { quote!(::honig::__private::Builder::start(|| Ok(#start))) };
+        quote! {
+            impl #generics From<#name #args> for super::optional::#name {
+                fn from(#given: #name #args) -> Self {
+                    Self(#start)
+                }
+            }
+        }
+    }
+
+    /// Returns the calls that let a client method accept each struct of a `plain` builder of `Params` without `build`.
+    pub(crate) fn args(&self) -> TokenStream {
+        let given = self.params().into_iter().filter_map(|(p, m)| {
+            let t = &m.ty;
+            p.map(|p| quote!(#p: #t))
+        });
+        let optional = self.members.iter().any(|m| m.optional.is_some());
+        let optional = optional.then(|| quote!(::honig::built_arg!(optional::Params);));
+        quote!(::honig::built_arg!(#(#given),*); #optional)
+    }
+
+    /// Returns each required member with its type parameter: its name, or `R<i>` when that name is taken. A member that
+    /// accepts its own type only has none.
+    fn params(&self) -> Vec<(Option<Ident>, &Member)> {
+        let taken = |param: &str| {
+            PRELUDE.contains(&param)
+                || self.name == param
+                || names_ident(&self.target, param)
+                || self.members.iter().any(|m| names_ident(&m.ty, param))
+                || names_ident(&self.fixed, param)
+        };
+        let mut params: Vec<(Option<Ident>, &Member)> = vec![];
+        for (i, m) in self.members.iter().filter(|m| m.optional.is_none()).enumerate() {
+            let free = !taken(&m.param) && !params.iter().any(|(p, _)| p.as_ref().is_some_and(|p| *p == m.param));
+            let param = if free { format_ident!("{}", m.param) } else { format_ident!("R{i}") };
+            params.push(((!(self.plain && m.unit)).then_some(param), m));
+        }
+        params
+    }
+
+    /// Returns the filled-in value: the required members from the fields of `given`, the others at their start. The
+    /// expression returns the first value that does not parse with `?`.
+    fn start(&self, params: &[(Option<Ident>, &Member)], given: &TokenStream) -> TokenStream {
+        let required = params.iter().map(|(p, m)| {
+            let (f, wire) = (&m.name, &m.wire);
+            if !self.plain {
+                quote!(#f: ::honig::__private::parse_field(#wire, #given.#f)?,)
+            } else if p.is_some() {
+                quote!(#f: #given.#f.into(),)
+            } else {
+                quote!(#f: #given.#f,)
+            }
+        });
+        let optional = self.members.iter().filter_map(|m| Some((&m.name, &m.optional.as_ref()?.start)));
+        let (optional, starts): (Vec<_>, Vec<_>) = optional.unzip();
+        let (target, fixed) = (&self.target, &self.fixed);
+        quote!(#target { #(#required)* #(#optional: #starts,)* #fixed })
+    }
+
+    /// Returns the result of a builder that is not `plain` from the filled-in `value`.
+    fn finish(&self) -> TokenStream {
+        self.outer.as_ref().map_or_else(|| quote!(Ok(value)), |outer| quote!(#outer::try_from(value)))
+    }
+
+    /// Returns `build` with this body.
+    fn build(&self, body: &TokenStream) -> TokenStream {
+        let made = self.outer.as_ref().unwrap_or(&self.target);
+        if self.plain {
+            quote!(#[must_use] pub fn build(self) -> #made { #body })
+        } else {
+            quote!(pub fn build(self) -> Result<#made, ::honig::BuildError> { #body })
         }
     }
 }
 
-/// Returns the statements that store `value` in field `f` unless an earlier value failed to parse: the first error
-/// is the one that `build` returns.
-fn store_parsed(wire: &Literal, m: &Member) -> TokenStream {
-    let store = m.store(&quote!(value));
-    quote! {
-        let (value, error) = ::honig::__private::parse_unless_failed(#wire, value, self.__error.take());
-        self.__error = error;
-        if let Some(value) = value {
-            #store
-        }
-    }
+/// Returns the modules `builders` and `optional` with the items of `builders`, each with `import` when it refers to
+/// `types`. They are modules of their own: `builders::User` cannot clash with a schema named `UserBuilder`, and a
+/// builder gets the name of its type.
+pub(crate) fn modules(builders: &[Items], import: impl Fn(bool) -> Option<TokenStream>) -> TokenStream {
+    let module = |name: &str, items: Vec<&TokenStream>| {
+        (!items.is_empty()).then(|| {
+            let (name, import) = (format_ident!("{name}"), import(items.iter().any(|i| names_types(i))));
+            quote!(pub mod #name { #import #(#items)* })
+        })
+    };
+    let required = module("builders", builders.iter().map(|b| &b.required).collect());
+    let optional = module("optional", builders.iter().filter_map(|b| b.optional.as_ref()).collect());
+    quote!(#required #optional)
 }
+
+/// The names that the code of a builder takes from the prelude: a type parameter would shadow one.
+const PRELUDE: [&str; 14] = [
+    "Box", "Default", "Err", "From", "Into", "None", "Ok", "Option", "Result", "Self", "Some", "String", "TryInto",
+    "Vec",
+];

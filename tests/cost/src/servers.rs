@@ -96,7 +96,7 @@ impl v32_uploads::api::Api for Files {
         }
         let bytes = i64::try_from(bytes).unwrap_or_default();
         Ok(v32_uploads::api::operations::put_file::Response::Ok(
-            v32_uploads::api::types::PutFileOk::builder().bytes(bytes).chunks(chunks).build(),
+            v32_uploads::api::types::builders::PutFileOk { bytes, chunks }.build(),
         ))
     }
 }
@@ -241,7 +241,7 @@ impl v32_xml::api::Api for Shipments {
         req: v32_xml::api::operations::list_parcels::Request,
     ) -> Result<v32_xml::api::operations::list_parcels::Response, v32_xml::api::ApiError> {
         let count = req.params.limit.map_or(1, |limit| usize::try_from(limit.get()).unwrap_or_default());
-        let parcels = (0..count).map(|i| v32_xml::api::types::Parcel::builder().name(format!("Parcel {i}")).build());
+        let parcels = (0..count).map(|i| v32_xml::api::types::builders::Parcel { name: format!("Parcel {i}") }.build());
         Ok(v32_xml::api::operations::list_parcels::Response::Ok(parcels.collect()))
     }
 
@@ -298,7 +298,7 @@ impl v32_validation::api::Api for Members {
         &self,
         req: v32_validation::api::operations::login::Request,
     ) -> Result<v32_validation::api::operations::login::Response, v32_validation::api::ApiError> {
-        let login = v32_validation::api::types::Login::builder().user(req.params.body.user).token("t0k").build();
+        let login = v32_validation::api::types::builders::Login { user: req.params.body.user, token: "t0k" }.build();
         Ok(v32_validation::api::operations::login::Response::Created(login))
     }
     async fn add_customer(
@@ -366,7 +366,7 @@ impl v32_validation::api::Api for Members {
         req: v32_validation::api::operations::get_return::Request,
     ) -> Result<v32_validation::api::operations::get_return::Response, v32_validation::api::ApiError> {
         let records = return_records().map(|(uid, title, price)| {
-            v32_validation::api::types::ReturnRecord::builder()
+            v32_validation::api::types::builders::ReturnRecord {}
                 .uid(uid)
                 .title(title)
                 .price(price)

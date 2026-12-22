@@ -63,54 +63,17 @@ pub mod sign_in {
         }
     }
     pub mod builders {
-        use ::honig::__private::set_value;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params<Body = ::honig::Unset> {
-            body: Option<types::Credentials>,
-            __state: ::core::marker::PhantomData<(Body,)>,
+        pub struct Params<Body: Into<types::Credentials>> {
+            pub body: Body,
         }
-        impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    body: None,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
-            }
-        }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
-        impl<Body> Params<Body> {
-            fn with_state<BodyNext>(self) -> Params<BodyNext> {
-                Params {
-                    body: self.body,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Params<::honig::Unset> {
-            pub fn body(
-                mut self,
-                value: impl Into<types::Credentials>,
-            ) -> Params<::honig::Set<types::Credentials>> {
-                self.body = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl Params<::honig::Set<types::Credentials>> {
+        impl<Body: Into<types::Credentials>> Params<Body> {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    body: set_value(self.body),
+                    body: self.body.into(),
                 }
             }
         }
@@ -210,7 +173,7 @@ pub mod sign_in {
     }
     pub type DefaultStatus = ::honig::Undeclared<DefaultStatusSet>;
     ::honig::value_arg!(types::Credentials;);
-    ::honig::built_arg!(types::Credentials);
+    ::honig::built_arg!(Body: types::Credentials);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl IntoArg<'p, Params>,
@@ -427,54 +390,17 @@ pub mod checkout {
         }
     }
     pub mod builders {
-        use ::honig::__private::set_value;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params<Body = ::honig::Unset> {
-            body: Option<types::Cart>,
-            __state: ::core::marker::PhantomData<(Body,)>,
+        pub struct Params<Body: Into<types::Cart>> {
+            pub body: Body,
         }
-        impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    body: None,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
-            }
-        }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
-        impl<Body> Params<Body> {
-            fn with_state<BodyNext>(self) -> Params<BodyNext> {
-                Params {
-                    body: self.body,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Params<::honig::Unset> {
-            pub fn body(
-                mut self,
-                value: impl Into<types::Cart>,
-            ) -> Params<::honig::Set<types::Cart>> {
-                self.body = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl Params<::honig::Set<types::Cart>> {
+        impl<Body: Into<types::Cart>> Params<Body> {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    body: set_value(self.body),
+                    body: self.body.into(),
                 }
             }
         }
@@ -576,7 +502,7 @@ pub mod checkout {
     }
     pub type DefaultStatus = ::honig::Undeclared<DefaultStatusSet>;
     ::honig::value_arg!(types::Cart;);
-    ::honig::built_arg!(types::Cart);
+    ::honig::built_arg!(Body: types::Cart);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl IntoArg<'p, Params>,

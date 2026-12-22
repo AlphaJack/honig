@@ -30,66 +30,18 @@ pub mod put_file {
         }
     }
     pub mod builders {
-        use ::honig::__private::set_value;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params<Name = ::honig::Unset, Body = ::honig::Unset> {
-            name: Option<String>,
-            body: Option<::honig::Blob>,
-            __state: ::core::marker::PhantomData<(Name, Body)>,
+        pub struct Params<Name: Into<String>, Body: Into<::honig::Blob>> {
+            pub name: Name,
+            pub body: Body,
         }
-        impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    name: None,
-                    body: None,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
-            }
-        }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
-        impl<Name, Body> Params<Name, Body> {
-            fn with_state<NameNext, BodyNext>(self) -> Params<NameNext, BodyNext> {
-                Params {
-                    name: self.name,
-                    body: self.body,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl<Body> Params<::honig::Unset, Body> {
-            pub fn name(
-                mut self,
-                value: impl Into<String>,
-            ) -> Params<::honig::Set<String>, Body> {
-                self.name = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl<Name> Params<Name, ::honig::Unset> {
-            pub fn body(
-                mut self,
-                value: impl Into<::honig::Blob>,
-            ) -> Params<Name, ::honig::Set<::honig::Blob>> {
-                self.body = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl Params<::honig::Set<String>, ::honig::Set<::honig::Blob>> {
+        impl<Name: Into<String>, Body: Into<::honig::Blob>> Params<Name, Body> {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    name: set_value(self.name),
-                    body: set_value(self.body),
+                    name: self.name.into(),
+                    body: self.body.into(),
                 }
             }
         }
@@ -121,7 +73,7 @@ pub mod put_file {
         }
     }
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
-    ::honig::built_arg!(String, ::honig::Blob);
+    ::honig::built_arg!(Name: String, Body: ::honig::Blob);
     impl DecodeRequest for Params {
         fn decode_request(
             incoming: DecoderInput<'_>,

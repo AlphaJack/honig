@@ -32,53 +32,16 @@ pub mod hive_stream {
         }
     }
     pub mod builders {
-        use ::honig::__private::set_value;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params<Hive = ::honig::Unset> {
-            hive: Option<String>,
-            __state: ::core::marker::PhantomData<(Hive,)>,
+        pub struct Params<Hive: Into<String>> {
+            pub hive: Hive,
         }
-        impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    hive: None,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
-            }
-        }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
-        impl<Hive> Params<Hive> {
-            fn with_state<HiveNext>(self) -> Params<HiveNext> {
-                Params {
-                    hive: self.hive,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Params<::honig::Unset> {
-            pub fn hive(
-                mut self,
-                value: impl Into<String>,
-            ) -> Params<::honig::Set<String>> {
-                self.hive = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl Params<::honig::Set<String>> {
+        impl<Hive: Into<String>> Params<Hive> {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    hive: set_value(self.hive),
+                    hive: self.hive.into(),
                 }
             }
         }
@@ -144,7 +107,7 @@ pub mod hive_stream {
     }
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(String;);
-    ::honig::built_arg!(String);
+    ::honig::built_arg!(Hive: String);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl IntoArg<'p, Params>,
@@ -220,53 +183,16 @@ pub mod hive_lines {
         }
     }
     pub mod builders {
-        use ::honig::__private::set_value;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params<Hive = ::honig::Unset> {
-            hive: Option<String>,
-            __state: ::core::marker::PhantomData<(Hive,)>,
+        pub struct Params<Hive: Into<String>> {
+            pub hive: Hive,
         }
-        impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    hive: None,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
-            }
-        }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
-        impl<Hive> Params<Hive> {
-            fn with_state<HiveNext>(self) -> Params<HiveNext> {
-                Params {
-                    hive: self.hive,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Params<::honig::Unset> {
-            pub fn hive(
-                mut self,
-                value: impl Into<String>,
-            ) -> Params<::honig::Set<String>> {
-                self.hive = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl Params<::honig::Set<String>> {
+        impl<Hive: Into<String>> Params<Hive> {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    hive: set_value(self.hive),
+                    hive: self.hive.into(),
                 }
             }
         }
@@ -301,7 +227,7 @@ pub mod hive_lines {
     }
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(String;);
-    ::honig::built_arg!(String);
+    ::honig::built_arg!(Hive: String);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl IntoArg<'p, Params>,
@@ -373,53 +299,16 @@ pub mod hive_changes {
         }
     }
     pub mod builders {
-        use ::honig::__private::set_value;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params<Hive = ::honig::Unset> {
-            hive: Option<String>,
-            __state: ::core::marker::PhantomData<(Hive,)>,
+        pub struct Params<Hive: Into<String>> {
+            pub hive: Hive,
         }
-        impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    hive: None,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
-            }
-        }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
-        impl<Hive> Params<Hive> {
-            fn with_state<HiveNext>(self) -> Params<HiveNext> {
-                Params {
-                    hive: self.hive,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Params<::honig::Unset> {
-            pub fn hive(
-                mut self,
-                value: impl Into<String>,
-            ) -> Params<::honig::Set<String>> {
-                self.hive = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl Params<::honig::Set<String>> {
+        impl<Hive: Into<String>> Params<Hive> {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    hive: set_value(self.hive),
+                    hive: self.hive.into(),
                 }
             }
         }
@@ -454,7 +343,7 @@ pub mod hive_changes {
     }
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(String;);
-    ::honig::built_arg!(String);
+    ::honig::built_arg!(Hive: String);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl IntoArg<'p, Params>,
@@ -521,53 +410,16 @@ pub mod hive_updates {
         }
     }
     pub mod builders {
-        use ::honig::__private::set_value;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params<Hive = ::honig::Unset> {
-            hive: Option<String>,
-            __state: ::core::marker::PhantomData<(Hive,)>,
+        pub struct Params<Hive: Into<String>> {
+            pub hive: Hive,
         }
-        impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    hive: None,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
-            }
-        }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
-        impl<Hive> Params<Hive> {
-            fn with_state<HiveNext>(self) -> Params<HiveNext> {
-                Params {
-                    hive: self.hive,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Params<::honig::Unset> {
-            pub fn hive(
-                mut self,
-                value: impl Into<String>,
-            ) -> Params<::honig::Set<String>> {
-                self.hive = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl Params<::honig::Set<String>> {
+        impl<Hive: Into<String>> Params<Hive> {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    hive: set_value(self.hive),
+                    hive: self.hive.into(),
                 }
             }
         }
@@ -602,7 +454,7 @@ pub mod hive_updates {
     }
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(String;);
-    ::honig::built_arg!(String);
+    ::honig::built_arg!(Hive: String);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl IntoArg<'p, Params>,
@@ -668,50 +520,16 @@ pub mod support_stream {
         }
     }
     pub mod builders {
-        use ::honig::__private::set_value;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params<Ticket = ::honig::Unset> {
-            ticket: Option<i64>,
-            __state: ::core::marker::PhantomData<(Ticket,)>,
+        pub struct Params<Ticket: Into<i64>> {
+            pub ticket: Ticket,
         }
-        impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    ticket: None,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
-            }
-        }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
-        impl<Ticket> Params<Ticket> {
-            fn with_state<TicketNext>(self) -> Params<TicketNext> {
-                Params {
-                    ticket: self.ticket,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Params<::honig::Unset> {
-            pub fn ticket(mut self, value: impl Into<i64>) -> Params<::honig::Set<i64>> {
-                self.ticket = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl Params<::honig::Set<i64>> {
+        impl<Ticket: Into<i64>> Params<Ticket> {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    ticket: set_value(self.ticket),
+                    ticket: self.ticket.into(),
                 }
             }
         }
@@ -751,7 +569,7 @@ pub mod support_stream {
     }
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(i64;);
-    ::honig::built_arg!(i64);
+    ::honig::built_arg!(Ticket: i64);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl IntoArg<'p, Params>,
@@ -817,54 +635,17 @@ pub mod hive_batch {
         }
     }
     pub mod builders {
-        use ::honig::__private::set_value;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params<Body = ::honig::Unset> {
-            body: Option<::honig::Items<types::HiveEvent>>,
-            __state: ::core::marker::PhantomData<(Body,)>,
+        pub struct Params<Body: Into<::honig::Items<types::HiveEvent>>> {
+            pub body: Body,
         }
-        impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    body: None,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
-            }
-        }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
-        impl<Body> Params<Body> {
-            fn with_state<BodyNext>(self) -> Params<BodyNext> {
-                Params {
-                    body: self.body,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Params<::honig::Unset> {
-            pub fn body(
-                mut self,
-                value: impl Into<::honig::Items<types::HiveEvent>>,
-            ) -> Params<::honig::Set<::honig::Items<types::HiveEvent>>> {
-                self.body = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl Params<::honig::Set<::honig::Items<types::HiveEvent>>> {
+        impl<Body: Into<::honig::Items<types::HiveEvent>>> Params<Body> {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    body: set_value(self.body),
+                    body: self.body.into(),
                 }
             }
         }
@@ -893,7 +674,7 @@ pub mod hive_batch {
     }
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(::honig::Items<types::HiveEvent>; Vec<types::HiveEvent>);
-    ::honig::built_arg!(::honig::Items<types::HiveEvent>);
+    ::honig::built_arg!(Body: ::honig::Items<types::HiveEvent>);
     impl DecodeRequest for Params {
         fn decode_request(
             incoming: DecoderInput<'_>,
@@ -943,74 +724,22 @@ pub mod hive_top {
         pub limit: types::HiveTopLimit,
     }
     pub mod builders {
-        use ::honig::__private::parse_unless_failed;
+        use ::honig::__private::parse_field;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params<Limit = ::honig::Unset> {
-            limit: Option<types::HiveTopLimit>,
-            __error: Option<::honig::BuildError>,
-            __state: ::core::marker::PhantomData<(Limit,)>,
+        pub struct Params<
+            Limit: TryInto<types::HiveTopLimit, Error: std::fmt::Display>,
+        > {
+            pub limit: Limit,
         }
-        impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    limit: None,
-                    __error: None,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
-            }
-        }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
-        impl<Limit> Params<Limit> {
-            fn with_state<LimitNext>(self) -> Params<LimitNext> {
-                Params {
-                    limit: self.limit,
-                    __error: self.__error,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Params<::honig::Unset> {
-            pub fn limit(
-                mut self,
-                value: impl TryInto<types::HiveTopLimit, Error: ::core::fmt::Display>,
-            ) -> Params<::honig::Checked<types::HiveTopLimit>> {
-                let (value, error) = parse_unless_failed(
-                    "limit",
-                    value,
-                    self.__error.take(),
-                );
-                self.__error = error;
-                if let Some(value) = value {
-                    self.limit = Some(value);
-                }
-                self.with_state()
-            }
-        }
-        impl Params<::honig::Checked<types::HiveTopLimit>> {
+        impl<
+            Limit: TryInto<types::HiveTopLimit, Error: std::fmt::Display>,
+        > Params<Limit> {
             pub fn build(self) -> Result<super::Params, ::honig::BuildError> {
-                if let Some(e) = self.__error {
-                    return Err(e);
-                }
-                let Some(limit) = self.limit else {
-                    return Err(
-                        ::honig::BuildError::value(
-                            ::honig::Keyword::Required,
-                            String::new(),
-                        ),
-                    );
+                let value = super::Params {
+                    limit: parse_field("limit", self.limit)?,
                 };
-                let value = super::Params { limit };
                 Ok(value)
             }
         }

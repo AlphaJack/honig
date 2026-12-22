@@ -351,390 +351,184 @@ impl From<Courier> for DeliveryRequestVariants {
     }
 }
 pub mod builders {
-    use ::honig::__private::{parse_unless_failed, set_value};
+    use ::honig::__private::{Builder, parse_field};
     use super::super::types;
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct Order<Id = ::honig::Unset, R1 = ::honig::Unset> {
-        id: Option<String>,
-        status: Option<types::Status>,
-        priority: Option<types::OrderPriority>,
-        delivery: Option<types::Delivery>,
-        __error: Option<::honig::BuildError>,
-        __state: ::core::marker::PhantomData<(Id, R1)>,
+    pub struct Order<
+        Id: TryInto<String, Error: std::fmt::Display>,
+        R1: TryInto<types::Status, Error: std::fmt::Display>,
+    > {
+        pub id: Id,
+        pub status: R1,
     }
-    impl Order {
-        pub const fn new() -> Self {
-            Self {
-                id: None,
-                status: None,
-                priority: None,
-                delivery: None,
-                __error: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for Order {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::Order {
-        pub fn builder() -> Order {
-            Order::new()
-        }
-    }
-    impl<Id, R1> Order<Id, R1> {
-        fn with_state<IdNext, R1Next>(self) -> Order<IdNext, R1Next> {
-            Order {
-                id: self.id,
-                status: self.status,
-                priority: self.priority,
-                delivery: self.delivery,
-                __error: self.__error,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl<R1> Order<::honig::Unset, R1> {
-        pub fn id(
-            mut self,
-            value: impl TryInto<String, Error: ::core::fmt::Display>,
-        ) -> Order<::honig::Checked<String>, R1> {
-            let (value, error) = parse_unless_failed("id", value, self.__error.take());
-            self.__error = error;
-            if let Some(value) = value {
-                self.id = Some(value);
-            }
-            self.with_state()
-        }
-    }
-    impl<Id> Order<Id, ::honig::Unset> {
-        pub fn status(
-            mut self,
-            value: impl TryInto<types::Status, Error: ::core::fmt::Display>,
-        ) -> Order<Id, ::honig::Checked<types::Status>> {
-            let (value, error) = parse_unless_failed(
-                "status",
-                value,
-                self.__error.take(),
-            );
-            self.__error = error;
-            if let Some(value) = value {
-                self.status = Some(value);
-            }
-            self.with_state()
-        }
-    }
-    impl<Id, R1> Order<Id, R1> {
+    impl<
+        Id: TryInto<String, Error: std::fmt::Display>,
+        R1: TryInto<types::Status, Error: std::fmt::Display>,
+    > Order<Id, R1> {
         pub fn priority(
-            mut self,
-            value: impl TryInto<types::OrderPriority, Error: ::core::fmt::Display>,
-        ) -> Self {
-            let (value, error) = parse_unless_failed(
-                "priority",
-                value,
-                self.__error.take(),
-            );
-            self.__error = error;
-            if let Some(value) = value {
-                self.priority = Some(value);
-            }
-            self
+            self,
+            value: impl TryInto<types::OrderPriority, Error: std::fmt::Display>,
+        ) -> super::optional::Order {
+            Into::<super::optional::Order>::into(self).priority(value)
         }
         pub fn delivery(
-            mut self,
-            value: impl TryInto<types::Delivery, Error: ::core::fmt::Display>,
-        ) -> Self {
-            let (value, error) = parse_unless_failed(
-                "delivery",
-                value,
-                self.__error.take(),
-            );
-            self.__error = error;
-            if let Some(value) = value {
-                self.delivery = Some(value);
-            }
-            self
+            self,
+            value: impl TryInto<types::Delivery, Error: std::fmt::Display>,
+        ) -> super::optional::Order {
+            Into::<super::optional::Order>::into(self).delivery(value)
+        }
+        pub fn build(self) -> Result<super::Order, ::honig::BuildError> {
+            Into::<super::optional::Order>::into(self).build()
         }
     }
-    impl Order<::honig::Checked<String>, ::honig::Checked<types::Status>> {
-        pub fn build(self) -> Result<super::Order, ::honig::BuildError> {
-            if let Some(e) = self.__error {
-                return Err(e);
-            }
-            let Some(id) = self.id else {
-                return Err(
-                    ::honig::BuildError::value(::honig::Keyword::Required, String::new()),
-                );
-            };
-            let Some(status) = self.status else {
-                return Err(
-                    ::honig::BuildError::value(::honig::Keyword::Required, String::new()),
-                );
-            };
-            let value = super::Order {
-                id,
-                status,
-                priority: self.priority,
-                delivery: self.delivery,
-            };
-            Ok(value)
+    impl<
+        Id: TryInto<String, Error: std::fmt::Display>,
+        R1: TryInto<types::Status, Error: std::fmt::Display>,
+    > From<Order<Id, R1>> for super::optional::Order {
+        fn from(required: Order<Id, R1>) -> Self {
+            Self(
+                Builder::start(|| Ok(super::Order {
+                    id: parse_field("id", required.id)?,
+                    status: parse_field("status", required.status)?,
+                    priority: None,
+                    delivery: None,
+                })),
+            )
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct Pickup<Kind = ::honig::Unset, Store = ::honig::Unset> {
-        kind: Option<String>,
-        store: Option<String>,
-        __state: ::core::marker::PhantomData<(Kind, Store)>,
+    pub struct Pickup<Kind: Into<String>, Store: Into<String>> {
+        pub kind: Kind,
+        pub store: Store,
     }
-    impl Pickup {
-        pub const fn new() -> Self {
-            Self {
-                kind: None,
-                store: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for Pickup {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::Pickup {
-        pub fn builder() -> Pickup {
-            Pickup::new()
-        }
-    }
-    impl<Kind, Store> Pickup<Kind, Store> {
-        fn with_state<KindNext, StoreNext>(self) -> Pickup<KindNext, StoreNext> {
-            Pickup {
-                kind: self.kind,
-                store: self.store,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl<Store> Pickup<::honig::Unset, Store> {
-        pub fn kind(
-            mut self,
-            value: impl Into<String>,
-        ) -> Pickup<::honig::Set<String>, Store> {
-            self.kind = Some(value.into());
-            self.with_state()
-        }
-    }
-    impl<Kind> Pickup<Kind, ::honig::Unset> {
-        pub fn store(
-            mut self,
-            value: impl Into<String>,
-        ) -> Pickup<Kind, ::honig::Set<String>> {
-            self.store = Some(value.into());
-            self.with_state()
-        }
-    }
-    impl Pickup<::honig::Set<String>, ::honig::Set<String>> {
+    impl<Kind: Into<String>, Store: Into<String>> Pickup<Kind, Store> {
         #[must_use]
         pub fn build(self) -> super::Pickup {
             super::Pickup {
-                kind: set_value(self.kind),
-                store: set_value(self.store),
+                kind: self.kind.into(),
+                store: self.store.into(),
             }
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct Courier<Kind = ::honig::Unset, Address = ::honig::Unset> {
-        kind: Option<String>,
-        address: Option<String>,
-        __state: ::core::marker::PhantomData<(Kind, Address)>,
+    pub struct Courier<Kind: Into<String>, Address: Into<String>> {
+        pub kind: Kind,
+        pub address: Address,
     }
-    impl Courier {
-        pub const fn new() -> Self {
-            Self {
-                kind: None,
-                address: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for Courier {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::Courier {
-        pub fn builder() -> Courier {
-            Courier::new()
-        }
-    }
-    impl<Kind, Address> Courier<Kind, Address> {
-        fn with_state<KindNext, AddressNext>(self) -> Courier<KindNext, AddressNext> {
-            Courier {
-                kind: self.kind,
-                address: self.address,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl<Address> Courier<::honig::Unset, Address> {
-        pub fn kind(
-            mut self,
-            value: impl Into<String>,
-        ) -> Courier<::honig::Set<String>, Address> {
-            self.kind = Some(value.into());
-            self.with_state()
-        }
-    }
-    impl<Kind> Courier<Kind, ::honig::Unset> {
-        pub fn address(
-            mut self,
-            value: impl Into<String>,
-        ) -> Courier<Kind, ::honig::Set<String>> {
-            self.address = Some(value.into());
-            self.with_state()
-        }
-    }
-    impl Courier<::honig::Set<String>, ::honig::Set<String>> {
+    impl<Kind: Into<String>, Address: Into<String>> Courier<Kind, Address> {
         #[must_use]
         pub fn build(self) -> super::Courier {
             super::Courier {
-                kind: set_value(self.kind),
-                address: set_value(self.address),
+                kind: self.kind.into(),
+                address: self.address.into(),
             }
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct OrderRequest<Id = ::honig::Unset, Status = ::honig::Unset> {
-        id: Option<String>,
-        status: Option<types::StatusRequest>,
-        priority: Option<types::OrderPriorityRequest>,
-        delivery: Option<types::DeliveryRequest>,
-        __error: Option<::honig::BuildError>,
-        __state: ::core::marker::PhantomData<(Id, Status)>,
+    pub struct OrderRequest<
+        Id: TryInto<String, Error: std::fmt::Display>,
+        Status: TryInto<types::StatusRequest, Error: std::fmt::Display>,
+    > {
+        pub id: Id,
+        pub status: Status,
     }
-    impl OrderRequest {
-        pub const fn new() -> Self {
-            Self {
-                id: None,
-                status: None,
-                priority: None,
-                delivery: None,
-                __error: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for OrderRequest {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::OrderRequest {
-        pub fn builder() -> OrderRequest {
-            OrderRequest::new()
-        }
-    }
-    impl<Id, Status> OrderRequest<Id, Status> {
-        fn with_state<IdNext, StatusNext>(self) -> OrderRequest<IdNext, StatusNext> {
-            OrderRequest {
-                id: self.id,
-                status: self.status,
-                priority: self.priority,
-                delivery: self.delivery,
-                __error: self.__error,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl<Status> OrderRequest<::honig::Unset, Status> {
-        pub fn id(
-            mut self,
-            value: impl TryInto<String, Error: ::core::fmt::Display>,
-        ) -> OrderRequest<::honig::Checked<String>, Status> {
-            let (value, error) = parse_unless_failed("id", value, self.__error.take());
-            self.__error = error;
-            if let Some(value) = value {
-                self.id = Some(value);
-            }
-            self.with_state()
-        }
-    }
-    impl<Id> OrderRequest<Id, ::honig::Unset> {
-        pub fn status(
-            mut self,
-            value: impl TryInto<types::StatusRequest, Error: ::core::fmt::Display>,
-        ) -> OrderRequest<Id, ::honig::Checked<types::StatusRequest>> {
-            let (value, error) = parse_unless_failed(
-                "status",
-                value,
-                self.__error.take(),
-            );
-            self.__error = error;
-            if let Some(value) = value {
-                self.status = Some(value);
-            }
-            self.with_state()
-        }
-    }
-    impl<Id, Status> OrderRequest<Id, Status> {
+    impl<
+        Id: TryInto<String, Error: std::fmt::Display>,
+        Status: TryInto<types::StatusRequest, Error: std::fmt::Display>,
+    > OrderRequest<Id, Status> {
         pub fn priority(
-            mut self,
-            value: impl TryInto<types::OrderPriorityRequest, Error: ::core::fmt::Display>,
-        ) -> Self {
-            let (value, error) = parse_unless_failed(
-                "priority",
-                value,
-                self.__error.take(),
-            );
-            self.__error = error;
-            if let Some(value) = value {
-                self.priority = Some(value);
-            }
-            self
+            self,
+            value: impl TryInto<types::OrderPriorityRequest, Error: std::fmt::Display>,
+        ) -> super::optional::OrderRequest {
+            Into::<super::optional::OrderRequest>::into(self).priority(value)
         }
         pub fn delivery(
-            mut self,
-            value: impl TryInto<types::DeliveryRequest, Error: ::core::fmt::Display>,
-        ) -> Self {
-            let (value, error) = parse_unless_failed(
-                "delivery",
-                value,
-                self.__error.take(),
-            );
-            self.__error = error;
-            if let Some(value) = value {
-                self.delivery = Some(value);
-            }
-            self
+            self,
+            value: impl TryInto<types::DeliveryRequest, Error: std::fmt::Display>,
+        ) -> super::optional::OrderRequest {
+            Into::<super::optional::OrderRequest>::into(self).delivery(value)
+        }
+        pub fn build(self) -> Result<super::OrderRequest, ::honig::BuildError> {
+            Into::<super::optional::OrderRequest>::into(self).build()
         }
     }
-    impl OrderRequest<::honig::Checked<String>, ::honig::Checked<types::StatusRequest>> {
+    impl<
+        Id: TryInto<String, Error: std::fmt::Display>,
+        Status: TryInto<types::StatusRequest, Error: std::fmt::Display>,
+    > From<OrderRequest<Id, Status>> for super::optional::OrderRequest {
+        fn from(required: OrderRequest<Id, Status>) -> Self {
+            Self(
+                Builder::start(|| Ok(super::OrderRequest {
+                    id: parse_field("id", required.id)?,
+                    status: parse_field("status", required.status)?,
+                    priority: None,
+                    delivery: None,
+                })),
+            )
+        }
+    }
+}
+pub mod optional {
+    use ::honig::__private::Builder;
+    use super::super::types;
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct Order(pub(super) Builder<super::Order>);
+    impl Order {
+        pub fn priority(
+            self,
+            value: impl TryInto<types::OrderPriority, Error: std::fmt::Display>,
+        ) -> Self {
+            Self(
+                self
+                    .0
+                    .set("priority", value, |built, value| built.priority = Some(value)),
+            )
+        }
+        pub fn delivery(
+            self,
+            value: impl TryInto<types::Delivery, Error: std::fmt::Display>,
+        ) -> Self {
+            Self(
+                self
+                    .0
+                    .set("delivery", value, |built, value| built.delivery = Some(value)),
+            )
+        }
+        pub fn build(self) -> Result<super::Order, ::honig::BuildError> {
+            self.0.build()
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct OrderRequest(pub(super) Builder<super::OrderRequest>);
+    impl OrderRequest {
+        pub fn priority(
+            self,
+            value: impl TryInto<types::OrderPriorityRequest, Error: std::fmt::Display>,
+        ) -> Self {
+            Self(
+                self
+                    .0
+                    .set("priority", value, |built, value| built.priority = Some(value)),
+            )
+        }
+        pub fn delivery(
+            self,
+            value: impl TryInto<types::DeliveryRequest, Error: std::fmt::Display>,
+        ) -> Self {
+            Self(
+                self
+                    .0
+                    .set("delivery", value, |built, value| built.delivery = Some(value)),
+            )
+        }
         pub fn build(self) -> Result<super::OrderRequest, ::honig::BuildError> {
-            if let Some(e) = self.__error {
-                return Err(e);
-            }
-            let Some(id) = self.id else {
-                return Err(
-                    ::honig::BuildError::value(::honig::Keyword::Required, String::new()),
-                );
-            };
-            let Some(status) = self.status else {
-                return Err(
-                    ::honig::BuildError::value(::honig::Keyword::Required, String::new()),
-                );
-            };
-            let value = super::OrderRequest {
-                id,
-                status,
-                priority: self.priority,
-                delivery: self.delivery,
-            };
-            Ok(value)
+            self.0.build()
         }
     }
 }

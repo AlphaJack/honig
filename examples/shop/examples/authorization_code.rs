@@ -25,11 +25,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     // In a browser, the shopper signs in on that page and agrees. Here the consent page of the shop does it for ann.
     let query = |name: &str| url.query_pairs().find(|(key, _)| key == name).map(|(_, value)| value.into_owned());
-    let mut request = ops::authorize::Params::builder()
-        .response_type(query("response_type").unwrap_or_default())
-        .client_id(query("client_id").unwrap_or_default())
-        .redirect_uri(query("redirect_uri").unwrap_or_default())
-        .build();
+    let mut request = ops::authorize::builders::Params {
+        response_type: query("response_type").unwrap_or_default(),
+        client_id: query("client_id").unwrap_or_default(),
+        redirect_uri: query("redirect_uri").unwrap_or_default(),
+    }
+    .build();
     request.scope = query("scope");
     request.state = query("state");
     request.code_challenge = query("code_challenge");

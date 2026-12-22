@@ -22,60 +22,23 @@ pub mod restocks_warehouse_socket {
         }
     }
     pub mod builders {
-        use ::honig::__private::set_value;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params<Warehouse = ::honig::Unset> {
-            warehouse: Option<types::RestocksWarehouseWarehouse>,
-            __state: ::core::marker::PhantomData<(Warehouse,)>,
+        pub struct Params<Warehouse: Into<types::RestocksWarehouseWarehouse>> {
+            pub warehouse: Warehouse,
         }
-        impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    warehouse: None,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
-            }
-        }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
-        impl<Warehouse> Params<Warehouse> {
-            fn with_state<WarehouseNext>(self) -> Params<WarehouseNext> {
-                Params {
-                    warehouse: self.warehouse,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Params<::honig::Unset> {
-            pub fn warehouse(
-                mut self,
-                value: impl Into<types::RestocksWarehouseWarehouse>,
-            ) -> Params<::honig::Set<types::RestocksWarehouseWarehouse>> {
-                self.warehouse = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl Params<::honig::Set<types::RestocksWarehouseWarehouse>> {
+        impl<Warehouse: Into<types::RestocksWarehouseWarehouse>> Params<Warehouse> {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    warehouse: set_value(self.warehouse),
+                    warehouse: self.warehouse.into(),
                 }
             }
         }
     }
     ::honig::value_arg!(types::RestocksWarehouseWarehouse;);
-    ::honig::built_arg!(types::RestocksWarehouseWarehouse);
+    ::honig::built_arg!(Warehouse: types::RestocksWarehouseWarehouse);
     impl DecodeRequest for Params {
         fn decode_request(
             incoming: DecoderInput<'_>,
@@ -134,59 +97,22 @@ pub mod notes_warehouse_socket {
         }
     }
     pub mod builders {
-        use ::honig::__private::set_value;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params<Warehouse = ::honig::Unset> {
-            warehouse: Option<String>,
-            __state: ::core::marker::PhantomData<(Warehouse,)>,
+        pub struct Params<Warehouse: Into<String>> {
+            pub warehouse: Warehouse,
         }
-        impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    warehouse: None,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
-            }
-        }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
-        impl<Warehouse> Params<Warehouse> {
-            fn with_state<WarehouseNext>(self) -> Params<WarehouseNext> {
-                Params {
-                    warehouse: self.warehouse,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Params<::honig::Unset> {
-            pub fn warehouse(
-                mut self,
-                value: impl Into<String>,
-            ) -> Params<::honig::Set<String>> {
-                self.warehouse = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl Params<::honig::Set<String>> {
+        impl<Warehouse: Into<String>> Params<Warehouse> {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    warehouse: set_value(self.warehouse),
+                    warehouse: self.warehouse.into(),
                 }
             }
         }
     }
     ::honig::value_arg!(String;);
-    ::honig::built_arg!(String);
+    ::honig::built_arg!(Warehouse: String);
     impl DecodeRequest for Params {
         fn decode_request(
             incoming: DecoderInput<'_>,

@@ -180,284 +180,100 @@ impl TryFrom<Vec<CartItem>> for CartItems {
 }
 ::honig::checked_impls!(CartItems, Vec < CartItem >);
 pub mod builders {
-    use ::honig::__private::parse_unless_failed;
+    use ::honig::__private::{Builder, parse_field};
     use super::super::types;
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct Credentials<Email = ::honig::Unset, Password = ::honig::Unset> {
-        email: Option<::honig::EmailStr>,
-        password: Option<types::CredentialsPassword>,
-        __error: Option<::honig::BuildError>,
-        __state: ::core::marker::PhantomData<(Email, Password)>,
-    }
-    impl Credentials {
-        pub const fn new() -> Self {
-            Self {
-                email: None,
-                password: None,
-                __error: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for Credentials {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::Credentials {
-        pub fn builder() -> Credentials {
-            Credentials::new()
-        }
-    }
-    impl<Email, Password> Credentials<Email, Password> {
-        fn with_state<EmailNext, PasswordNext>(
-            self,
-        ) -> Credentials<EmailNext, PasswordNext> {
-            Credentials {
-                email: self.email,
-                password: self.password,
-                __error: self.__error,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl<Password> Credentials<::honig::Unset, Password> {
-        pub fn email(
-            mut self,
-            value: impl TryInto<::honig::EmailStr, Error: ::core::fmt::Display>,
-        ) -> Credentials<::honig::Checked<::honig::EmailStr>, Password> {
-            let (value, error) = parse_unless_failed(
-                "email",
-                value,
-                self.__error.take(),
-            );
-            self.__error = error;
-            if let Some(value) = value {
-                self.email = Some(value);
-            }
-            self.with_state()
-        }
-    }
-    impl<Email> Credentials<Email, ::honig::Unset> {
-        pub fn password(
-            mut self,
-            value: impl TryInto<types::CredentialsPassword, Error: ::core::fmt::Display>,
-        ) -> Credentials<Email, ::honig::Checked<types::CredentialsPassword>> {
-            let (value, error) = parse_unless_failed(
-                "password",
-                value,
-                self.__error.take(),
-            );
-            self.__error = error;
-            if let Some(value) = value {
-                self.password = Some(value);
-            }
-            self.with_state()
-        }
-    }
-    impl Credentials<
-        ::honig::Checked<::honig::EmailStr>,
-        ::honig::Checked<types::CredentialsPassword>,
+    pub struct Credentials<
+        Email: TryInto<::honig::EmailStr, Error: std::fmt::Display>,
+        Password: TryInto<types::CredentialsPassword, Error: std::fmt::Display>,
     > {
+        pub email: Email,
+        pub password: Password,
+    }
+    impl<
+        Email: TryInto<::honig::EmailStr, Error: std::fmt::Display>,
+        Password: TryInto<types::CredentialsPassword, Error: std::fmt::Display>,
+    > Credentials<Email, Password> {
         pub fn build(self) -> Result<super::Credentials, ::honig::BuildError> {
-            if let Some(e) = self.__error {
-                return Err(e);
-            }
-            let Some(email) = self.email else {
-                return Err(
-                    ::honig::BuildError::value(::honig::Keyword::Required, String::new()),
-                );
-            };
-            let Some(password) = self.password else {
-                return Err(
-                    ::honig::BuildError::value(::honig::Keyword::Required, String::new()),
-                );
-            };
             let value = super::Credentials {
-                email,
-                password,
+                email: parse_field("email", self.email)?,
+                password: parse_field("password", self.password)?,
             };
             Ok(value)
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct Cart<Items = ::honig::Unset> {
-        items: Option<types::CartItems>,
-        promo_code: Option<String>,
-        __error: Option<::honig::BuildError>,
-        __state: ::core::marker::PhantomData<(Items,)>,
+    pub struct Cart<Items: TryInto<types::CartItems, Error: std::fmt::Display>> {
+        pub items: Items,
     }
-    impl Cart {
-        pub const fn new() -> Self {
-            Self {
-                items: None,
-                promo_code: None,
-                __error: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for Cart {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::Cart {
-        pub fn builder() -> Cart {
-            Cart::new()
-        }
-    }
-    impl<Items> Cart<Items> {
-        fn with_state<ItemsNext>(self) -> Cart<ItemsNext> {
-            Cart {
-                items: self.items,
-                promo_code: self.promo_code,
-                __error: self.__error,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Cart<::honig::Unset> {
-        pub fn items(
-            mut self,
-            value: impl TryInto<types::CartItems, Error: ::core::fmt::Display>,
-        ) -> Cart<::honig::Checked<types::CartItems>> {
-            let (value, error) = parse_unless_failed(
-                "items",
-                value,
-                self.__error.take(),
-            );
-            self.__error = error;
-            if let Some(value) = value {
-                self.items = Some(value);
-            }
-            self.with_state()
-        }
-    }
-    impl<Items> Cart<Items> {
+    impl<Items: TryInto<types::CartItems, Error: std::fmt::Display>> Cart<Items> {
         pub fn promo_code(
-            mut self,
-            value: impl TryInto<String, Error: ::core::fmt::Display>,
-        ) -> Self {
-            let (value, error) = parse_unless_failed(
-                "promoCode",
-                value,
-                self.__error.take(),
-            );
-            self.__error = error;
-            if let Some(value) = value {
-                self.promo_code = Some(value);
-            }
-            self
+            self,
+            value: impl TryInto<String, Error: std::fmt::Display>,
+        ) -> super::optional::Cart {
+            Into::<super::optional::Cart>::into(self).promo_code(value)
+        }
+        pub fn build(self) -> Result<super::Cart, ::honig::BuildError> {
+            Into::<super::optional::Cart>::into(self).build()
         }
     }
-    impl Cart<::honig::Checked<types::CartItems>> {
-        pub fn build(self) -> Result<super::Cart, ::honig::BuildError> {
-            if let Some(e) = self.__error {
-                return Err(e);
-            }
-            let Some(items) = self.items else {
-                return Err(
-                    ::honig::BuildError::value(::honig::Keyword::Required, String::new()),
-                );
-            };
-            let value = super::Cart {
-                items,
-                promo_code: self.promo_code,
-            };
-            Ok(value)
+    impl<Items: TryInto<types::CartItems, Error: std::fmt::Display>> From<Cart<Items>>
+    for super::optional::Cart {
+        fn from(required: Cart<Items>) -> Self {
+            Self(
+                Builder::start(|| Ok(super::Cart {
+                    items: parse_field("items", required.items)?,
+                    promo_code: None,
+                })),
+            )
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct CartItem<Sku = ::honig::Unset, Quantity = ::honig::Unset> {
-        sku: Option<types::CartItemSku>,
-        quantity: Option<types::CartItemQuantity>,
-        __error: Option<::honig::BuildError>,
-        __state: ::core::marker::PhantomData<(Sku, Quantity)>,
-    }
-    impl CartItem {
-        pub const fn new() -> Self {
-            Self {
-                sku: None,
-                quantity: None,
-                __error: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for CartItem {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::CartItem {
-        pub fn builder() -> CartItem {
-            CartItem::new()
-        }
-    }
-    impl<Sku, Quantity> CartItem<Sku, Quantity> {
-        fn with_state<SkuNext, QuantityNext>(self) -> CartItem<SkuNext, QuantityNext> {
-            CartItem {
-                sku: self.sku,
-                quantity: self.quantity,
-                __error: self.__error,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl<Quantity> CartItem<::honig::Unset, Quantity> {
-        pub fn sku(
-            mut self,
-            value: impl TryInto<types::CartItemSku, Error: ::core::fmt::Display>,
-        ) -> CartItem<::honig::Checked<types::CartItemSku>, Quantity> {
-            let (value, error) = parse_unless_failed("sku", value, self.__error.take());
-            self.__error = error;
-            if let Some(value) = value {
-                self.sku = Some(value);
-            }
-            self.with_state()
-        }
-    }
-    impl<Sku> CartItem<Sku, ::honig::Unset> {
-        pub fn quantity(
-            mut self,
-            value: impl TryInto<types::CartItemQuantity, Error: ::core::fmt::Display>,
-        ) -> CartItem<Sku, ::honig::Checked<types::CartItemQuantity>> {
-            let (value, error) = parse_unless_failed(
-                "quantity",
-                value,
-                self.__error.take(),
-            );
-            self.__error = error;
-            if let Some(value) = value {
-                self.quantity = Some(value);
-            }
-            self.with_state()
-        }
-    }
-    impl CartItem<
-        ::honig::Checked<types::CartItemSku>,
-        ::honig::Checked<types::CartItemQuantity>,
+    pub struct CartItem<
+        Sku: TryInto<types::CartItemSku, Error: std::fmt::Display>,
+        Quantity: TryInto<types::CartItemQuantity, Error: std::fmt::Display>,
     > {
+        pub sku: Sku,
+        pub quantity: Quantity,
+    }
+    impl<
+        Sku: TryInto<types::CartItemSku, Error: std::fmt::Display>,
+        Quantity: TryInto<types::CartItemQuantity, Error: std::fmt::Display>,
+    > CartItem<Sku, Quantity> {
         pub fn build(self) -> Result<super::CartItem, ::honig::BuildError> {
-            if let Some(e) = self.__error {
-                return Err(e);
-            }
-            let Some(sku) = self.sku else {
-                return Err(
-                    ::honig::BuildError::value(::honig::Keyword::Required, String::new()),
-                );
+            let value = super::CartItem {
+                sku: parse_field("sku", self.sku)?,
+                quantity: parse_field("quantity", self.quantity)?,
             };
-            let Some(quantity) = self.quantity else {
-                return Err(
-                    ::honig::BuildError::value(::honig::Keyword::Required, String::new()),
-                );
-            };
-            let value = super::CartItem { sku, quantity };
             Ok(value)
+        }
+    }
+}
+pub mod optional {
+    use ::honig::__private::Builder;
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct Cart(pub(super) Builder<super::Cart>);
+    impl Cart {
+        pub fn promo_code(
+            self,
+            value: impl TryInto<String, Error: std::fmt::Display>,
+        ) -> Self {
+            Self(
+                self
+                    .0
+                    .set(
+                        "promoCode",
+                        value,
+                        |built, value| built.promo_code = Some(value),
+                    ),
+            )
+        }
+        pub fn build(self) -> Result<super::Cart, ::honig::BuildError> {
+            self.0.build()
         }
     }
 }

@@ -17,66 +17,17 @@ impl Stamp {
     }
 }
 pub mod builders {
-    use ::honig::__private::parse_unless_failed;
+    use ::honig::__private::parse_field;
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct Stamp<At = ::honig::Unset> {
-        at: Option<String>,
-        __error: Option<::honig::BuildError>,
-        __state: ::core::marker::PhantomData<(At,)>,
+    pub struct Stamp<At: TryInto<String, Error: std::fmt::Display>> {
+        pub at: At,
     }
-    impl Stamp {
-        pub const fn new() -> Self {
-            Self {
-                at: None,
-                __error: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for Stamp {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::Stamp {
-        pub fn builder() -> Stamp {
-            Stamp::new()
-        }
-    }
-    impl<At> Stamp<At> {
-        fn with_state<AtNext>(self) -> Stamp<AtNext> {
-            Stamp {
-                at: self.at,
-                __error: self.__error,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Stamp<::honig::Unset> {
-        pub fn at(
-            mut self,
-            value: impl TryInto<String, Error: ::core::fmt::Display>,
-        ) -> Stamp<::honig::Checked<String>> {
-            let (value, error) = parse_unless_failed("at", value, self.__error.take());
-            self.__error = error;
-            if let Some(value) = value {
-                self.at = Some(value);
-            }
-            self.with_state()
-        }
-    }
-    impl Stamp<::honig::Checked<String>> {
+    impl<At: TryInto<String, Error: std::fmt::Display>> Stamp<At> {
         pub fn build(self) -> Result<super::Stamp, ::honig::BuildError> {
-            if let Some(e) = self.__error {
-                return Err(e);
-            }
-            let Some(at) = self.at else {
-                return Err(
-                    ::honig::BuildError::value(::honig::Keyword::Required, String::new()),
-                );
+            let value = super::Stamp {
+                at: parse_field("at", self.at)?,
             };
-            let value = super::Stamp { at };
             Ok(value)
         }
     }

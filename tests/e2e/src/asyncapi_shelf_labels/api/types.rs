@@ -14,50 +14,16 @@ impl Print {
 }
 pub type PrintsClientMessage = Print;
 pub mod builders {
-    use ::honig::__private::set_value;
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct Print<Sku = ::honig::Unset> {
-        sku: Option<String>,
-        __state: ::core::marker::PhantomData<(Sku,)>,
+    pub struct Print<Sku: Into<String>> {
+        pub sku: Sku,
     }
-    impl Print {
-        pub const fn new() -> Self {
-            Self {
-                sku: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for Print {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::Print {
-        pub fn builder() -> Print {
-            Print::new()
-        }
-    }
-    impl<Sku> Print<Sku> {
-        fn with_state<SkuNext>(self) -> Print<SkuNext> {
-            Print {
-                sku: self.sku,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Print<::honig::Unset> {
-        pub fn sku(mut self, value: impl Into<String>) -> Print<::honig::Set<String>> {
-            self.sku = Some(value.into());
-            self.with_state()
-        }
-    }
-    impl Print<::honig::Set<String>> {
+    impl<Sku: Into<String>> Print<Sku> {
         #[must_use]
         pub fn build(self) -> super::Print {
             super::Print {
-                sku: set_value(self.sku),
+                sku: self.sku.into(),
             }
         }
     }

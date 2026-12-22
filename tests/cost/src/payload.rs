@@ -39,7 +39,7 @@ pub(crate) fn hive(name: &str, i: usize) -> v32_sse_items::api::types::HiveEvent
 /// The update `i` of `hive` with an `id`: an event written field by field.
 pub(crate) fn hive_update(hive: &str, i: usize) -> v32_sse_items::api::types::HiveUpdatesOkItem {
     let data = [("hive".to_owned(), hive.into()), ("jars".to_owned(), i.into())];
-    v32_sse_items::api::types::HiveUpdatesOkItem::builder().id(format!("u{i}")).data(data).build()
+    v32_sse_items::api::types::builders::HiveUpdatesOkItem {}.id(format!("u{i}")).data(data).build()
 }
 
 pub(crate) fn items() -> usize {

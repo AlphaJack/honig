@@ -100,7 +100,7 @@ async fn an_undeclared_status_keeps_its_headers() {
 /// union sends it as the branch.
 #[test]
 fn a_branch_converts_into_its_union() {
-    let delivery: types::DeliveryRequest = types::Pickup::builder().kind("pickup").store("north").build().into();
+    let delivery: types::DeliveryRequest = types::builders::Pickup { kind: "pickup", store: "north" }.build().into();
     let sent = serde_json::json!({"kind": "pickup", "store": "north"});
     assert_eq!(serde_json::to_value(&delivery).unwrap(), sent);
 }

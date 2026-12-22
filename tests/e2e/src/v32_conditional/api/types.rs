@@ -604,72 +604,21 @@ impl ContactElse {
     }
 }
 pub mod builders {
-    use ::honig::__private::{parse_unless_failed, set_value};
+    use ::honig::__private::parse_field;
     use super::super::types;
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct EmailRequest<Email = ::honig::Unset> {
-        email: Option<::honig::EmailStr>,
-        __error: Option<::honig::BuildError>,
-        __state: ::core::marker::PhantomData<(Email,)>,
+    pub struct EmailRequest<
+        Email: TryInto<::honig::EmailStr, Error: std::fmt::Display>,
+    > {
+        pub email: Email,
     }
-    impl EmailRequest {
-        pub const fn new() -> Self {
-            Self {
-                email: None,
-                __error: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for EmailRequest {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::EmailRequest {
-        pub fn builder() -> EmailRequest {
-            EmailRequest::new()
-        }
-    }
-    impl<Email> EmailRequest<Email> {
-        fn with_state<EmailNext>(self) -> EmailRequest<EmailNext> {
-            EmailRequest {
-                email: self.email,
-                __error: self.__error,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl EmailRequest<::honig::Unset> {
-        pub fn email(
-            mut self,
-            value: impl TryInto<::honig::EmailStr, Error: ::core::fmt::Display>,
-        ) -> EmailRequest<::honig::Checked<::honig::EmailStr>> {
-            let (value, error) = parse_unless_failed(
-                "email",
-                value,
-                self.__error.take(),
-            );
-            self.__error = error;
-            if let Some(value) = value {
-                self.email = Some(value);
-            }
-            self.with_state()
-        }
-    }
-    impl EmailRequest<::honig::Checked<::honig::EmailStr>> {
+    impl<
+        Email: TryInto<::honig::EmailStr, Error: std::fmt::Display>,
+    > EmailRequest<Email> {
         pub fn build(self) -> Result<super::EmailRequest, ::honig::BuildError> {
-            if let Some(e) = self.__error {
-                return Err(e);
-            }
-            let Some(email) = self.email else {
-                return Err(
-                    ::honig::BuildError::value(::honig::Keyword::Required, String::new()),
-                );
-            };
             let value = super::EmailRequest {
-                email,
+                email: parse_field("email", self.email)?,
                 type_: types::EmailRequestType {},
             };
             Ok(value)
@@ -677,167 +626,42 @@ pub mod builders {
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct SmsRequest<Phone = ::honig::Unset> {
-        phone: Option<String>,
-        __state: ::core::marker::PhantomData<(Phone,)>,
+    pub struct SmsRequest<Phone: Into<String>> {
+        pub phone: Phone,
     }
-    impl SmsRequest {
-        pub const fn new() -> Self {
-            Self {
-                phone: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for SmsRequest {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::SmsRequest {
-        pub fn builder() -> SmsRequest {
-            SmsRequest::new()
-        }
-    }
-    impl<Phone> SmsRequest<Phone> {
-        fn with_state<PhoneNext>(self) -> SmsRequest<PhoneNext> {
-            SmsRequest {
-                phone: self.phone,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl SmsRequest<::honig::Unset> {
-        pub fn phone(
-            mut self,
-            value: impl Into<String>,
-        ) -> SmsRequest<::honig::Set<String>> {
-            self.phone = Some(value.into());
-            self.with_state()
-        }
-    }
-    impl SmsRequest<::honig::Set<String>> {
+    impl<Phone: Into<String>> SmsRequest<Phone> {
         #[must_use]
         pub fn build(self) -> super::SmsRequest {
             super::SmsRequest {
-                phone: set_value(self.phone),
+                phone: self.phone.into(),
                 type_: types::SmsRequestType {},
             }
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct Address<Street = ::honig::Unset> {
-        street: Option<String>,
-        __state: ::core::marker::PhantomData<(Street,)>,
+    pub struct Address<Street: Into<String>> {
+        pub street: Street,
     }
-    impl Address {
-        pub const fn new() -> Self {
-            Self {
-                street: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for Address {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::Address {
-        pub fn builder() -> Address {
-            Address::new()
-        }
-    }
-    impl<Street> Address<Street> {
-        fn with_state<StreetNext>(self) -> Address<StreetNext> {
-            Address {
-                street: self.street,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Address<::honig::Unset> {
-        pub fn street(
-            mut self,
-            value: impl Into<String>,
-        ) -> Address<::honig::Set<String>> {
-            self.street = Some(value.into());
-            self.with_state()
-        }
-    }
-    impl Address<::honig::Set<String>> {
+    impl<Street: Into<String>> Address<Street> {
         #[must_use]
         pub fn build(self) -> super::Address {
             super::Address {
-                street: set_value(self.street),
+                street: self.street.into(),
             }
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct NotifyEmail<Email = ::honig::Unset> {
-        email: Option<::honig::EmailStr>,
-        __error: Option<::honig::BuildError>,
-        __state: ::core::marker::PhantomData<(Email,)>,
+    pub struct NotifyEmail<Email: TryInto<::honig::EmailStr, Error: std::fmt::Display>> {
+        pub email: Email,
     }
-    impl NotifyEmail {
-        pub const fn new() -> Self {
-            Self {
-                email: None,
-                __error: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for NotifyEmail {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::NotifyEmail {
-        pub fn builder() -> NotifyEmail {
-            NotifyEmail::new()
-        }
-    }
-    impl<Email> NotifyEmail<Email> {
-        fn with_state<EmailNext>(self) -> NotifyEmail<EmailNext> {
-            NotifyEmail {
-                email: self.email,
-                __error: self.__error,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl NotifyEmail<::honig::Unset> {
-        pub fn email(
-            mut self,
-            value: impl TryInto<::honig::EmailStr, Error: ::core::fmt::Display>,
-        ) -> NotifyEmail<::honig::Checked<::honig::EmailStr>> {
-            let (value, error) = parse_unless_failed(
-                "email",
-                value,
-                self.__error.take(),
-            );
-            self.__error = error;
-            if let Some(value) = value {
-                self.email = Some(value);
-            }
-            self.with_state()
-        }
-    }
-    impl NotifyEmail<::honig::Checked<::honig::EmailStr>> {
+    impl<
+        Email: TryInto<::honig::EmailStr, Error: std::fmt::Display>,
+    > NotifyEmail<Email> {
         pub fn build(self) -> Result<super::NotifyEmail, ::honig::BuildError> {
-            if let Some(e) = self.__error {
-                return Err(e);
-            }
-            let Some(email) = self.email else {
-                return Err(
-                    ::honig::BuildError::value(::honig::Keyword::Required, String::new()),
-                );
-            };
             let value = super::NotifyEmail {
-                email,
+                email: parse_field("email", self.email)?,
                 type_: types::EmailType {},
             };
             Ok(value)
@@ -845,628 +669,212 @@ pub mod builders {
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct NotifySms<Phone = ::honig::Unset> {
-        phone: Option<String>,
-        __state: ::core::marker::PhantomData<(Phone,)>,
+    pub struct NotifySms<Phone: Into<String>> {
+        pub phone: Phone,
     }
-    impl NotifySms {
-        pub const fn new() -> Self {
-            Self {
-                phone: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for NotifySms {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::NotifySms {
-        pub fn builder() -> NotifySms {
-            NotifySms::new()
-        }
-    }
-    impl<Phone> NotifySms<Phone> {
-        fn with_state<PhoneNext>(self) -> NotifySms<PhoneNext> {
-            NotifySms {
-                phone: self.phone,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl NotifySms<::honig::Unset> {
-        pub fn phone(
-            mut self,
-            value: impl Into<String>,
-        ) -> NotifySms<::honig::Set<String>> {
-            self.phone = Some(value.into());
-            self.with_state()
-        }
-    }
-    impl NotifySms<::honig::Set<String>> {
+    impl<Phone: Into<String>> NotifySms<Phone> {
         #[must_use]
         pub fn build(self) -> super::NotifySms {
             super::NotifySms {
-                phone: set_value(self.phone),
+                phone: self.phone.into(),
                 type_: types::SmsType {},
             }
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct NotifyElse<Type = ::honig::Unset> {
-        type_: Option<String>,
-        __state: ::core::marker::PhantomData<(Type,)>,
+    pub struct NotifyElse<Type: Into<String>> {
+        pub type_: Type,
     }
-    impl NotifyElse {
-        pub const fn new() -> Self {
-            Self {
-                type_: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for NotifyElse {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::NotifyElse {
-        pub fn builder() -> NotifyElse {
-            NotifyElse::new()
-        }
-    }
-    impl<Type> NotifyElse<Type> {
-        fn with_state<TypeNext>(self) -> NotifyElse<TypeNext> {
-            NotifyElse {
-                type_: self.type_,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl NotifyElse<::honig::Unset> {
-        pub fn type_(
-            mut self,
-            value: impl Into<String>,
-        ) -> NotifyElse<::honig::Set<String>> {
-            self.type_ = Some(value.into());
-            self.with_state()
-        }
-    }
-    impl NotifyElse<::honig::Set<String>> {
+    impl<Type: Into<String>> NotifyElse<Type> {
         #[must_use]
         pub fn build(self) -> super::NotifyElse {
             super::NotifyElse {
-                type_: set_value(self.type_),
+                type_: self.type_.into(),
             }
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct ConstOneOfEmail<Email = ::honig::Unset> {
-        email: Option<String>,
-        __state: ::core::marker::PhantomData<(Email,)>,
+    pub struct ConstOneOfEmail<Email: Into<String>> {
+        pub email: Email,
     }
-    impl ConstOneOfEmail {
-        pub const fn new() -> Self {
-            Self {
-                email: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for ConstOneOfEmail {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::ConstOneOfEmail {
-        pub fn builder() -> ConstOneOfEmail {
-            ConstOneOfEmail::new()
-        }
-    }
-    impl<Email> ConstOneOfEmail<Email> {
-        fn with_state<EmailNext>(self) -> ConstOneOfEmail<EmailNext> {
-            ConstOneOfEmail {
-                email: self.email,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl ConstOneOfEmail<::honig::Unset> {
-        pub fn email(
-            mut self,
-            value: impl Into<String>,
-        ) -> ConstOneOfEmail<::honig::Set<String>> {
-            self.email = Some(value.into());
-            self.with_state()
-        }
-    }
-    impl ConstOneOfEmail<::honig::Set<String>> {
+    impl<Email: Into<String>> ConstOneOfEmail<Email> {
         #[must_use]
         pub fn build(self) -> super::ConstOneOfEmail {
             super::ConstOneOfEmail {
-                email: set_value(self.email),
+                email: self.email.into(),
                 type_: types::ConstOneOfEmailType {},
             }
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct DeliveryPickup<Pickup = ::honig::Unset, OrderId = ::honig::Unset> {
-        pickup: Option<bool>,
-        order_id: Option<String>,
-        __state: ::core::marker::PhantomData<(Pickup, OrderId)>,
+    pub struct DeliveryPickup<Pickup: Into<bool>, OrderId: Into<String>> {
+        pub pickup: Pickup,
+        pub order_id: OrderId,
     }
-    impl DeliveryPickup {
-        pub const fn new() -> Self {
-            Self {
-                pickup: None,
-                order_id: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for DeliveryPickup {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::DeliveryPickup {
-        pub fn builder() -> DeliveryPickup {
-            DeliveryPickup::new()
-        }
-    }
-    impl<Pickup, OrderId> DeliveryPickup<Pickup, OrderId> {
-        fn with_state<PickupNext, OrderIdNext>(
-            self,
-        ) -> DeliveryPickup<PickupNext, OrderIdNext> {
-            DeliveryPickup {
-                pickup: self.pickup,
-                order_id: self.order_id,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl<OrderId> DeliveryPickup<::honig::Unset, OrderId> {
-        pub fn pickup(
-            mut self,
-            value: impl Into<bool>,
-        ) -> DeliveryPickup<::honig::Set<bool>, OrderId> {
-            self.pickup = Some(value.into());
-            self.with_state()
-        }
-    }
-    impl<Pickup> DeliveryPickup<Pickup, ::honig::Unset> {
-        pub fn order_id(
-            mut self,
-            value: impl Into<String>,
-        ) -> DeliveryPickup<Pickup, ::honig::Set<String>> {
-            self.order_id = Some(value.into());
-            self.with_state()
-        }
-    }
-    impl DeliveryPickup<::honig::Set<bool>, ::honig::Set<String>> {
+    impl<Pickup: Into<bool>, OrderId: Into<String>> DeliveryPickup<Pickup, OrderId> {
         #[must_use]
         pub fn build(self) -> super::DeliveryPickup {
             super::DeliveryPickup {
-                pickup: set_value(self.pickup),
-                order_id: set_value(self.order_id),
+                pickup: self.pickup.into(),
+                order_id: self.order_id.into(),
             }
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct DeliveryAddress<Street = ::honig::Unset, OrderId = ::honig::Unset> {
-        street: Option<String>,
-        order_id: Option<String>,
-        __state: ::core::marker::PhantomData<(Street, OrderId)>,
+    pub struct DeliveryAddress<Street: Into<String>, OrderId: Into<String>> {
+        pub street: Street,
+        pub order_id: OrderId,
     }
-    impl DeliveryAddress {
-        pub const fn new() -> Self {
-            Self {
-                street: None,
-                order_id: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for DeliveryAddress {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::DeliveryAddress {
-        pub fn builder() -> DeliveryAddress {
-            DeliveryAddress::new()
-        }
-    }
-    impl<Street, OrderId> DeliveryAddress<Street, OrderId> {
-        fn with_state<StreetNext, OrderIdNext>(
-            self,
-        ) -> DeliveryAddress<StreetNext, OrderIdNext> {
-            DeliveryAddress {
-                street: self.street,
-                order_id: self.order_id,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl<OrderId> DeliveryAddress<::honig::Unset, OrderId> {
-        pub fn street(
-            mut self,
-            value: impl Into<String>,
-        ) -> DeliveryAddress<::honig::Set<String>, OrderId> {
-            self.street = Some(value.into());
-            self.with_state()
-        }
-    }
-    impl<Street> DeliveryAddress<Street, ::honig::Unset> {
-        pub fn order_id(
-            mut self,
-            value: impl Into<String>,
-        ) -> DeliveryAddress<Street, ::honig::Set<String>> {
-            self.order_id = Some(value.into());
-            self.with_state()
-        }
-    }
-    impl DeliveryAddress<::honig::Set<String>, ::honig::Set<String>> {
+    impl<Street: Into<String>, OrderId: Into<String>> DeliveryAddress<Street, OrderId> {
         #[must_use]
         pub fn build(self) -> super::DeliveryAddress {
             super::DeliveryAddress {
-                street: set_value(self.street),
-                order_id: set_value(self.order_id),
+                street: self.street.into(),
+                order_id: self.order_id.into(),
             }
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct DeliveryMethodPickup<Pickup = ::honig::Unset> {
-        pickup: Option<bool>,
-        __state: ::core::marker::PhantomData<(Pickup,)>,
+    pub struct DeliveryMethodPickup<Pickup: Into<bool>> {
+        pub pickup: Pickup,
     }
-    impl DeliveryMethodPickup {
-        pub const fn new() -> Self {
-            Self {
-                pickup: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for DeliveryMethodPickup {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::DeliveryMethodPickup {
-        pub fn builder() -> DeliveryMethodPickup {
-            DeliveryMethodPickup::new()
-        }
-    }
-    impl<Pickup> DeliveryMethodPickup<Pickup> {
-        fn with_state<PickupNext>(self) -> DeliveryMethodPickup<PickupNext> {
-            DeliveryMethodPickup {
-                pickup: self.pickup,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl DeliveryMethodPickup<::honig::Unset> {
-        pub fn pickup(
-            mut self,
-            value: impl Into<bool>,
-        ) -> DeliveryMethodPickup<::honig::Set<bool>> {
-            self.pickup = Some(value.into());
-            self.with_state()
-        }
-    }
-    impl DeliveryMethodPickup<::honig::Set<bool>> {
+    impl<Pickup: Into<bool>> DeliveryMethodPickup<Pickup> {
         #[must_use]
         pub fn build(self) -> super::DeliveryMethodPickup {
             super::DeliveryMethodPickup {
-                pickup: set_value(self.pickup),
+                pickup: self.pickup.into(),
             }
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct ShippingUs<Zip = ::honig::Unset> {
-        zip: Option<String>,
-        postcode: Option<String>,
-        __state: ::core::marker::PhantomData<(Zip,)>,
+    pub struct ShippingUs<Zip: Into<String>> {
+        pub zip: Zip,
     }
-    impl ShippingUs {
-        pub const fn new() -> Self {
-            Self {
-                zip: None,
-                postcode: None,
-                __state: ::core::marker::PhantomData,
-            }
+    impl<Zip: Into<String>> ShippingUs<Zip> {
+        pub fn postcode(self, value: impl Into<String>) -> super::optional::ShippingUs {
+            Into::<super::optional::ShippingUs>::into(self).postcode(value)
         }
-    }
-    impl Default for ShippingUs {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::ShippingUs {
-        pub fn builder() -> ShippingUs {
-            ShippingUs::new()
-        }
-    }
-    impl<Zip> ShippingUs<Zip> {
-        fn with_state<ZipNext>(self) -> ShippingUs<ZipNext> {
-            ShippingUs {
-                zip: self.zip,
-                postcode: self.postcode,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl ShippingUs<::honig::Unset> {
-        pub fn zip(
-            mut self,
-            value: impl Into<String>,
-        ) -> ShippingUs<::honig::Set<String>> {
-            self.zip = Some(value.into());
-            self.with_state()
-        }
-    }
-    impl<Zip> ShippingUs<Zip> {
-        pub fn postcode(mut self, value: impl Into<String>) -> Self {
-            self.postcode = Some(value.into());
-            self
-        }
-    }
-    impl ShippingUs<::honig::Set<String>> {
         #[must_use]
         pub fn build(self) -> super::ShippingUs {
-            super::ShippingUs {
-                zip: set_value(self.zip),
-                postcode: self.postcode,
+            Into::<super::optional::ShippingUs>::into(self).build()
+        }
+    }
+    impl<Zip: Into<String>> From<ShippingUs<Zip>> for super::optional::ShippingUs {
+        fn from(required: ShippingUs<Zip>) -> Self {
+            Self(super::ShippingUs {
+                zip: required.zip.into(),
+                postcode: None,
                 country: types::ShippingUsCountry {},
-            }
+            })
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct ShippingElse<Country = ::honig::Unset, Postcode = ::honig::Unset> {
-        country: Option<String>,
-        postcode: Option<String>,
-        zip: Option<String>,
-        __state: ::core::marker::PhantomData<(Country, Postcode)>,
+    pub struct ShippingElse<Country: Into<String>, Postcode: Into<String>> {
+        pub country: Country,
+        pub postcode: Postcode,
     }
-    impl ShippingElse {
-        pub const fn new() -> Self {
-            Self {
-                country: None,
-                postcode: None,
-                zip: None,
-                __state: ::core::marker::PhantomData,
-            }
+    impl<Country: Into<String>, Postcode: Into<String>> ShippingElse<Country, Postcode> {
+        pub fn zip(self, value: impl Into<String>) -> super::optional::ShippingElse {
+            Into::<super::optional::ShippingElse>::into(self).zip(value)
         }
-    }
-    impl Default for ShippingElse {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::ShippingElse {
-        pub fn builder() -> ShippingElse {
-            ShippingElse::new()
-        }
-    }
-    impl<Country, Postcode> ShippingElse<Country, Postcode> {
-        fn with_state<CountryNext, PostcodeNext>(
-            self,
-        ) -> ShippingElse<CountryNext, PostcodeNext> {
-            ShippingElse {
-                country: self.country,
-                postcode: self.postcode,
-                zip: self.zip,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl<Postcode> ShippingElse<::honig::Unset, Postcode> {
-        pub fn country(
-            mut self,
-            value: impl Into<String>,
-        ) -> ShippingElse<::honig::Set<String>, Postcode> {
-            self.country = Some(value.into());
-            self.with_state()
-        }
-    }
-    impl<Country> ShippingElse<Country, ::honig::Unset> {
-        pub fn postcode(
-            mut self,
-            value: impl Into<String>,
-        ) -> ShippingElse<Country, ::honig::Set<String>> {
-            self.postcode = Some(value.into());
-            self.with_state()
-        }
-    }
-    impl<Country, Postcode> ShippingElse<Country, Postcode> {
-        pub fn zip(mut self, value: impl Into<String>) -> Self {
-            self.zip = Some(value.into());
-            self
-        }
-    }
-    impl ShippingElse<::honig::Set<String>, ::honig::Set<String>> {
         #[must_use]
         pub fn build(self) -> super::ShippingElse {
-            super::ShippingElse {
-                country: set_value(self.country),
-                postcode: set_value(self.postcode),
-                zip: self.zip,
-            }
+            Into::<super::optional::ShippingElse>::into(self).build()
+        }
+    }
+    impl<
+        Country: Into<String>,
+        Postcode: Into<String>,
+    > From<ShippingElse<Country, Postcode>> for super::optional::ShippingElse {
+        fn from(required: ShippingElse<Country, Postcode>) -> Self {
+            Self(super::ShippingElse {
+                country: required.country.into(),
+                postcode: required.postcode.into(),
+                zip: None,
+            })
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct ContactEmailOrMail<Via = ::honig::Unset, Address = ::honig::Unset> {
-        via: Option<types::ContactEmailOrMailVia>,
-        address: Option<String>,
-        __state: ::core::marker::PhantomData<(Via, Address)>,
-    }
-    impl ContactEmailOrMail {
-        pub const fn new() -> Self {
-            Self {
-                via: None,
-                address: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for ContactEmailOrMail {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::ContactEmailOrMail {
-        pub fn builder() -> ContactEmailOrMail {
-            ContactEmailOrMail::new()
-        }
-    }
-    impl<Via, Address> ContactEmailOrMail<Via, Address> {
-        fn with_state<ViaNext, AddressNext>(
-            self,
-        ) -> ContactEmailOrMail<ViaNext, AddressNext> {
-            ContactEmailOrMail {
-                via: self.via,
-                address: self.address,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl<Address> ContactEmailOrMail<::honig::Unset, Address> {
-        pub fn via(
-            mut self,
-            value: impl Into<types::ContactEmailOrMailVia>,
-        ) -> ContactEmailOrMail<::honig::Set<types::ContactEmailOrMailVia>, Address> {
-            self.via = Some(value.into());
-            self.with_state()
-        }
-    }
-    impl<Via> ContactEmailOrMail<Via, ::honig::Unset> {
-        pub fn address(
-            mut self,
-            value: impl Into<String>,
-        ) -> ContactEmailOrMail<Via, ::honig::Set<String>> {
-            self.address = Some(value.into());
-            self.with_state()
-        }
-    }
-    impl ContactEmailOrMail<
-        ::honig::Set<types::ContactEmailOrMailVia>,
-        ::honig::Set<String>,
+    pub struct ContactEmailOrMail<
+        Via: Into<types::ContactEmailOrMailVia>,
+        Address: Into<String>,
     > {
+        pub via: Via,
+        pub address: Address,
+    }
+    impl<
+        Via: Into<types::ContactEmailOrMailVia>,
+        Address: Into<String>,
+    > ContactEmailOrMail<Via, Address> {
         #[must_use]
         pub fn build(self) -> super::ContactEmailOrMail {
             super::ContactEmailOrMail {
-                via: set_value(self.via),
-                address: set_value(self.address),
+                via: self.via.into(),
+                address: self.address.into(),
             }
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct ContactSms<Phone = ::honig::Unset> {
-        phone: Option<String>,
-        __state: ::core::marker::PhantomData<(Phone,)>,
+    pub struct ContactSms<Phone: Into<String>> {
+        pub phone: Phone,
     }
-    impl ContactSms {
-        pub const fn new() -> Self {
-            Self {
-                phone: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for ContactSms {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::ContactSms {
-        pub fn builder() -> ContactSms {
-            ContactSms::new()
-        }
-    }
-    impl<Phone> ContactSms<Phone> {
-        fn with_state<PhoneNext>(self) -> ContactSms<PhoneNext> {
-            ContactSms {
-                phone: self.phone,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl ContactSms<::honig::Unset> {
-        pub fn phone(
-            mut self,
-            value: impl Into<String>,
-        ) -> ContactSms<::honig::Set<String>> {
-            self.phone = Some(value.into());
-            self.with_state()
-        }
-    }
-    impl ContactSms<::honig::Set<String>> {
+    impl<Phone: Into<String>> ContactSms<Phone> {
         #[must_use]
         pub fn build(self) -> super::ContactSms {
             super::ContactSms {
-                phone: set_value(self.phone),
+                phone: self.phone.into(),
                 via: types::ContactSmsVia {},
             }
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct ContactElse<Via = ::honig::Unset> {
-        via: Option<String>,
-        __state: ::core::marker::PhantomData<(Via,)>,
+    pub struct ContactElse<Via: Into<String>> {
+        pub via: Via,
     }
-    impl ContactElse {
-        pub const fn new() -> Self {
-            Self {
-                via: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for ContactElse {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::ContactElse {
-        pub fn builder() -> ContactElse {
-            ContactElse::new()
-        }
-    }
-    impl<Via> ContactElse<Via> {
-        fn with_state<ViaNext>(self) -> ContactElse<ViaNext> {
-            ContactElse {
-                via: self.via,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl ContactElse<::honig::Unset> {
-        pub fn via(
-            mut self,
-            value: impl Into<String>,
-        ) -> ContactElse<::honig::Set<String>> {
-            self.via = Some(value.into());
-            self.with_state()
-        }
-    }
-    impl ContactElse<::honig::Set<String>> {
+    impl<Via: Into<String>> ContactElse<Via> {
         #[must_use]
         pub fn build(self) -> super::ContactElse {
             super::ContactElse {
-                via: set_value(self.via),
+                via: self.via.into(),
             }
+        }
+    }
+}
+pub mod optional {
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct ShippingUs(pub(super) super::ShippingUs);
+    impl ShippingUs {
+        pub fn postcode(mut self, value: impl Into<String>) -> Self {
+            self.0.postcode = Some(value.into());
+            self
+        }
+        #[must_use]
+        pub fn build(self) -> super::ShippingUs {
+            self.0
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct ShippingElse(pub(super) super::ShippingElse);
+    impl ShippingElse {
+        pub fn zip(mut self, value: impl Into<String>) -> Self {
+            self.0.zip = Some(value.into());
+            self
+        }
+        #[must_use]
+        pub fn build(self) -> super::ShippingElse {
+            self.0
         }
     }
 }

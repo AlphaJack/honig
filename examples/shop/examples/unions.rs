@@ -4,7 +4,7 @@ use shop::api::internal::{self as api, types};
 
 fn main() -> Result<(), api::BuildError> {
     // `into` wraps the struct of a branch. Every branch has a `name`, so the union has a `name()` method.
-    let honey = types::JarRequest::builder().name("Acacia honey").sku("ACA-0042").raw(true).build()?;
+    let honey = types::builders::JarRequest { name: "Acacia honey" }.sku("ACA-0042").raw(true).build()?;
     let product: types::ProductRequest = honey.into();
     println!("name():         {}", product.name());
 

@@ -117,36 +117,34 @@ pub mod list_orders {
     pub mod builders {
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params {
-            lang: Option<String>,
-            __state: ::core::marker::PhantomData<()>,
-        }
+        pub struct Params;
         impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    lang: None,
-                    __state: ::core::marker::PhantomData,
-                }
+            pub fn lang(self, value: impl Into<String>) -> super::optional::Params {
+                Into::<super::optional::Params>::into(self).lang(value)
+            }
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                Into::<super::optional::Params>::into(self).build()
             }
         }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
+        impl From<Params> for super::optional::Params {
+            fn from(_: Params) -> Self {
+                Self(super::Params { lang: None })
             }
         }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
+    }
+    pub mod optional {
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params(pub(super) super::Params);
         impl Params {
             pub fn lang(mut self, value: impl Into<String>) -> Self {
-                self.lang = Some(value.into());
+                self.0.lang = Some(value.into());
                 self
             }
             #[must_use]
             pub fn build(self) -> super::Params {
-                super::Params { lang: self.lang }
+                self.0
             }
         }
     }
@@ -179,6 +177,7 @@ pub mod list_orders {
     pub type Security<A> = <A as super::Schemes>::Bearer;
     pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     ::honig::built_arg!();
+    ::honig::built_arg!(optional::Params);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl IntoArg<'p, Params>,
@@ -283,36 +282,34 @@ pub mod create_order {
     pub mod builders {
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params {
-            lang: Option<String>,
-            __state: ::core::marker::PhantomData<()>,
-        }
+        pub struct Params;
         impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    lang: None,
-                    __state: ::core::marker::PhantomData,
-                }
+            pub fn lang(self, value: impl Into<String>) -> super::optional::Params {
+                Into::<super::optional::Params>::into(self).lang(value)
+            }
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                Into::<super::optional::Params>::into(self).build()
             }
         }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
+        impl From<Params> for super::optional::Params {
+            fn from(_: Params) -> Self {
+                Self(super::Params { lang: None })
             }
         }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
+    }
+    pub mod optional {
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params(pub(super) super::Params);
         impl Params {
             pub fn lang(mut self, value: impl Into<String>) -> Self {
-                self.lang = Some(value.into());
+                self.0.lang = Some(value.into());
                 self
             }
             #[must_use]
             pub fn build(self) -> super::Params {
-                super::Params { lang: self.lang }
+                self.0
             }
         }
     }
@@ -345,6 +342,7 @@ pub mod create_order {
     pub type Security<A> = <A as super::Schemes>::Bearer;
     pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     ::honig::built_arg!();
+    ::honig::built_arg!(optional::Params);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl IntoArg<'p, Params>,
@@ -449,36 +447,34 @@ pub mod list_refunds {
     pub mod builders {
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params {
-            lang: Option<String>,
-            __state: ::core::marker::PhantomData<()>,
-        }
+        pub struct Params;
         impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    lang: None,
-                    __state: ::core::marker::PhantomData,
-                }
+            pub fn lang(self, value: impl Into<String>) -> super::optional::Params {
+                Into::<super::optional::Params>::into(self).lang(value)
+            }
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                Into::<super::optional::Params>::into(self).build()
             }
         }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
+        impl From<Params> for super::optional::Params {
+            fn from(_: Params) -> Self {
+                Self(super::Params { lang: None })
             }
         }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
+    }
+    pub mod optional {
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params(pub(super) super::Params);
         impl Params {
             pub fn lang(mut self, value: impl Into<String>) -> Self {
-                self.lang = Some(value.into());
+                self.0.lang = Some(value.into());
                 self
             }
             #[must_use]
             pub fn build(self) -> super::Params {
-                super::Params { lang: self.lang }
+                self.0
             }
         }
     }
@@ -511,6 +507,7 @@ pub mod list_refunds {
     pub type Security<A> = <A as super::Schemes>::Bearer;
     pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     ::honig::built_arg!();
+    ::honig::built_arg!(optional::Params);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl IntoArg<'p, Params>,
@@ -615,36 +612,34 @@ pub mod create_refund {
     pub mod builders {
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params {
-            lang: Option<String>,
-            __state: ::core::marker::PhantomData<()>,
-        }
+        pub struct Params;
         impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    lang: None,
-                    __state: ::core::marker::PhantomData,
-                }
+            pub fn lang(self, value: impl Into<String>) -> super::optional::Params {
+                Into::<super::optional::Params>::into(self).lang(value)
+            }
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                Into::<super::optional::Params>::into(self).build()
             }
         }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
+        impl From<Params> for super::optional::Params {
+            fn from(_: Params) -> Self {
+                Self(super::Params { lang: None })
             }
         }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
+    }
+    pub mod optional {
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params(pub(super) super::Params);
         impl Params {
             pub fn lang(mut self, value: impl Into<String>) -> Self {
-                self.lang = Some(value.into());
+                self.0.lang = Some(value.into());
                 self
             }
             #[must_use]
             pub fn build(self) -> super::Params {
-                super::Params { lang: self.lang }
+                self.0
             }
         }
     }
@@ -677,6 +672,7 @@ pub mod create_refund {
     pub type Security<A> = <A as super::Schemes>::Bearer;
     pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
     ::honig::built_arg!();
+    ::honig::built_arg!(optional::Params);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl IntoArg<'p, Params>,
@@ -781,36 +777,34 @@ pub mod open {
     pub mod builders {
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params {
-            lang: Option<String>,
-            __state: ::core::marker::PhantomData<()>,
-        }
+        pub struct Params;
         impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    lang: None,
-                    __state: ::core::marker::PhantomData,
-                }
+            pub fn lang(self, value: impl Into<String>) -> super::optional::Params {
+                Into::<super::optional::Params>::into(self).lang(value)
+            }
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                Into::<super::optional::Params>::into(self).build()
             }
         }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
+        impl From<Params> for super::optional::Params {
+            fn from(_: Params) -> Self {
+                Self(super::Params { lang: None })
             }
         }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
+    }
+    pub mod optional {
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params(pub(super) super::Params);
         impl Params {
             pub fn lang(mut self, value: impl Into<String>) -> Self {
-                self.lang = Some(value.into());
+                self.0.lang = Some(value.into());
                 self
             }
             #[must_use]
             pub fn build(self) -> super::Params {
-                super::Params { lang: self.lang }
+                self.0
             }
         }
     }
@@ -842,6 +836,7 @@ pub mod open {
     }
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::built_arg!();
+    ::honig::built_arg!(optional::Params);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl IntoArg<'p, Params>,

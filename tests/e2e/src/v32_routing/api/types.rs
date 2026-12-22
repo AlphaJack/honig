@@ -21,36 +21,34 @@ impl Receipt {
 pub mod builders {
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct Receipt {
-        id: Option<i64>,
-        __state: ::core::marker::PhantomData<()>,
-    }
+    pub struct Receipt;
     impl Receipt {
-        pub const fn new() -> Self {
-            Self {
-                id: None,
-                __state: ::core::marker::PhantomData,
-            }
+        pub fn id(self, value: impl Into<i64>) -> super::optional::Receipt {
+            Into::<super::optional::Receipt>::into(self).id(value)
+        }
+        #[must_use]
+        pub fn build(self) -> super::Receipt {
+            Into::<super::optional::Receipt>::into(self).build()
         }
     }
-    impl Default for Receipt {
-        fn default() -> Self {
-            Self::new()
+    impl From<Receipt> for super::optional::Receipt {
+        fn from(_: Receipt) -> Self {
+            Self(super::Receipt { id: None })
         }
     }
-    impl super::Receipt {
-        pub fn builder() -> Receipt {
-            Receipt::new()
-        }
-    }
+}
+pub mod optional {
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct Receipt(pub(super) super::Receipt);
     impl Receipt {
         pub fn id(mut self, value: impl Into<i64>) -> Self {
-            self.id = Some(value.into());
+            self.0.id = Some(value.into());
             self
         }
         #[must_use]
         pub fn build(self) -> super::Receipt {
-            super::Receipt { id: self.id }
+            self.0
         }
     }
 }

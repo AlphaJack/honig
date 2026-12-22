@@ -257,282 +257,267 @@ pub mod builders {
     use super::super::types;
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct Closed {
-        a: Option<String>,
-        __state: ::core::marker::PhantomData<()>,
-    }
+    pub struct Closed;
     impl Closed {
-        pub const fn new() -> Self {
-            Self {
-                a: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for Closed {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::Closed {
-        pub fn builder() -> Closed {
-            Closed::new()
-        }
-    }
-    impl Closed {
-        pub fn a(mut self, value: impl Into<String>) -> Self {
-            self.a = Some(value.into());
-            self
+        pub fn a(self, value: impl Into<String>) -> super::optional::Closed {
+            Into::<super::optional::Closed>::into(self).a(value)
         }
         #[must_use]
         pub fn build(self) -> super::Closed {
-            super::Closed { a: self.a }
+            Into::<super::optional::Closed>::into(self).build()
+        }
+    }
+    impl From<Closed> for super::optional::Closed {
+        fn from(_: Closed) -> Self {
+            Self(super::Closed { a: None })
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct Jar {
-        raw: Option<bool>,
-        __state: ::core::marker::PhantomData<()>,
-    }
+    pub struct Jar;
     impl Jar {
-        pub const fn new() -> Self {
-            Self {
-                raw: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for Jar {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::Jar {
-        pub fn builder() -> Jar {
-            Jar::new()
-        }
-    }
-    impl Jar {
-        pub fn raw(mut self, value: impl Into<bool>) -> Self {
-            self.raw = Some(value.into());
-            self
+        pub fn raw(self, value: impl Into<bool>) -> super::optional::Jar {
+            Into::<super::optional::Jar>::into(self).raw(value)
         }
         #[must_use]
         pub fn build(self) -> super::Jar {
-            super::Jar {
-                raw: self.raw,
+            Into::<super::optional::Jar>::into(self).build()
+        }
+    }
+    impl From<Jar> for super::optional::Jar {
+        fn from(_: Jar) -> Self {
+            Self(super::Jar {
+                raw: None,
                 kind: types::JarKind {},
-            }
+            })
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct Candle {
-        scented: Option<bool>,
-        __state: ::core::marker::PhantomData<()>,
-    }
+    pub struct Candle;
     impl Candle {
-        pub const fn new() -> Self {
-            Self {
-                scented: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for Candle {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::Candle {
-        pub fn builder() -> Candle {
-            Candle::new()
-        }
-    }
-    impl Candle {
-        pub fn scented(mut self, value: impl Into<bool>) -> Self {
-            self.scented = Some(value.into());
-            self
+        pub fn scented(self, value: impl Into<bool>) -> super::optional::Candle {
+            Into::<super::optional::Candle>::into(self).scented(value)
         }
         #[must_use]
         pub fn build(self) -> super::Candle {
-            super::Candle {
-                scented: self.scented,
+            Into::<super::optional::Candle>::into(self).build()
+        }
+    }
+    impl From<Candle> for super::optional::Candle {
+        fn from(_: Candle) -> Self {
+            Self(super::Candle {
+                scented: None,
                 kind: types::CandleKind {},
-            }
+            })
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct ProductJar {
-        raw: Option<bool>,
-        __state: ::core::marker::PhantomData<()>,
-    }
+    pub struct ProductJar;
     impl ProductJar {
-        pub const fn new() -> Self {
-            Self {
-                raw: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for ProductJar {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::ProductJar {
-        pub fn builder() -> ProductJar {
-            ProductJar::new()
-        }
-    }
-    impl ProductJar {
-        pub fn raw(mut self, value: impl Into<bool>) -> Self {
-            self.raw = Some(value.into());
-            self
+        pub fn raw(self, value: impl Into<bool>) -> super::optional::ProductJar {
+            Into::<super::optional::ProductJar>::into(self).raw(value)
         }
         #[must_use]
         pub fn build(self) -> super::ProductJar {
-            super::ProductJar {
-                raw: self.raw,
+            Into::<super::optional::ProductJar>::into(self).build()
+        }
+    }
+    impl From<ProductJar> for super::optional::ProductJar {
+        fn from(_: ProductJar) -> Self {
+            Self(super::ProductJar {
+                raw: None,
                 kind: types::ProductJarKind {},
-            }
+            })
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct ProductCandle {
-        scented: Option<bool>,
-        __state: ::core::marker::PhantomData<()>,
-    }
+    pub struct ProductCandle;
     impl ProductCandle {
-        pub const fn new() -> Self {
-            Self {
-                scented: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for ProductCandle {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::ProductCandle {
-        pub fn builder() -> ProductCandle {
-            ProductCandle::new()
-        }
-    }
-    impl ProductCandle {
-        pub fn scented(mut self, value: impl Into<bool>) -> Self {
-            self.scented = Some(value.into());
-            self
+        pub fn scented(self, value: impl Into<bool>) -> super::optional::ProductCandle {
+            Into::<super::optional::ProductCandle>::into(self).scented(value)
         }
         #[must_use]
         pub fn build(self) -> super::ProductCandle {
-            super::ProductCandle {
-                scented: self.scented,
+            Into::<super::optional::ProductCandle>::into(self).build()
+        }
+    }
+    impl From<ProductCandle> for super::optional::ProductCandle {
+        fn from(_: ProductCandle) -> Self {
+            Self(super::ProductCandle {
+                scented: None,
                 kind: types::ProductCandleKind {},
-            }
+            })
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct UploadBody {
-        name: Option<String>,
-        count: Option<i64>,
-        meta: Option<types::UploadBodyMeta>,
-        file: Option<::honig::Binary>,
-        tags: Option<Vec<String>>,
-        __state: ::core::marker::PhantomData<()>,
-    }
+    pub struct UploadBody;
     impl UploadBody {
-        pub const fn new() -> Self {
-            Self {
+        pub fn name(self, value: impl Into<String>) -> super::optional::UploadBody {
+            Into::<super::optional::UploadBody>::into(self).name(value)
+        }
+        pub fn count(self, value: impl Into<i64>) -> super::optional::UploadBody {
+            Into::<super::optional::UploadBody>::into(self).count(value)
+        }
+        pub fn meta(
+            self,
+            value: impl Into<types::UploadBodyMeta>,
+        ) -> super::optional::UploadBody {
+            Into::<super::optional::UploadBody>::into(self).meta(value)
+        }
+        pub fn file(
+            self,
+            value: impl Into<::honig::Binary>,
+        ) -> super::optional::UploadBody {
+            Into::<super::optional::UploadBody>::into(self).file(value)
+        }
+        pub fn tags(self, value: impl Into<Vec<String>>) -> super::optional::UploadBody {
+            Into::<super::optional::UploadBody>::into(self).tags(value)
+        }
+        #[must_use]
+        pub fn build(self) -> super::UploadBody {
+            Into::<super::optional::UploadBody>::into(self).build()
+        }
+    }
+    impl From<UploadBody> for super::optional::UploadBody {
+        fn from(_: UploadBody) -> Self {
+            Self(super::UploadBody {
                 name: None,
                 count: None,
                 meta: None,
                 file: None,
                 tags: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for UploadBody {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::UploadBody {
-        pub fn builder() -> UploadBody {
-            UploadBody::new()
-        }
-    }
-    impl UploadBody {
-        pub fn name(mut self, value: impl Into<String>) -> Self {
-            self.name = Some(value.into());
-            self
-        }
-        pub fn count(mut self, value: impl Into<i64>) -> Self {
-            self.count = Some(value.into());
-            self
-        }
-        pub fn meta(mut self, value: impl Into<types::UploadBodyMeta>) -> Self {
-            self.meta = Some(value.into());
-            self
-        }
-        pub fn file(mut self, value: impl Into<::honig::Binary>) -> Self {
-            self.file = Some(value.into());
-            self
-        }
-        pub fn tags(mut self, value: impl Into<Vec<String>>) -> Self {
-            self.tags = Some(value.into());
-            self
-        }
-        #[must_use]
-        pub fn build(self) -> super::UploadBody {
-            super::UploadBody {
-                name: self.name,
-                count: self.count,
-                meta: self.meta,
-                file: self.file,
-                tags: self.tags,
-            }
+            })
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct UploadBodyMeta {
-        x: Option<i64>,
-        __state: ::core::marker::PhantomData<()>,
-    }
+    pub struct UploadBodyMeta;
     impl UploadBodyMeta {
-        pub const fn new() -> Self {
-            Self {
-                x: None,
-                __state: ::core::marker::PhantomData,
-            }
+        pub fn x(self, value: impl Into<i64>) -> super::optional::UploadBodyMeta {
+            Into::<super::optional::UploadBodyMeta>::into(self).x(value)
+        }
+        #[must_use]
+        pub fn build(self) -> super::UploadBodyMeta {
+            Into::<super::optional::UploadBodyMeta>::into(self).build()
         }
     }
-    impl Default for UploadBodyMeta {
-        fn default() -> Self {
-            Self::new()
+    impl From<UploadBodyMeta> for super::optional::UploadBodyMeta {
+        fn from(_: UploadBodyMeta) -> Self {
+            Self(super::UploadBodyMeta { x: None })
         }
     }
-    impl super::UploadBodyMeta {
-        pub fn builder() -> UploadBodyMeta {
-            UploadBodyMeta::new()
+}
+pub mod optional {
+    use super::super::types;
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct Closed(pub(super) super::Closed);
+    impl Closed {
+        pub fn a(mut self, value: impl Into<String>) -> Self {
+            self.0.a = Some(value.into());
+            self
+        }
+        #[must_use]
+        pub fn build(self) -> super::Closed {
+            self.0
         }
     }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct Jar(pub(super) super::Jar);
+    impl Jar {
+        pub fn raw(mut self, value: impl Into<bool>) -> Self {
+            self.0.raw = Some(value.into());
+            self
+        }
+        #[must_use]
+        pub fn build(self) -> super::Jar {
+            self.0
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct Candle(pub(super) super::Candle);
+    impl Candle {
+        pub fn scented(mut self, value: impl Into<bool>) -> Self {
+            self.0.scented = Some(value.into());
+            self
+        }
+        #[must_use]
+        pub fn build(self) -> super::Candle {
+            self.0
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct ProductJar(pub(super) super::ProductJar);
+    impl ProductJar {
+        pub fn raw(mut self, value: impl Into<bool>) -> Self {
+            self.0.raw = Some(value.into());
+            self
+        }
+        #[must_use]
+        pub fn build(self) -> super::ProductJar {
+            self.0
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct ProductCandle(pub(super) super::ProductCandle);
+    impl ProductCandle {
+        pub fn scented(mut self, value: impl Into<bool>) -> Self {
+            self.0.scented = Some(value.into());
+            self
+        }
+        #[must_use]
+        pub fn build(self) -> super::ProductCandle {
+            self.0
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct UploadBody(pub(super) super::UploadBody);
+    impl UploadBody {
+        pub fn name(mut self, value: impl Into<String>) -> Self {
+            self.0.name = Some(value.into());
+            self
+        }
+        pub fn count(mut self, value: impl Into<i64>) -> Self {
+            self.0.count = Some(value.into());
+            self
+        }
+        pub fn meta(mut self, value: impl Into<types::UploadBodyMeta>) -> Self {
+            self.0.meta = Some(value.into());
+            self
+        }
+        pub fn file(mut self, value: impl Into<::honig::Binary>) -> Self {
+            self.0.file = Some(value.into());
+            self
+        }
+        pub fn tags(mut self, value: impl Into<Vec<String>>) -> Self {
+            self.0.tags = Some(value.into());
+            self
+        }
+        #[must_use]
+        pub fn build(self) -> super::UploadBody {
+            self.0
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct UploadBodyMeta(pub(super) super::UploadBodyMeta);
     impl UploadBodyMeta {
         pub fn x(mut self, value: impl Into<i64>) -> Self {
-            self.x = Some(value.into());
+            self.0.x = Some(value.into());
             self
         }
         #[must_use]
         pub fn build(self) -> super::UploadBodyMeta {
-            super::UploadBodyMeta { x: self.x }
+            self.0
         }
     }
 }

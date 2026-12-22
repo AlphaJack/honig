@@ -8,7 +8,7 @@ fn bound_generics_are_monomorphized() {
     let page = types::ProductPage::new(vec![types::Product::new("Honey")]);
     let first: &types::Product = &page.items[0];
     assert_eq!(first.name, "Honey");
-    let tree = types::StringTree::builder().value("root").children(vec![types::StringTree::new("leaf")]).build();
+    let tree = types::builders::StringTree { value: "root" }.children(vec![types::StringTree::new("leaf")]).build();
     let leaf: &String = &tree.children.as_ref().expect("children")[0].value;
     assert_eq!(leaf, "leaf");
 }
@@ -23,17 +23,17 @@ fn unbound_generic_keeps_its_default() {
 struct Shop;
 
 fn page(name: &str) -> types::ProductPage {
-    types::ProductPage::builder().items(vec![types::Product::new(name)]).next("2").build()
+    types::builders::ProductPage { items: vec![types::Product::new(name)] }.next("2").build()
 }
 
 fn tree(name: &str) -> types::StringTree {
-    let leaf = types::StringTree::builder().value("leaf").children(vec![]).build();
-    types::StringTree::builder().value(name).children(vec![leaf]).build()
+    let leaf = types::builders::StringTree { value: "leaf" }.children(vec![]).build();
+    types::builders::StringTree { value: name }.children(vec![leaf]).build()
 }
 
 /// A page bound inline: its items are products.
 fn orders(name: &str) -> types::OrderPageOk {
-    types::OrderPageOk::builder().data(vec![types::Product::new(name)]).build()
+    types::builders::OrderPageOk {}.data(vec![types::Product::new(name)]).build()
 }
 
 fn any(name: &str) -> types::Page {
@@ -67,12 +67,12 @@ impl api::Api for Shop {
 async fn generic_bodies_round_trip() {
     let service = api::Server::new(Shop).into_service();
     let client = api::Client::new("", service).unwrap();
-    let products = client.list_products(ops::list_products::Params::builder().name("Honey")).await.ok();
+    let products = client.list_products(ops::list_products::builders::Params { name: "Honey" }).await.ok();
     assert_eq!(products, Some(ops::list_products::Response::Ok(page("Honey"))));
-    let tags = client.tag_tree(ops::tag_tree::Params::builder().name("root")).await.ok();
+    let tags = client.tag_tree(ops::tag_tree::builders::Params { name: "root" }).await.ok();
     assert_eq!(tags, Some(ops::tag_tree::Response::Ok(tree("root"))));
-    let anything = client.any_page(ops::any_page::Params::builder().name("two")).await.ok();
+    let anything = client.any_page(ops::any_page::builders::Params { name: "two" }).await.ok();
     assert_eq!(anything, Some(ops::any_page::Response::Ok(any("two"))));
-    let orders_page = client.order_page(ops::order_page::Params::builder().name("Wax")).await.ok();
+    let orders_page = client.order_page(ops::order_page::builders::Params { name: "Wax" }).await.ok();
     assert_eq!(orders_page, Some(ops::order_page::Response::Ok(orders("Wax"))));
 }

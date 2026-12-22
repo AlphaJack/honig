@@ -24,64 +24,41 @@ impl Shipment {
     }
 }
 pub mod builders {
-    use ::honig::__private::set_value;
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct Shipment<OrderId = ::honig::Unset> {
-        order_id: Option<String>,
-        carrier: Option<String>,
-        __state: ::core::marker::PhantomData<(OrderId,)>,
+    pub struct Shipment<OrderId: Into<String>> {
+        pub order_id: OrderId,
     }
-    impl Shipment {
-        pub const fn new() -> Self {
-            Self {
-                order_id: None,
-                carrier: None,
-                __state: ::core::marker::PhantomData,
-            }
+    impl<OrderId: Into<String>> Shipment<OrderId> {
+        pub fn carrier(self, value: impl Into<String>) -> super::optional::Shipment {
+            Into::<super::optional::Shipment>::into(self).carrier(value)
         }
-    }
-    impl Default for Shipment {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::Shipment {
-        pub fn builder() -> Shipment {
-            Shipment::new()
-        }
-    }
-    impl<OrderId> Shipment<OrderId> {
-        fn with_state<OrderIdNext>(self) -> Shipment<OrderIdNext> {
-            Shipment {
-                order_id: self.order_id,
-                carrier: self.carrier,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Shipment<::honig::Unset> {
-        pub fn order_id(
-            mut self,
-            value: impl Into<String>,
-        ) -> Shipment<::honig::Set<String>> {
-            self.order_id = Some(value.into());
-            self.with_state()
-        }
-    }
-    impl<OrderId> Shipment<OrderId> {
-        pub fn carrier(mut self, value: impl Into<String>) -> Self {
-            self.carrier = Some(value.into());
-            self
-        }
-    }
-    impl Shipment<::honig::Set<String>> {
         #[must_use]
         pub fn build(self) -> super::Shipment {
-            super::Shipment {
-                order_id: set_value(self.order_id),
-                carrier: self.carrier,
-            }
+            Into::<super::optional::Shipment>::into(self).build()
+        }
+    }
+    impl<OrderId: Into<String>> From<Shipment<OrderId>> for super::optional::Shipment {
+        fn from(required: Shipment<OrderId>) -> Self {
+            Self(super::Shipment {
+                order_id: required.order_id.into(),
+                carrier: None,
+            })
+        }
+    }
+}
+pub mod optional {
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct Shipment(pub(super) super::Shipment);
+    impl Shipment {
+        pub fn carrier(mut self, value: impl Into<String>) -> Self {
+            self.0.carrier = Some(value.into());
+            self
+        }
+        #[must_use]
+        pub fn build(self) -> super::Shipment {
+            self.0
         }
     }
 }

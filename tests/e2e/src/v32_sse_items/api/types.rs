@@ -177,175 +177,82 @@ impl HiveTopLimit {
 }
 ::honig::checked_num_impls!(HiveTopLimit, i64);
 pub mod builders {
-    use ::honig::__private::set_value;
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct HiveEvent<Hive = ::honig::Unset, Jars = ::honig::Unset> {
-        hive: Option<String>,
-        jars: Option<i64>,
-        __state: ::core::marker::PhantomData<(Hive, Jars)>,
+    pub struct HiveEvent<Hive: Into<String>, Jars: Into<i64>> {
+        pub hive: Hive,
+        pub jars: Jars,
     }
-    impl HiveEvent {
-        pub const fn new() -> Self {
-            Self {
-                hive: None,
-                jars: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for HiveEvent {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::HiveEvent {
-        pub fn builder() -> HiveEvent {
-            HiveEvent::new()
-        }
-    }
-    impl<Hive, Jars> HiveEvent<Hive, Jars> {
-        fn with_state<HiveNext, JarsNext>(self) -> HiveEvent<HiveNext, JarsNext> {
-            HiveEvent {
-                hive: self.hive,
-                jars: self.jars,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl<Jars> HiveEvent<::honig::Unset, Jars> {
-        pub fn hive(
-            mut self,
-            value: impl Into<String>,
-        ) -> HiveEvent<::honig::Set<String>, Jars> {
-            self.hive = Some(value.into());
-            self.with_state()
-        }
-    }
-    impl<Hive> HiveEvent<Hive, ::honig::Unset> {
-        pub fn jars(
-            mut self,
-            value: impl Into<i64>,
-        ) -> HiveEvent<Hive, ::honig::Set<i64>> {
-            self.jars = Some(value.into());
-            self.with_state()
-        }
-    }
-    impl HiveEvent<::honig::Set<String>, ::honig::Set<i64>> {
+    impl<Hive: Into<String>, Jars: Into<i64>> HiveEvent<Hive, Jars> {
         #[must_use]
         pub fn build(self) -> super::HiveEvent {
             super::HiveEvent {
-                hive: set_value(self.hive),
-                jars: set_value(self.jars),
+                hive: self.hive.into(),
+                jars: self.jars.into(),
             }
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct HiveClosed<Hive = ::honig::Unset, Closed = ::honig::Unset> {
-        hive: Option<String>,
-        closed: Option<bool>,
-        __state: ::core::marker::PhantomData<(Hive, Closed)>,
+    pub struct HiveClosed<Hive: Into<String>, Closed: Into<bool>> {
+        pub hive: Hive,
+        pub closed: Closed,
     }
-    impl HiveClosed {
-        pub const fn new() -> Self {
-            Self {
-                hive: None,
-                closed: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for HiveClosed {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::HiveClosed {
-        pub fn builder() -> HiveClosed {
-            HiveClosed::new()
-        }
-    }
-    impl<Hive, Closed> HiveClosed<Hive, Closed> {
-        fn with_state<HiveNext, ClosedNext>(self) -> HiveClosed<HiveNext, ClosedNext> {
-            HiveClosed {
-                hive: self.hive,
-                closed: self.closed,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl<Closed> HiveClosed<::honig::Unset, Closed> {
-        pub fn hive(
-            mut self,
-            value: impl Into<String>,
-        ) -> HiveClosed<::honig::Set<String>, Closed> {
-            self.hive = Some(value.into());
-            self.with_state()
-        }
-    }
-    impl<Hive> HiveClosed<Hive, ::honig::Unset> {
-        pub fn closed(
-            mut self,
-            value: impl Into<bool>,
-        ) -> HiveClosed<Hive, ::honig::Set<bool>> {
-            self.closed = Some(value.into());
-            self.with_state()
-        }
-    }
-    impl HiveClosed<::honig::Set<String>, ::honig::Set<bool>> {
+    impl<Hive: Into<String>, Closed: Into<bool>> HiveClosed<Hive, Closed> {
         #[must_use]
         pub fn build(self) -> super::HiveClosed {
             super::HiveClosed {
-                hive: set_value(self.hive),
-                closed: set_value(self.closed),
+                hive: self.hive.into(),
+                closed: self.closed.into(),
             }
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct HiveUpdatesOkItem {
-        id: Option<String>,
-        data: Option<std::collections::BTreeMap<String, serde_json::Value>>,
-        __state: ::core::marker::PhantomData<()>,
-    }
+    pub struct HiveUpdatesOkItem;
     impl HiveUpdatesOkItem {
-        pub const fn new() -> Self {
-            Self {
+        pub fn id(self, value: impl Into<String>) -> super::optional::HiveUpdatesOkItem {
+            Into::<super::optional::HiveUpdatesOkItem>::into(self).id(value)
+        }
+        pub fn data(
+            self,
+            value: impl Into<std::collections::BTreeMap<String, serde_json::Value>>,
+        ) -> super::optional::HiveUpdatesOkItem {
+            Into::<super::optional::HiveUpdatesOkItem>::into(self).data(value)
+        }
+        #[must_use]
+        pub fn build(self) -> super::HiveUpdatesOkItem {
+            Into::<super::optional::HiveUpdatesOkItem>::into(self).build()
+        }
+    }
+    impl From<HiveUpdatesOkItem> for super::optional::HiveUpdatesOkItem {
+        fn from(_: HiveUpdatesOkItem) -> Self {
+            Self(super::HiveUpdatesOkItem {
                 id: None,
                 data: None,
-                __state: ::core::marker::PhantomData,
-            }
+            })
         }
     }
-    impl Default for HiveUpdatesOkItem {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::HiveUpdatesOkItem {
-        pub fn builder() -> HiveUpdatesOkItem {
-            HiveUpdatesOkItem::new()
-        }
-    }
+}
+pub mod optional {
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct HiveUpdatesOkItem(pub(super) super::HiveUpdatesOkItem);
     impl HiveUpdatesOkItem {
         pub fn id(mut self, value: impl Into<String>) -> Self {
-            self.id = Some(value.into());
+            self.0.id = Some(value.into());
             self
         }
         pub fn data(
             mut self,
             value: impl Into<std::collections::BTreeMap<String, serde_json::Value>>,
         ) -> Self {
-            self.data = Some(value.into());
+            self.0.data = Some(value.into());
             self
         }
         #[must_use]
         pub fn build(self) -> super::HiveUpdatesOkItem {
-            super::HiveUpdatesOkItem {
-                id: self.id,
-                data: self.data,
-            }
+            self.0
         }
     }
 }

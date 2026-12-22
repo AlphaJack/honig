@@ -573,7 +573,7 @@ fn the_client_reads_only_what_the_format_allows() {
     let streamed = |body: &'static str| {
         let client = api::Client::new("", Answer { content_type: "application/jsonl", location: "/", body }).unwrap();
         let from: jiff::civil::Date = "2024-06-19".parse().unwrap();
-        let params = ops::get_log::Params::builder().from(from).build().unwrap();
+        let params = ops::get_log::builders::Params { from }.build().unwrap();
         honig::block_on(async {
             match client.get_log(params).await {
                 Ok(honig::Streamed::Stream(mut items)) => {

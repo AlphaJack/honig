@@ -82,53 +82,16 @@ pub mod update_order {
         }
     }
     pub mod builders {
-        use ::honig::__private::set_value;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params<Id = ::honig::Unset> {
-            id: Option<String>,
-            __state: ::core::marker::PhantomData<(Id,)>,
+        pub struct Params<Id: Into<String>> {
+            pub id: Id,
         }
-        impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    id: None,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
-            }
-        }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
-        impl<Id> Params<Id> {
-            fn with_state<IdNext>(self) -> Params<IdNext> {
-                Params {
-                    id: self.id,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Params<::honig::Unset> {
-            pub fn id(
-                mut self,
-                value: impl Into<String>,
-            ) -> Params<::honig::Set<String>> {
-                self.id = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl Params<::honig::Set<String>> {
+        impl<Id: Into<String>> Params<Id> {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    id: set_value(self.id),
+                    id: self.id.into(),
                 }
             }
         }
@@ -214,36 +177,34 @@ pub mod status_at {
     pub mod builders {
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params {
-            lang: Option<String>,
-            __state: ::core::marker::PhantomData<()>,
-        }
+        pub struct Params;
         impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    lang: None,
-                    __state: ::core::marker::PhantomData,
-                }
+            pub fn lang(self, value: impl Into<String>) -> super::optional::Params {
+                Into::<super::optional::Params>::into(self).lang(value)
+            }
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                Into::<super::optional::Params>::into(self).build()
             }
         }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
+        impl From<Params> for super::optional::Params {
+            fn from(_: Params) -> Self {
+                Self(super::Params { lang: None })
             }
         }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
+    }
+    pub mod optional {
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params(pub(super) super::Params);
         impl Params {
             pub fn lang(mut self, value: impl Into<String>) -> Self {
-                self.lang = Some(value.into());
+                self.0.lang = Some(value.into());
                 self
             }
             #[must_use]
             pub fn build(self) -> super::Params {
-                super::Params { lang: self.lang }
+                self.0
             }
         }
     }
@@ -321,53 +282,16 @@ pub mod status_by_key {
         }
     }
     pub mod builders {
-        use ::honig::__private::set_value;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params<Key = ::honig::Unset> {
-            key: Option<String>,
-            __state: ::core::marker::PhantomData<(Key,)>,
+        pub struct Params<Key: Into<String>> {
+            pub key: Key,
         }
-        impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    key: None,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
-            }
-        }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
-        impl<Key> Params<Key> {
-            fn with_state<KeyNext>(self) -> Params<KeyNext> {
-                Params {
-                    key: self.key,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Params<::honig::Unset> {
-            pub fn key(
-                mut self,
-                value: impl Into<String>,
-            ) -> Params<::honig::Set<String>> {
-                self.key = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl Params<::honig::Set<String>> {
+        impl<Key: Into<String>> Params<Key> {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    key: set_value(self.key),
+                    key: self.key.into(),
                 }
             }
         }
@@ -453,36 +377,34 @@ pub mod latest_meta {
     pub mod builders {
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params {
-            lang: Option<String>,
-            __state: ::core::marker::PhantomData<()>,
-        }
+        pub struct Params;
         impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    lang: None,
-                    __state: ::core::marker::PhantomData,
-                }
+            pub fn lang(self, value: impl Into<String>) -> super::optional::Params {
+                Into::<super::optional::Params>::into(self).lang(value)
+            }
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                Into::<super::optional::Params>::into(self).build()
             }
         }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
+        impl From<Params> for super::optional::Params {
+            fn from(_: Params) -> Self {
+                Self(super::Params { lang: None })
             }
         }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
+    }
+    pub mod optional {
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params(pub(super) super::Params);
         impl Params {
             pub fn lang(mut self, value: impl Into<String>) -> Self {
-                self.lang = Some(value.into());
+                self.0.lang = Some(value.into());
                 self
             }
             #[must_use]
             pub fn build(self) -> super::Params {
-                super::Params { lang: self.lang }
+                self.0
             }
         }
     }
@@ -560,53 +482,16 @@ pub mod file_raw {
         }
     }
     pub mod builders {
-        use ::honig::__private::set_value;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params<Dir = ::honig::Unset> {
-            dir: Option<String>,
-            __state: ::core::marker::PhantomData<(Dir,)>,
+        pub struct Params<Dir: Into<String>> {
+            pub dir: Dir,
         }
-        impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    dir: None,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
-            }
-        }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
-        impl<Dir> Params<Dir> {
-            fn with_state<DirNext>(self) -> Params<DirNext> {
-                Params {
-                    dir: self.dir,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Params<::honig::Unset> {
-            pub fn dir(
-                mut self,
-                value: impl Into<String>,
-            ) -> Params<::honig::Set<String>> {
-                self.dir = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl Params<::honig::Set<String>> {
+        impl<Dir: Into<String>> Params<Dir> {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    dir: set_value(self.dir),
+                    dir: self.dir.into(),
                 }
             }
         }
@@ -679,66 +564,18 @@ pub mod file_ext {
         pub ext: String,
     }
     pub mod builders {
-        use ::honig::__private::set_value;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params<Name = ::honig::Unset, Ext = ::honig::Unset> {
-            name: Option<String>,
-            ext: Option<String>,
-            __state: ::core::marker::PhantomData<(Name, Ext)>,
+        pub struct Params<Name: Into<String>, Ext: Into<String>> {
+            pub name: Name,
+            pub ext: Ext,
         }
-        impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    name: None,
-                    ext: None,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
-            }
-        }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
-        impl<Name, Ext> Params<Name, Ext> {
-            fn with_state<NameNext, ExtNext>(self) -> Params<NameNext, ExtNext> {
-                Params {
-                    name: self.name,
-                    ext: self.ext,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl<Ext> Params<::honig::Unset, Ext> {
-            pub fn name(
-                mut self,
-                value: impl Into<String>,
-            ) -> Params<::honig::Set<String>, Ext> {
-                self.name = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl<Name> Params<Name, ::honig::Unset> {
-            pub fn ext(
-                mut self,
-                value: impl Into<String>,
-            ) -> Params<Name, ::honig::Set<String>> {
-                self.ext = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl Params<::honig::Set<String>, ::honig::Set<String>> {
+        impl<Name: Into<String>, Ext: Into<String>> Params<Name, Ext> {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    name: set_value(self.name),
-                    ext: set_value(self.ext),
+                    name: self.name.into(),
+                    ext: self.ext.into(),
                 }
             }
         }
@@ -817,54 +654,15 @@ pub mod mix_literal_tail {
         }
     }
     pub mod builders {
-        use ::honig::__private::set_value;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params<A = ::honig::Unset> {
-            a: Option<String>,
-            __state: ::core::marker::PhantomData<(A,)>,
+        pub struct Params<A: Into<String>> {
+            pub a: A,
         }
-        impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    a: None,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
-            }
-        }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
-        impl<A> Params<A> {
-            fn with_state<ANext>(self) -> Params<ANext> {
-                Params {
-                    a: self.a,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Params<::honig::Unset> {
-            pub fn a(
-                mut self,
-                value: impl Into<String>,
-            ) -> Params<::honig::Set<String>> {
-                self.a = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl Params<::honig::Set<String>> {
+        impl<A: Into<String>> Params<A> {
             #[must_use]
             pub fn build(self) -> super::Params {
-                super::Params {
-                    a: set_value(self.a),
-                }
+                super::Params { a: self.a.into() }
             }
         }
     }
@@ -937,79 +735,20 @@ pub mod mix_mixed_tail {
         pub c: String,
     }
     pub mod builders {
-        use ::honig::__private::set_value;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params<A = ::honig::Unset, B = ::honig::Unset, C = ::honig::Unset> {
-            a: Option<String>,
-            b: Option<String>,
-            c: Option<String>,
-            __state: ::core::marker::PhantomData<(A, B, C)>,
+        pub struct Params<A: Into<String>, B: Into<String>, C: Into<String>> {
+            pub a: A,
+            pub b: B,
+            pub c: C,
         }
-        impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    a: None,
-                    b: None,
-                    c: None,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
-            }
-        }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
-        impl<A, B, C> Params<A, B, C> {
-            fn with_state<ANext, BNext, CNext>(self) -> Params<ANext, BNext, CNext> {
-                Params {
-                    a: self.a,
-                    b: self.b,
-                    c: self.c,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl<B, C> Params<::honig::Unset, B, C> {
-            pub fn a(
-                mut self,
-                value: impl Into<String>,
-            ) -> Params<::honig::Set<String>, B, C> {
-                self.a = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl<A, C> Params<A, ::honig::Unset, C> {
-            pub fn b(
-                mut self,
-                value: impl Into<String>,
-            ) -> Params<A, ::honig::Set<String>, C> {
-                self.b = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl<A, B> Params<A, B, ::honig::Unset> {
-            pub fn c(
-                mut self,
-                value: impl Into<String>,
-            ) -> Params<A, B, ::honig::Set<String>> {
-                self.c = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl Params<::honig::Set<String>, ::honig::Set<String>, ::honig::Set<String>> {
+        impl<A: Into<String>, B: Into<String>, C: Into<String>> Params<A, B, C> {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    a: set_value(self.a),
-                    b: set_value(self.b),
-                    c: set_value(self.c),
+                    a: self.a.into(),
+                    b: self.b.into(),
+                    c: self.c.into(),
                 }
             }
         }
@@ -1084,66 +823,18 @@ pub mod mix_var_tail {
         pub c: String,
     }
     pub mod builders {
-        use ::honig::__private::set_value;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params<A = ::honig::Unset, C = ::honig::Unset> {
-            a: Option<String>,
-            c: Option<String>,
-            __state: ::core::marker::PhantomData<(A, C)>,
+        pub struct Params<A: Into<String>, C: Into<String>> {
+            pub a: A,
+            pub c: C,
         }
-        impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    a: None,
-                    c: None,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
-            }
-        }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
-        impl<A, C> Params<A, C> {
-            fn with_state<ANext, CNext>(self) -> Params<ANext, CNext> {
-                Params {
-                    a: self.a,
-                    c: self.c,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl<C> Params<::honig::Unset, C> {
-            pub fn a(
-                mut self,
-                value: impl Into<String>,
-            ) -> Params<::honig::Set<String>, C> {
-                self.a = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl<A> Params<A, ::honig::Unset> {
-            pub fn c(
-                mut self,
-                value: impl Into<String>,
-            ) -> Params<A, ::honig::Set<String>> {
-                self.c = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl Params<::honig::Set<String>, ::honig::Set<String>> {
+        impl<A: Into<String>, C: Into<String>> Params<A, C> {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    a: set_value(self.a),
-                    c: set_value(self.c),
+                    a: self.a.into(),
+                    c: self.c.into(),
                 }
             }
         }
@@ -1345,36 +1036,34 @@ pub mod receipt_in_one_media {
     pub mod builders {
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params {
-            id: Option<i64>,
-            __state: ::core::marker::PhantomData<()>,
-        }
+        pub struct Params;
         impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    id: None,
-                    __state: ::core::marker::PhantomData,
-                }
+            pub fn id(self, value: impl Into<i64>) -> super::optional::Params {
+                Into::<super::optional::Params>::into(self).id(value)
+            }
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                Into::<super::optional::Params>::into(self).build()
             }
         }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
+        impl From<Params> for super::optional::Params {
+            fn from(_: Params) -> Self {
+                Self(super::Params { id: None })
             }
         }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
+    }
+    pub mod optional {
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params(pub(super) super::Params);
         impl Params {
             pub fn id(mut self, value: impl Into<i64>) -> Self {
-                self.id = Some(value.into());
+                self.0.id = Some(value.into());
                 self
             }
             #[must_use]
             pub fn build(self) -> super::Params {
-                super::Params { id: self.id }
+                self.0
             }
         }
     }
@@ -1461,36 +1150,34 @@ pub mod own_receipt {
     pub mod builders {
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params {
-            id: Option<i64>,
-            __state: ::core::marker::PhantomData<()>,
-        }
+        pub struct Params;
         impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    id: None,
-                    __state: ::core::marker::PhantomData,
-                }
+            pub fn id(self, value: impl Into<i64>) -> super::optional::Params {
+                Into::<super::optional::Params>::into(self).id(value)
+            }
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                Into::<super::optional::Params>::into(self).build()
             }
         }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
+        impl From<Params> for super::optional::Params {
+            fn from(_: Params) -> Self {
+                Self(super::Params { id: None })
             }
         }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
+    }
+    pub mod optional {
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params(pub(super) super::Params);
         impl Params {
             pub fn id(mut self, value: impl Into<i64>) -> Self {
-                self.id = Some(value.into());
+                self.0.id = Some(value.into());
                 self
             }
             #[must_use]
             pub fn build(self) -> super::Params {
-                super::Params { id: self.id }
+                self.0
             }
         }
     }

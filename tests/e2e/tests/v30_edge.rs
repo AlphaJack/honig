@@ -50,7 +50,7 @@ fn open_objects_keep_unknown_keys() {
 /// decodes again: its decoder refuses a name written twice.
 #[test]
 fn an_extra_entry_named_like_a_field_is_written_once() {
-    let mut customer = types::Customer::builder().name("Ann").build().expect("a valid name");
+    let mut customer = types::builders::Customer { name: "Ann" }.build().expect("a valid name");
     customer.additional_properties.insert("name".to_owned(), json!("Bob"));
     customer.additional_properties.insert("vip".to_owned(), json!(true));
     let text = serde_json::to_string(&customer).expect("encodes");
@@ -105,7 +105,7 @@ impl api::Api for Seen {
         req: ops::create_order::Request<Self>,
     ) -> Result<ops::create_order::Response, api::ApiError> {
         let sent = req.params.body;
-        let order = types::Order::builder().status(sent.status).total(sent.total).vehicle(sent.vehicle).build()?;
+        let order = types::builders::Order { status: sent.status, total: sent.total, vehicle: sent.vehicle }.build()?;
         Ok(ops::create_order::Response::Created(Box::new(order)))
     }
     async fn get_order(&self, req: ops::get_order::Request<Self>) -> Result<ops::get_order::Response, api::ApiError> {
@@ -163,13 +163,13 @@ async fn a_cookie_with_explode_false_joins_its_items_with_commas() {
     let (client, sent) = cookie_client();
     let colors = ["blue", "black", "brown"].map(String::from).to_vec();
     let want = format!("{colors:?}");
-    client.cookie_form_fa(ops::cookie_form_fa::Params::builder().color(colors)).await.expect("204");
+    client.cookie_form_fa(ops::cookie_form_fa::builders::Params { color: colors }).await.expect("204");
     assert_eq!(sent.lock().unwrap().take().as_deref(), Some("color=blue,black,brown"));
     assert_eq!(COOKIE.with(|c| c.borrow_mut().take()), Some(want), "the server decodes what the client wrote");
 
     let rgb: types::CookieFormFoColor = serde_json::from_value(json!({"R": 100, "G": 200, "B": 150})).expect("R, G, B");
     let want = format!("{rgb:?}");
-    client.cookie_form_fo(ops::cookie_form_fo::Params::builder().color(rgb)).await.expect("204");
+    client.cookie_form_fo(ops::cookie_form_fo::builders::Params { color: rgb }).await.expect("204");
     assert_eq!(sent.lock().unwrap().take().as_deref(), Some("color=R,100,G,200,B,150"));
     assert_eq!(COOKIE.with(|c| c.borrow_mut().take()), Some(want), "the server decodes what the client wrote");
 }
@@ -231,10 +231,10 @@ async fn each_order_operation_answers_from_its_request() {
     let created = client.create_order(sent).await.unwrap();
     assert_matches!(created, ops::create_order::Response::Created(order) if order.total.amount_cents == 250);
     let id = "00000000-0000-0000-0000-000000000001";
-    let missing = client.get_order(ops::get_order::Params::builder().order_id(id).build().unwrap()).await.unwrap();
+    let missing = client.get_order(ops::get_order::builders::Params { order_id: id }.build().unwrap()).await.unwrap();
     assert_matches!(missing, ops::get_order::Response::NotFound(p) if p.title == format!("no order {id}"));
     let document = types::UploadDocumentBody::new(vec![1, 2], types::UploadDocumentBodyKind::Invoice);
-    let upload = ops::upload_document::Params::builder().order_id(id).body(document).build().unwrap();
+    let upload = ops::upload_document::builders::Params { order_id: id, body: document }.build().unwrap();
     client.upload_document(upload).await.unwrap();
     assert_eq!(*seen.documents.lock().unwrap(), [format!("Invoice of {id}")]);
 }

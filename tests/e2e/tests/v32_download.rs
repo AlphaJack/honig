@@ -346,7 +346,7 @@ async fn a_range_goes_out_as_the_media_type_of_the_blob() {
 #[tokio::test]
 async fn a_list_in_one_query_parameter_arrives_as_sent() {
     let names = vec!["summary".to_owned(), "photos".to_owned()];
-    let got = client().count_sections(ops::count_sections::Params::builder().id("x").names(names)).await;
+    let got = client().count_sections(ops::count_sections::builders::Params { id: "x", names }).await;
     assert!(matches!(got, Ok(ops::count_sections::Response::NoContent)), "{got:?}");
 }
 
@@ -354,6 +354,6 @@ async fn a_list_in_one_query_parameter_arrives_as_sent() {
 #[tokio::test]
 async fn a_required_query_value_goes_by_name() {
     let names = ["summary", "photos"].map(str::to_owned).to_vec();
-    let got = client().count_sections(ops::count_sections::Params::builder().id("x").names(names)).await;
+    let got = client().count_sections(ops::count_sections::builders::Params { id: "x", names }).await;
     assert!(matches!(got, Ok(ops::count_sections::Response::NoContent)), "{got:?}");
 }

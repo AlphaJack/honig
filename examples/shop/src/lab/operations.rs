@@ -39,64 +39,41 @@ pub mod get_certificate {
         }
     }
     pub mod builders {
-        use ::honig::__private::set_value;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params<Batch = ::honig::Unset> {
-            batch: Option<String>,
-            range: Option<String>,
-            __state: ::core::marker::PhantomData<(Batch,)>,
+        pub struct Params<Batch: Into<String>> {
+            pub batch: Batch,
         }
-        impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    batch: None,
-                    range: None,
-                    __state: ::core::marker::PhantomData,
-                }
+        impl<Batch: Into<String>> Params<Batch> {
+            pub fn range(self, value: impl Into<String>) -> super::optional::Params {
+                Into::<super::optional::Params>::into(self).range(value)
             }
-        }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
-            }
-        }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
-        impl<Batch> Params<Batch> {
-            fn with_state<BatchNext>(self) -> Params<BatchNext> {
-                Params {
-                    batch: self.batch,
-                    range: self.range,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Params<::honig::Unset> {
-            pub fn batch(
-                mut self,
-                value: impl Into<String>,
-            ) -> Params<::honig::Set<String>> {
-                self.batch = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl<Batch> Params<Batch> {
-            pub fn range(mut self, value: impl Into<String>) -> Self {
-                self.range = Some(value.into());
-                self
-            }
-        }
-        impl Params<::honig::Set<String>> {
             #[must_use]
             pub fn build(self) -> super::Params {
-                super::Params {
-                    batch: set_value(self.batch),
-                    range: self.range,
-                }
+                Into::<super::optional::Params>::into(self).build()
+            }
+        }
+        impl<Batch: Into<String>> From<Params<Batch>> for super::optional::Params {
+            fn from(required: Params<Batch>) -> Self {
+                Self(super::Params {
+                    batch: required.batch.into(),
+                    range: None,
+                })
+            }
+        }
+    }
+    pub mod optional {
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params(pub(super) super::Params);
+        impl Params {
+            pub fn range(mut self, value: impl Into<String>) -> Self {
+                self.0.range = Some(value.into());
+                self
+            }
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                self.0
             }
         }
     }
@@ -171,7 +148,8 @@ pub mod get_certificate {
         }
     }
     ::honig::value_arg!(String;);
-    ::honig::built_arg!(String);
+    ::honig::built_arg!(Batch: String);
+    ::honig::built_arg!(optional::Params);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl IntoArg<'p, Params>,

@@ -755,1347 +755,689 @@ impl InvoiceCreditChecked {
 ::honig::checked_json!(InvoiceCreditChecked, InvoiceCredit);
 ::honig::checked_impls!(InvoiceCreditChecked, InvoiceCredit);
 pub mod builders {
-    use ::honig::__private::{parse_unless_failed, set_value};
+    use ::honig::__private::{Builder, parse_field};
     use super::super::types;
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct Money<AmountCents = ::honig::Unset, Currency = ::honig::Unset> {
-        amount_cents: Option<i64>,
-        currency: Option<types::MoneyCurrency>,
-        __error: Option<::honig::BuildError>,
-        __state: ::core::marker::PhantomData<(AmountCents, Currency)>,
+    pub struct Money<
+        AmountCents: TryInto<i64, Error: std::fmt::Display>,
+        Currency: TryInto<types::MoneyCurrency, Error: std::fmt::Display>,
+    > {
+        pub amount_cents: AmountCents,
+        pub currency: Currency,
     }
-    impl Money {
-        pub const fn new() -> Self {
-            Self {
-                amount_cents: None,
-                currency: None,
-                __error: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for Money {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::Money {
-        pub fn builder() -> Money {
-            Money::new()
-        }
-    }
-    impl<AmountCents, Currency> Money<AmountCents, Currency> {
-        fn with_state<AmountCentsNext, CurrencyNext>(
-            self,
-        ) -> Money<AmountCentsNext, CurrencyNext> {
-            Money {
-                amount_cents: self.amount_cents,
-                currency: self.currency,
-                __error: self.__error,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl<Currency> Money<::honig::Unset, Currency> {
-        pub fn amount_cents(
-            mut self,
-            value: impl TryInto<i64, Error: ::core::fmt::Display>,
-        ) -> Money<::honig::Checked<i64>, Currency> {
-            let (value, error) = parse_unless_failed(
-                "amountCents",
-                value,
-                self.__error.take(),
-            );
-            self.__error = error;
-            if let Some(value) = value {
-                self.amount_cents = Some(value);
-            }
-            self.with_state()
-        }
-    }
-    impl<AmountCents> Money<AmountCents, ::honig::Unset> {
-        pub fn currency(
-            mut self,
-            value: impl TryInto<types::MoneyCurrency, Error: ::core::fmt::Display>,
-        ) -> Money<AmountCents, ::honig::Checked<types::MoneyCurrency>> {
-            let (value, error) = parse_unless_failed(
-                "currency",
-                value,
-                self.__error.take(),
-            );
-            self.__error = error;
-            if let Some(value) = value {
-                self.currency = Some(value);
-            }
-            self.with_state()
-        }
-    }
-    impl Money<::honig::Checked<i64>, ::honig::Checked<types::MoneyCurrency>> {
+    impl<
+        AmountCents: TryInto<i64, Error: std::fmt::Display>,
+        Currency: TryInto<types::MoneyCurrency, Error: std::fmt::Display>,
+    > Money<AmountCents, Currency> {
         pub fn build(self) -> Result<super::Money, ::honig::BuildError> {
-            if let Some(e) = self.__error {
-                return Err(e);
-            }
-            let Some(amount_cents) = self.amount_cents else {
-                return Err(
-                    ::honig::BuildError::value(::honig::Keyword::Required, String::new()),
-                );
-            };
-            let Some(currency) = self.currency else {
-                return Err(
-                    ::honig::BuildError::value(::honig::Keyword::Required, String::new()),
-                );
-            };
             let value = super::Money {
-                amount_cents,
-                currency,
+                amount_cents: parse_field("amountCents", self.amount_cents)?,
+                currency: parse_field("currency", self.currency)?,
             };
             Ok(value)
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct Customer<Name = ::honig::Unset> {
-        name: Option<types::CustomerName>,
-        email: Option<String>,
-        __error: Option<::honig::BuildError>,
-        __state: ::core::marker::PhantomData<(Name,)>,
+    pub struct Customer<Name: TryInto<types::CustomerName, Error: std::fmt::Display>> {
+        pub name: Name,
     }
-    impl Customer {
-        pub const fn new() -> Self {
-            Self {
-                name: None,
-                email: None,
-                __error: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for Customer {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::Customer {
-        pub fn builder() -> Customer {
-            Customer::new()
-        }
-    }
-    impl<Name> Customer<Name> {
-        fn with_state<NameNext>(self) -> Customer<NameNext> {
-            Customer {
-                name: self.name,
-                email: self.email,
-                __error: self.__error,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Customer<::honig::Unset> {
-        pub fn name(
-            mut self,
-            value: impl TryInto<types::CustomerName, Error: ::core::fmt::Display>,
-        ) -> Customer<::honig::Checked<types::CustomerName>> {
-            let (value, error) = parse_unless_failed("name", value, self.__error.take());
-            self.__error = error;
-            if let Some(value) = value {
-                self.name = Some(value);
-            }
-            self.with_state()
-        }
-    }
-    impl<Name> Customer<Name> {
+    impl<Name: TryInto<types::CustomerName, Error: std::fmt::Display>> Customer<Name> {
         pub fn email(
-            mut self,
-            value: impl TryInto<String, Error: ::core::fmt::Display>,
-        ) -> Self {
-            let (value, error) = parse_unless_failed(
-                "email",
-                value,
-                self.__error.take(),
-            );
-            self.__error = error;
-            if let Some(value) = value {
-                self.email = Some(value);
-            }
-            self
+            self,
+            value: impl TryInto<String, Error: std::fmt::Display>,
+        ) -> super::optional::Customer {
+            Into::<super::optional::Customer>::into(self).email(value)
         }
-    }
-    impl Customer<::honig::Checked<types::CustomerName>> {
         pub fn build(self) -> Result<super::Customer, ::honig::BuildError> {
-            if let Some(e) = self.__error {
-                return Err(e);
-            }
-            let Some(name) = self.name else {
-                return Err(
-                    ::honig::BuildError::value(::honig::Keyword::Required, String::new()),
-                );
-            };
-            let value = super::Customer {
-                name,
-                email: self
-                    .email
-                    .map_or(::honig::Nullable::Absent, ::honig::Nullable::Value),
-                additional_properties: std::collections::BTreeMap::new(),
-            };
-            Ok(value)
+            Into::<super::optional::Customer>::into(self).build()
+        }
+    }
+    impl<
+        Name: TryInto<types::CustomerName, Error: std::fmt::Display>,
+    > From<Customer<Name>> for super::optional::Customer {
+        fn from(required: Customer<Name>) -> Self {
+            Self(
+                Builder::start(|| Ok(super::Customer {
+                    name: parse_field("name", required.name)?,
+                    email: ::honig::Nullable::Absent,
+                    additional_properties: std::collections::BTreeMap::new(),
+                })),
+            )
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct Card<Last4 = ::honig::Unset> {
-        last4: Option<types::CardLast4>,
-        __error: Option<::honig::BuildError>,
-        __state: ::core::marker::PhantomData<(Last4,)>,
+    pub struct Card<Last4: TryInto<types::CardLast4, Error: std::fmt::Display>> {
+        pub last4: Last4,
     }
-    impl Card {
-        pub const fn new() -> Self {
-            Self {
-                last4: None,
-                __error: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for Card {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::Card {
-        pub fn builder() -> Card {
-            Card::new()
-        }
-    }
-    impl<Last4> Card<Last4> {
-        fn with_state<Last4Next>(self) -> Card<Last4Next> {
-            Card {
-                last4: self.last4,
-                __error: self.__error,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Card<::honig::Unset> {
-        pub fn last4(
-            mut self,
-            value: impl TryInto<types::CardLast4, Error: ::core::fmt::Display>,
-        ) -> Card<::honig::Checked<types::CardLast4>> {
-            let (value, error) = parse_unless_failed(
-                "last4",
-                value,
-                self.__error.take(),
-            );
-            self.__error = error;
-            if let Some(value) = value {
-                self.last4 = Some(value);
-            }
-            self.with_state()
-        }
-    }
-    impl Card<::honig::Checked<types::CardLast4>> {
+    impl<Last4: TryInto<types::CardLast4, Error: std::fmt::Display>> Card<Last4> {
         pub fn build(self) -> Result<super::Card, ::honig::BuildError> {
-            if let Some(e) = self.__error {
-                return Err(e);
-            }
-            let Some(last4) = self.last4 else {
-                return Err(
-                    ::honig::BuildError::value(::honig::Keyword::Required, String::new()),
-                );
+            let value = super::Card {
+                last4: parse_field("last4", self.last4)?,
             };
-            let value = super::Card { last4 };
             Ok(value)
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct Sepa<Iban = ::honig::Unset> {
-        iban: Option<String>,
-        __state: ::core::marker::PhantomData<(Iban,)>,
+    pub struct Sepa<Iban: Into<String>> {
+        pub iban: Iban,
     }
-    impl Sepa {
-        pub const fn new() -> Self {
-            Self {
-                iban: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for Sepa {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::Sepa {
-        pub fn builder() -> Sepa {
-            Sepa::new()
-        }
-    }
-    impl<Iban> Sepa<Iban> {
-        fn with_state<IbanNext>(self) -> Sepa<IbanNext> {
-            Sepa {
-                iban: self.iban,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Sepa<::honig::Unset> {
-        pub fn iban(mut self, value: impl Into<String>) -> Sepa<::honig::Set<String>> {
-            self.iban = Some(value.into());
-            self.with_state()
-        }
-    }
-    impl Sepa<::honig::Set<String>> {
+    impl<Iban: Into<String>> Sepa<Iban> {
         #[must_use]
         pub fn build(self) -> super::Sepa {
             super::Sepa {
-                iban: set_value(self.iban),
+                iban: self.iban.into(),
             }
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct Car<Kind = ::honig::Unset, Seats = ::honig::Unset> {
-        kind: Option<String>,
-        seats: Option<i64>,
-        __state: ::core::marker::PhantomData<(Kind, Seats)>,
+    pub struct Car<Kind: Into<String>, Seats: Into<i64>> {
+        pub kind: Kind,
+        pub seats: Seats,
     }
-    impl Car {
-        pub const fn new() -> Self {
-            Self {
-                kind: None,
-                seats: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for Car {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::Car {
-        pub fn builder() -> Car {
-            Car::new()
-        }
-    }
-    impl<Kind, Seats> Car<Kind, Seats> {
-        fn with_state<KindNext, SeatsNext>(self) -> Car<KindNext, SeatsNext> {
-            Car {
-                kind: self.kind,
-                seats: self.seats,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl<Seats> Car<::honig::Unset, Seats> {
-        pub fn kind(
-            mut self,
-            value: impl Into<String>,
-        ) -> Car<::honig::Set<String>, Seats> {
-            self.kind = Some(value.into());
-            self.with_state()
-        }
-    }
-    impl<Kind> Car<Kind, ::honig::Unset> {
-        pub fn seats(mut self, value: impl Into<i64>) -> Car<Kind, ::honig::Set<i64>> {
-            self.seats = Some(value.into());
-            self.with_state()
-        }
-    }
-    impl Car<::honig::Set<String>, ::honig::Set<i64>> {
+    impl<Kind: Into<String>, Seats: Into<i64>> Car<Kind, Seats> {
         #[must_use]
         pub fn build(self) -> super::Car {
             super::Car {
-                kind: set_value(self.kind),
-                seats: set_value(self.seats),
+                kind: self.kind.into(),
+                seats: self.seats.into(),
             }
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct Van<Kind = ::honig::Unset, CargoLitres = ::honig::Unset> {
-        kind: Option<String>,
-        cargo_litres: Option<i64>,
-        __state: ::core::marker::PhantomData<(Kind, CargoLitres)>,
+    pub struct Van<Kind: Into<String>, CargoLitres: Into<i64>> {
+        pub kind: Kind,
+        pub cargo_litres: CargoLitres,
     }
-    impl Van {
-        pub const fn new() -> Self {
-            Self {
-                kind: None,
-                cargo_litres: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for Van {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::Van {
-        pub fn builder() -> Van {
-            Van::new()
-        }
-    }
-    impl<Kind, CargoLitres> Van<Kind, CargoLitres> {
-        fn with_state<KindNext, CargoLitresNext>(
-            self,
-        ) -> Van<KindNext, CargoLitresNext> {
-            Van {
-                kind: self.kind,
-                cargo_litres: self.cargo_litres,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl<CargoLitres> Van<::honig::Unset, CargoLitres> {
-        pub fn kind(
-            mut self,
-            value: impl Into<String>,
-        ) -> Van<::honig::Set<String>, CargoLitres> {
-            self.kind = Some(value.into());
-            self.with_state()
-        }
-    }
-    impl<Kind> Van<Kind, ::honig::Unset> {
-        pub fn cargo_litres(
-            mut self,
-            value: impl Into<i64>,
-        ) -> Van<Kind, ::honig::Set<i64>> {
-            self.cargo_litres = Some(value.into());
-            self.with_state()
-        }
-    }
-    impl Van<::honig::Set<String>, ::honig::Set<i64>> {
+    impl<Kind: Into<String>, CargoLitres: Into<i64>> Van<Kind, CargoLitres> {
         #[must_use]
         pub fn build(self) -> super::Van {
             super::Van {
-                kind: set_value(self.kind),
-                cargo_litres: set_value(self.cargo_litres),
+                kind: self.kind.into(),
+                cargo_litres: self.cargo_litres.into(),
             }
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct Order<R0 = ::honig::Unset, Total = ::honig::Unset, R2 = ::honig::Unset> {
-        status: Option<types::Status>,
-        total: Option<types::Money>,
-        vehicle: Option<types::Vehicle>,
-        id: Option<::honig::UuidStr>,
-        customer: Option<types::Customer>,
-        notes: Option<String>,
-        created_at: Option<::honig::DateTimeStr>,
-        labels: Option<std::collections::BTreeMap<String, String>>,
-        payment: Option<types::OrderPayment>,
-        discount: Option<types::OrderDiscount>,
-        __error: Option<::honig::BuildError>,
-        __state: ::core::marker::PhantomData<(R0, Total, R2)>,
+    pub struct Order<
+        R0: TryInto<types::Status, Error: std::fmt::Display>,
+        Total: TryInto<types::Money, Error: std::fmt::Display>,
+        R2: TryInto<types::Vehicle, Error: std::fmt::Display>,
+    > {
+        pub status: R0,
+        pub total: Total,
+        pub vehicle: R2,
     }
-    impl Order {
-        pub const fn new() -> Self {
-            Self {
-                status: None,
-                total: None,
-                vehicle: None,
-                id: None,
-                customer: None,
-                notes: None,
-                created_at: None,
-                labels: None,
-                payment: None,
-                discount: None,
-                __error: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for Order {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::Order {
-        pub fn builder() -> Order {
-            Order::new()
-        }
-    }
-    impl<R0, Total, R2> Order<R0, Total, R2> {
-        fn with_state<R0Next, TotalNext, R2Next>(
-            self,
-        ) -> Order<R0Next, TotalNext, R2Next> {
-            Order {
-                status: self.status,
-                total: self.total,
-                vehicle: self.vehicle,
-                id: self.id,
-                customer: self.customer,
-                notes: self.notes,
-                created_at: self.created_at,
-                labels: self.labels,
-                payment: self.payment,
-                discount: self.discount,
-                __error: self.__error,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl<Total, R2> Order<::honig::Unset, Total, R2> {
-        pub fn status(
-            mut self,
-            value: impl TryInto<types::Status, Error: ::core::fmt::Display>,
-        ) -> Order<::honig::Checked<types::Status>, Total, R2> {
-            let (value, error) = parse_unless_failed(
-                "status",
-                value,
-                self.__error.take(),
-            );
-            self.__error = error;
-            if let Some(value) = value {
-                self.status = Some(value);
-            }
-            self.with_state()
-        }
-    }
-    impl<R0, R2> Order<R0, ::honig::Unset, R2> {
-        pub fn total(
-            mut self,
-            value: impl TryInto<types::Money, Error: ::core::fmt::Display>,
-        ) -> Order<R0, ::honig::Checked<types::Money>, R2> {
-            let (value, error) = parse_unless_failed(
-                "total",
-                value,
-                self.__error.take(),
-            );
-            self.__error = error;
-            if let Some(value) = value {
-                self.total = Some(value);
-            }
-            self.with_state()
-        }
-    }
-    impl<R0, Total> Order<R0, Total, ::honig::Unset> {
-        pub fn vehicle(
-            mut self,
-            value: impl TryInto<types::Vehicle, Error: ::core::fmt::Display>,
-        ) -> Order<R0, Total, ::honig::Checked<types::Vehicle>> {
-            let (value, error) = parse_unless_failed(
-                "vehicle",
-                value,
-                self.__error.take(),
-            );
-            self.__error = error;
-            if let Some(value) = value {
-                self.vehicle = Some(value);
-            }
-            self.with_state()
-        }
-    }
-    impl<R0, Total, R2> Order<R0, Total, R2> {
+    impl<
+        R0: TryInto<types::Status, Error: std::fmt::Display>,
+        Total: TryInto<types::Money, Error: std::fmt::Display>,
+        R2: TryInto<types::Vehicle, Error: std::fmt::Display>,
+    > Order<R0, Total, R2> {
         pub fn id(
-            mut self,
-            value: impl TryInto<::honig::UuidStr, Error: ::core::fmt::Display>,
-        ) -> Self {
-            let (value, error) = parse_unless_failed("id", value, self.__error.take());
-            self.__error = error;
-            if let Some(value) = value {
-                self.id = Some(value);
-            }
-            self
+            self,
+            value: impl TryInto<::honig::UuidStr, Error: std::fmt::Display>,
+        ) -> super::optional::Order {
+            Into::<super::optional::Order>::into(self).id(value)
         }
         pub fn customer(
-            mut self,
-            value: impl TryInto<types::Customer, Error: ::core::fmt::Display>,
-        ) -> Self {
-            let (value, error) = parse_unless_failed(
-                "customer",
-                value,
-                self.__error.take(),
-            );
-            self.__error = error;
-            if let Some(value) = value {
-                self.customer = Some(value);
-            }
-            self
+            self,
+            value: impl TryInto<types::Customer, Error: std::fmt::Display>,
+        ) -> super::optional::Order {
+            Into::<super::optional::Order>::into(self).customer(value)
         }
         pub fn notes(
-            mut self,
-            value: impl TryInto<String, Error: ::core::fmt::Display>,
-        ) -> Self {
-            let (value, error) = parse_unless_failed(
-                "notes",
-                value,
-                self.__error.take(),
-            );
-            self.__error = error;
-            if let Some(value) = value {
-                self.notes = Some(value);
-            }
-            self
+            self,
+            value: impl TryInto<String, Error: std::fmt::Display>,
+        ) -> super::optional::Order {
+            Into::<super::optional::Order>::into(self).notes(value)
         }
         pub fn created_at(
-            mut self,
-            value: impl TryInto<::honig::DateTimeStr, Error: ::core::fmt::Display>,
-        ) -> Self {
-            let (value, error) = parse_unless_failed(
-                "createdAt",
-                value,
-                self.__error.take(),
-            );
-            self.__error = error;
-            if let Some(value) = value {
-                self.created_at = Some(value);
-            }
-            self
+            self,
+            value: impl TryInto<::honig::DateTimeStr, Error: std::fmt::Display>,
+        ) -> super::optional::Order {
+            Into::<super::optional::Order>::into(self).created_at(value)
         }
         pub fn labels(
-            mut self,
+            self,
             value: impl TryInto<
                 std::collections::BTreeMap<String, String>,
-                Error: ::core::fmt::Display,
+                Error: std::fmt::Display,
             >,
-        ) -> Self {
-            let (value, error) = parse_unless_failed(
-                "labels",
-                value,
-                self.__error.take(),
-            );
-            self.__error = error;
-            if let Some(value) = value {
-                self.labels = Some(value);
-            }
-            self
+        ) -> super::optional::Order {
+            Into::<super::optional::Order>::into(self).labels(value)
         }
         pub fn payment(
-            mut self,
-            value: impl TryInto<types::OrderPayment, Error: ::core::fmt::Display>,
-        ) -> Self {
-            let (value, error) = parse_unless_failed(
-                "payment",
-                value,
-                self.__error.take(),
-            );
-            self.__error = error;
-            if let Some(value) = value {
-                self.payment = Some(value);
-            }
-            self
+            self,
+            value: impl TryInto<types::OrderPayment, Error: std::fmt::Display>,
+        ) -> super::optional::Order {
+            Into::<super::optional::Order>::into(self).payment(value)
         }
         pub fn discount(
-            mut self,
-            value: impl TryInto<types::OrderDiscount, Error: ::core::fmt::Display>,
-        ) -> Self {
-            let (value, error) = parse_unless_failed(
-                "discount",
-                value,
-                self.__error.take(),
-            );
-            self.__error = error;
-            if let Some(value) = value {
-                self.discount = Some(value);
-            }
-            self
+            self,
+            value: impl TryInto<types::OrderDiscount, Error: std::fmt::Display>,
+        ) -> super::optional::Order {
+            Into::<super::optional::Order>::into(self).discount(value)
+        }
+        pub fn build(self) -> Result<super::Order, ::honig::BuildError> {
+            Into::<super::optional::Order>::into(self).build()
         }
     }
-    impl Order<
-        ::honig::Checked<types::Status>,
-        ::honig::Checked<types::Money>,
-        ::honig::Checked<types::Vehicle>,
-    > {
-        pub fn build(self) -> Result<super::Order, ::honig::BuildError> {
-            if let Some(e) = self.__error {
-                return Err(e);
-            }
-            let Some(status) = self.status else {
-                return Err(
-                    ::honig::BuildError::value(::honig::Keyword::Required, String::new()),
-                );
-            };
-            let Some(total) = self.total else {
-                return Err(
-                    ::honig::BuildError::value(::honig::Keyword::Required, String::new()),
-                );
-            };
-            let Some(vehicle) = self.vehicle else {
-                return Err(
-                    ::honig::BuildError::value(::honig::Keyword::Required, String::new()),
-                );
-            };
-            let value = super::Order {
-                status,
-                total,
-                vehicle,
-                id: self.id,
-                customer: self
-                    .customer
-                    .map_or(::honig::Nullable::Absent, ::honig::Nullable::Value),
-                notes: self
-                    .notes
-                    .map_or(::honig::Nullable::Absent, ::honig::Nullable::Value),
-                created_at: self.created_at,
-                labels: self.labels,
-                payment: self.payment,
-                discount: self.discount,
-            };
-            Ok(value)
+    impl<
+        R0: TryInto<types::Status, Error: std::fmt::Display>,
+        Total: TryInto<types::Money, Error: std::fmt::Display>,
+        R2: TryInto<types::Vehicle, Error: std::fmt::Display>,
+    > From<Order<R0, Total, R2>> for super::optional::Order {
+        fn from(required: Order<R0, Total, R2>) -> Self {
+            Self(
+                Builder::start(|| Ok(super::Order {
+                    status: parse_field("status", required.status)?,
+                    total: parse_field("total", required.total)?,
+                    vehicle: parse_field("vehicle", required.vehicle)?,
+                    id: None,
+                    customer: ::honig::Nullable::Absent,
+                    notes: ::honig::Nullable::Absent,
+                    created_at: None,
+                    labels: None,
+                    payment: None,
+                    discount: None,
+                })),
+            )
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct Invoice {
-        credit: Option<types::InvoiceCreditChecked>,
-        __error: Option<::honig::BuildError>,
-        __state: ::core::marker::PhantomData<()>,
-    }
-    impl Invoice {
-        pub const fn new() -> Self {
-            Self {
-                credit: None,
-                __error: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for Invoice {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::Invoice {
-        pub fn builder() -> Invoice {
-            Invoice::new()
-        }
-    }
+    pub struct Invoice;
     impl Invoice {
         pub fn credit(
-            mut self,
-            value: impl TryInto<types::InvoiceCreditChecked, Error: ::core::fmt::Display>,
-        ) -> Self {
-            let (value, error) = parse_unless_failed(
-                "credit",
-                value,
-                self.__error.take(),
-            );
-            self.__error = error;
-            if let Some(value) = value {
-                self.credit = Some(value);
-            }
-            self
+            self,
+            value: impl TryInto<types::InvoiceCreditChecked, Error: std::fmt::Display>,
+        ) -> super::optional::Invoice {
+            Into::<super::optional::Invoice>::into(self).credit(value)
         }
         pub fn build(self) -> Result<super::Invoice, ::honig::BuildError> {
-            if let Some(e) = self.__error {
-                return Err(e);
-            }
-            let value = super::Invoice {
-                credit: self.credit,
-            };
-            Ok(value)
+            Into::<super::optional::Invoice>::into(self).build()
+        }
+    }
+    impl From<Invoice> for super::optional::Invoice {
+        fn from(_: Invoice) -> Self {
+            Self(Builder::start(|| Ok(super::Invoice { credit: None })))
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct OrderPage<Items = ::honig::Unset> {
-        items: Option<Vec<types::Order>>,
-        total: Option<i64>,
-        __state: ::core::marker::PhantomData<(Items,)>,
+    pub struct OrderPage<Items: Into<Vec<types::Order>>> {
+        pub items: Items,
     }
-    impl OrderPage {
-        pub const fn new() -> Self {
-            Self {
-                items: None,
-                total: None,
-                __state: ::core::marker::PhantomData,
-            }
+    impl<Items: Into<Vec<types::Order>>> OrderPage<Items> {
+        pub fn total(self, value: impl Into<i64>) -> super::optional::OrderPage {
+            Into::<super::optional::OrderPage>::into(self).total(value)
         }
-    }
-    impl Default for OrderPage {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::OrderPage {
-        pub fn builder() -> OrderPage {
-            OrderPage::new()
-        }
-    }
-    impl<Items> OrderPage<Items> {
-        fn with_state<ItemsNext>(self) -> OrderPage<ItemsNext> {
-            OrderPage {
-                items: self.items,
-                total: self.total,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl OrderPage<::honig::Unset> {
-        pub fn items(
-            mut self,
-            value: impl Into<Vec<types::Order>>,
-        ) -> OrderPage<::honig::Set<Vec<types::Order>>> {
-            self.items = Some(value.into());
-            self.with_state()
-        }
-    }
-    impl<Items> OrderPage<Items> {
-        pub fn total(mut self, value: impl Into<i64>) -> Self {
-            self.total = Some(value.into());
-            self
-        }
-    }
-    impl OrderPage<::honig::Set<Vec<types::Order>>> {
         #[must_use]
         pub fn build(self) -> super::OrderPage {
-            super::OrderPage {
-                items: set_value(self.items),
-                total: self.total,
-            }
+            Into::<super::optional::OrderPage>::into(self).build()
+        }
+    }
+    impl<Items: Into<Vec<types::Order>>> From<OrderPage<Items>>
+    for super::optional::OrderPage {
+        fn from(required: OrderPage<Items>) -> Self {
+            Self(super::OrderPage {
+                items: required.items.into(),
+                total: None,
+            })
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct Problem<Title = ::honig::Unset, Status = ::honig::Unset> {
-        title: Option<String>,
-        status: Option<i64>,
-        type_: Option<String>,
-        detail: Option<String>,
-        __state: ::core::marker::PhantomData<(Title, Status)>,
+    pub struct Problem<Title: Into<String>, Status: Into<i64>> {
+        pub title: Title,
+        pub status: Status,
     }
-    impl Problem {
-        pub const fn new() -> Self {
-            Self {
-                title: None,
-                status: None,
-                type_: None,
-                detail: None,
-                __state: ::core::marker::PhantomData,
-            }
+    impl<Title: Into<String>, Status: Into<i64>> Problem<Title, Status> {
+        pub fn type_(self, value: impl Into<String>) -> super::optional::Problem {
+            Into::<super::optional::Problem>::into(self).type_(value)
         }
-    }
-    impl Default for Problem {
-        fn default() -> Self {
-            Self::new()
+        pub fn detail(self, value: impl Into<String>) -> super::optional::Problem {
+            Into::<super::optional::Problem>::into(self).detail(value)
         }
-    }
-    impl super::Problem {
-        pub fn builder() -> Problem {
-            Problem::new()
-        }
-    }
-    impl<Title, Status> Problem<Title, Status> {
-        fn with_state<TitleNext, StatusNext>(self) -> Problem<TitleNext, StatusNext> {
-            Problem {
-                title: self.title,
-                status: self.status,
-                type_: self.type_,
-                detail: self.detail,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl<Status> Problem<::honig::Unset, Status> {
-        pub fn title(
-            mut self,
-            value: impl Into<String>,
-        ) -> Problem<::honig::Set<String>, Status> {
-            self.title = Some(value.into());
-            self.with_state()
-        }
-    }
-    impl<Title> Problem<Title, ::honig::Unset> {
-        pub fn status(
-            mut self,
-            value: impl Into<i64>,
-        ) -> Problem<Title, ::honig::Set<i64>> {
-            self.status = Some(value.into());
-            self.with_state()
-        }
-    }
-    impl<Title, Status> Problem<Title, Status> {
-        pub fn type_(mut self, value: impl Into<String>) -> Self {
-            self.type_ = Some(value.into());
-            self
-        }
-        pub fn detail(mut self, value: impl Into<String>) -> Self {
-            self.detail = Some(value.into());
-            self
-        }
-    }
-    impl Problem<::honig::Set<String>, ::honig::Set<i64>> {
         #[must_use]
         pub fn build(self) -> super::Problem {
-            super::Problem {
-                title: set_value(self.title),
-                status: set_value(self.status),
-                type_: self.type_.unwrap_or_else(super::Problem::default_type_),
-                detail: self
-                    .detail
-                    .map_or(::honig::Nullable::Absent, ::honig::Nullable::Value),
-            }
+            Into::<super::optional::Problem>::into(self).build()
+        }
+    }
+    impl<Title: Into<String>, Status: Into<i64>> From<Problem<Title, Status>>
+    for super::optional::Problem {
+        fn from(required: Problem<Title, Status>) -> Self {
+            Self(super::Problem {
+                title: required.title.into(),
+                status: required.status.into(),
+                type_: super::Problem::default_type_(),
+                detail: ::honig::Nullable::Absent,
+            })
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct UploadDocumentBody<File = ::honig::Unset, Kind = ::honig::Unset> {
-        file: Option<::honig::Binary>,
-        kind: Option<types::UploadDocumentBodyKind>,
-        __state: ::core::marker::PhantomData<(File, Kind)>,
-    }
-    impl UploadDocumentBody {
-        pub const fn new() -> Self {
-            Self {
-                file: None,
-                kind: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for UploadDocumentBody {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::UploadDocumentBody {
-        pub fn builder() -> UploadDocumentBody {
-            UploadDocumentBody::new()
-        }
-    }
-    impl<File, Kind> UploadDocumentBody<File, Kind> {
-        fn with_state<FileNext, KindNext>(
-            self,
-        ) -> UploadDocumentBody<FileNext, KindNext> {
-            UploadDocumentBody {
-                file: self.file,
-                kind: self.kind,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl<Kind> UploadDocumentBody<::honig::Unset, Kind> {
-        pub fn file(
-            mut self,
-            value: impl Into<::honig::Binary>,
-        ) -> UploadDocumentBody<::honig::Set<::honig::Binary>, Kind> {
-            self.file = Some(value.into());
-            self.with_state()
-        }
-    }
-    impl<File> UploadDocumentBody<File, ::honig::Unset> {
-        pub fn kind(
-            mut self,
-            value: impl Into<types::UploadDocumentBodyKind>,
-        ) -> UploadDocumentBody<File, ::honig::Set<types::UploadDocumentBodyKind>> {
-            self.kind = Some(value.into());
-            self.with_state()
-        }
-    }
-    impl UploadDocumentBody<
-        ::honig::Set<::honig::Binary>,
-        ::honig::Set<types::UploadDocumentBodyKind>,
+    pub struct UploadDocumentBody<
+        File: Into<::honig::Binary>,
+        Kind: Into<types::UploadDocumentBodyKind>,
     > {
+        pub file: File,
+        pub kind: Kind,
+    }
+    impl<
+        File: Into<::honig::Binary>,
+        Kind: Into<types::UploadDocumentBodyKind>,
+    > UploadDocumentBody<File, Kind> {
         #[must_use]
         pub fn build(self) -> super::UploadDocumentBody {
             super::UploadDocumentBody {
-                file: set_value(self.file),
-                kind: set_value(self.kind),
+                file: self.file.into(),
+                kind: self.kind.into(),
             }
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct CookieFormFoColor<
-        R = ::honig::Unset,
-        G = ::honig::Unset,
-        B = ::honig::Unset,
-    > {
-        r: Option<i64>,
-        g: Option<i64>,
-        b: Option<i64>,
-        __state: ::core::marker::PhantomData<(R, G, B)>,
+    pub struct CookieFormFoColor<R: Into<i64>, G: Into<i64>, B: Into<i64>> {
+        pub r: R,
+        pub g: G,
+        pub b: B,
     }
-    impl CookieFormFoColor {
-        pub const fn new() -> Self {
-            Self {
-                r: None,
-                g: None,
-                b: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for CookieFormFoColor {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::CookieFormFoColor {
-        pub fn builder() -> CookieFormFoColor {
-            CookieFormFoColor::new()
-        }
-    }
-    impl<R, G, B> CookieFormFoColor<R, G, B> {
-        fn with_state<RNext, GNext, BNext>(
-            self,
-        ) -> CookieFormFoColor<RNext, GNext, BNext> {
-            CookieFormFoColor {
-                r: self.r,
-                g: self.g,
-                b: self.b,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl<G, B> CookieFormFoColor<::honig::Unset, G, B> {
-        pub fn r(
-            mut self,
-            value: impl Into<i64>,
-        ) -> CookieFormFoColor<::honig::Set<i64>, G, B> {
-            self.r = Some(value.into());
-            self.with_state()
-        }
-    }
-    impl<R, B> CookieFormFoColor<R, ::honig::Unset, B> {
-        pub fn g(
-            mut self,
-            value: impl Into<i64>,
-        ) -> CookieFormFoColor<R, ::honig::Set<i64>, B> {
-            self.g = Some(value.into());
-            self.with_state()
-        }
-    }
-    impl<R, G> CookieFormFoColor<R, G, ::honig::Unset> {
-        pub fn b(
-            mut self,
-            value: impl Into<i64>,
-        ) -> CookieFormFoColor<R, G, ::honig::Set<i64>> {
-            self.b = Some(value.into());
-            self.with_state()
-        }
-    }
-    impl CookieFormFoColor<::honig::Set<i64>, ::honig::Set<i64>, ::honig::Set<i64>> {
+    impl<R: Into<i64>, G: Into<i64>, B: Into<i64>> CookieFormFoColor<R, G, B> {
         #[must_use]
         pub fn build(self) -> super::CookieFormFoColor {
             super::CookieFormFoColor {
-                r: set_value(self.r),
-                g: set_value(self.g),
-                b: set_value(self.b),
+                r: self.r.into(),
+                g: self.g.into(),
+                b: self.b.into(),
             }
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct CookieFormFoNotFound {
-        type_: Option<String>,
-        title: Option<String>,
-        status: Option<i64>,
-        detail: Option<String>,
-        instance: Option<String>,
-        __state: ::core::marker::PhantomData<()>,
-    }
+    pub struct CookieFormFoNotFound;
     impl CookieFormFoNotFound {
-        pub const fn new() -> Self {
-            Self {
+        pub fn type_(
+            self,
+            value: impl Into<String>,
+        ) -> super::optional::CookieFormFoNotFound {
+            Into::<super::optional::CookieFormFoNotFound>::into(self).type_(value)
+        }
+        pub fn title(
+            self,
+            value: impl Into<String>,
+        ) -> super::optional::CookieFormFoNotFound {
+            Into::<super::optional::CookieFormFoNotFound>::into(self).title(value)
+        }
+        pub fn status(
+            self,
+            value: impl Into<i64>,
+        ) -> super::optional::CookieFormFoNotFound {
+            Into::<super::optional::CookieFormFoNotFound>::into(self).status(value)
+        }
+        pub fn detail(
+            self,
+            value: impl Into<String>,
+        ) -> super::optional::CookieFormFoNotFound {
+            Into::<super::optional::CookieFormFoNotFound>::into(self).detail(value)
+        }
+        pub fn instance(
+            self,
+            value: impl Into<String>,
+        ) -> super::optional::CookieFormFoNotFound {
+            Into::<super::optional::CookieFormFoNotFound>::into(self).instance(value)
+        }
+        #[must_use]
+        pub fn build(self) -> super::CookieFormFoNotFound {
+            Into::<super::optional::CookieFormFoNotFound>::into(self).build()
+        }
+    }
+    impl From<CookieFormFoNotFound> for super::optional::CookieFormFoNotFound {
+        fn from(_: CookieFormFoNotFound) -> Self {
+            Self(super::CookieFormFoNotFound {
                 type_: None,
                 title: None,
                 status: None,
                 detail: None,
                 instance: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for CookieFormFoNotFound {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::CookieFormFoNotFound {
-        pub fn builder() -> CookieFormFoNotFound {
-            CookieFormFoNotFound::new()
-        }
-    }
-    impl CookieFormFoNotFound {
-        pub fn type_(mut self, value: impl Into<String>) -> Self {
-            self.type_ = Some(value.into());
-            self
-        }
-        pub fn title(mut self, value: impl Into<String>) -> Self {
-            self.title = Some(value.into());
-            self
-        }
-        pub fn status(mut self, value: impl Into<i64>) -> Self {
-            self.status = Some(value.into());
-            self
-        }
-        pub fn detail(mut self, value: impl Into<String>) -> Self {
-            self.detail = Some(value.into());
-            self
-        }
-        pub fn instance(mut self, value: impl Into<String>) -> Self {
-            self.instance = Some(value.into());
-            self
-        }
-        #[must_use]
-        pub fn build(self) -> super::CookieFormFoNotFound {
-            super::CookieFormFoNotFound {
-                type_: self.type_,
-                title: self.title,
-                status: self.status,
-                detail: self.detail,
-                instance: self.instance,
-            }
+            })
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
     pub struct OrderRequest<
-        R0 = ::honig::Unset,
-        Total = ::honig::Unset,
-        R2 = ::honig::Unset,
+        R0: TryInto<types::Status, Error: std::fmt::Display>,
+        Total: TryInto<types::Money, Error: std::fmt::Display>,
+        R2: TryInto<types::Vehicle, Error: std::fmt::Display>,
     > {
-        status: Option<types::Status>,
-        total: Option<types::Money>,
-        vehicle: Option<types::Vehicle>,
-        customer: Option<types::Customer>,
-        notes: Option<String>,
-        secret: Option<String>,
-        labels: Option<std::collections::BTreeMap<String, String>>,
-        payment: Option<types::OrderPayment>,
-        discount: Option<types::OrderDiscount>,
-        __error: Option<::honig::BuildError>,
-        __state: ::core::marker::PhantomData<(R0, Total, R2)>,
+        pub status: R0,
+        pub total: Total,
+        pub vehicle: R2,
     }
-    impl OrderRequest {
-        pub const fn new() -> Self {
-            Self {
-                status: None,
-                total: None,
-                vehicle: None,
-                customer: None,
-                notes: None,
-                secret: None,
-                labels: None,
-                payment: None,
-                discount: None,
-                __error: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for OrderRequest {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::OrderRequest {
-        pub fn builder() -> OrderRequest {
-            OrderRequest::new()
-        }
-    }
-    impl<R0, Total, R2> OrderRequest<R0, Total, R2> {
-        fn with_state<R0Next, TotalNext, R2Next>(
-            self,
-        ) -> OrderRequest<R0Next, TotalNext, R2Next> {
-            OrderRequest {
-                status: self.status,
-                total: self.total,
-                vehicle: self.vehicle,
-                customer: self.customer,
-                notes: self.notes,
-                secret: self.secret,
-                labels: self.labels,
-                payment: self.payment,
-                discount: self.discount,
-                __error: self.__error,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl<Total, R2> OrderRequest<::honig::Unset, Total, R2> {
-        pub fn status(
-            mut self,
-            value: impl TryInto<types::Status, Error: ::core::fmt::Display>,
-        ) -> OrderRequest<::honig::Checked<types::Status>, Total, R2> {
-            let (value, error) = parse_unless_failed(
-                "status",
-                value,
-                self.__error.take(),
-            );
-            self.__error = error;
-            if let Some(value) = value {
-                self.status = Some(value);
-            }
-            self.with_state()
-        }
-    }
-    impl<R0, R2> OrderRequest<R0, ::honig::Unset, R2> {
-        pub fn total(
-            mut self,
-            value: impl TryInto<types::Money, Error: ::core::fmt::Display>,
-        ) -> OrderRequest<R0, ::honig::Checked<types::Money>, R2> {
-            let (value, error) = parse_unless_failed(
-                "total",
-                value,
-                self.__error.take(),
-            );
-            self.__error = error;
-            if let Some(value) = value {
-                self.total = Some(value);
-            }
-            self.with_state()
-        }
-    }
-    impl<R0, Total> OrderRequest<R0, Total, ::honig::Unset> {
-        pub fn vehicle(
-            mut self,
-            value: impl TryInto<types::Vehicle, Error: ::core::fmt::Display>,
-        ) -> OrderRequest<R0, Total, ::honig::Checked<types::Vehicle>> {
-            let (value, error) = parse_unless_failed(
-                "vehicle",
-                value,
-                self.__error.take(),
-            );
-            self.__error = error;
-            if let Some(value) = value {
-                self.vehicle = Some(value);
-            }
-            self.with_state()
-        }
-    }
-    impl<R0, Total, R2> OrderRequest<R0, Total, R2> {
+    impl<
+        R0: TryInto<types::Status, Error: std::fmt::Display>,
+        Total: TryInto<types::Money, Error: std::fmt::Display>,
+        R2: TryInto<types::Vehicle, Error: std::fmt::Display>,
+    > OrderRequest<R0, Total, R2> {
         pub fn customer(
-            mut self,
-            value: impl TryInto<types::Customer, Error: ::core::fmt::Display>,
-        ) -> Self {
-            let (value, error) = parse_unless_failed(
-                "customer",
-                value,
-                self.__error.take(),
-            );
-            self.__error = error;
-            if let Some(value) = value {
-                self.customer = Some(value);
-            }
-            self
+            self,
+            value: impl TryInto<types::Customer, Error: std::fmt::Display>,
+        ) -> super::optional::OrderRequest {
+            Into::<super::optional::OrderRequest>::into(self).customer(value)
         }
         pub fn notes(
-            mut self,
-            value: impl TryInto<String, Error: ::core::fmt::Display>,
-        ) -> Self {
-            let (value, error) = parse_unless_failed(
-                "notes",
-                value,
-                self.__error.take(),
-            );
-            self.__error = error;
-            if let Some(value) = value {
-                self.notes = Some(value);
-            }
-            self
+            self,
+            value: impl TryInto<String, Error: std::fmt::Display>,
+        ) -> super::optional::OrderRequest {
+            Into::<super::optional::OrderRequest>::into(self).notes(value)
         }
         pub fn secret(
-            mut self,
-            value: impl TryInto<String, Error: ::core::fmt::Display>,
-        ) -> Self {
-            let (value, error) = parse_unless_failed(
-                "secret",
-                value,
-                self.__error.take(),
-            );
-            self.__error = error;
-            if let Some(value) = value {
-                self.secret = Some(value);
-            }
-            self
+            self,
+            value: impl TryInto<String, Error: std::fmt::Display>,
+        ) -> super::optional::OrderRequest {
+            Into::<super::optional::OrderRequest>::into(self).secret(value)
         }
         pub fn labels(
-            mut self,
+            self,
             value: impl TryInto<
                 std::collections::BTreeMap<String, String>,
-                Error: ::core::fmt::Display,
+                Error: std::fmt::Display,
             >,
-        ) -> Self {
-            let (value, error) = parse_unless_failed(
-                "labels",
-                value,
-                self.__error.take(),
-            );
-            self.__error = error;
-            if let Some(value) = value {
-                self.labels = Some(value);
-            }
-            self
+        ) -> super::optional::OrderRequest {
+            Into::<super::optional::OrderRequest>::into(self).labels(value)
         }
         pub fn payment(
-            mut self,
-            value: impl TryInto<types::OrderPayment, Error: ::core::fmt::Display>,
-        ) -> Self {
-            let (value, error) = parse_unless_failed(
-                "payment",
-                value,
-                self.__error.take(),
-            );
-            self.__error = error;
-            if let Some(value) = value {
-                self.payment = Some(value);
-            }
-            self
+            self,
+            value: impl TryInto<types::OrderPayment, Error: std::fmt::Display>,
+        ) -> super::optional::OrderRequest {
+            Into::<super::optional::OrderRequest>::into(self).payment(value)
         }
         pub fn discount(
-            mut self,
-            value: impl TryInto<types::OrderDiscount, Error: ::core::fmt::Display>,
-        ) -> Self {
-            let (value, error) = parse_unless_failed(
-                "discount",
-                value,
-                self.__error.take(),
-            );
-            self.__error = error;
-            if let Some(value) = value {
-                self.discount = Some(value);
-            }
-            self
+            self,
+            value: impl TryInto<types::OrderDiscount, Error: std::fmt::Display>,
+        ) -> super::optional::OrderRequest {
+            Into::<super::optional::OrderRequest>::into(self).discount(value)
+        }
+        pub fn build(self) -> Result<super::OrderRequest, ::honig::BuildError> {
+            Into::<super::optional::OrderRequest>::into(self).build()
         }
     }
-    impl OrderRequest<
-        ::honig::Checked<types::Status>,
-        ::honig::Checked<types::Money>,
-        ::honig::Checked<types::Vehicle>,
-    > {
+    impl<
+        R0: TryInto<types::Status, Error: std::fmt::Display>,
+        Total: TryInto<types::Money, Error: std::fmt::Display>,
+        R2: TryInto<types::Vehicle, Error: std::fmt::Display>,
+    > From<OrderRequest<R0, Total, R2>> for super::optional::OrderRequest {
+        fn from(required: OrderRequest<R0, Total, R2>) -> Self {
+            Self(
+                Builder::start(|| Ok(super::OrderRequest {
+                    status: parse_field("status", required.status)?,
+                    total: parse_field("total", required.total)?,
+                    vehicle: parse_field("vehicle", required.vehicle)?,
+                    customer: ::honig::Nullable::Absent,
+                    notes: ::honig::Nullable::Absent,
+                    secret: None,
+                    labels: None,
+                    payment: None,
+                    discount: None,
+                })),
+            )
+        }
+    }
+}
+pub mod optional {
+    use ::honig::__private::Builder;
+    use super::super::types;
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct Customer(pub(super) Builder<super::Customer>);
+    impl Customer {
+        pub fn email(
+            self,
+            value: impl TryInto<String, Error: std::fmt::Display>,
+        ) -> Self {
+            Self(
+                self
+                    .0
+                    .set(
+                        "email",
+                        value,
+                        |built, value| built.email = ::honig::Nullable::Value(value),
+                    ),
+            )
+        }
+        pub fn build(self) -> Result<super::Customer, ::honig::BuildError> {
+            self.0.build()
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct Order(pub(super) Builder<super::Order>);
+    impl Order {
+        pub fn id(
+            self,
+            value: impl TryInto<::honig::UuidStr, Error: std::fmt::Display>,
+        ) -> Self {
+            Self(self.0.set("id", value, |built, value| built.id = Some(value)))
+        }
+        pub fn customer(
+            self,
+            value: impl TryInto<types::Customer, Error: std::fmt::Display>,
+        ) -> Self {
+            Self(
+                self
+                    .0
+                    .set(
+                        "customer",
+                        value,
+                        |built, value| built.customer = ::honig::Nullable::Value(value),
+                    ),
+            )
+        }
+        pub fn notes(
+            self,
+            value: impl TryInto<String, Error: std::fmt::Display>,
+        ) -> Self {
+            Self(
+                self
+                    .0
+                    .set(
+                        "notes",
+                        value,
+                        |built, value| built.notes = ::honig::Nullable::Value(value),
+                    ),
+            )
+        }
+        pub fn created_at(
+            self,
+            value: impl TryInto<::honig::DateTimeStr, Error: std::fmt::Display>,
+        ) -> Self {
+            Self(
+                self
+                    .0
+                    .set(
+                        "createdAt",
+                        value,
+                        |built, value| built.created_at = Some(value),
+                    ),
+            )
+        }
+        pub fn labels(
+            self,
+            value: impl TryInto<
+                std::collections::BTreeMap<String, String>,
+                Error: std::fmt::Display,
+            >,
+        ) -> Self {
+            Self(self.0.set("labels", value, |built, value| built.labels = Some(value)))
+        }
+        pub fn payment(
+            self,
+            value: impl TryInto<types::OrderPayment, Error: std::fmt::Display>,
+        ) -> Self {
+            Self(
+                self.0.set("payment", value, |built, value| built.payment = Some(value)),
+            )
+        }
+        pub fn discount(
+            self,
+            value: impl TryInto<types::OrderDiscount, Error: std::fmt::Display>,
+        ) -> Self {
+            Self(
+                self
+                    .0
+                    .set("discount", value, |built, value| built.discount = Some(value)),
+            )
+        }
+        pub fn build(self) -> Result<super::Order, ::honig::BuildError> {
+            self.0.build()
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct Invoice(pub(super) Builder<super::Invoice>);
+    impl Invoice {
+        pub fn credit(
+            self,
+            value: impl TryInto<types::InvoiceCreditChecked, Error: std::fmt::Display>,
+        ) -> Self {
+            Self(self.0.set("credit", value, |built, value| built.credit = Some(value)))
+        }
+        pub fn build(self) -> Result<super::Invoice, ::honig::BuildError> {
+            self.0.build()
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct OrderPage(pub(super) super::OrderPage);
+    impl OrderPage {
+        pub fn total(mut self, value: impl Into<i64>) -> Self {
+            self.0.total = Some(value.into());
+            self
+        }
+        #[must_use]
+        pub fn build(self) -> super::OrderPage {
+            self.0
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct Problem(pub(super) super::Problem);
+    impl Problem {
+        pub fn type_(mut self, value: impl Into<String>) -> Self {
+            self.0.type_ = value.into();
+            self
+        }
+        pub fn detail(mut self, value: impl Into<String>) -> Self {
+            self.0.detail = ::honig::Nullable::Value(value.into());
+            self
+        }
+        #[must_use]
+        pub fn build(self) -> super::Problem {
+            self.0
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct CookieFormFoNotFound(pub(super) super::CookieFormFoNotFound);
+    impl CookieFormFoNotFound {
+        pub fn type_(mut self, value: impl Into<String>) -> Self {
+            self.0.type_ = Some(value.into());
+            self
+        }
+        pub fn title(mut self, value: impl Into<String>) -> Self {
+            self.0.title = Some(value.into());
+            self
+        }
+        pub fn status(mut self, value: impl Into<i64>) -> Self {
+            self.0.status = Some(value.into());
+            self
+        }
+        pub fn detail(mut self, value: impl Into<String>) -> Self {
+            self.0.detail = Some(value.into());
+            self
+        }
+        pub fn instance(mut self, value: impl Into<String>) -> Self {
+            self.0.instance = Some(value.into());
+            self
+        }
+        #[must_use]
+        pub fn build(self) -> super::CookieFormFoNotFound {
+            self.0
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct OrderRequest(pub(super) Builder<super::OrderRequest>);
+    impl OrderRequest {
+        pub fn customer(
+            self,
+            value: impl TryInto<types::Customer, Error: std::fmt::Display>,
+        ) -> Self {
+            Self(
+                self
+                    .0
+                    .set(
+                        "customer",
+                        value,
+                        |built, value| built.customer = ::honig::Nullable::Value(value),
+                    ),
+            )
+        }
+        pub fn notes(
+            self,
+            value: impl TryInto<String, Error: std::fmt::Display>,
+        ) -> Self {
+            Self(
+                self
+                    .0
+                    .set(
+                        "notes",
+                        value,
+                        |built, value| built.notes = ::honig::Nullable::Value(value),
+                    ),
+            )
+        }
+        pub fn secret(
+            self,
+            value: impl TryInto<String, Error: std::fmt::Display>,
+        ) -> Self {
+            Self(self.0.set("secret", value, |built, value| built.secret = Some(value)))
+        }
+        pub fn labels(
+            self,
+            value: impl TryInto<
+                std::collections::BTreeMap<String, String>,
+                Error: std::fmt::Display,
+            >,
+        ) -> Self {
+            Self(self.0.set("labels", value, |built, value| built.labels = Some(value)))
+        }
+        pub fn payment(
+            self,
+            value: impl TryInto<types::OrderPayment, Error: std::fmt::Display>,
+        ) -> Self {
+            Self(
+                self.0.set("payment", value, |built, value| built.payment = Some(value)),
+            )
+        }
+        pub fn discount(
+            self,
+            value: impl TryInto<types::OrderDiscount, Error: std::fmt::Display>,
+        ) -> Self {
+            Self(
+                self
+                    .0
+                    .set("discount", value, |built, value| built.discount = Some(value)),
+            )
+        }
         pub fn build(self) -> Result<super::OrderRequest, ::honig::BuildError> {
-            if let Some(e) = self.__error {
-                return Err(e);
-            }
-            let Some(status) = self.status else {
-                return Err(
-                    ::honig::BuildError::value(::honig::Keyword::Required, String::new()),
-                );
-            };
-            let Some(total) = self.total else {
-                return Err(
-                    ::honig::BuildError::value(::honig::Keyword::Required, String::new()),
-                );
-            };
-            let Some(vehicle) = self.vehicle else {
-                return Err(
-                    ::honig::BuildError::value(::honig::Keyword::Required, String::new()),
-                );
-            };
-            let value = super::OrderRequest {
-                status,
-                total,
-                vehicle,
-                customer: self
-                    .customer
-                    .map_or(::honig::Nullable::Absent, ::honig::Nullable::Value),
-                notes: self
-                    .notes
-                    .map_or(::honig::Nullable::Absent, ::honig::Nullable::Value),
-                secret: self.secret,
-                labels: self.labels,
-                payment: self.payment,
-                discount: self.discount,
-            };
-            Ok(value)
+            self.0.build()
         }
     }
 }

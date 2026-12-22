@@ -1,11 +1,11 @@
-//! The constructors of a generated struct: `new` and the typestate builders of the `builders` module.
+//! The constructors of a generated struct: `new` and the builders of the modules `builders` and `optional`.
 
 use proc_macro2::TokenStream;
 use quote::{format_ident, quote};
 
 use super::defaults::{const_default, field_default, is_arg, is_unit, unit_value};
 use super::fields::{extra_inits, field_ty, field_ty_in};
-use crate::emit::rust::builder::{Builder, Member, Start};
+use crate::emit::rust::builder::{Builder, Items, Member};
 use crate::emit::rust::names::snake;
 use crate::emit::rust::space::Space;
 use crate::emit::rust::syntax::{ident, is_unit_ty, snake_ident, ty, type_ident};
@@ -70,20 +70,6 @@ pub(super) fn struct_new(
     }
 }
 
-/// Returns the `builders` module. Builders sit in a module of their own: `builders::User` cannot clash with a schema
-/// named `UserBuilder`. A builder gets the name of its type: the types are named through `types::`.
-pub(super) fn builders_mod(builders: &[TokenStream], names_types: bool) -> Option<TokenStream> {
-    let types_import = crate::emit::rust::syntax::nested_types_import(names_types);
-    (!builders.is_empty()).then(|| {
-        quote! {
-            pub mod builders {
-                #types_import
-                #(#builders)*
-            }
-        }
-    })
-}
-
 /// Does `t` contain a value that only parsing makes: a checked type, the text of a format without its
 /// library, a mail address or host name, or one of them in a list, map, option or box? Each such field needs a `?`,
 /// which a builder gathers into one. Other fields build with `new` and struct update.
@@ -113,24 +99,13 @@ fn holds_checked(space: &Space<'_>, t: &Ty) -> bool {
     }
 }
 
-/// Does a field of `s` that its builder accepts refer to a generated type? Then the builder refers to it through
-/// `types::`. A required `const` it fills itself.
-pub(super) fn names_types(_space: &Space<'_>, s: &Struct) -> bool {
-    s.fields.iter().any(|f| crate::emit::rust::syntax::mentions(&f.ty).0)
-}
-
-/// Returns the builder of a checked type whose base is a struct, and whether it refers to a generated type. A struct
-/// whose schema checks the whole value builds through its fields.
-pub(super) fn checked_builder(
-    space: &Space<'_>,
-    name: &proc_macro2::Ident,
-    c: &Checked,
-) -> Option<(TokenStream, bool)> {
+/// Returns the builder of a checked type whose base is a struct. A struct whose schema checks the whole value builds
+/// through its fields.
+pub(super) fn checked_builder(space: &Space<'_>, name: &proc_macro2::Ident, c: &Checked) -> Option<Items> {
     let Ty::Named(shape) = &c.base else { return None };
     let Kind::Struct(s) = &space.types.get(*shape).kind else { return None };
     let fields = type_ident(&space.types.get(*shape).name);
-    let names_types = names_types(space, s);
-    Some((builder(space, name, &fields, s), names_types))
+    Some(builder(space, name, &fields, s))
 }
 
 /// Does a setter of type `t` parse its value? A checked type, a format or a decimal parses text, so its builder keeps
@@ -144,32 +119,20 @@ pub(crate) fn parses(space: &Space<'_>, t: &Ty) -> bool {
     }
 }
 
-/// Returns the builder of `name` for the `builders` module: a typestate builder over the fields of `shape`.
-/// It accepts each property by name; `build` exists once every required one is set. `shape` is the struct that contains
-/// the fields: `name` itself, or the fields of a checked type whose `try_from` then checks the whole value. A builder
-/// whose setters cannot fail and whose value has no rule across its fields is `plain`: `build` returns the value.
-pub(super) fn builder(
-    space: &Space<'_>,
-    name: &proc_macro2::Ident,
-    shape: &proc_macro2::Ident,
-    s: &Struct,
-) -> TokenStream {
+/// Returns the builder of `name`: it accepts each property of `shape` by name. `shape` is the struct that contains the
+/// fields: `name` itself, or the fields of a checked type whose `try_from` then checks the whole value. A builder whose
+/// values cannot fail to convert and whose value has no rule across its fields is `plain`: `build` returns the value.
+pub(super) fn builder(space: &Space<'_>, name: &proc_macro2::Ident, shape: &proc_macro2::Ident, s: &Struct) -> Items {
     let required = s
         .fields
         .iter()
         .filter(|f| is_arg(space, f))
-        .map(|f| Member::new(&f.name, field_ty_in(space, f, true), &f.wire).required_option(f.ty.is_option()));
+        .map(|f| Member::new(&f.name, field_ty_in(space, f, true), &f.wire));
     let optional = s.fields.iter().filter(|f| !is_arg(space, f) && !is_unit(space, f)).map(|f| {
         let member = |t| Member::new(&f.name, t, &f.wire).deprecated(f.deprecated).unit(is_unit_ty(space, &f.ty));
         if field_default(space, f).is_some() {
             let default_fn = format_ident!("default_{}", snake(&f.name));
-            match space.types.nullable(&f.ty) {
-                Some(inner) => member(ty(space, &f.ty, true))
-                    .optional_option(ty(space, inner, true), quote!(super::#shape::#default_fn())),
-                None => member(ty(space, &f.ty, true)).optional(Start::Call(quote!(super::#shape::#default_fn))),
-            }
-        } else if f.required {
-            member(ty(space, &f.ty, true)).optional(Start::Default)
+            member(ty(space, &f.ty, true)).optional(quote!(super::#shape::#default_fn()))
         } else if let Some(inner) = space.types.nullable(&f.ty) {
             member(ty(space, inner, true)).nullable()
         } else {
@@ -186,5 +149,5 @@ pub(super) fn builder(
     let outer = (name != shape).then(|| quote!(super::#name));
     let plain = outer.is_none() && !s.fields.iter().any(|f| parses(space, &f.ty));
     let members = required.chain(optional).collect();
-    Builder { name: name.clone(), target: quote!(super::#shape), outer, plain, members, fixed }.tokens()
+    Builder { name: name.clone(), target: quote!(super::#shape), outer, plain, members, fixed }.items()
 }

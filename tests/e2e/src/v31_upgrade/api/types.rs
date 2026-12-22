@@ -119,119 +119,110 @@ pub mod builders {
     use super::super::types;
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct ParcelBox {
-        width: Option<i64>,
-        __state: ::core::marker::PhantomData<()>,
-    }
+    pub struct ParcelBox;
     impl ParcelBox {
-        pub const fn new() -> Self {
-            Self {
+        pub fn width(self, value: impl Into<i64>) -> super::optional::ParcelBox {
+            Into::<super::optional::ParcelBox>::into(self).width(value)
+        }
+        #[must_use]
+        pub fn build(self) -> super::ParcelBox {
+            Into::<super::optional::ParcelBox>::into(self).build()
+        }
+    }
+    impl From<ParcelBox> for super::optional::ParcelBox {
+        fn from(_: ParcelBox) -> Self {
+            Self(super::ParcelBox {
                 width: None,
-                __state: ::core::marker::PhantomData,
-            }
+                kind: types::ParcelBoxKind {},
+            })
         }
     }
-    impl Default for ParcelBox {
-        fn default() -> Self {
-            Self::new()
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct ParcelBag;
+    impl ParcelBag {
+        pub fn volume(self, value: impl Into<i64>) -> super::optional::ParcelBag {
+            Into::<super::optional::ParcelBag>::into(self).volume(value)
+        }
+        #[must_use]
+        pub fn build(self) -> super::ParcelBag {
+            Into::<super::optional::ParcelBag>::into(self).build()
         }
     }
-    impl super::ParcelBox {
-        pub fn builder() -> ParcelBox {
-            ParcelBox::new()
+    impl From<ParcelBag> for super::optional::ParcelBag {
+        fn from(_: ParcelBag) -> Self {
+            Self(super::ParcelBag {
+                volume: None,
+                kind: types::ParcelBagKind {},
+            })
         }
     }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct GetFileOk;
+    impl GetFileOk {
+        pub fn path(self, value: impl Into<String>) -> super::optional::GetFileOk {
+            Into::<super::optional::GetFileOk>::into(self).path(value)
+        }
+        pub fn filter(self, value: impl Into<String>) -> super::optional::GetFileOk {
+            Into::<super::optional::GetFileOk>::into(self).filter(value)
+        }
+        #[must_use]
+        pub fn build(self) -> super::GetFileOk {
+            Into::<super::optional::GetFileOk>::into(self).build()
+        }
+    }
+    impl From<GetFileOk> for super::optional::GetFileOk {
+        fn from(_: GetFileOk) -> Self {
+            Self(super::GetFileOk {
+                path: None,
+                filter: None,
+            })
+        }
+    }
+}
+pub mod optional {
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct ParcelBox(pub(super) super::ParcelBox);
     impl ParcelBox {
         pub fn width(mut self, value: impl Into<i64>) -> Self {
-            self.width = Some(value.into());
+            self.0.width = Some(value.into());
             self
         }
         #[must_use]
         pub fn build(self) -> super::ParcelBox {
-            super::ParcelBox {
-                width: self.width,
-                kind: types::ParcelBoxKind {},
-            }
+            self.0
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct ParcelBag {
-        volume: Option<i64>,
-        __state: ::core::marker::PhantomData<()>,
-    }
-    impl ParcelBag {
-        pub const fn new() -> Self {
-            Self {
-                volume: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for ParcelBag {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::ParcelBag {
-        pub fn builder() -> ParcelBag {
-            ParcelBag::new()
-        }
-    }
+    pub struct ParcelBag(pub(super) super::ParcelBag);
     impl ParcelBag {
         pub fn volume(mut self, value: impl Into<i64>) -> Self {
-            self.volume = Some(value.into());
+            self.0.volume = Some(value.into());
             self
         }
         #[must_use]
         pub fn build(self) -> super::ParcelBag {
-            super::ParcelBag {
-                volume: self.volume,
-                kind: types::ParcelBagKind {},
-            }
+            self.0
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct GetFileOk {
-        path: Option<String>,
-        filter: Option<String>,
-        __state: ::core::marker::PhantomData<()>,
-    }
-    impl GetFileOk {
-        pub const fn new() -> Self {
-            Self {
-                path: None,
-                filter: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for GetFileOk {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::GetFileOk {
-        pub fn builder() -> GetFileOk {
-            GetFileOk::new()
-        }
-    }
+    pub struct GetFileOk(pub(super) super::GetFileOk);
     impl GetFileOk {
         pub fn path(mut self, value: impl Into<String>) -> Self {
-            self.path = Some(value.into());
+            self.0.path = Some(value.into());
             self
         }
         pub fn filter(mut self, value: impl Into<String>) -> Self {
-            self.filter = Some(value.into());
+            self.0.filter = Some(value.into());
             self
         }
         #[must_use]
         pub fn build(self) -> super::GetFileOk {
-            super::GetFileOk {
-                path: self.path,
-                filter: self.filter,
-            }
+            self.0
         }
     }
 }

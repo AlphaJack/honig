@@ -4,7 +4,7 @@ use shop::api::internal::{self as api, types};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     // A checked field such as the SKU makes `build` return a `Result`.
-    let honey = types::JarRequest::builder().name("Acacia honey").sku("ACA-0042").raw(true).build()?;
+    let honey = types::builders::JarRequest { name: "Acacia honey" }.sku("ACA-0042").raw(true).build()?;
     println!("builder:             {}", serde_json::to_string(&honey)?);
 
     // `new` accepts the required properties. Every optional one starts empty.
@@ -12,7 +12,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("new:                 {}", serde_json::to_string(&clover)?);
 
     // A SKU off its `pattern` is no SKU: the builder refuses it and says which field.
-    if let Err(refused) = types::JarRequest::builder().name("Acacia honey").sku("acacia").build() {
+    let lowercase = types::builders::JarRequest { name: "Acacia honey" }.sku("acacia").build();
+    if let Err(refused) = lowercase {
         println!("builder, SKU acacia: {refused}");
     }
 

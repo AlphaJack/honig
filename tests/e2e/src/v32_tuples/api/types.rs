@@ -85,168 +85,120 @@ impl PlanUnprocessableEntity {
     }
 }
 pub mod builders {
-    use ::honig::__private::parse_unless_failed;
+    use ::honig::__private::{Builder, parse_field};
     use super::super::types;
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct Route<Start = ::honig::Unset, Stops = ::honig::Unset> {
-        start: Option<types::Point>,
-        stops: Option<Vec<types::Point>>,
-        tags: Option<types::Open>,
-        __error: Option<::honig::BuildError>,
-        __state: ::core::marker::PhantomData<(Start, Stops)>,
+    pub struct Route<
+        Start: TryInto<types::Point, Error: std::fmt::Display>,
+        Stops: TryInto<Vec<types::Point>, Error: std::fmt::Display>,
+    > {
+        pub start: Start,
+        pub stops: Stops,
     }
-    impl Route {
-        pub const fn new() -> Self {
-            Self {
-                start: None,
-                stops: None,
-                tags: None,
-                __error: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for Route {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::Route {
-        pub fn builder() -> Route {
-            Route::new()
-        }
-    }
-    impl<Start, Stops> Route<Start, Stops> {
-        fn with_state<StartNext, StopsNext>(self) -> Route<StartNext, StopsNext> {
-            Route {
-                start: self.start,
-                stops: self.stops,
-                tags: self.tags,
-                __error: self.__error,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl<Stops> Route<::honig::Unset, Stops> {
-        pub fn start(
-            mut self,
-            value: impl TryInto<types::Point, Error: ::core::fmt::Display>,
-        ) -> Route<::honig::Checked<types::Point>, Stops> {
-            let (value, error) = parse_unless_failed(
-                "start",
-                value,
-                self.__error.take(),
-            );
-            self.__error = error;
-            if let Some(value) = value {
-                self.start = Some(value);
-            }
-            self.with_state()
-        }
-    }
-    impl<Start> Route<Start, ::honig::Unset> {
-        pub fn stops(
-            mut self,
-            value: impl TryInto<Vec<types::Point>, Error: ::core::fmt::Display>,
-        ) -> Route<Start, ::honig::Checked<Vec<types::Point>>> {
-            let (value, error) = parse_unless_failed(
-                "stops",
-                value,
-                self.__error.take(),
-            );
-            self.__error = error;
-            if let Some(value) = value {
-                self.stops = Some(value);
-            }
-            self.with_state()
-        }
-    }
-    impl<Start, Stops> Route<Start, Stops> {
+    impl<
+        Start: TryInto<types::Point, Error: std::fmt::Display>,
+        Stops: TryInto<Vec<types::Point>, Error: std::fmt::Display>,
+    > Route<Start, Stops> {
         #[deprecated]
         pub fn tags(
-            mut self,
-            value: impl TryInto<types::Open, Error: ::core::fmt::Display>,
-        ) -> Self {
-            let (value, error) = parse_unless_failed("tags", value, self.__error.take());
-            self.__error = error;
-            if let Some(value) = value {
-                self.tags = Some(value);
-            }
-            self
+            self,
+            value: impl TryInto<types::Open, Error: std::fmt::Display>,
+        ) -> super::optional::Route {
+            Into::<super::optional::Route>::into(self).tags(value)
+        }
+        pub fn build(self) -> Result<super::Route, ::honig::BuildError> {
+            Into::<super::optional::Route>::into(self).build()
         }
     }
-    impl Route<::honig::Checked<types::Point>, ::honig::Checked<Vec<types::Point>>> {
-        pub fn build(self) -> Result<super::Route, ::honig::BuildError> {
-            if let Some(e) = self.__error {
-                return Err(e);
-            }
-            let Some(start) = self.start else {
-                return Err(
-                    ::honig::BuildError::value(::honig::Keyword::Required, String::new()),
-                );
-            };
-            let Some(stops) = self.stops else {
-                return Err(
-                    ::honig::BuildError::value(::honig::Keyword::Required, String::new()),
-                );
-            };
-            let value = super::Route {
-                start,
-                stops,
-                tags: self.tags,
-            };
-            Ok(value)
+    impl<
+        Start: TryInto<types::Point, Error: std::fmt::Display>,
+        Stops: TryInto<Vec<types::Point>, Error: std::fmt::Display>,
+    > From<Route<Start, Stops>> for super::optional::Route {
+        fn from(required: Route<Start, Stops>) -> Self {
+            Self(
+                Builder::start(|| Ok(super::Route {
+                    start: parse_field("start", required.start)?,
+                    stops: parse_field("stops", required.stops)?,
+                    tags: None,
+                })),
+            )
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct PlanUnprocessableEntity {
-        title: Option<String>,
-        status: Option<i64>,
-        detail: Option<String>,
-        __state: ::core::marker::PhantomData<()>,
-    }
+    pub struct PlanUnprocessableEntity;
     impl PlanUnprocessableEntity {
-        pub const fn new() -> Self {
-            Self {
+        pub fn title(
+            self,
+            value: impl Into<String>,
+        ) -> super::optional::PlanUnprocessableEntity {
+            Into::<super::optional::PlanUnprocessableEntity>::into(self).title(value)
+        }
+        pub fn status(
+            self,
+            value: impl Into<i64>,
+        ) -> super::optional::PlanUnprocessableEntity {
+            Into::<super::optional::PlanUnprocessableEntity>::into(self).status(value)
+        }
+        pub fn detail(
+            self,
+            value: impl Into<String>,
+        ) -> super::optional::PlanUnprocessableEntity {
+            Into::<super::optional::PlanUnprocessableEntity>::into(self).detail(value)
+        }
+        #[must_use]
+        pub fn build(self) -> super::PlanUnprocessableEntity {
+            Into::<super::optional::PlanUnprocessableEntity>::into(self).build()
+        }
+    }
+    impl From<PlanUnprocessableEntity> for super::optional::PlanUnprocessableEntity {
+        fn from(_: PlanUnprocessableEntity) -> Self {
+            Self(super::PlanUnprocessableEntity {
                 title: None,
                 status: None,
                 detail: None,
-                __state: ::core::marker::PhantomData,
-            }
+            })
         }
     }
-    impl Default for PlanUnprocessableEntity {
-        fn default() -> Self {
-            Self::new()
+}
+pub mod optional {
+    use ::honig::__private::Builder;
+    use super::super::types;
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct Route(pub(super) Builder<super::Route>);
+    impl Route {
+        #[deprecated]
+        pub fn tags(
+            self,
+            value: impl TryInto<types::Open, Error: std::fmt::Display>,
+        ) -> Self {
+            Self(self.0.set("tags", value, |built, value| built.tags = Some(value)))
+        }
+        pub fn build(self) -> Result<super::Route, ::honig::BuildError> {
+            self.0.build()
         }
     }
-    impl super::PlanUnprocessableEntity {
-        pub fn builder() -> PlanUnprocessableEntity {
-            PlanUnprocessableEntity::new()
-        }
-    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct PlanUnprocessableEntity(pub(super) super::PlanUnprocessableEntity);
     impl PlanUnprocessableEntity {
         pub fn title(mut self, value: impl Into<String>) -> Self {
-            self.title = Some(value.into());
+            self.0.title = Some(value.into());
             self
         }
         pub fn status(mut self, value: impl Into<i64>) -> Self {
-            self.status = Some(value.into());
+            self.0.status = Some(value.into());
             self
         }
         pub fn detail(mut self, value: impl Into<String>) -> Self {
-            self.detail = Some(value.into());
+            self.0.detail = Some(value.into());
             self
         }
         #[must_use]
         pub fn build(self) -> super::PlanUnprocessableEntity {
-            super::PlanUnprocessableEntity {
-                title: self.title,
-                status: self.status,
-                detail: self.detail,
-            }
+            self.0
         }
     }
 }

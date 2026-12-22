@@ -200,7 +200,7 @@ impl api::Api for Customers {
     async fn login(&self, req: ops::login::Request) -> Result<ops::login::Response, api::ApiError> {
         // The request type has the password and no token; the response type the reverse.
         let types::LoginRequest { user, password: _ } = req.params.body;
-        let reply = types::Login::builder().user(user).token("t0k").build();
+        let reply = types::builders::Login { user, token: "t0k" }.build();
         Ok(ops::login::Response::Created(reply))
     }
     async fn get_mode(&self, req: ops::get_mode::Request) -> Result<ops::get_mode::Response, api::ApiError> {
@@ -274,7 +274,7 @@ impl api::Api for Customers {
     }
     async fn get_return(&self, req: ops::get_return::Request) -> Result<ops::get_return::Response, api::ApiError> {
         let record =
-            types::ReturnRecord::builder().uid(1).title("Panel").price(19.5).tags(vec!["gift".to_owned()]).build();
+            types::builders::ReturnRecord {}.uid(1).title("Panel").price(19.5).tags(vec!["gift".to_owned()]).build();
         Ok(ops::get_return::Response::Ok(types::Refunded::new(req.params.id, vec![record]).into()))
     }
 }
@@ -318,7 +318,7 @@ const OPENING_HOURS: std::ops::Range<i64> = 8..20;
 #[tokio::test]
 async fn the_mode_follows_the_hour_asked() {
     let client = api::Client::new("", api::Server::new(Customers::default()).into_service()).unwrap();
-    let at = async |hour: i64| client.get_mode(ops::get_mode::Params::builder().hour(hour).build().unwrap()).await;
+    let at = async |hour: i64| client.get_mode(ops::get_mode::builders::Params { hour }.build().unwrap()).await;
     assert_eq!(at(9).await.unwrap(), ops::get_mode::Response::Ok(types::GetModeOk::On));
     assert_eq!(at(22).await.unwrap(), ops::get_mode::Response::Ok(types::GetModeOk::Off));
 }
@@ -352,7 +352,7 @@ async fn every_media_type_of_a_body_is_validated() {
 async fn a_customer_sent_as_a_form_arrives_whole() {
     let customers = Arc::new(Customers::default());
     let client = api::Client::new("", api::Server::new(Arc::clone(&customers)).into_service()).unwrap();
-    let customer = types::Customer::builder().name("Ann").tier(types::CustomerTier::Gold).age(30).build().unwrap();
+    let customer = types::builders::Customer { name: "Ann", tier: types::CustomerTier::Gold }.age(30).build().unwrap();
     let form = ops::add_customer::Body::XWwwFormUrlencoded(customer);
     let created = client.add_customer(ops::add_customer::Params::new(form.clone())).await.unwrap();
     assert_eq!(created, ops::add_customer::Response::Created);
@@ -744,7 +744,7 @@ fn a_null_only_property_takes_only_null() {
     assert_eq!(decode(json!({})), Ok(None));
     assert_eq!(decode(json!({"retired": null})), Ok(Some(())));
     assert_eq!(decode(json!({"retired": "abc"})), Err("invalid type: string \"abc\", expected unit".to_owned()));
-    let sent = types::Price::builder().retired(()).build().unwrap();
+    let sent = types::builders::Price {}.retired(()).build().unwrap();
     assert_eq!(serde_json::to_value(&sent).unwrap(), json!({"retired": null}));
 }
 
@@ -801,23 +801,24 @@ fn a_recursive_union_decides_each_value_once() {
 }
 
 /// A builder accepts raw values for its fields and parses each one. `build` returns the first that did not parse,
-/// named as the description spells it. The required properties are the arguments of `builder`.
+/// spelled as in the description: the required properties first, in the order of the description.
 #[test]
 fn a_builder_converts_each_field_and_returns_the_first_error() -> Result<(), Box<dyn std::error::Error>> {
-    let customer = types::Customer::builder().name("Anna").tier("gold").age(30).email("anna@example.com").build()?;
+    let customer =
+        types::builders::Customer { name: "Anna", tier: "gold" }.age(30).email("anna@example.com").build()?;
     assert_eq!(
         (customer.name.as_str(), customer.tier, customer.age.map(types::CustomerAge::get)),
         ("Anna", types::CustomerTier::Gold, Some(30))
     );
-    let err = types::Customer::builder()
-        .name("Anna")
-        .tier("gold")
+    let err = types::builders::Customer { name: "Anna", tier: "gold" }
         .age(150)
         .email("x")
         .build()
         .expect_err("150 is past the limit");
     assert_eq!(err.to_string(), "/age: must be less than 150", "the first error");
-    let err = types::Customer::builder().name("anna").tier("gold").age(30).build().expect_err("a lowercase name");
+    let err = types::builders::Customer { tier: "bronze", name: "anna" }.age(150).build().expect_err("three values");
+    assert_eq!(err.violation().instance_location, "/name", "the first required property: {err}");
+    let err = types::builders::Customer { name: "anna", tier: "gold" }.age(30).build().expect_err("a lowercase name");
     assert_eq!(err.violation().instance_location, "/name", "{err}");
     assert!(err.to_string().starts_with("/name: "), "{err}");
     Ok(())
@@ -1059,11 +1060,11 @@ fn a_map_component_checks_a_value_built_in_code() {
 fn a_builder_checks_the_rules_across_fields() {
     let parcels =
         || -> types::ShipmentInternationalParcels { serde_json::from_value(json!([{"fragile": true}])).unwrap() };
-    types::ShipmentInternational::builder().customs("cn22").parcels(parcels()).build().expect("every rule passes");
+    types::builders::ShipmentInternational { customs: "cn22", parcels: parcels() }.build().expect("every rule passes");
     let insured_alone =
-        types::ShipmentInternational::builder().customs("cn22").parcels(parcels()).insured(true).build();
+        types::builders::ShipmentInternational { customs: "cn22", parcels: parcels() }.insured(true).build();
     assert!(insured_alone.is_err(), "dependentRequired: insured needs insurer");
-    let both = types::ShipmentInternational::builder().customs("none").parcels(parcels()).insurer("acme").build();
+    let both = types::builders::ShipmentInternational { customs: "none", parcels: parcels() }.insurer("acme").build();
     assert!(both.is_err(), "not: customs `none` together with an insurer");
 }
 

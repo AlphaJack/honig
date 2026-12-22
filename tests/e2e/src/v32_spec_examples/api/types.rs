@@ -1249,1617 +1249,752 @@ for ServerSentEventStreamsBodyItemAllOf1OneOf1ObjectData {
     ServerSentEventStreamsBodyItemAllOf1OneOf1ObjectData, serde_json::Value
 );
 pub mod builders {
-    use ::honig::__private::{parse_unless_failed, set_value};
+    use ::honig::__private::{Builder, parse_field};
     use super::super::types;
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct Address {
-        street: Option<String>,
-        city: Option<String>,
-        __state: ::core::marker::PhantomData<()>,
-    }
+    pub struct Address;
     impl Address {
-        pub const fn new() -> Self {
-            Self {
-                street: None,
-                city: None,
-                __state: ::core::marker::PhantomData,
-            }
+        pub fn street(self, value: impl Into<String>) -> super::optional::Address {
+            Into::<super::optional::Address>::into(self).street(value)
         }
-    }
-    impl Default for Address {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::Address {
-        pub fn builder() -> Address {
-            Address::new()
-        }
-    }
-    impl Address {
-        pub fn street(mut self, value: impl Into<String>) -> Self {
-            self.street = Some(value.into());
-            self
-        }
-        pub fn city(mut self, value: impl Into<String>) -> Self {
-            self.city = Some(value.into());
-            self
+        pub fn city(self, value: impl Into<String>) -> super::optional::Address {
+            Into::<super::optional::Address>::into(self).city(value)
         }
         #[must_use]
         pub fn build(self) -> super::Address {
-            super::Address {
-                street: self.street,
-                city: self.city,
-            }
+            Into::<super::optional::Address>::into(self).build()
+        }
+    }
+    impl From<Address> for super::optional::Address {
+        fn from(_: Address) -> Self {
+            Self(super::Address {
+                street: None,
+                city: None,
+            })
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct FormData {
-        code: Option<types::FormDataCodeChecked>,
-        count: Option<i64>,
-        extra: Option<types::FormDataExtra>,
-        __error: Option<::honig::BuildError>,
-        __state: ::core::marker::PhantomData<()>,
-    }
-    impl FormData {
-        pub const fn new() -> Self {
-            Self {
-                code: None,
-                count: None,
-                extra: None,
-                __error: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for FormData {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::FormData {
-        pub fn builder() -> FormData {
-            FormData::new()
-        }
-    }
+    pub struct FormData;
     impl FormData {
         pub fn code(
-            mut self,
-            value: impl TryInto<types::FormDataCodeChecked, Error: ::core::fmt::Display>,
-        ) -> Self {
-            let (value, error) = parse_unless_failed("code", value, self.__error.take());
-            self.__error = error;
-            if let Some(value) = value {
-                self.code = Some(value);
-            }
-            self
+            self,
+            value: impl TryInto<types::FormDataCodeChecked, Error: std::fmt::Display>,
+        ) -> super::optional::FormData {
+            Into::<super::optional::FormData>::into(self).code(value)
         }
         pub fn count(
-            mut self,
-            value: impl TryInto<i64, Error: ::core::fmt::Display>,
-        ) -> Self {
-            let (value, error) = parse_unless_failed(
-                "count",
-                value,
-                self.__error.take(),
-            );
-            self.__error = error;
-            if let Some(value) = value {
-                self.count = Some(value);
-            }
-            self
+            self,
+            value: impl TryInto<i64, Error: std::fmt::Display>,
+        ) -> super::optional::FormData {
+            Into::<super::optional::FormData>::into(self).count(value)
         }
         pub fn extra(
-            mut self,
-            value: impl TryInto<types::FormDataExtra, Error: ::core::fmt::Display>,
-        ) -> Self {
-            let (value, error) = parse_unless_failed(
-                "extra",
-                value,
-                self.__error.take(),
-            );
-            self.__error = error;
-            if let Some(value) = value {
-                self.extra = Some(value);
-            }
-            self
+            self,
+            value: impl TryInto<types::FormDataExtra, Error: std::fmt::Display>,
+        ) -> super::optional::FormData {
+            Into::<super::optional::FormData>::into(self).extra(value)
         }
         pub fn build(self) -> Result<super::FormData, ::honig::BuildError> {
-            if let Some(e) = self.__error {
-                return Err(e);
-            }
-            let value = super::FormData {
-                code: self.code,
-                count: self.count,
-                extra: self.extra,
-            };
-            Ok(value)
+            Into::<super::optional::FormData>::into(self).build()
+        }
+    }
+    impl From<FormData> for super::optional::FormData {
+        fn from(_: FormData) -> Self {
+            Self(
+                Builder::start(|| Ok(super::FormData {
+                    code: None,
+                    count: None,
+                    extra: None,
+                })),
+            )
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct Product {
-        name: Option<String>,
-        product_type: Option<String>,
-        color: Option<String>,
-        material: Option<String>,
-        brand: Option<String>,
-        __state: ::core::marker::PhantomData<()>,
-    }
+    pub struct Product;
     impl Product {
-        pub const fn new() -> Self {
-            Self {
+        pub fn name(self, value: impl Into<String>) -> super::optional::Product {
+            Into::<super::optional::Product>::into(self).name(value)
+        }
+        pub fn product_type(self, value: impl Into<String>) -> super::optional::Product {
+            Into::<super::optional::Product>::into(self).product_type(value)
+        }
+        pub fn color(self, value: impl Into<String>) -> super::optional::Product {
+            Into::<super::optional::Product>::into(self).color(value)
+        }
+        pub fn material(self, value: impl Into<String>) -> super::optional::Product {
+            Into::<super::optional::Product>::into(self).material(value)
+        }
+        pub fn brand(self, value: impl Into<String>) -> super::optional::Product {
+            Into::<super::optional::Product>::into(self).brand(value)
+        }
+        #[must_use]
+        pub fn build(self) -> super::Product {
+            Into::<super::optional::Product>::into(self).build()
+        }
+    }
+    impl From<Product> for super::optional::Product {
+        fn from(_: Product) -> Self {
+            Self(super::Product {
                 name: None,
                 product_type: None,
                 color: None,
                 material: None,
                 brand: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for Product {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::Product {
-        pub fn builder() -> Product {
-            Product::new()
-        }
-    }
-    impl Product {
-        pub fn name(mut self, value: impl Into<String>) -> Self {
-            self.name = Some(value.into());
-            self
-        }
-        pub fn product_type(mut self, value: impl Into<String>) -> Self {
-            self.product_type = Some(value.into());
-            self
-        }
-        pub fn color(mut self, value: impl Into<String>) -> Self {
-            self.color = Some(value.into());
-            self
-        }
-        pub fn material(mut self, value: impl Into<String>) -> Self {
-            self.material = Some(value.into());
-            self
-        }
-        pub fn brand(mut self, value: impl Into<String>) -> Self {
-            self.brand = Some(value.into());
-            self
-        }
-        #[must_use]
-        pub fn build(self) -> super::Product {
-            super::Product {
-                name: self.name,
-                product_type: self.product_type,
-                color: self.color,
-                material: self.material,
-                brand: self.brand,
-            }
+            })
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct LogEntry {
-        timestamp: Option<::honig::DateTimeStr>,
-        level: Option<types::LogEntryLevel>,
-        message: Option<String>,
-        __error: Option<::honig::BuildError>,
-        __state: ::core::marker::PhantomData<()>,
-    }
-    impl LogEntry {
-        pub const fn new() -> Self {
-            Self {
-                timestamp: None,
-                level: None,
-                message: None,
-                __error: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for LogEntry {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::LogEntry {
-        pub fn builder() -> LogEntry {
-            LogEntry::new()
-        }
-    }
+    pub struct LogEntry;
     impl LogEntry {
         pub fn timestamp(
-            mut self,
-            value: impl TryInto<::honig::DateTimeStr, Error: ::core::fmt::Display>,
-        ) -> Self {
-            let (value, error) = parse_unless_failed(
-                "timestamp",
-                value,
-                self.__error.take(),
-            );
-            self.__error = error;
-            if let Some(value) = value {
-                self.timestamp = Some(value);
-            }
-            self
+            self,
+            value: impl TryInto<::honig::DateTimeStr, Error: std::fmt::Display>,
+        ) -> super::optional::LogEntry {
+            Into::<super::optional::LogEntry>::into(self).timestamp(value)
         }
         pub fn level(
-            mut self,
-            value: impl TryInto<types::LogEntryLevel, Error: ::core::fmt::Display>,
-        ) -> Self {
-            let (value, error) = parse_unless_failed(
-                "level",
-                value,
-                self.__error.take(),
-            );
-            self.__error = error;
-            if let Some(value) = value {
-                self.level = Some(value);
-            }
-            self
+            self,
+            value: impl TryInto<types::LogEntryLevel, Error: std::fmt::Display>,
+        ) -> super::optional::LogEntry {
+            Into::<super::optional::LogEntry>::into(self).level(value)
         }
         pub fn message(
-            mut self,
-            value: impl TryInto<String, Error: ::core::fmt::Display>,
-        ) -> Self {
-            let (value, error) = parse_unless_failed(
-                "message",
-                value,
-                self.__error.take(),
-            );
-            self.__error = error;
-            if let Some(value) = value {
-                self.message = Some(value);
-            }
-            self
+            self,
+            value: impl TryInto<String, Error: std::fmt::Display>,
+        ) -> super::optional::LogEntry {
+            Into::<super::optional::LogEntry>::into(self).message(value)
         }
         pub fn build(self) -> Result<super::LogEntry, ::honig::BuildError> {
-            if let Some(e) = self.__error {
-                return Err(e);
-            }
-            let value = super::LogEntry {
-                timestamp: self.timestamp,
-                level: self.level,
-                message: self.message,
-            };
-            Ok(value)
+            Into::<super::optional::LogEntry>::into(self).build()
+        }
+    }
+    impl From<LogEntry> for super::optional::LogEntry {
+        fn from(_: LogEntry) -> Self {
+            Self(
+                Builder::start(|| Ok(super::LogEntry {
+                    timestamp: None,
+                    level: None,
+                    message: None,
+                })),
+            )
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct Event<Data = ::honig::Unset> {
-        data: Option<String>,
-        event: Option<String>,
-        id: Option<String>,
-        retry: Option<types::EventRetry>,
-        __error: Option<::honig::BuildError>,
-        __state: ::core::marker::PhantomData<(Data,)>,
+    pub struct Event<Data: TryInto<String, Error: std::fmt::Display>> {
+        pub data: Data,
     }
-    impl Event {
-        pub const fn new() -> Self {
-            Self {
-                data: None,
-                event: None,
-                id: None,
-                retry: None,
-                __error: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for Event {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::Event {
-        pub fn builder() -> Event {
-            Event::new()
-        }
-    }
-    impl<Data> Event<Data> {
-        fn with_state<DataNext>(self) -> Event<DataNext> {
-            Event {
-                data: self.data,
-                event: self.event,
-                id: self.id,
-                retry: self.retry,
-                __error: self.__error,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Event<::honig::Unset> {
-        pub fn data(
-            mut self,
-            value: impl TryInto<String, Error: ::core::fmt::Display>,
-        ) -> Event<::honig::Checked<String>> {
-            let (value, error) = parse_unless_failed("data", value, self.__error.take());
-            self.__error = error;
-            if let Some(value) = value {
-                self.data = Some(value);
-            }
-            self.with_state()
-        }
-    }
-    impl<Data> Event<Data> {
+    impl<Data: TryInto<String, Error: std::fmt::Display>> Event<Data> {
         pub fn event(
-            mut self,
-            value: impl TryInto<String, Error: ::core::fmt::Display>,
-        ) -> Self {
-            let (value, error) = parse_unless_failed(
-                "event",
-                value,
-                self.__error.take(),
-            );
-            self.__error = error;
-            if let Some(value) = value {
-                self.event = Some(value);
-            }
-            self
+            self,
+            value: impl TryInto<String, Error: std::fmt::Display>,
+        ) -> super::optional::Event {
+            Into::<super::optional::Event>::into(self).event(value)
         }
         pub fn id(
-            mut self,
-            value: impl TryInto<String, Error: ::core::fmt::Display>,
-        ) -> Self {
-            let (value, error) = parse_unless_failed("id", value, self.__error.take());
-            self.__error = error;
-            if let Some(value) = value {
-                self.id = Some(value);
-            }
-            self
+            self,
+            value: impl TryInto<String, Error: std::fmt::Display>,
+        ) -> super::optional::Event {
+            Into::<super::optional::Event>::into(self).id(value)
         }
         pub fn retry(
-            mut self,
-            value: impl TryInto<types::EventRetry, Error: ::core::fmt::Display>,
-        ) -> Self {
-            let (value, error) = parse_unless_failed(
-                "retry",
-                value,
-                self.__error.take(),
-            );
-            self.__error = error;
-            if let Some(value) = value {
-                self.retry = Some(value);
-            }
-            self
+            self,
+            value: impl TryInto<types::EventRetry, Error: std::fmt::Display>,
+        ) -> super::optional::Event {
+            Into::<super::optional::Event>::into(self).retry(value)
+        }
+        pub fn build(self) -> Result<super::Event, ::honig::BuildError> {
+            Into::<super::optional::Event>::into(self).build()
         }
     }
-    impl Event<::honig::Checked<String>> {
-        pub fn build(self) -> Result<super::Event, ::honig::BuildError> {
-            if let Some(e) = self.__error {
-                return Err(e);
-            }
-            let Some(data) = self.data else {
-                return Err(
-                    ::honig::BuildError::value(::honig::Keyword::Required, String::new()),
-                );
-            };
-            let value = super::Event {
-                data,
-                event: self.event,
-                id: self.id,
-                retry: self.retry,
-            };
-            Ok(value)
+    impl<Data: TryInto<String, Error: std::fmt::Display>> From<Event<Data>>
+    for super::optional::Event {
+        fn from(required: Event<Data>) -> Self {
+            Self(
+                Builder::start(|| Ok(super::Event {
+                    data: parse_field("data", required.data)?,
+                    event: None,
+                    id: None,
+                    retry: None,
+                })),
+            )
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct CollectionLinks<Linkset = ::honig::Unset> {
-        linkset: Option<Vec<types::CollectionLinksLinksetItem>>,
-        __state: ::core::marker::PhantomData<(Linkset,)>,
+    pub struct CollectionLinks<Linkset: Into<Vec<types::CollectionLinksLinksetItem>>> {
+        pub linkset: Linkset,
     }
-    impl CollectionLinks {
-        pub const fn new() -> Self {
-            Self {
-                linkset: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for CollectionLinks {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::CollectionLinks {
-        pub fn builder() -> CollectionLinks {
-            CollectionLinks::new()
-        }
-    }
-    impl<Linkset> CollectionLinks<Linkset> {
-        fn with_state<LinksetNext>(self) -> CollectionLinks<LinksetNext> {
-            CollectionLinks {
-                linkset: self.linkset,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl CollectionLinks<::honig::Unset> {
-        pub fn linkset(
-            mut self,
-            value: impl Into<Vec<types::CollectionLinksLinksetItem>>,
-        ) -> CollectionLinks<::honig::Set<Vec<types::CollectionLinksLinksetItem>>> {
-            self.linkset = Some(value.into());
-            self.with_state()
-        }
-    }
-    impl CollectionLinks<::honig::Set<Vec<types::CollectionLinksLinksetItem>>> {
+    impl<
+        Linkset: Into<Vec<types::CollectionLinksLinksetItem>>,
+    > CollectionLinks<Linkset> {
         #[must_use]
         pub fn build(self) -> super::CollectionLinks {
             super::CollectionLinks {
-                linkset: set_value(self.linkset),
+                linkset: self.linkset.into(),
             }
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct FormDataExtra {
-        info: Option<String>,
-        __state: ::core::marker::PhantomData<()>,
-    }
+    pub struct FormDataExtra;
     impl FormDataExtra {
-        pub const fn new() -> Self {
-            Self {
-                info: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for FormDataExtra {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::FormDataExtra {
-        pub fn builder() -> FormDataExtra {
-            FormDataExtra::new()
-        }
-    }
-    impl FormDataExtra {
-        pub fn info(mut self, value: impl Into<String>) -> Self {
-            self.info = Some(value.into());
-            self
+        pub fn info(self, value: impl Into<String>) -> super::optional::FormDataExtra {
+            Into::<super::optional::FormDataExtra>::into(self).info(value)
         }
         #[must_use]
         pub fn build(self) -> super::FormDataExtra {
-            super::FormDataExtra {
-                info: self.info,
-            }
+            Into::<super::optional::FormDataExtra>::into(self).build()
+        }
+    }
+    impl From<FormDataExtra> for super::optional::FormDataExtra {
+        fn from(_: FormDataExtra) -> Self {
+            Self(super::FormDataExtra { info: None })
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct SimpleLinkContextItem<Href = ::honig::Unset> {
-        href: Option<::honig::UriReferenceStr>,
-        __error: Option<::honig::BuildError>,
-        __state: ::core::marker::PhantomData<(Href,)>,
+    pub struct SimpleLinkContextItem<
+        Href: TryInto<::honig::UriReferenceStr, Error: std::fmt::Display>,
+    > {
+        pub href: Href,
     }
-    impl SimpleLinkContextItem {
-        pub const fn new() -> Self {
-            Self {
-                href: None,
-                __error: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for SimpleLinkContextItem {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::SimpleLinkContextItem {
-        pub fn builder() -> SimpleLinkContextItem {
-            SimpleLinkContextItem::new()
-        }
-    }
-    impl<Href> SimpleLinkContextItem<Href> {
-        fn with_state<HrefNext>(self) -> SimpleLinkContextItem<HrefNext> {
-            SimpleLinkContextItem {
-                href: self.href,
-                __error: self.__error,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl SimpleLinkContextItem<::honig::Unset> {
-        pub fn href(
-            mut self,
-            value: impl TryInto<::honig::UriReferenceStr, Error: ::core::fmt::Display>,
-        ) -> SimpleLinkContextItem<::honig::Checked<::honig::UriReferenceStr>> {
-            let (value, error) = parse_unless_failed("href", value, self.__error.take());
-            self.__error = error;
-            if let Some(value) = value {
-                self.href = Some(value);
-            }
-            self.with_state()
-        }
-    }
-    impl SimpleLinkContextItem<::honig::Checked<::honig::UriReferenceStr>> {
+    impl<
+        Href: TryInto<::honig::UriReferenceStr, Error: std::fmt::Display>,
+    > SimpleLinkContextItem<Href> {
         pub fn build(self) -> Result<super::SimpleLinkContextItem, ::honig::BuildError> {
-            if let Some(e) = self.__error {
-                return Err(e);
-            }
-            let Some(href) = self.href else {
-                return Err(
-                    ::honig::BuildError::value(::honig::Keyword::Required, String::new()),
-                );
-            };
             let value = super::SimpleLinkContextItem {
-                href,
+                href: parse_field("href", self.href)?,
             };
             Ok(value)
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct CollectionLinksLinksetItem {
-        anchor: Option<::honig::url::Url>,
-        __error: Option<::honig::BuildError>,
-        __state: ::core::marker::PhantomData<()>,
-    }
-    impl CollectionLinksLinksetItem {
-        pub const fn new() -> Self {
-            Self {
-                anchor: None,
-                __error: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for CollectionLinksLinksetItem {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::CollectionLinksLinksetItem {
-        pub fn builder() -> CollectionLinksLinksetItem {
-            CollectionLinksLinksetItem::new()
-        }
-    }
+    pub struct CollectionLinksLinksetItem;
     impl CollectionLinksLinksetItem {
         pub fn anchor(
-            mut self,
-            value: impl TryInto<::honig::url::Url, Error: ::core::fmt::Display>,
-        ) -> Self {
-            let (value, error) = parse_unless_failed(
-                "anchor",
-                value,
-                self.__error.take(),
-            );
-            self.__error = error;
-            if let Some(value) = value {
-                self.anchor = Some(value);
-            }
-            self
+            self,
+            value: impl TryInto<::honig::url::Url, Error: std::fmt::Display>,
+        ) -> super::optional::CollectionLinksLinksetItem {
+            Into::<super::optional::CollectionLinksLinksetItem>::into(self).anchor(value)
         }
         pub fn build(
             self,
         ) -> Result<super::CollectionLinksLinksetItem, ::honig::BuildError> {
-            if let Some(e) = self.__error {
-                return Err(e);
-            }
-            let value = super::CollectionLinksLinksetItem {
-                anchor: self.anchor,
-                additional_properties: std::collections::BTreeMap::new(),
-            };
-            Ok(value)
+            Into::<super::optional::CollectionLinksLinksetItem>::into(self).build()
+        }
+    }
+    impl From<CollectionLinksLinksetItem>
+    for super::optional::CollectionLinksLinksetItem {
+        fn from(_: CollectionLinksLinksetItem) -> Self {
+            Self(
+                Builder::start(|| Ok(super::CollectionLinksLinksetItem {
+                    anchor: None,
+                    additional_properties: std::collections::BTreeMap::new(),
+                })),
+            )
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct ParameterExamplesCookie {
-        greeting: Option<String>,
-        code: Option<types::ParameterExamplesCookieCode>,
-        __error: Option<::honig::BuildError>,
-        __state: ::core::marker::PhantomData<()>,
-    }
-    impl ParameterExamplesCookie {
-        pub const fn new() -> Self {
-            Self {
-                greeting: None,
-                code: None,
-                __error: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for ParameterExamplesCookie {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::ParameterExamplesCookie {
-        pub fn builder() -> ParameterExamplesCookie {
-            ParameterExamplesCookie::new()
-        }
-    }
+    pub struct ParameterExamplesCookie;
     impl ParameterExamplesCookie {
         pub fn greeting(
-            mut self,
-            value: impl TryInto<String, Error: ::core::fmt::Display>,
-        ) -> Self {
-            let (value, error) = parse_unless_failed(
-                "greeting",
-                value,
-                self.__error.take(),
-            );
-            self.__error = error;
-            if let Some(value) = value {
-                self.greeting = Some(value);
-            }
-            self
+            self,
+            value: impl TryInto<String, Error: std::fmt::Display>,
+        ) -> super::optional::ParameterExamplesCookie {
+            Into::<super::optional::ParameterExamplesCookie>::into(self).greeting(value)
         }
         pub fn code(
-            mut self,
+            self,
             value: impl TryInto<
                 types::ParameterExamplesCookieCode,
-                Error: ::core::fmt::Display,
+                Error: std::fmt::Display,
             >,
-        ) -> Self {
-            let (value, error) = parse_unless_failed("code", value, self.__error.take());
-            self.__error = error;
-            if let Some(value) = value {
-                self.code = Some(value);
-            }
-            self
+        ) -> super::optional::ParameterExamplesCookie {
+            Into::<super::optional::ParameterExamplesCookie>::into(self).code(value)
         }
         pub fn build(
             self,
         ) -> Result<super::ParameterExamplesCookie, ::honig::BuildError> {
-            if let Some(e) = self.__error {
-                return Err(e);
-            }
-            let value = super::ParameterExamplesCookie {
-                greeting: self.greeting,
-                code: self.code,
-            };
-            Ok(value)
+            Into::<super::optional::ParameterExamplesCookie>::into(self).build()
+        }
+    }
+    impl From<ParameterExamplesCookie> for super::optional::ParameterExamplesCookie {
+        fn from(_: ParameterExamplesCookie) -> Self {
+            Self(
+                Builder::start(|| Ok(super::ParameterExamplesCookie {
+                    greeting: None,
+                    code: None,
+                })),
+            )
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct ParameterExamplesCoordinates<
-        Lat = ::honig::Unset,
-        Long = ::honig::Unset,
-    > {
-        lat: Option<f64>,
-        long: Option<f64>,
-        __state: ::core::marker::PhantomData<(Lat, Long)>,
+    pub struct ParameterExamplesCoordinates<Lat: Into<f64>, Long: Into<f64>> {
+        pub lat: Lat,
+        pub long: Long,
     }
-    impl ParameterExamplesCoordinates {
-        pub const fn new() -> Self {
-            Self {
-                lat: None,
-                long: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for ParameterExamplesCoordinates {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::ParameterExamplesCoordinates {
-        pub fn builder() -> ParameterExamplesCoordinates {
-            ParameterExamplesCoordinates::new()
-        }
-    }
-    impl<Lat, Long> ParameterExamplesCoordinates<Lat, Long> {
-        fn with_state<LatNext, LongNext>(
-            self,
-        ) -> ParameterExamplesCoordinates<LatNext, LongNext> {
-            ParameterExamplesCoordinates {
-                lat: self.lat,
-                long: self.long,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl<Long> ParameterExamplesCoordinates<::honig::Unset, Long> {
-        pub fn lat(
-            mut self,
-            value: impl Into<f64>,
-        ) -> ParameterExamplesCoordinates<::honig::Set<f64>, Long> {
-            self.lat = Some(value.into());
-            self.with_state()
-        }
-    }
-    impl<Lat> ParameterExamplesCoordinates<Lat, ::honig::Unset> {
-        pub fn long(
-            mut self,
-            value: impl Into<f64>,
-        ) -> ParameterExamplesCoordinates<Lat, ::honig::Set<f64>> {
-            self.long = Some(value.into());
-            self.with_state()
-        }
-    }
-    impl ParameterExamplesCoordinates<::honig::Set<f64>, ::honig::Set<f64>> {
+    impl<Lat: Into<f64>, Long: Into<f64>> ParameterExamplesCoordinates<Lat, Long> {
         #[must_use]
         pub fn build(self) -> super::ParameterExamplesCoordinates {
             super::ParameterExamplesCoordinates {
-                lat: set_value(self.lat),
-                long: set_value(self.long),
+                lat: self.lat.into(),
+                long: self.long.into(),
             }
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct QuerystringFormMetadata {
-        foo: Option<String>,
-        bar: Option<bool>,
-        __state: ::core::marker::PhantomData<()>,
-    }
+    pub struct QuerystringFormMetadata;
     impl QuerystringFormMetadata {
-        pub const fn new() -> Self {
-            Self {
-                foo: None,
-                bar: None,
-                __state: ::core::marker::PhantomData,
-            }
+        pub fn foo(
+            self,
+            value: impl Into<String>,
+        ) -> super::optional::QuerystringFormMetadata {
+            Into::<super::optional::QuerystringFormMetadata>::into(self).foo(value)
         }
-    }
-    impl Default for QuerystringFormMetadata {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::QuerystringFormMetadata {
-        pub fn builder() -> QuerystringFormMetadata {
-            QuerystringFormMetadata::new()
-        }
-    }
-    impl QuerystringFormMetadata {
-        pub fn foo(mut self, value: impl Into<String>) -> Self {
-            self.foo = Some(value.into());
-            self
-        }
-        pub fn bar(mut self, value: impl Into<bool>) -> Self {
-            self.bar = Some(value.into());
-            self
+        pub fn bar(
+            self,
+            value: impl Into<bool>,
+        ) -> super::optional::QuerystringFormMetadata {
+            Into::<super::optional::QuerystringFormMetadata>::into(self).bar(value)
         }
         #[must_use]
         pub fn build(self) -> super::QuerystringFormMetadata {
-            super::QuerystringFormMetadata {
-                foo: self.foo,
-                bar: self.bar,
-            }
+            Into::<super::optional::QuerystringFormMetadata>::into(self).build()
+        }
+    }
+    impl From<QuerystringFormMetadata> for super::optional::QuerystringFormMetadata {
+        fn from(_: QuerystringFormMetadata) -> Self {
+            Self(super::QuerystringFormMetadata {
+                foo: None,
+                bar: None,
+            })
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct QuerystringJsonJson {
-        numbers: Option<Vec<i64>>,
-        flag: Option<bool>,
-        __state: ::core::marker::PhantomData<()>,
-    }
+    pub struct QuerystringJsonJson;
     impl QuerystringJsonJson {
-        pub const fn new() -> Self {
-            Self {
-                numbers: None,
-                flag: None,
-                __state: ::core::marker::PhantomData,
-            }
+        pub fn numbers(
+            self,
+            value: impl Into<Vec<i64>>,
+        ) -> super::optional::QuerystringJsonJson {
+            Into::<super::optional::QuerystringJsonJson>::into(self).numbers(value)
         }
-    }
-    impl Default for QuerystringJsonJson {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::QuerystringJsonJson {
-        pub fn builder() -> QuerystringJsonJson {
-            QuerystringJsonJson::new()
-        }
-    }
-    impl QuerystringJsonJson {
-        pub fn numbers(mut self, value: impl Into<Vec<i64>>) -> Self {
-            self.numbers = Some(value.into());
-            self
-        }
-        pub fn flag(mut self, value: impl Into<bool>) -> Self {
-            self.flag = Some(value.into());
-            self
+        pub fn flag(
+            self,
+            value: impl Into<bool>,
+        ) -> super::optional::QuerystringJsonJson {
+            Into::<super::optional::QuerystringJsonJson>::into(self).flag(value)
         }
         #[must_use]
         pub fn build(self) -> super::QuerystringJsonJson {
-            super::QuerystringJsonJson {
-                numbers: self.numbers,
-                flag: self
-                    .flag
-                    .map_or(::honig::Nullable::Absent, ::honig::Nullable::Value),
-            }
+            Into::<super::optional::QuerystringJsonJson>::into(self).build()
+        }
+    }
+    impl From<QuerystringJsonJson> for super::optional::QuerystringJsonJson {
+        fn from(_: QuerystringJsonJson) -> Self {
+            Self(super::QuerystringJsonJson {
+                numbers: None,
+                flag: ::honig::Nullable::Absent,
+            })
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct BasicMultipartFormBody {
-        id: Option<::honig::UuidStr>,
-        profile_image: Option<::honig::Binary>,
-        addresses: Option<Vec<types::Address>>,
-        __error: Option<::honig::BuildError>,
-        __state: ::core::marker::PhantomData<()>,
-    }
-    impl BasicMultipartFormBody {
-        pub const fn new() -> Self {
-            Self {
-                id: None,
-                profile_image: None,
-                addresses: None,
-                __error: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for BasicMultipartFormBody {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::BasicMultipartFormBody {
-        pub fn builder() -> BasicMultipartFormBody {
-            BasicMultipartFormBody::new()
-        }
-    }
+    pub struct BasicMultipartFormBody;
     impl BasicMultipartFormBody {
         pub fn id(
-            mut self,
-            value: impl TryInto<::honig::UuidStr, Error: ::core::fmt::Display>,
-        ) -> Self {
-            let (value, error) = parse_unless_failed("id", value, self.__error.take());
-            self.__error = error;
-            if let Some(value) = value {
-                self.id = Some(value);
-            }
-            self
+            self,
+            value: impl TryInto<::honig::UuidStr, Error: std::fmt::Display>,
+        ) -> super::optional::BasicMultipartFormBody {
+            Into::<super::optional::BasicMultipartFormBody>::into(self).id(value)
         }
         pub fn profile_image(
-            mut self,
-            value: impl TryInto<::honig::Binary, Error: ::core::fmt::Display>,
-        ) -> Self {
-            let (value, error) = parse_unless_failed(
-                "profileImage",
-                value,
-                self.__error.take(),
-            );
-            self.__error = error;
-            if let Some(value) = value {
-                self.profile_image = Some(value);
-            }
-            self
+            self,
+            value: impl TryInto<::honig::Binary, Error: std::fmt::Display>,
+        ) -> super::optional::BasicMultipartFormBody {
+            Into::<super::optional::BasicMultipartFormBody>::into(self)
+                .profile_image(value)
         }
         pub fn addresses(
-            mut self,
-            value: impl TryInto<Vec<types::Address>, Error: ::core::fmt::Display>,
-        ) -> Self {
-            let (value, error) = parse_unless_failed(
-                "addresses",
-                value,
-                self.__error.take(),
-            );
-            self.__error = error;
-            if let Some(value) = value {
-                self.addresses = Some(value);
-            }
-            self
+            self,
+            value: impl TryInto<Vec<types::Address>, Error: std::fmt::Display>,
+        ) -> super::optional::BasicMultipartFormBody {
+            Into::<super::optional::BasicMultipartFormBody>::into(self).addresses(value)
         }
         pub fn build(
             self,
         ) -> Result<super::BasicMultipartFormBody, ::honig::BuildError> {
-            if let Some(e) = self.__error {
-                return Err(e);
-            }
-            let value = super::BasicMultipartFormBody {
-                id: self.id,
-                profile_image: self.profile_image,
-                addresses: self.addresses,
-            };
-            Ok(value)
+            Into::<super::optional::BasicMultipartFormBody>::into(self).build()
+        }
+    }
+    impl From<BasicMultipartFormBody> for super::optional::BasicMultipartFormBody {
+        fn from(_: BasicMultipartFormBody) -> Self {
+            Self(
+                Builder::start(|| Ok(super::BasicMultipartFormBody {
+                    id: None,
+                    profile_image: None,
+                    addresses: None,
+                })),
+            )
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct MultipartFormWithEncodingObjectsBody {
-        id: Option<::honig::UuidStr>,
-        alias: Option<types::MultipartFormWithEncodingObjectsBodyAlias>,
-        addresses: Option<Vec<types::Address>>,
-        profile_image: Option<::honig::Binary>,
-        __error: Option<::honig::BuildError>,
-        __state: ::core::marker::PhantomData<()>,
-    }
-    impl MultipartFormWithEncodingObjectsBody {
-        pub const fn new() -> Self {
-            Self {
-                id: None,
-                alias: None,
-                addresses: None,
-                profile_image: None,
-                __error: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for MultipartFormWithEncodingObjectsBody {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::MultipartFormWithEncodingObjectsBody {
-        pub fn builder() -> MultipartFormWithEncodingObjectsBody {
-            MultipartFormWithEncodingObjectsBody::new()
-        }
-    }
+    pub struct MultipartFormWithEncodingObjectsBody;
     impl MultipartFormWithEncodingObjectsBody {
         pub fn id(
-            mut self,
-            value: impl TryInto<::honig::UuidStr, Error: ::core::fmt::Display>,
-        ) -> Self {
-            let (value, error) = parse_unless_failed("id", value, self.__error.take());
-            self.__error = error;
-            if let Some(value) = value {
-                self.id = Some(value);
-            }
-            self
+            self,
+            value: impl TryInto<::honig::UuidStr, Error: std::fmt::Display>,
+        ) -> super::optional::MultipartFormWithEncodingObjectsBody {
+            Into::<super::optional::MultipartFormWithEncodingObjectsBody>::into(self)
+                .id(value)
         }
         pub fn alias(
-            mut self,
+            self,
             value: impl TryInto<
                 types::MultipartFormWithEncodingObjectsBodyAlias,
-                Error: ::core::fmt::Display,
+                Error: std::fmt::Display,
             >,
-        ) -> Self {
-            let (value, error) = parse_unless_failed(
-                "alias",
-                value,
-                self.__error.take(),
-            );
-            self.__error = error;
-            if let Some(value) = value {
-                self.alias = Some(value);
-            }
-            self
+        ) -> super::optional::MultipartFormWithEncodingObjectsBody {
+            Into::<super::optional::MultipartFormWithEncodingObjectsBody>::into(self)
+                .alias(value)
         }
         pub fn addresses(
-            mut self,
-            value: impl TryInto<Vec<types::Address>, Error: ::core::fmt::Display>,
-        ) -> Self {
-            let (value, error) = parse_unless_failed(
-                "addresses",
-                value,
-                self.__error.take(),
-            );
-            self.__error = error;
-            if let Some(value) = value {
-                self.addresses = Some(value);
-            }
-            self
+            self,
+            value: impl TryInto<Vec<types::Address>, Error: std::fmt::Display>,
+        ) -> super::optional::MultipartFormWithEncodingObjectsBody {
+            Into::<super::optional::MultipartFormWithEncodingObjectsBody>::into(self)
+                .addresses(value)
         }
         pub fn profile_image(
-            mut self,
-            value: impl TryInto<::honig::Binary, Error: ::core::fmt::Display>,
-        ) -> Self {
-            let (value, error) = parse_unless_failed(
-                "profileImage",
-                value,
-                self.__error.take(),
-            );
-            self.__error = error;
-            if let Some(value) = value {
-                self.profile_image = Some(value);
-            }
-            self
+            self,
+            value: impl TryInto<::honig::Binary, Error: std::fmt::Display>,
+        ) -> super::optional::MultipartFormWithEncodingObjectsBody {
+            Into::<super::optional::MultipartFormWithEncodingObjectsBody>::into(self)
+                .profile_image(value)
         }
         pub fn build(
             self,
         ) -> Result<super::MultipartFormWithEncodingObjectsBody, ::honig::BuildError> {
-            if let Some(e) = self.__error {
-                return Err(e);
-            }
-            let value = super::MultipartFormWithEncodingObjectsBody {
-                id: self.id,
-                alias: self.alias,
-                addresses: self.addresses,
-                profile_image: self.profile_image,
-            };
-            Ok(value)
+            Into::<super::optional::MultipartFormWithEncodingObjectsBody>::into(self)
+                .build()
+        }
+    }
+    impl From<MultipartFormWithEncodingObjectsBody>
+    for super::optional::MultipartFormWithEncodingObjectsBody {
+        fn from(_: MultipartFormWithEncodingObjectsBody) -> Self {
+            Self(
+                Builder::start(|| Ok(super::MultipartFormWithEncodingObjectsBody {
+                    id: None,
+                    alias: None,
+                    addresses: None,
+                    profile_image: None,
+                })),
+            )
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct MultipartFormWithMultipleFilesBody {
-        file: Option<Vec<::honig::Binary>>,
-        __state: ::core::marker::PhantomData<()>,
-    }
+    pub struct MultipartFormWithMultipleFilesBody;
     impl MultipartFormWithMultipleFilesBody {
-        pub const fn new() -> Self {
-            Self {
-                file: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for MultipartFormWithMultipleFilesBody {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::MultipartFormWithMultipleFilesBody {
-        pub fn builder() -> MultipartFormWithMultipleFilesBody {
-            MultipartFormWithMultipleFilesBody::new()
-        }
-    }
-    impl MultipartFormWithMultipleFilesBody {
-        pub fn file(mut self, value: impl Into<Vec<::honig::Binary>>) -> Self {
-            self.file = Some(value.into());
-            self
+        pub fn file(
+            self,
+            value: impl Into<Vec<::honig::Binary>>,
+        ) -> super::optional::MultipartFormWithMultipleFilesBody {
+            Into::<super::optional::MultipartFormWithMultipleFilesBody>::into(self)
+                .file(value)
         }
         #[must_use]
         pub fn build(self) -> super::MultipartFormWithMultipleFilesBody {
-            super::MultipartFormWithMultipleFilesBody {
-                file: self.file,
-            }
+            Into::<super::optional::MultipartFormWithMultipleFilesBody>::into(self)
+                .build()
+        }
+    }
+    impl From<MultipartFormWithMultipleFilesBody>
+    for super::optional::MultipartFormWithMultipleFilesBody {
+        fn from(_: MultipartFormWithMultipleFilesBody) -> Self {
+            Self(super::MultipartFormWithMultipleFilesBody {
+                file: None,
+            })
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct ServerSentEventStreamsBodyItemEvent<Data = ::honig::Unset> {
-        data: Option<String>,
-        event: Option<types::ServerSentEventStreamsBodyItemEventEvent>,
-        id: Option<String>,
-        retry: Option<types::ServerSentEventStreamsBodyItemEventRetry>,
-        __error: Option<::honig::BuildError>,
-        __state: ::core::marker::PhantomData<(Data,)>,
+    pub struct ServerSentEventStreamsBodyItemEvent<
+        Data: TryInto<String, Error: std::fmt::Display>,
+    > {
+        pub data: Data,
     }
-    impl ServerSentEventStreamsBodyItemEvent {
-        pub const fn new() -> Self {
-            Self {
-                data: None,
-                event: None,
-                id: None,
-                retry: None,
-                __error: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for ServerSentEventStreamsBodyItemEvent {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::ServerSentEventStreamsBodyItemEvent {
-        pub fn builder() -> ServerSentEventStreamsBodyItemEvent {
-            ServerSentEventStreamsBodyItemEvent::new()
-        }
-    }
-    impl<Data> ServerSentEventStreamsBodyItemEvent<Data> {
-        fn with_state<DataNext>(self) -> ServerSentEventStreamsBodyItemEvent<DataNext> {
-            ServerSentEventStreamsBodyItemEvent {
-                data: self.data,
-                event: self.event,
-                id: self.id,
-                retry: self.retry,
-                __error: self.__error,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl ServerSentEventStreamsBodyItemEvent<::honig::Unset> {
-        pub fn data(
-            mut self,
-            value: impl TryInto<String, Error: ::core::fmt::Display>,
-        ) -> ServerSentEventStreamsBodyItemEvent<::honig::Checked<String>> {
-            let (value, error) = parse_unless_failed("data", value, self.__error.take());
-            self.__error = error;
-            if let Some(value) = value {
-                self.data = Some(value);
-            }
-            self.with_state()
-        }
-    }
-    impl<Data> ServerSentEventStreamsBodyItemEvent<Data> {
+    impl<
+        Data: TryInto<String, Error: std::fmt::Display>,
+    > ServerSentEventStreamsBodyItemEvent<Data> {
         pub fn event(
-            mut self,
+            self,
             value: impl TryInto<
                 types::ServerSentEventStreamsBodyItemEventEvent,
-                Error: ::core::fmt::Display,
+                Error: std::fmt::Display,
             >,
-        ) -> Self {
-            let (value, error) = parse_unless_failed(
-                "event",
-                value,
-                self.__error.take(),
-            );
-            self.__error = error;
-            if let Some(value) = value {
-                self.event = Some(value);
-            }
-            self
+        ) -> super::optional::ServerSentEventStreamsBodyItemEvent {
+            Into::<super::optional::ServerSentEventStreamsBodyItemEvent>::into(self)
+                .event(value)
         }
         pub fn id(
-            mut self,
-            value: impl TryInto<String, Error: ::core::fmt::Display>,
-        ) -> Self {
-            let (value, error) = parse_unless_failed("id", value, self.__error.take());
-            self.__error = error;
-            if let Some(value) = value {
-                self.id = Some(value);
-            }
-            self
+            self,
+            value: impl TryInto<String, Error: std::fmt::Display>,
+        ) -> super::optional::ServerSentEventStreamsBodyItemEvent {
+            Into::<super::optional::ServerSentEventStreamsBodyItemEvent>::into(self)
+                .id(value)
         }
         pub fn retry(
-            mut self,
+            self,
             value: impl TryInto<
                 types::ServerSentEventStreamsBodyItemEventRetry,
-                Error: ::core::fmt::Display,
+                Error: std::fmt::Display,
             >,
-        ) -> Self {
-            let (value, error) = parse_unless_failed(
-                "retry",
-                value,
-                self.__error.take(),
-            );
-            self.__error = error;
-            if let Some(value) = value {
-                self.retry = Some(value);
-            }
-            self
+        ) -> super::optional::ServerSentEventStreamsBodyItemEvent {
+            Into::<super::optional::ServerSentEventStreamsBodyItemEvent>::into(self)
+                .retry(value)
         }
-    }
-    impl ServerSentEventStreamsBodyItemEvent<::honig::Checked<String>> {
         pub fn build(
             self,
         ) -> Result<super::ServerSentEventStreamsBodyItemEvent, ::honig::BuildError> {
-            if let Some(e) = self.__error {
-                return Err(e);
-            }
-            let Some(data) = self.data else {
-                return Err(
-                    ::honig::BuildError::value(::honig::Keyword::Required, String::new()),
-                );
-            };
-            let value = super::ServerSentEventStreamsBodyItemEvent {
-                data,
-                event: self.event,
-                id: self.id,
-                retry: self.retry,
-            };
-            Ok(value)
+            Into::<super::optional::ServerSentEventStreamsBodyItemEvent>::into(self)
+                .build()
+        }
+    }
+    impl<
+        Data: TryInto<String, Error: std::fmt::Display>,
+    > From<ServerSentEventStreamsBodyItemEvent<Data>>
+    for super::optional::ServerSentEventStreamsBodyItemEvent {
+        fn from(required: ServerSentEventStreamsBodyItemEvent<Data>) -> Self {
+            Self(
+                Builder::start(|| Ok(super::ServerSentEventStreamsBodyItemEvent {
+                    data: parse_field("data", required.data)?,
+                    event: None,
+                    id: None,
+                    retry: None,
+                })),
+            )
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct ServerSentEventStreamsBodyItemObject2<Data = ::honig::Unset> {
-        data: Option<types::ServerSentEventStreamsBodyItemObject2Data>,
-        event: Option<types::ServerSentEventStreamsBodyItemObject2Event>,
-        id: Option<String>,
-        retry: Option<types::ServerSentEventStreamsBodyItemObject2Retry>,
-        __error: Option<::honig::BuildError>,
-        __state: ::core::marker::PhantomData<(Data,)>,
-    }
-    impl ServerSentEventStreamsBodyItemObject2 {
-        pub const fn new() -> Self {
-            Self {
-                data: None,
-                event: None,
-                id: None,
-                retry: None,
-                __error: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for ServerSentEventStreamsBodyItemObject2 {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::ServerSentEventStreamsBodyItemObject2 {
-        pub fn builder() -> ServerSentEventStreamsBodyItemObject2 {
-            ServerSentEventStreamsBodyItemObject2::new()
-        }
-    }
-    impl<Data> ServerSentEventStreamsBodyItemObject2<Data> {
-        fn with_state<DataNext>(
-            self,
-        ) -> ServerSentEventStreamsBodyItemObject2<DataNext> {
-            ServerSentEventStreamsBodyItemObject2 {
-                data: self.data,
-                event: self.event,
-                id: self.id,
-                retry: self.retry,
-                __error: self.__error,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl ServerSentEventStreamsBodyItemObject2<::honig::Unset> {
-        pub fn data(
-            mut self,
-            value: impl TryInto<
+    pub struct ServerSentEventStreamsBodyItemObject2<
+        Data: TryInto<
                 types::ServerSentEventStreamsBodyItemObject2Data,
-                Error: ::core::fmt::Display,
+                Error: std::fmt::Display,
             >,
-        ) -> ServerSentEventStreamsBodyItemObject2<
-            ::honig::Checked<types::ServerSentEventStreamsBodyItemObject2Data>,
-        > {
-            let (value, error) = parse_unless_failed("data", value, self.__error.take());
-            self.__error = error;
-            if let Some(value) = value {
-                self.data = Some(value);
-            }
-            self.with_state()
-        }
+    > {
+        pub data: Data,
     }
-    impl<Data> ServerSentEventStreamsBodyItemObject2<Data> {
+    impl<
+        Data: TryInto<
+                types::ServerSentEventStreamsBodyItemObject2Data,
+                Error: std::fmt::Display,
+            >,
+    > ServerSentEventStreamsBodyItemObject2<Data> {
         pub fn event(
-            mut self,
+            self,
             value: impl TryInto<
                 types::ServerSentEventStreamsBodyItemObject2Event,
-                Error: ::core::fmt::Display,
+                Error: std::fmt::Display,
             >,
-        ) -> Self {
-            let (value, error) = parse_unless_failed(
-                "event",
-                value,
-                self.__error.take(),
-            );
-            self.__error = error;
-            if let Some(value) = value {
-                self.event = Some(value);
-            }
-            self
+        ) -> super::optional::ServerSentEventStreamsBodyItemObject2 {
+            Into::<super::optional::ServerSentEventStreamsBodyItemObject2>::into(self)
+                .event(value)
         }
         pub fn id(
-            mut self,
-            value: impl TryInto<String, Error: ::core::fmt::Display>,
-        ) -> Self {
-            let (value, error) = parse_unless_failed("id", value, self.__error.take());
-            self.__error = error;
-            if let Some(value) = value {
-                self.id = Some(value);
-            }
-            self
+            self,
+            value: impl TryInto<String, Error: std::fmt::Display>,
+        ) -> super::optional::ServerSentEventStreamsBodyItemObject2 {
+            Into::<super::optional::ServerSentEventStreamsBodyItemObject2>::into(self)
+                .id(value)
         }
         pub fn retry(
-            mut self,
+            self,
             value: impl TryInto<
                 types::ServerSentEventStreamsBodyItemObject2Retry,
-                Error: ::core::fmt::Display,
+                Error: std::fmt::Display,
             >,
-        ) -> Self {
-            let (value, error) = parse_unless_failed(
-                "retry",
-                value,
-                self.__error.take(),
-            );
-            self.__error = error;
-            if let Some(value) = value {
-                self.retry = Some(value);
-            }
-            self
+        ) -> super::optional::ServerSentEventStreamsBodyItemObject2 {
+            Into::<super::optional::ServerSentEventStreamsBodyItemObject2>::into(self)
+                .retry(value)
         }
-    }
-    impl ServerSentEventStreamsBodyItemObject2<
-        ::honig::Checked<types::ServerSentEventStreamsBodyItemObject2Data>,
-    > {
         pub fn build(
             self,
         ) -> Result<super::ServerSentEventStreamsBodyItemObject2, ::honig::BuildError> {
-            if let Some(e) = self.__error {
-                return Err(e);
-            }
-            let Some(data) = self.data else {
-                return Err(
-                    ::honig::BuildError::value(::honig::Keyword::Required, String::new()),
-                );
-            };
-            let value = super::ServerSentEventStreamsBodyItemObject2 {
-                data,
-                event: self.event,
-                id: self.id,
-                retry: self.retry,
-            };
-            Ok(value)
+            Into::<super::optional::ServerSentEventStreamsBodyItemObject2>::into(self)
+                .build()
+        }
+    }
+    impl<
+        Data: TryInto<
+                types::ServerSentEventStreamsBodyItemObject2Data,
+                Error: std::fmt::Display,
+            >,
+    > From<ServerSentEventStreamsBodyItemObject2<Data>>
+    for super::optional::ServerSentEventStreamsBodyItemObject2 {
+        fn from(required: ServerSentEventStreamsBodyItemObject2<Data>) -> Self {
+            Self(
+                Builder::start(|| Ok(super::ServerSentEventStreamsBodyItemObject2 {
+                    data: parse_field("data", required.data)?,
+                    event: None,
+                    id: None,
+                    retry: None,
+                })),
+            )
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct ServerSentEventStreamsBodyItemObject1<Data = ::honig::Unset> {
-        data: Option<types::ServerSentEventStreamsBodyItemObject1Data>,
-        event: Option<types::ServerSentEventStreamsBodyItemObject1Event>,
-        id: Option<String>,
-        retry: Option<types::ServerSentEventStreamsBodyItemObject1Retry>,
-        __error: Option<::honig::BuildError>,
-        __state: ::core::marker::PhantomData<(Data,)>,
-    }
-    impl ServerSentEventStreamsBodyItemObject1 {
-        pub const fn new() -> Self {
-            Self {
-                data: None,
-                event: None,
-                id: None,
-                retry: None,
-                __error: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for ServerSentEventStreamsBodyItemObject1 {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::ServerSentEventStreamsBodyItemObject1 {
-        pub fn builder() -> ServerSentEventStreamsBodyItemObject1 {
-            ServerSentEventStreamsBodyItemObject1::new()
-        }
-    }
-    impl<Data> ServerSentEventStreamsBodyItemObject1<Data> {
-        fn with_state<DataNext>(
-            self,
-        ) -> ServerSentEventStreamsBodyItemObject1<DataNext> {
-            ServerSentEventStreamsBodyItemObject1 {
-                data: self.data,
-                event: self.event,
-                id: self.id,
-                retry: self.retry,
-                __error: self.__error,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl ServerSentEventStreamsBodyItemObject1<::honig::Unset> {
-        pub fn data(
-            mut self,
-            value: impl TryInto<
+    pub struct ServerSentEventStreamsBodyItemObject1<
+        Data: TryInto<
                 types::ServerSentEventStreamsBodyItemObject1Data,
-                Error: ::core::fmt::Display,
+                Error: std::fmt::Display,
             >,
-        ) -> ServerSentEventStreamsBodyItemObject1<
-            ::honig::Checked<types::ServerSentEventStreamsBodyItemObject1Data>,
-        > {
-            let (value, error) = parse_unless_failed("data", value, self.__error.take());
-            self.__error = error;
-            if let Some(value) = value {
-                self.data = Some(value);
-            }
-            self.with_state()
-        }
+    > {
+        pub data: Data,
     }
-    impl<Data> ServerSentEventStreamsBodyItemObject1<Data> {
+    impl<
+        Data: TryInto<
+                types::ServerSentEventStreamsBodyItemObject1Data,
+                Error: std::fmt::Display,
+            >,
+    > ServerSentEventStreamsBodyItemObject1<Data> {
         pub fn event(
-            mut self,
+            self,
             value: impl TryInto<
                 types::ServerSentEventStreamsBodyItemObject1Event,
-                Error: ::core::fmt::Display,
+                Error: std::fmt::Display,
             >,
-        ) -> Self {
-            let (value, error) = parse_unless_failed(
-                "event",
-                value,
-                self.__error.take(),
-            );
-            self.__error = error;
-            if let Some(value) = value {
-                self.event = Some(value);
-            }
-            self
+        ) -> super::optional::ServerSentEventStreamsBodyItemObject1 {
+            Into::<super::optional::ServerSentEventStreamsBodyItemObject1>::into(self)
+                .event(value)
         }
         pub fn id(
-            mut self,
-            value: impl TryInto<String, Error: ::core::fmt::Display>,
-        ) -> Self {
-            let (value, error) = parse_unless_failed("id", value, self.__error.take());
-            self.__error = error;
-            if let Some(value) = value {
-                self.id = Some(value);
-            }
-            self
+            self,
+            value: impl TryInto<String, Error: std::fmt::Display>,
+        ) -> super::optional::ServerSentEventStreamsBodyItemObject1 {
+            Into::<super::optional::ServerSentEventStreamsBodyItemObject1>::into(self)
+                .id(value)
         }
         pub fn retry(
-            mut self,
+            self,
             value: impl TryInto<
                 types::ServerSentEventStreamsBodyItemObject1Retry,
-                Error: ::core::fmt::Display,
+                Error: std::fmt::Display,
             >,
-        ) -> Self {
-            let (value, error) = parse_unless_failed(
-                "retry",
-                value,
-                self.__error.take(),
-            );
-            self.__error = error;
-            if let Some(value) = value {
-                self.retry = Some(value);
-            }
-            self
+        ) -> super::optional::ServerSentEventStreamsBodyItemObject1 {
+            Into::<super::optional::ServerSentEventStreamsBodyItemObject1>::into(self)
+                .retry(value)
         }
-    }
-    impl ServerSentEventStreamsBodyItemObject1<
-        ::honig::Checked<types::ServerSentEventStreamsBodyItemObject1Data>,
-    > {
         pub fn build(
             self,
         ) -> Result<super::ServerSentEventStreamsBodyItemObject1, ::honig::BuildError> {
-            if let Some(e) = self.__error {
-                return Err(e);
-            }
-            let Some(data) = self.data else {
-                return Err(
-                    ::honig::BuildError::value(::honig::Keyword::Required, String::new()),
-                );
-            };
-            let value = super::ServerSentEventStreamsBodyItemObject1 {
-                data,
-                event: self.event,
-                id: self.id,
-                retry: self.retry,
-            };
-            Ok(value)
+            Into::<super::optional::ServerSentEventStreamsBodyItemObject1>::into(self)
+                .build()
+        }
+    }
+    impl<
+        Data: TryInto<
+                types::ServerSentEventStreamsBodyItemObject1Data,
+                Error: std::fmt::Display,
+            >,
+    > From<ServerSentEventStreamsBodyItemObject1<Data>>
+    for super::optional::ServerSentEventStreamsBodyItemObject1 {
+        fn from(required: ServerSentEventStreamsBodyItemObject1<Data>) -> Self {
+            Self(
+                Builder::start(|| Ok(super::ServerSentEventStreamsBodyItemObject1 {
+                    data: parse_field("data", required.data)?,
+                    event: None,
+                    id: None,
+                    retry: None,
+                })),
+            )
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct ServerSentEventStreamsBodyItemObject1Data2Content<Foo = ::honig::Unset> {
-        foo: Option<i64>,
-        __state: ::core::marker::PhantomData<(Foo,)>,
+    pub struct ServerSentEventStreamsBodyItemObject1Data2Content<Foo: Into<i64>> {
+        pub foo: Foo,
     }
-    impl ServerSentEventStreamsBodyItemObject1Data2Content {
-        pub const fn new() -> Self {
-            Self {
-                foo: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for ServerSentEventStreamsBodyItemObject1Data2Content {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::ServerSentEventStreamsBodyItemObject1Data2Content {
-        pub fn builder() -> ServerSentEventStreamsBodyItemObject1Data2Content {
-            ServerSentEventStreamsBodyItemObject1Data2Content::new()
-        }
-    }
-    impl<Foo> ServerSentEventStreamsBodyItemObject1Data2Content<Foo> {
-        fn with_state<FooNext>(
-            self,
-        ) -> ServerSentEventStreamsBodyItemObject1Data2Content<FooNext> {
-            ServerSentEventStreamsBodyItemObject1Data2Content {
-                foo: self.foo,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl ServerSentEventStreamsBodyItemObject1Data2Content<::honig::Unset> {
-        pub fn foo(
-            mut self,
-            value: impl Into<i64>,
-        ) -> ServerSentEventStreamsBodyItemObject1Data2Content<::honig::Set<i64>> {
-            self.foo = Some(value.into());
-            self.with_state()
-        }
-    }
-    impl ServerSentEventStreamsBodyItemObject1Data2Content<::honig::Set<i64>> {
+    impl<Foo: Into<i64>> ServerSentEventStreamsBodyItemObject1Data2Content<Foo> {
         #[must_use]
         pub fn build(self) -> super::ServerSentEventStreamsBodyItemObject1Data2Content {
             super::ServerSentEventStreamsBodyItemObject1Data2Content {
-                foo: set_value(self.foo),
+                foo: self.foo.into(),
             }
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct ServerSentEventStreamsBodyItemAllOf1OneOf2Object {
-        event: Option<types::ServerSentEventStreamsBodyItemAllOf1OneOf2ObjectEvent>,
-        __state: ::core::marker::PhantomData<()>,
-    }
-    impl ServerSentEventStreamsBodyItemAllOf1OneOf2Object {
-        pub const fn new() -> Self {
-            Self {
-                event: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for ServerSentEventStreamsBodyItemAllOf1OneOf2Object {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::ServerSentEventStreamsBodyItemAllOf1OneOf2Object {
-        pub fn builder() -> ServerSentEventStreamsBodyItemAllOf1OneOf2Object {
-            ServerSentEventStreamsBodyItemAllOf1OneOf2Object::new()
-        }
-    }
+    pub struct ServerSentEventStreamsBodyItemAllOf1OneOf2Object;
     impl ServerSentEventStreamsBodyItemAllOf1OneOf2Object {
         pub fn event(
-            mut self,
+            self,
             value: impl Into<
                 types::ServerSentEventStreamsBodyItemAllOf1OneOf2ObjectEvent,
             >,
-        ) -> Self {
-            self.event = Some(value.into());
-            self
+        ) -> super::optional::ServerSentEventStreamsBodyItemAllOf1OneOf2Object {
+            Into::<
+                super::optional::ServerSentEventStreamsBodyItemAllOf1OneOf2Object,
+            >::into(self)
+                .event(value)
         }
         #[must_use]
         pub fn build(self) -> super::ServerSentEventStreamsBodyItemAllOf1OneOf2Object {
-            super::ServerSentEventStreamsBodyItemAllOf1OneOf2Object {
-                event: self.event,
+            Into::<
+                super::optional::ServerSentEventStreamsBodyItemAllOf1OneOf2Object,
+            >::into(self)
+                .build()
+        }
+    }
+    impl From<ServerSentEventStreamsBodyItemAllOf1OneOf2Object>
+    for super::optional::ServerSentEventStreamsBodyItemAllOf1OneOf2Object {
+        fn from(_: ServerSentEventStreamsBodyItemAllOf1OneOf2Object) -> Self {
+            Self(super::ServerSentEventStreamsBodyItemAllOf1OneOf2Object {
+                event: None,
                 additional_properties: std::collections::BTreeMap::new(),
-            }
+            })
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct ServerSentEventStreamsBodyItemAllOf1OneOf1Object {
-        event: Option<types::ServerSentEventStreamsBodyItemAllOf1OneOf1ObjectEvent>,
-        data: Option<types::ServerSentEventStreamsBodyItemAllOf1OneOf1ObjectData>,
-        __error: Option<::honig::BuildError>,
-        __state: ::core::marker::PhantomData<()>,
-    }
-    impl ServerSentEventStreamsBodyItemAllOf1OneOf1Object {
-        pub const fn new() -> Self {
-            Self {
-                event: None,
-                data: None,
-                __error: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for ServerSentEventStreamsBodyItemAllOf1OneOf1Object {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::ServerSentEventStreamsBodyItemAllOf1OneOf1Object {
-        pub fn builder() -> ServerSentEventStreamsBodyItemAllOf1OneOf1Object {
-            ServerSentEventStreamsBodyItemAllOf1OneOf1Object::new()
-        }
-    }
+    pub struct ServerSentEventStreamsBodyItemAllOf1OneOf1Object;
     impl ServerSentEventStreamsBodyItemAllOf1OneOf1Object {
         pub fn event(
-            mut self,
+            self,
             value: impl TryInto<
                 types::ServerSentEventStreamsBodyItemAllOf1OneOf1ObjectEvent,
-                Error: ::core::fmt::Display,
+                Error: std::fmt::Display,
             >,
-        ) -> Self {
-            let (value, error) = parse_unless_failed(
-                "event",
-                value,
-                self.__error.take(),
-            );
-            self.__error = error;
-            if let Some(value) = value {
-                self.event = Some(value);
-            }
-            self
+        ) -> super::optional::ServerSentEventStreamsBodyItemAllOf1OneOf1Object {
+            Into::<
+                super::optional::ServerSentEventStreamsBodyItemAllOf1OneOf1Object,
+            >::into(self)
+                .event(value)
         }
         pub fn data(
-            mut self,
+            self,
             value: impl TryInto<
                 types::ServerSentEventStreamsBodyItemAllOf1OneOf1ObjectData,
-                Error: ::core::fmt::Display,
+                Error: std::fmt::Display,
             >,
-        ) -> Self {
-            let (value, error) = parse_unless_failed("data", value, self.__error.take());
-            self.__error = error;
-            if let Some(value) = value {
-                self.data = Some(value);
-            }
-            self
+        ) -> super::optional::ServerSentEventStreamsBodyItemAllOf1OneOf1Object {
+            Into::<
+                super::optional::ServerSentEventStreamsBodyItemAllOf1OneOf1Object,
+            >::into(self)
+                .data(value)
         }
         pub fn build(
             self,
@@ -2867,43 +2002,585 @@ pub mod builders {
             super::ServerSentEventStreamsBodyItemAllOf1OneOf1Object,
             ::honig::BuildError,
         > {
-            if let Some(e) = self.__error {
-                return Err(e);
-            }
-            let value = super::ServerSentEventStreamsBodyItemAllOf1OneOf1Object {
-                event: self.event,
-                data: self.data,
-                additional_properties: std::collections::BTreeMap::new(),
-            };
-            Ok(value)
+            Into::<
+                super::optional::ServerSentEventStreamsBodyItemAllOf1OneOf1Object,
+            >::into(self)
+                .build()
+        }
+    }
+    impl From<ServerSentEventStreamsBodyItemAllOf1OneOf1Object>
+    for super::optional::ServerSentEventStreamsBodyItemAllOf1OneOf1Object {
+        fn from(_: ServerSentEventStreamsBodyItemAllOf1OneOf1Object) -> Self {
+            Self(
+                Builder::start(|| Ok(super::ServerSentEventStreamsBodyItemAllOf1OneOf1Object {
+                    event: None,
+                    data: None,
+                    additional_properties: std::collections::BTreeMap::new(),
+                })),
+            )
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct ServerSentEventStreamsBodyItemAllOf1OneOf0Object {
-        event: Option<types::ServerSentEventStreamsBodyItemAllOf1OneOf0ObjectEvent>,
-        data: Option<types::ServerSentEventStreamsBodyItemAllOf1OneOf0ObjectData>,
-        __state: ::core::marker::PhantomData<()>,
-    }
+    pub struct ServerSentEventStreamsBodyItemAllOf1OneOf0Object;
     impl ServerSentEventStreamsBodyItemAllOf1OneOf0Object {
-        pub const fn new() -> Self {
-            Self {
+        pub fn event(
+            self,
+            value: impl Into<
+                types::ServerSentEventStreamsBodyItemAllOf1OneOf0ObjectEvent,
+            >,
+        ) -> super::optional::ServerSentEventStreamsBodyItemAllOf1OneOf0Object {
+            Into::<
+                super::optional::ServerSentEventStreamsBodyItemAllOf1OneOf0Object,
+            >::into(self)
+                .event(value)
+        }
+        pub fn data(
+            self,
+            value: impl Into<types::ServerSentEventStreamsBodyItemAllOf1OneOf0ObjectData>,
+        ) -> super::optional::ServerSentEventStreamsBodyItemAllOf1OneOf0Object {
+            Into::<
+                super::optional::ServerSentEventStreamsBodyItemAllOf1OneOf0Object,
+            >::into(self)
+                .data(value)
+        }
+        #[must_use]
+        pub fn build(self) -> super::ServerSentEventStreamsBodyItemAllOf1OneOf0Object {
+            Into::<
+                super::optional::ServerSentEventStreamsBodyItemAllOf1OneOf0Object,
+            >::into(self)
+                .build()
+        }
+    }
+    impl From<ServerSentEventStreamsBodyItemAllOf1OneOf0Object>
+    for super::optional::ServerSentEventStreamsBodyItemAllOf1OneOf0Object {
+        fn from(_: ServerSentEventStreamsBodyItemAllOf1OneOf0Object) -> Self {
+            Self(super::ServerSentEventStreamsBodyItemAllOf1OneOf0Object {
                 event: None,
                 data: None,
-                __state: ::core::marker::PhantomData,
+                additional_properties: std::collections::BTreeMap::new(),
+            })
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct ServerSentEventStreamsBodyItemAllOf1OneOf0ObjectDataContent<
+        Foo: Into<i64>,
+    > {
+        pub foo: Foo,
+    }
+    impl<
+        Foo: Into<i64>,
+    > ServerSentEventStreamsBodyItemAllOf1OneOf0ObjectDataContent<Foo> {
+        #[must_use]
+        pub fn build(
+            self,
+        ) -> super::ServerSentEventStreamsBodyItemAllOf1OneOf0ObjectDataContent {
+            super::ServerSentEventStreamsBodyItemAllOf1OneOf0ObjectDataContent {
+                foo: self.foo.into(),
+                additional_properties: std::collections::BTreeMap::new(),
             }
         }
     }
-    impl Default for ServerSentEventStreamsBodyItemAllOf1OneOf0Object {
-        fn default() -> Self {
-            Self::new()
+}
+pub mod optional {
+    use ::honig::__private::Builder;
+    use super::super::types;
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct Address(pub(super) super::Address);
+    impl Address {
+        pub fn street(mut self, value: impl Into<String>) -> Self {
+            self.0.street = Some(value.into());
+            self
+        }
+        pub fn city(mut self, value: impl Into<String>) -> Self {
+            self.0.city = Some(value.into());
+            self
+        }
+        #[must_use]
+        pub fn build(self) -> super::Address {
+            self.0
         }
     }
-    impl super::ServerSentEventStreamsBodyItemAllOf1OneOf0Object {
-        pub fn builder() -> ServerSentEventStreamsBodyItemAllOf1OneOf0Object {
-            ServerSentEventStreamsBodyItemAllOf1OneOf0Object::new()
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct FormData(pub(super) Builder<super::FormData>);
+    impl FormData {
+        pub fn code(
+            self,
+            value: impl TryInto<types::FormDataCodeChecked, Error: std::fmt::Display>,
+        ) -> Self {
+            Self(self.0.set("code", value, |built, value| built.code = Some(value)))
+        }
+        pub fn count(self, value: impl TryInto<i64, Error: std::fmt::Display>) -> Self {
+            Self(self.0.set("count", value, |built, value| built.count = Some(value)))
+        }
+        pub fn extra(
+            self,
+            value: impl TryInto<types::FormDataExtra, Error: std::fmt::Display>,
+        ) -> Self {
+            Self(self.0.set("extra", value, |built, value| built.extra = Some(value)))
+        }
+        pub fn build(self) -> Result<super::FormData, ::honig::BuildError> {
+            self.0.build()
         }
     }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct Product(pub(super) super::Product);
+    impl Product {
+        pub fn name(mut self, value: impl Into<String>) -> Self {
+            self.0.name = Some(value.into());
+            self
+        }
+        pub fn product_type(mut self, value: impl Into<String>) -> Self {
+            self.0.product_type = Some(value.into());
+            self
+        }
+        pub fn color(mut self, value: impl Into<String>) -> Self {
+            self.0.color = Some(value.into());
+            self
+        }
+        pub fn material(mut self, value: impl Into<String>) -> Self {
+            self.0.material = Some(value.into());
+            self
+        }
+        pub fn brand(mut self, value: impl Into<String>) -> Self {
+            self.0.brand = Some(value.into());
+            self
+        }
+        #[must_use]
+        pub fn build(self) -> super::Product {
+            self.0
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct LogEntry(pub(super) Builder<super::LogEntry>);
+    impl LogEntry {
+        pub fn timestamp(
+            self,
+            value: impl TryInto<::honig::DateTimeStr, Error: std::fmt::Display>,
+        ) -> Self {
+            Self(
+                self
+                    .0
+                    .set(
+                        "timestamp",
+                        value,
+                        |built, value| built.timestamp = Some(value),
+                    ),
+            )
+        }
+        pub fn level(
+            self,
+            value: impl TryInto<types::LogEntryLevel, Error: std::fmt::Display>,
+        ) -> Self {
+            Self(self.0.set("level", value, |built, value| built.level = Some(value)))
+        }
+        pub fn message(
+            self,
+            value: impl TryInto<String, Error: std::fmt::Display>,
+        ) -> Self {
+            Self(
+                self.0.set("message", value, |built, value| built.message = Some(value)),
+            )
+        }
+        pub fn build(self) -> Result<super::LogEntry, ::honig::BuildError> {
+            self.0.build()
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct Event(pub(super) Builder<super::Event>);
+    impl Event {
+        pub fn event(
+            self,
+            value: impl TryInto<String, Error: std::fmt::Display>,
+        ) -> Self {
+            Self(self.0.set("event", value, |built, value| built.event = Some(value)))
+        }
+        pub fn id(self, value: impl TryInto<String, Error: std::fmt::Display>) -> Self {
+            Self(self.0.set("id", value, |built, value| built.id = Some(value)))
+        }
+        pub fn retry(
+            self,
+            value: impl TryInto<types::EventRetry, Error: std::fmt::Display>,
+        ) -> Self {
+            Self(self.0.set("retry", value, |built, value| built.retry = Some(value)))
+        }
+        pub fn build(self) -> Result<super::Event, ::honig::BuildError> {
+            self.0.build()
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct FormDataExtra(pub(super) super::FormDataExtra);
+    impl FormDataExtra {
+        pub fn info(mut self, value: impl Into<String>) -> Self {
+            self.0.info = Some(value.into());
+            self
+        }
+        #[must_use]
+        pub fn build(self) -> super::FormDataExtra {
+            self.0
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct CollectionLinksLinksetItem(
+        pub(super) Builder<super::CollectionLinksLinksetItem>,
+    );
+    impl CollectionLinksLinksetItem {
+        pub fn anchor(
+            self,
+            value: impl TryInto<::honig::url::Url, Error: std::fmt::Display>,
+        ) -> Self {
+            Self(self.0.set("anchor", value, |built, value| built.anchor = Some(value)))
+        }
+        pub fn build(
+            self,
+        ) -> Result<super::CollectionLinksLinksetItem, ::honig::BuildError> {
+            self.0.build()
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct ParameterExamplesCookie(
+        pub(super) Builder<super::ParameterExamplesCookie>,
+    );
+    impl ParameterExamplesCookie {
+        pub fn greeting(
+            self,
+            value: impl TryInto<String, Error: std::fmt::Display>,
+        ) -> Self {
+            Self(
+                self
+                    .0
+                    .set("greeting", value, |built, value| built.greeting = Some(value)),
+            )
+        }
+        pub fn code(
+            self,
+            value: impl TryInto<
+                types::ParameterExamplesCookieCode,
+                Error: std::fmt::Display,
+            >,
+        ) -> Self {
+            Self(self.0.set("code", value, |built, value| built.code = Some(value)))
+        }
+        pub fn build(
+            self,
+        ) -> Result<super::ParameterExamplesCookie, ::honig::BuildError> {
+            self.0.build()
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct QuerystringFormMetadata(pub(super) super::QuerystringFormMetadata);
+    impl QuerystringFormMetadata {
+        pub fn foo(mut self, value: impl Into<String>) -> Self {
+            self.0.foo = Some(value.into());
+            self
+        }
+        pub fn bar(mut self, value: impl Into<bool>) -> Self {
+            self.0.bar = Some(value.into());
+            self
+        }
+        #[must_use]
+        pub fn build(self) -> super::QuerystringFormMetadata {
+            self.0
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct QuerystringJsonJson(pub(super) super::QuerystringJsonJson);
+    impl QuerystringJsonJson {
+        pub fn numbers(mut self, value: impl Into<Vec<i64>>) -> Self {
+            self.0.numbers = Some(value.into());
+            self
+        }
+        pub fn flag(mut self, value: impl Into<bool>) -> Self {
+            self.0.flag = ::honig::Nullable::Value(value.into());
+            self
+        }
+        #[must_use]
+        pub fn build(self) -> super::QuerystringJsonJson {
+            self.0
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct BasicMultipartFormBody(pub(super) Builder<super::BasicMultipartFormBody>);
+    impl BasicMultipartFormBody {
+        pub fn id(
+            self,
+            value: impl TryInto<::honig::UuidStr, Error: std::fmt::Display>,
+        ) -> Self {
+            Self(self.0.set("id", value, |built, value| built.id = Some(value)))
+        }
+        pub fn profile_image(
+            self,
+            value: impl TryInto<::honig::Binary, Error: std::fmt::Display>,
+        ) -> Self {
+            Self(
+                self
+                    .0
+                    .set(
+                        "profileImage",
+                        value,
+                        |built, value| built.profile_image = Some(value),
+                    ),
+            )
+        }
+        pub fn addresses(
+            self,
+            value: impl TryInto<Vec<types::Address>, Error: std::fmt::Display>,
+        ) -> Self {
+            Self(
+                self
+                    .0
+                    .set(
+                        "addresses",
+                        value,
+                        |built, value| built.addresses = Some(value),
+                    ),
+            )
+        }
+        pub fn build(
+            self,
+        ) -> Result<super::BasicMultipartFormBody, ::honig::BuildError> {
+            self.0.build()
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct MultipartFormWithEncodingObjectsBody(
+        pub(super) Builder<super::MultipartFormWithEncodingObjectsBody>,
+    );
+    impl MultipartFormWithEncodingObjectsBody {
+        pub fn id(
+            self,
+            value: impl TryInto<::honig::UuidStr, Error: std::fmt::Display>,
+        ) -> Self {
+            Self(self.0.set("id", value, |built, value| built.id = Some(value)))
+        }
+        pub fn alias(
+            self,
+            value: impl TryInto<
+                types::MultipartFormWithEncodingObjectsBodyAlias,
+                Error: std::fmt::Display,
+            >,
+        ) -> Self {
+            Self(self.0.set("alias", value, |built, value| built.alias = Some(value)))
+        }
+        pub fn addresses(
+            self,
+            value: impl TryInto<Vec<types::Address>, Error: std::fmt::Display>,
+        ) -> Self {
+            Self(
+                self
+                    .0
+                    .set(
+                        "addresses",
+                        value,
+                        |built, value| built.addresses = Some(value),
+                    ),
+            )
+        }
+        pub fn profile_image(
+            self,
+            value: impl TryInto<::honig::Binary, Error: std::fmt::Display>,
+        ) -> Self {
+            Self(
+                self
+                    .0
+                    .set(
+                        "profileImage",
+                        value,
+                        |built, value| built.profile_image = Some(value),
+                    ),
+            )
+        }
+        pub fn build(
+            self,
+        ) -> Result<super::MultipartFormWithEncodingObjectsBody, ::honig::BuildError> {
+            self.0.build()
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct MultipartFormWithMultipleFilesBody(
+        pub(super) super::MultipartFormWithMultipleFilesBody,
+    );
+    impl MultipartFormWithMultipleFilesBody {
+        pub fn file(mut self, value: impl Into<Vec<::honig::Binary>>) -> Self {
+            self.0.file = Some(value.into());
+            self
+        }
+        #[must_use]
+        pub fn build(self) -> super::MultipartFormWithMultipleFilesBody {
+            self.0
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct ServerSentEventStreamsBodyItemEvent(
+        pub(super) Builder<super::ServerSentEventStreamsBodyItemEvent>,
+    );
+    impl ServerSentEventStreamsBodyItemEvent {
+        pub fn event(
+            self,
+            value: impl TryInto<
+                types::ServerSentEventStreamsBodyItemEventEvent,
+                Error: std::fmt::Display,
+            >,
+        ) -> Self {
+            Self(self.0.set("event", value, |built, value| built.event = Some(value)))
+        }
+        pub fn id(self, value: impl TryInto<String, Error: std::fmt::Display>) -> Self {
+            Self(self.0.set("id", value, |built, value| built.id = Some(value)))
+        }
+        pub fn retry(
+            self,
+            value: impl TryInto<
+                types::ServerSentEventStreamsBodyItemEventRetry,
+                Error: std::fmt::Display,
+            >,
+        ) -> Self {
+            Self(self.0.set("retry", value, |built, value| built.retry = Some(value)))
+        }
+        pub fn build(
+            self,
+        ) -> Result<super::ServerSentEventStreamsBodyItemEvent, ::honig::BuildError> {
+            self.0.build()
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct ServerSentEventStreamsBodyItemObject2(
+        pub(super) Builder<super::ServerSentEventStreamsBodyItemObject2>,
+    );
+    impl ServerSentEventStreamsBodyItemObject2 {
+        pub fn event(
+            self,
+            value: impl TryInto<
+                types::ServerSentEventStreamsBodyItemObject2Event,
+                Error: std::fmt::Display,
+            >,
+        ) -> Self {
+            Self(self.0.set("event", value, |built, value| built.event = Some(value)))
+        }
+        pub fn id(self, value: impl TryInto<String, Error: std::fmt::Display>) -> Self {
+            Self(self.0.set("id", value, |built, value| built.id = Some(value)))
+        }
+        pub fn retry(
+            self,
+            value: impl TryInto<
+                types::ServerSentEventStreamsBodyItemObject2Retry,
+                Error: std::fmt::Display,
+            >,
+        ) -> Self {
+            Self(self.0.set("retry", value, |built, value| built.retry = Some(value)))
+        }
+        pub fn build(
+            self,
+        ) -> Result<super::ServerSentEventStreamsBodyItemObject2, ::honig::BuildError> {
+            self.0.build()
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct ServerSentEventStreamsBodyItemObject1(
+        pub(super) Builder<super::ServerSentEventStreamsBodyItemObject1>,
+    );
+    impl ServerSentEventStreamsBodyItemObject1 {
+        pub fn event(
+            self,
+            value: impl TryInto<
+                types::ServerSentEventStreamsBodyItemObject1Event,
+                Error: std::fmt::Display,
+            >,
+        ) -> Self {
+            Self(self.0.set("event", value, |built, value| built.event = Some(value)))
+        }
+        pub fn id(self, value: impl TryInto<String, Error: std::fmt::Display>) -> Self {
+            Self(self.0.set("id", value, |built, value| built.id = Some(value)))
+        }
+        pub fn retry(
+            self,
+            value: impl TryInto<
+                types::ServerSentEventStreamsBodyItemObject1Retry,
+                Error: std::fmt::Display,
+            >,
+        ) -> Self {
+            Self(self.0.set("retry", value, |built, value| built.retry = Some(value)))
+        }
+        pub fn build(
+            self,
+        ) -> Result<super::ServerSentEventStreamsBodyItemObject1, ::honig::BuildError> {
+            self.0.build()
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct ServerSentEventStreamsBodyItemAllOf1OneOf2Object(
+        pub(super) super::ServerSentEventStreamsBodyItemAllOf1OneOf2Object,
+    );
+    impl ServerSentEventStreamsBodyItemAllOf1OneOf2Object {
+        pub fn event(
+            mut self,
+            value: impl Into<
+                types::ServerSentEventStreamsBodyItemAllOf1OneOf2ObjectEvent,
+            >,
+        ) -> Self {
+            self.0.event = Some(value.into());
+            self
+        }
+        #[must_use]
+        pub fn build(self) -> super::ServerSentEventStreamsBodyItemAllOf1OneOf2Object {
+            self.0
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct ServerSentEventStreamsBodyItemAllOf1OneOf1Object(
+        pub(super) Builder<super::ServerSentEventStreamsBodyItemAllOf1OneOf1Object>,
+    );
+    impl ServerSentEventStreamsBodyItemAllOf1OneOf1Object {
+        pub fn event(
+            self,
+            value: impl TryInto<
+                types::ServerSentEventStreamsBodyItemAllOf1OneOf1ObjectEvent,
+                Error: std::fmt::Display,
+            >,
+        ) -> Self {
+            Self(self.0.set("event", value, |built, value| built.event = Some(value)))
+        }
+        pub fn data(
+            self,
+            value: impl TryInto<
+                types::ServerSentEventStreamsBodyItemAllOf1OneOf1ObjectData,
+                Error: std::fmt::Display,
+            >,
+        ) -> Self {
+            Self(self.0.set("data", value, |built, value| built.data = Some(value)))
+        }
+        pub fn build(
+            self,
+        ) -> Result<
+            super::ServerSentEventStreamsBodyItemAllOf1OneOf1Object,
+            ::honig::BuildError,
+        > {
+            self.0.build()
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct ServerSentEventStreamsBodyItemAllOf1OneOf0Object(
+        pub(super) super::ServerSentEventStreamsBodyItemAllOf1OneOf0Object,
+    );
     impl ServerSentEventStreamsBodyItemAllOf1OneOf0Object {
         pub fn event(
             mut self,
@@ -2911,81 +2588,19 @@ pub mod builders {
                 types::ServerSentEventStreamsBodyItemAllOf1OneOf0ObjectEvent,
             >,
         ) -> Self {
-            self.event = Some(value.into());
+            self.0.event = Some(value.into());
             self
         }
         pub fn data(
             mut self,
             value: impl Into<types::ServerSentEventStreamsBodyItemAllOf1OneOf0ObjectData>,
         ) -> Self {
-            self.data = Some(value.into());
+            self.0.data = Some(value.into());
             self
         }
         #[must_use]
         pub fn build(self) -> super::ServerSentEventStreamsBodyItemAllOf1OneOf0Object {
-            super::ServerSentEventStreamsBodyItemAllOf1OneOf0Object {
-                event: self.event,
-                data: self.data,
-                additional_properties: std::collections::BTreeMap::new(),
-            }
-        }
-    }
-    #[derive(Debug)]
-    #[must_use = "a builder does nothing until `build`"]
-    pub struct ServerSentEventStreamsBodyItemAllOf1OneOf0ObjectDataContent<
-        Foo = ::honig::Unset,
-    > {
-        foo: Option<i64>,
-        __state: ::core::marker::PhantomData<(Foo,)>,
-    }
-    impl ServerSentEventStreamsBodyItemAllOf1OneOf0ObjectDataContent {
-        pub const fn new() -> Self {
-            Self {
-                foo: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for ServerSentEventStreamsBodyItemAllOf1OneOf0ObjectDataContent {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::ServerSentEventStreamsBodyItemAllOf1OneOf0ObjectDataContent {
-        pub fn builder() -> ServerSentEventStreamsBodyItemAllOf1OneOf0ObjectDataContent {
-            ServerSentEventStreamsBodyItemAllOf1OneOf0ObjectDataContent::new()
-        }
-    }
-    impl<Foo> ServerSentEventStreamsBodyItemAllOf1OneOf0ObjectDataContent<Foo> {
-        fn with_state<FooNext>(
-            self,
-        ) -> ServerSentEventStreamsBodyItemAllOf1OneOf0ObjectDataContent<FooNext> {
-            ServerSentEventStreamsBodyItemAllOf1OneOf0ObjectDataContent {
-                foo: self.foo,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl ServerSentEventStreamsBodyItemAllOf1OneOf0ObjectDataContent<::honig::Unset> {
-        pub fn foo(
-            mut self,
-            value: impl Into<i64>,
-        ) -> ServerSentEventStreamsBodyItemAllOf1OneOf0ObjectDataContent<
-            ::honig::Set<i64>,
-        > {
-            self.foo = Some(value.into());
-            self.with_state()
-        }
-    }
-    impl ServerSentEventStreamsBodyItemAllOf1OneOf0ObjectDataContent<::honig::Set<i64>> {
-        #[must_use]
-        pub fn build(
-            self,
-        ) -> super::ServerSentEventStreamsBodyItemAllOf1OneOf0ObjectDataContent {
-            super::ServerSentEventStreamsBodyItemAllOf1OneOf0ObjectDataContent {
-                foo: set_value(self.foo),
-                additional_properties: std::collections::BTreeMap::new(),
-            }
+            self.0
         }
     }
 }

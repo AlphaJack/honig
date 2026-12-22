@@ -54,54 +54,17 @@ pub mod matrix_fs {
         }
     }
     pub mod builders {
-        use ::honig::__private::set_value;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params<Color = ::honig::Unset> {
-            color: Option<types::Str>,
-            __state: ::core::marker::PhantomData<(Color,)>,
+        pub struct Params<Color: Into<types::Str>> {
+            pub color: Color,
         }
-        impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    color: None,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
-            }
-        }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
-        impl<Color> Params<Color> {
-            fn with_state<ColorNext>(self) -> Params<ColorNext> {
-                Params {
-                    color: self.color,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Params<::honig::Unset> {
-            pub fn color(
-                mut self,
-                value: impl Into<types::Str>,
-            ) -> Params<::honig::Set<types::Str>> {
-                self.color = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl Params<::honig::Set<types::Str>> {
+        impl<Color: Into<types::Str>> Params<Color> {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    color: set_value(self.color),
+                    color: self.color.into(),
                 }
             }
         }
@@ -130,7 +93,7 @@ pub mod matrix_fs {
     }
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(types::Str;);
-    ::honig::built_arg!(types::Str);
+    ::honig::built_arg!(Color: types::Str);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl IntoArg<'p, Params>,
@@ -207,54 +170,17 @@ pub mod matrix_fa {
         }
     }
     pub mod builders {
-        use ::honig::__private::set_value;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params<Color = ::honig::Unset> {
-            color: Option<types::Arr>,
-            __state: ::core::marker::PhantomData<(Color,)>,
+        pub struct Params<Color: Into<types::Arr>> {
+            pub color: Color,
         }
-        impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    color: None,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
-            }
-        }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
-        impl<Color> Params<Color> {
-            fn with_state<ColorNext>(self) -> Params<ColorNext> {
-                Params {
-                    color: self.color,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Params<::honig::Unset> {
-            pub fn color(
-                mut self,
-                value: impl Into<types::Arr>,
-            ) -> Params<::honig::Set<types::Arr>> {
-                self.color = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl Params<::honig::Set<types::Arr>> {
+        impl<Color: Into<types::Arr>> Params<Color> {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    color: set_value(self.color),
+                    color: self.color.into(),
                 }
             }
         }
@@ -283,7 +209,7 @@ pub mod matrix_fa {
     }
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(types::Arr;);
-    ::honig::built_arg!(types::Arr);
+    ::honig::built_arg!(Color: types::Arr);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl IntoArg<'p, Params>,
@@ -372,54 +298,17 @@ pub mod matrix_fo {
         }
     }
     pub mod builders {
-        use ::honig::__private::set_value;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params<Color = ::honig::Unset> {
-            color: Option<types::Obj>,
-            __state: ::core::marker::PhantomData<(Color,)>,
+        pub struct Params<Color: Into<types::Obj>> {
+            pub color: Color,
         }
-        impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    color: None,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
-            }
-        }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
-        impl<Color> Params<Color> {
-            fn with_state<ColorNext>(self) -> Params<ColorNext> {
-                Params {
-                    color: self.color,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Params<::honig::Unset> {
-            pub fn color(
-                mut self,
-                value: impl Into<types::Obj>,
-            ) -> Params<::honig::Set<types::Obj>> {
-                self.color = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl Params<::honig::Set<types::Obj>> {
+        impl<Color: Into<types::Obj>> Params<Color> {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    color: set_value(self.color),
+                    color: self.color.into(),
                 }
             }
         }
@@ -448,7 +337,7 @@ pub mod matrix_fo {
     }
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(types::Obj;);
-    ::honig::built_arg!(types::Obj);
+    ::honig::built_arg!(Color: types::Obj);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl IntoArg<'p, Params>,
@@ -537,54 +426,17 @@ pub mod matrix_ta {
         }
     }
     pub mod builders {
-        use ::honig::__private::set_value;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params<Color = ::honig::Unset> {
-            color: Option<types::Arr>,
-            __state: ::core::marker::PhantomData<(Color,)>,
+        pub struct Params<Color: Into<types::Arr>> {
+            pub color: Color,
         }
-        impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    color: None,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
-            }
-        }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
-        impl<Color> Params<Color> {
-            fn with_state<ColorNext>(self) -> Params<ColorNext> {
-                Params {
-                    color: self.color,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Params<::honig::Unset> {
-            pub fn color(
-                mut self,
-                value: impl Into<types::Arr>,
-            ) -> Params<::honig::Set<types::Arr>> {
-                self.color = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl Params<::honig::Set<types::Arr>> {
+        impl<Color: Into<types::Arr>> Params<Color> {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    color: set_value(self.color),
+                    color: self.color.into(),
                 }
             }
         }
@@ -613,7 +465,7 @@ pub mod matrix_ta {
     }
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(types::Arr;);
-    ::honig::built_arg!(types::Arr);
+    ::honig::built_arg!(Color: types::Arr);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl IntoArg<'p, Params>,
@@ -702,54 +554,17 @@ pub mod matrix_to {
         }
     }
     pub mod builders {
-        use ::honig::__private::set_value;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params<Color = ::honig::Unset> {
-            color: Option<types::Obj>,
-            __state: ::core::marker::PhantomData<(Color,)>,
+        pub struct Params<Color: Into<types::Obj>> {
+            pub color: Color,
         }
-        impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    color: None,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
-            }
-        }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
-        impl<Color> Params<Color> {
-            fn with_state<ColorNext>(self) -> Params<ColorNext> {
-                Params {
-                    color: self.color,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Params<::honig::Unset> {
-            pub fn color(
-                mut self,
-                value: impl Into<types::Obj>,
-            ) -> Params<::honig::Set<types::Obj>> {
-                self.color = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl Params<::honig::Set<types::Obj>> {
+        impl<Color: Into<types::Obj>> Params<Color> {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    color: set_value(self.color),
+                    color: self.color.into(),
                 }
             }
         }
@@ -778,7 +593,7 @@ pub mod matrix_to {
     }
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(types::Obj;);
-    ::honig::built_arg!(types::Obj);
+    ::honig::built_arg!(Color: types::Obj);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl IntoArg<'p, Params>,
@@ -867,54 +682,17 @@ pub mod label_fs {
         }
     }
     pub mod builders {
-        use ::honig::__private::set_value;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params<Color = ::honig::Unset> {
-            color: Option<types::Str>,
-            __state: ::core::marker::PhantomData<(Color,)>,
+        pub struct Params<Color: Into<types::Str>> {
+            pub color: Color,
         }
-        impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    color: None,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
-            }
-        }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
-        impl<Color> Params<Color> {
-            fn with_state<ColorNext>(self) -> Params<ColorNext> {
-                Params {
-                    color: self.color,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Params<::honig::Unset> {
-            pub fn color(
-                mut self,
-                value: impl Into<types::Str>,
-            ) -> Params<::honig::Set<types::Str>> {
-                self.color = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl Params<::honig::Set<types::Str>> {
+        impl<Color: Into<types::Str>> Params<Color> {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    color: set_value(self.color),
+                    color: self.color.into(),
                 }
             }
         }
@@ -943,7 +721,7 @@ pub mod label_fs {
     }
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(types::Str;);
-    ::honig::built_arg!(types::Str);
+    ::honig::built_arg!(Color: types::Str);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl IntoArg<'p, Params>,
@@ -1020,54 +798,17 @@ pub mod label_fa {
         }
     }
     pub mod builders {
-        use ::honig::__private::set_value;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params<Color = ::honig::Unset> {
-            color: Option<types::Arr>,
-            __state: ::core::marker::PhantomData<(Color,)>,
+        pub struct Params<Color: Into<types::Arr>> {
+            pub color: Color,
         }
-        impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    color: None,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
-            }
-        }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
-        impl<Color> Params<Color> {
-            fn with_state<ColorNext>(self) -> Params<ColorNext> {
-                Params {
-                    color: self.color,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Params<::honig::Unset> {
-            pub fn color(
-                mut self,
-                value: impl Into<types::Arr>,
-            ) -> Params<::honig::Set<types::Arr>> {
-                self.color = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl Params<::honig::Set<types::Arr>> {
+        impl<Color: Into<types::Arr>> Params<Color> {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    color: set_value(self.color),
+                    color: self.color.into(),
                 }
             }
         }
@@ -1096,7 +837,7 @@ pub mod label_fa {
     }
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(types::Arr;);
-    ::honig::built_arg!(types::Arr);
+    ::honig::built_arg!(Color: types::Arr);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl IntoArg<'p, Params>,
@@ -1185,54 +926,17 @@ pub mod label_fo {
         }
     }
     pub mod builders {
-        use ::honig::__private::set_value;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params<Color = ::honig::Unset> {
-            color: Option<types::Obj>,
-            __state: ::core::marker::PhantomData<(Color,)>,
+        pub struct Params<Color: Into<types::Obj>> {
+            pub color: Color,
         }
-        impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    color: None,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
-            }
-        }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
-        impl<Color> Params<Color> {
-            fn with_state<ColorNext>(self) -> Params<ColorNext> {
-                Params {
-                    color: self.color,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Params<::honig::Unset> {
-            pub fn color(
-                mut self,
-                value: impl Into<types::Obj>,
-            ) -> Params<::honig::Set<types::Obj>> {
-                self.color = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl Params<::honig::Set<types::Obj>> {
+        impl<Color: Into<types::Obj>> Params<Color> {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    color: set_value(self.color),
+                    color: self.color.into(),
                 }
             }
         }
@@ -1261,7 +965,7 @@ pub mod label_fo {
     }
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(types::Obj;);
-    ::honig::built_arg!(types::Obj);
+    ::honig::built_arg!(Color: types::Obj);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl IntoArg<'p, Params>,
@@ -1350,54 +1054,17 @@ pub mod label_ta {
         }
     }
     pub mod builders {
-        use ::honig::__private::set_value;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params<Color = ::honig::Unset> {
-            color: Option<types::Arr>,
-            __state: ::core::marker::PhantomData<(Color,)>,
+        pub struct Params<Color: Into<types::Arr>> {
+            pub color: Color,
         }
-        impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    color: None,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
-            }
-        }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
-        impl<Color> Params<Color> {
-            fn with_state<ColorNext>(self) -> Params<ColorNext> {
-                Params {
-                    color: self.color,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Params<::honig::Unset> {
-            pub fn color(
-                mut self,
-                value: impl Into<types::Arr>,
-            ) -> Params<::honig::Set<types::Arr>> {
-                self.color = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl Params<::honig::Set<types::Arr>> {
+        impl<Color: Into<types::Arr>> Params<Color> {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    color: set_value(self.color),
+                    color: self.color.into(),
                 }
             }
         }
@@ -1426,7 +1093,7 @@ pub mod label_ta {
     }
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(types::Arr;);
-    ::honig::built_arg!(types::Arr);
+    ::honig::built_arg!(Color: types::Arr);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl IntoArg<'p, Params>,
@@ -1515,54 +1182,17 @@ pub mod label_to {
         }
     }
     pub mod builders {
-        use ::honig::__private::set_value;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params<Color = ::honig::Unset> {
-            color: Option<types::Obj>,
-            __state: ::core::marker::PhantomData<(Color,)>,
+        pub struct Params<Color: Into<types::Obj>> {
+            pub color: Color,
         }
-        impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    color: None,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
-            }
-        }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
-        impl<Color> Params<Color> {
-            fn with_state<ColorNext>(self) -> Params<ColorNext> {
-                Params {
-                    color: self.color,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Params<::honig::Unset> {
-            pub fn color(
-                mut self,
-                value: impl Into<types::Obj>,
-            ) -> Params<::honig::Set<types::Obj>> {
-                self.color = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl Params<::honig::Set<types::Obj>> {
+        impl<Color: Into<types::Obj>> Params<Color> {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    color: set_value(self.color),
+                    color: self.color.into(),
                 }
             }
         }
@@ -1591,7 +1221,7 @@ pub mod label_to {
     }
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(types::Obj;);
-    ::honig::built_arg!(types::Obj);
+    ::honig::built_arg!(Color: types::Obj);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl IntoArg<'p, Params>,
@@ -1680,54 +1310,17 @@ pub mod simple_fa {
         }
     }
     pub mod builders {
-        use ::honig::__private::set_value;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params<Color = ::honig::Unset> {
-            color: Option<types::Arr>,
-            __state: ::core::marker::PhantomData<(Color,)>,
+        pub struct Params<Color: Into<types::Arr>> {
+            pub color: Color,
         }
-        impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    color: None,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
-            }
-        }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
-        impl<Color> Params<Color> {
-            fn with_state<ColorNext>(self) -> Params<ColorNext> {
-                Params {
-                    color: self.color,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Params<::honig::Unset> {
-            pub fn color(
-                mut self,
-                value: impl Into<types::Arr>,
-            ) -> Params<::honig::Set<types::Arr>> {
-                self.color = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl Params<::honig::Set<types::Arr>> {
+        impl<Color: Into<types::Arr>> Params<Color> {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    color: set_value(self.color),
+                    color: self.color.into(),
                 }
             }
         }
@@ -1756,7 +1349,7 @@ pub mod simple_fa {
     }
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(types::Arr;);
-    ::honig::built_arg!(types::Arr);
+    ::honig::built_arg!(Color: types::Arr);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl IntoArg<'p, Params>,
@@ -1835,54 +1428,17 @@ pub mod simple_fo {
         }
     }
     pub mod builders {
-        use ::honig::__private::set_value;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params<Color = ::honig::Unset> {
-            color: Option<types::Obj>,
-            __state: ::core::marker::PhantomData<(Color,)>,
+        pub struct Params<Color: Into<types::Obj>> {
+            pub color: Color,
         }
-        impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    color: None,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
-            }
-        }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
-        impl<Color> Params<Color> {
-            fn with_state<ColorNext>(self) -> Params<ColorNext> {
-                Params {
-                    color: self.color,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Params<::honig::Unset> {
-            pub fn color(
-                mut self,
-                value: impl Into<types::Obj>,
-            ) -> Params<::honig::Set<types::Obj>> {
-                self.color = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl Params<::honig::Set<types::Obj>> {
+        impl<Color: Into<types::Obj>> Params<Color> {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    color: set_value(self.color),
+                    color: self.color.into(),
                 }
             }
         }
@@ -1911,7 +1467,7 @@ pub mod simple_fo {
     }
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(types::Obj;);
-    ::honig::built_arg!(types::Obj);
+    ::honig::built_arg!(Color: types::Obj);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl IntoArg<'p, Params>,
@@ -1990,54 +1546,17 @@ pub mod simple_ta {
         }
     }
     pub mod builders {
-        use ::honig::__private::set_value;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params<Color = ::honig::Unset> {
-            color: Option<types::Arr>,
-            __state: ::core::marker::PhantomData<(Color,)>,
+        pub struct Params<Color: Into<types::Arr>> {
+            pub color: Color,
         }
-        impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    color: None,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
-            }
-        }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
-        impl<Color> Params<Color> {
-            fn with_state<ColorNext>(self) -> Params<ColorNext> {
-                Params {
-                    color: self.color,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Params<::honig::Unset> {
-            pub fn color(
-                mut self,
-                value: impl Into<types::Arr>,
-            ) -> Params<::honig::Set<types::Arr>> {
-                self.color = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl Params<::honig::Set<types::Arr>> {
+        impl<Color: Into<types::Arr>> Params<Color> {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    color: set_value(self.color),
+                    color: self.color.into(),
                 }
             }
         }
@@ -2066,7 +1585,7 @@ pub mod simple_ta {
     }
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(types::Arr;);
-    ::honig::built_arg!(types::Arr);
+    ::honig::built_arg!(Color: types::Arr);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl IntoArg<'p, Params>,
@@ -2155,54 +1674,17 @@ pub mod simple_to {
         }
     }
     pub mod builders {
-        use ::honig::__private::set_value;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params<Color = ::honig::Unset> {
-            color: Option<types::Obj>,
-            __state: ::core::marker::PhantomData<(Color,)>,
+        pub struct Params<Color: Into<types::Obj>> {
+            pub color: Color,
         }
-        impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    color: None,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
-            }
-        }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
-        impl<Color> Params<Color> {
-            fn with_state<ColorNext>(self) -> Params<ColorNext> {
-                Params {
-                    color: self.color,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Params<::honig::Unset> {
-            pub fn color(
-                mut self,
-                value: impl Into<types::Obj>,
-            ) -> Params<::honig::Set<types::Obj>> {
-                self.color = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl Params<::honig::Set<types::Obj>> {
+        impl<Color: Into<types::Obj>> Params<Color> {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    color: set_value(self.color),
+                    color: self.color.into(),
                 }
             }
         }
@@ -2231,7 +1713,7 @@ pub mod simple_to {
     }
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(types::Obj;);
-    ::honig::built_arg!(types::Obj);
+    ::honig::built_arg!(Color: types::Obj);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl IntoArg<'p, Params>,
@@ -2314,54 +1796,17 @@ pub mod form_fa {
         pub color: types::Arr,
     }
     pub mod builders {
-        use ::honig::__private::set_value;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params<Color = ::honig::Unset> {
-            color: Option<types::Arr>,
-            __state: ::core::marker::PhantomData<(Color,)>,
+        pub struct Params<Color: Into<types::Arr>> {
+            pub color: Color,
         }
-        impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    color: None,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
-            }
-        }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
-        impl<Color> Params<Color> {
-            fn with_state<ColorNext>(self) -> Params<ColorNext> {
-                Params {
-                    color: self.color,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Params<::honig::Unset> {
-            pub fn color(
-                mut self,
-                value: impl Into<types::Arr>,
-            ) -> Params<::honig::Set<types::Arr>> {
-                self.color = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl Params<::honig::Set<types::Arr>> {
+        impl<Color: Into<types::Arr>> Params<Color> {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    color: set_value(self.color),
+                    color: self.color.into(),
                 }
             }
         }
@@ -2389,7 +1834,7 @@ pub mod form_fa {
         }
     }
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
-    ::honig::built_arg!(types::Arr);
+    ::honig::built_arg!(Color: types::Arr);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl IntoArg<'p, Params>,
@@ -2466,54 +1911,17 @@ pub mod form_fo {
         pub color: types::Obj,
     }
     pub mod builders {
-        use ::honig::__private::set_value;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params<Color = ::honig::Unset> {
-            color: Option<types::Obj>,
-            __state: ::core::marker::PhantomData<(Color,)>,
+        pub struct Params<Color: Into<types::Obj>> {
+            pub color: Color,
         }
-        impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    color: None,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
-            }
-        }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
-        impl<Color> Params<Color> {
-            fn with_state<ColorNext>(self) -> Params<ColorNext> {
-                Params {
-                    color: self.color,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Params<::honig::Unset> {
-            pub fn color(
-                mut self,
-                value: impl Into<types::Obj>,
-            ) -> Params<::honig::Set<types::Obj>> {
-                self.color = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl Params<::honig::Set<types::Obj>> {
+        impl<Color: Into<types::Obj>> Params<Color> {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    color: set_value(self.color),
+                    color: self.color.into(),
                 }
             }
         }
@@ -2541,7 +1949,7 @@ pub mod form_fo {
         }
     }
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
-    ::honig::built_arg!(types::Obj);
+    ::honig::built_arg!(Color: types::Obj);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl IntoArg<'p, Params>,
@@ -2621,54 +2029,17 @@ pub mod form_ta {
         pub color: types::Arr,
     }
     pub mod builders {
-        use ::honig::__private::set_value;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params<Color = ::honig::Unset> {
-            color: Option<types::Arr>,
-            __state: ::core::marker::PhantomData<(Color,)>,
+        pub struct Params<Color: Into<types::Arr>> {
+            pub color: Color,
         }
-        impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    color: None,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
-            }
-        }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
-        impl<Color> Params<Color> {
-            fn with_state<ColorNext>(self) -> Params<ColorNext> {
-                Params {
-                    color: self.color,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Params<::honig::Unset> {
-            pub fn color(
-                mut self,
-                value: impl Into<types::Arr>,
-            ) -> Params<::honig::Set<types::Arr>> {
-                self.color = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl Params<::honig::Set<types::Arr>> {
+        impl<Color: Into<types::Arr>> Params<Color> {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    color: set_value(self.color),
+                    color: self.color.into(),
                 }
             }
         }
@@ -2696,7 +2067,7 @@ pub mod form_ta {
         }
     }
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
-    ::honig::built_arg!(types::Arr);
+    ::honig::built_arg!(Color: types::Arr);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl IntoArg<'p, Params>,
@@ -2764,54 +2135,17 @@ pub mod form_to {
         pub color: types::Obj,
     }
     pub mod builders {
-        use ::honig::__private::set_value;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params<Color = ::honig::Unset> {
-            color: Option<types::Obj>,
-            __state: ::core::marker::PhantomData<(Color,)>,
+        pub struct Params<Color: Into<types::Obj>> {
+            pub color: Color,
         }
-        impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    color: None,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
-            }
-        }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
-        impl<Color> Params<Color> {
-            fn with_state<ColorNext>(self) -> Params<ColorNext> {
-                Params {
-                    color: self.color,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Params<::honig::Unset> {
-            pub fn color(
-                mut self,
-                value: impl Into<types::Obj>,
-            ) -> Params<::honig::Set<types::Obj>> {
-                self.color = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl Params<::honig::Set<types::Obj>> {
+        impl<Color: Into<types::Obj>> Params<Color> {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    color: set_value(self.color),
+                    color: self.color.into(),
                 }
             }
         }
@@ -2839,7 +2173,7 @@ pub mod form_to {
         }
     }
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
-    ::honig::built_arg!(types::Obj);
+    ::honig::built_arg!(Color: types::Obj);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl IntoArg<'p, Params>,
@@ -2913,54 +2247,17 @@ pub mod space_fa {
         pub color: types::Arr,
     }
     pub mod builders {
-        use ::honig::__private::set_value;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params<Color = ::honig::Unset> {
-            color: Option<types::Arr>,
-            __state: ::core::marker::PhantomData<(Color,)>,
+        pub struct Params<Color: Into<types::Arr>> {
+            pub color: Color,
         }
-        impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    color: None,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
-            }
-        }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
-        impl<Color> Params<Color> {
-            fn with_state<ColorNext>(self) -> Params<ColorNext> {
-                Params {
-                    color: self.color,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Params<::honig::Unset> {
-            pub fn color(
-                mut self,
-                value: impl Into<types::Arr>,
-            ) -> Params<::honig::Set<types::Arr>> {
-                self.color = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl Params<::honig::Set<types::Arr>> {
+        impl<Color: Into<types::Arr>> Params<Color> {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    color: set_value(self.color),
+                    color: self.color.into(),
                 }
             }
         }
@@ -2988,7 +2285,7 @@ pub mod space_fa {
         }
     }
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
-    ::honig::built_arg!(types::Arr);
+    ::honig::built_arg!(Color: types::Arr);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl IntoArg<'p, Params>,
@@ -3065,54 +2362,17 @@ pub mod space_fo {
         pub color: types::Obj,
     }
     pub mod builders {
-        use ::honig::__private::set_value;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params<Color = ::honig::Unset> {
-            color: Option<types::Obj>,
-            __state: ::core::marker::PhantomData<(Color,)>,
+        pub struct Params<Color: Into<types::Obj>> {
+            pub color: Color,
         }
-        impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    color: None,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
-            }
-        }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
-        impl<Color> Params<Color> {
-            fn with_state<ColorNext>(self) -> Params<ColorNext> {
-                Params {
-                    color: self.color,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Params<::honig::Unset> {
-            pub fn color(
-                mut self,
-                value: impl Into<types::Obj>,
-            ) -> Params<::honig::Set<types::Obj>> {
-                self.color = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl Params<::honig::Set<types::Obj>> {
+        impl<Color: Into<types::Obj>> Params<Color> {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    color: set_value(self.color),
+                    color: self.color.into(),
                 }
             }
         }
@@ -3140,7 +2400,7 @@ pub mod space_fo {
         }
     }
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
-    ::honig::built_arg!(types::Obj);
+    ::honig::built_arg!(Color: types::Obj);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl IntoArg<'p, Params>,
@@ -3220,54 +2480,17 @@ pub mod pipe_fa {
         pub color: types::Arr,
     }
     pub mod builders {
-        use ::honig::__private::set_value;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params<Color = ::honig::Unset> {
-            color: Option<types::Arr>,
-            __state: ::core::marker::PhantomData<(Color,)>,
+        pub struct Params<Color: Into<types::Arr>> {
+            pub color: Color,
         }
-        impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    color: None,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
-            }
-        }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
-        impl<Color> Params<Color> {
-            fn with_state<ColorNext>(self) -> Params<ColorNext> {
-                Params {
-                    color: self.color,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Params<::honig::Unset> {
-            pub fn color(
-                mut self,
-                value: impl Into<types::Arr>,
-            ) -> Params<::honig::Set<types::Arr>> {
-                self.color = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl Params<::honig::Set<types::Arr>> {
+        impl<Color: Into<types::Arr>> Params<Color> {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    color: set_value(self.color),
+                    color: self.color.into(),
                 }
             }
         }
@@ -3295,7 +2518,7 @@ pub mod pipe_fa {
         }
     }
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
-    ::honig::built_arg!(types::Arr);
+    ::honig::built_arg!(Color: types::Arr);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl IntoArg<'p, Params>,
@@ -3372,54 +2595,17 @@ pub mod pipe_fo {
         pub color: types::Obj,
     }
     pub mod builders {
-        use ::honig::__private::set_value;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params<Color = ::honig::Unset> {
-            color: Option<types::Obj>,
-            __state: ::core::marker::PhantomData<(Color,)>,
+        pub struct Params<Color: Into<types::Obj>> {
+            pub color: Color,
         }
-        impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    color: None,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
-            }
-        }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
-        impl<Color> Params<Color> {
-            fn with_state<ColorNext>(self) -> Params<ColorNext> {
-                Params {
-                    color: self.color,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Params<::honig::Unset> {
-            pub fn color(
-                mut self,
-                value: impl Into<types::Obj>,
-            ) -> Params<::honig::Set<types::Obj>> {
-                self.color = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl Params<::honig::Set<types::Obj>> {
+        impl<Color: Into<types::Obj>> Params<Color> {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    color: set_value(self.color),
+                    color: self.color.into(),
                 }
             }
         }
@@ -3447,7 +2633,7 @@ pub mod pipe_fo {
         }
     }
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
-    ::honig::built_arg!(types::Obj);
+    ::honig::built_arg!(Color: types::Obj);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl IntoArg<'p, Params>,
@@ -3527,54 +2713,17 @@ pub mod deep_o {
         pub color: types::Obj,
     }
     pub mod builders {
-        use ::honig::__private::set_value;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params<Color = ::honig::Unset> {
-            color: Option<types::Obj>,
-            __state: ::core::marker::PhantomData<(Color,)>,
+        pub struct Params<Color: Into<types::Obj>> {
+            pub color: Color,
         }
-        impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    color: None,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
-            }
-        }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
-        impl<Color> Params<Color> {
-            fn with_state<ColorNext>(self) -> Params<ColorNext> {
-                Params {
-                    color: self.color,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Params<::honig::Unset> {
-            pub fn color(
-                mut self,
-                value: impl Into<types::Obj>,
-            ) -> Params<::honig::Set<types::Obj>> {
-                self.color = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl Params<::honig::Set<types::Obj>> {
+        impl<Color: Into<types::Obj>> Params<Color> {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    color: set_value(self.color),
+                    color: self.color.into(),
                 }
             }
         }
@@ -3602,7 +2751,7 @@ pub mod deep_o {
         }
     }
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
-    ::honig::built_arg!(types::Obj);
+    ::honig::built_arg!(Color: types::Obj);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl IntoArg<'p, Params>,
@@ -3683,54 +2832,17 @@ pub mod header_fa {
         pub color: types::Arr,
     }
     pub mod builders {
-        use ::honig::__private::set_value;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params<Color = ::honig::Unset> {
-            color: Option<types::Arr>,
-            __state: ::core::marker::PhantomData<(Color,)>,
+        pub struct Params<Color: Into<types::Arr>> {
+            pub color: Color,
         }
-        impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    color: None,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
-            }
-        }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
-        impl<Color> Params<Color> {
-            fn with_state<ColorNext>(self) -> Params<ColorNext> {
-                Params {
-                    color: self.color,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Params<::honig::Unset> {
-            pub fn color(
-                mut self,
-                value: impl Into<types::Arr>,
-            ) -> Params<::honig::Set<types::Arr>> {
-                self.color = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl Params<::honig::Set<types::Arr>> {
+        impl<Color: Into<types::Arr>> Params<Color> {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    color: set_value(self.color),
+                    color: self.color.into(),
                 }
             }
         }
@@ -3758,7 +2870,7 @@ pub mod header_fa {
         }
     }
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
-    ::honig::built_arg!(types::Arr);
+    ::honig::built_arg!(Color: types::Arr);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl IntoArg<'p, Params>,
@@ -3831,54 +2943,17 @@ pub mod header_fo {
         pub color: types::Obj,
     }
     pub mod builders {
-        use ::honig::__private::set_value;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params<Color = ::honig::Unset> {
-            color: Option<types::Obj>,
-            __state: ::core::marker::PhantomData<(Color,)>,
+        pub struct Params<Color: Into<types::Obj>> {
+            pub color: Color,
         }
-        impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    color: None,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
-            }
-        }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
-        impl<Color> Params<Color> {
-            fn with_state<ColorNext>(self) -> Params<ColorNext> {
-                Params {
-                    color: self.color,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Params<::honig::Unset> {
-            pub fn color(
-                mut self,
-                value: impl Into<types::Obj>,
-            ) -> Params<::honig::Set<types::Obj>> {
-                self.color = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl Params<::honig::Set<types::Obj>> {
+        impl<Color: Into<types::Obj>> Params<Color> {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    color: set_value(self.color),
+                    color: self.color.into(),
                 }
             }
         }
@@ -3906,7 +2981,7 @@ pub mod header_fo {
         }
     }
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
-    ::honig::built_arg!(types::Obj);
+    ::honig::built_arg!(Color: types::Obj);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl IntoArg<'p, Params>,
@@ -3979,54 +3054,17 @@ pub mod header_ta {
         pub color: types::Arr,
     }
     pub mod builders {
-        use ::honig::__private::set_value;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params<Color = ::honig::Unset> {
-            color: Option<types::Arr>,
-            __state: ::core::marker::PhantomData<(Color,)>,
+        pub struct Params<Color: Into<types::Arr>> {
+            pub color: Color,
         }
-        impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    color: None,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
-            }
-        }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
-        impl<Color> Params<Color> {
-            fn with_state<ColorNext>(self) -> Params<ColorNext> {
-                Params {
-                    color: self.color,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Params<::honig::Unset> {
-            pub fn color(
-                mut self,
-                value: impl Into<types::Arr>,
-            ) -> Params<::honig::Set<types::Arr>> {
-                self.color = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl Params<::honig::Set<types::Arr>> {
+        impl<Color: Into<types::Arr>> Params<Color> {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    color: set_value(self.color),
+                    color: self.color.into(),
                 }
             }
         }
@@ -4054,7 +3092,7 @@ pub mod header_ta {
         }
     }
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
-    ::honig::built_arg!(types::Arr);
+    ::honig::built_arg!(Color: types::Arr);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl IntoArg<'p, Params>,
@@ -4134,54 +3172,17 @@ pub mod header_to {
         pub color: types::Obj,
     }
     pub mod builders {
-        use ::honig::__private::set_value;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params<Color = ::honig::Unset> {
-            color: Option<types::Obj>,
-            __state: ::core::marker::PhantomData<(Color,)>,
+        pub struct Params<Color: Into<types::Obj>> {
+            pub color: Color,
         }
-        impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    color: None,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
-            }
-        }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
-        impl<Color> Params<Color> {
-            fn with_state<ColorNext>(self) -> Params<ColorNext> {
-                Params {
-                    color: self.color,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Params<::honig::Unset> {
-            pub fn color(
-                mut self,
-                value: impl Into<types::Obj>,
-            ) -> Params<::honig::Set<types::Obj>> {
-                self.color = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl Params<::honig::Set<types::Obj>> {
+        impl<Color: Into<types::Obj>> Params<Color> {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    color: set_value(self.color),
+                    color: self.color.into(),
                 }
             }
         }
@@ -4209,7 +3210,7 @@ pub mod header_to {
         }
     }
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
-    ::honig::built_arg!(types::Obj);
+    ::honig::built_arg!(Color: types::Obj);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl IntoArg<'p, Params>,
@@ -4289,54 +3290,17 @@ pub mod cookie_ta {
         pub color: types::Arr,
     }
     pub mod builders {
-        use ::honig::__private::set_value;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params<Color = ::honig::Unset> {
-            color: Option<types::Arr>,
-            __state: ::core::marker::PhantomData<(Color,)>,
+        pub struct Params<Color: Into<types::Arr>> {
+            pub color: Color,
         }
-        impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    color: None,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
-            }
-        }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
-        impl<Color> Params<Color> {
-            fn with_state<ColorNext>(self) -> Params<ColorNext> {
-                Params {
-                    color: self.color,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Params<::honig::Unset> {
-            pub fn color(
-                mut self,
-                value: impl Into<types::Arr>,
-            ) -> Params<::honig::Set<types::Arr>> {
-                self.color = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl Params<::honig::Set<types::Arr>> {
+        impl<Color: Into<types::Arr>> Params<Color> {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    color: set_value(self.color),
+                    color: self.color.into(),
                 }
             }
         }
@@ -4364,7 +3328,7 @@ pub mod cookie_ta {
         }
     }
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
-    ::honig::built_arg!(types::Arr);
+    ::honig::built_arg!(Color: types::Arr);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl IntoArg<'p, Params>,
@@ -4447,54 +3411,17 @@ pub mod cookie_to {
         pub color: types::Obj,
     }
     pub mod builders {
-        use ::honig::__private::set_value;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params<Color = ::honig::Unset> {
-            color: Option<types::Obj>,
-            __state: ::core::marker::PhantomData<(Color,)>,
+        pub struct Params<Color: Into<types::Obj>> {
+            pub color: Color,
         }
-        impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    color: None,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
-            }
-        }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
-        impl<Color> Params<Color> {
-            fn with_state<ColorNext>(self) -> Params<ColorNext> {
-                Params {
-                    color: self.color,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Params<::honig::Unset> {
-            pub fn color(
-                mut self,
-                value: impl Into<types::Obj>,
-            ) -> Params<::honig::Set<types::Obj>> {
-                self.color = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl Params<::honig::Set<types::Obj>> {
+        impl<Color: Into<types::Obj>> Params<Color> {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    color: set_value(self.color),
+                    color: self.color.into(),
                 }
             }
         }
@@ -4522,7 +3449,7 @@ pub mod cookie_to {
         }
     }
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
-    ::honig::built_arg!(types::Obj);
+    ::honig::built_arg!(Color: types::Obj);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl IntoArg<'p, Params>,

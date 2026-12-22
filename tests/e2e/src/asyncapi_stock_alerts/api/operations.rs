@@ -91,59 +91,22 @@ pub mod alerts_socket {
         }
     }
     pub mod builders {
-        use ::honig::__private::set_value;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params<Feed = ::honig::Unset> {
-            feed: Option<String>,
-            __state: ::core::marker::PhantomData<(Feed,)>,
+        pub struct Params<Feed: Into<String>> {
+            pub feed: Feed,
         }
-        impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    feed: None,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
-            }
-        }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
-        impl<Feed> Params<Feed> {
-            fn with_state<FeedNext>(self) -> Params<FeedNext> {
-                Params {
-                    feed: self.feed,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Params<::honig::Unset> {
-            pub fn feed(
-                mut self,
-                value: impl Into<String>,
-            ) -> Params<::honig::Set<String>> {
-                self.feed = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl Params<::honig::Set<String>> {
+        impl<Feed: Into<String>> Params<Feed> {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    feed: set_value(self.feed),
+                    feed: self.feed.into(),
                 }
             }
         }
     }
     ::honig::value_arg!(String;);
-    ::honig::built_arg!(String);
+    ::honig::built_arg!(Feed: String);
     impl DecodeRequest for Params {
         fn decode_request(
             incoming: DecoderInput<'_>,

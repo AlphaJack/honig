@@ -18,12 +18,9 @@ use std::sync::Arc;
 
 #[test]
 fn cdata_and_inline_nodes_on_the_wire() {
-    let shipment = types::Shipment::builder()
-        .id(1)
-        .recipient("Ann")
-        .parcels(vec![])
+    let shipment = types::builders::Shipment { id: 1, recipient: "Ann", parcels: vec![] }
         .note(types::Note::new("<b>keep</b> ]]> upright"))
-        .customs(types::Customs::builder().tariff("0409").pieces(12).build())
+        .customs(types::builders::Customs { tariff: "0409" }.pieces(12).build())
         .build();
     let wire = String::from_utf8(xml_encode(&shipment).expect("encodes")).expect("utf-8");
     assert!(wire.contains("<note><![CDATA[<b>keep</b> ]]]]><![CDATA[> upright]]></note>"), "{wire}");
@@ -201,7 +198,7 @@ async fn the_client_reads_one_type_from_either_media_type() {
 }
 
 fn parcels() -> Vec<types::Parcel> {
-    vec![types::Parcel::builder().name("Acacia honey").grams(500).build(), types::Parcel::new("Honeycomb")]
+    vec![types::builders::Parcel { name: "Acacia honey" }.grams(500).build(), types::Parcel::new("Honeycomb")]
 }
 
 /// The body that the server sends for `request`.
@@ -235,9 +232,9 @@ async fn a_list_and_a_value_travel_inside_their_root_element() {
 async fn the_client_sends_and_reads_a_list_and_a_value() {
     let service = api::Server::new(Shipments::default()).into_service();
     let client = api::Client::new("", support::loopback(move |req| service.handle(req))).unwrap();
-    let listed = client.list_parcels(ops::list_parcels::Params::builder().build().unwrap()).await.unwrap();
+    let listed = client.list_parcels(ops::list_parcels::builders::Params {}.build().unwrap()).await.unwrap();
     assert_eq!(listed, ops::list_parcels::Response::Ok(parcels()));
-    let first = client.list_parcels(ops::list_parcels::Params::builder().limit(1).build().unwrap()).await.unwrap();
+    let first = client.list_parcels(ops::list_parcels::builders::Params {}.limit(1).build().unwrap()).await.unwrap();
     assert_eq!(first, ops::list_parcels::Response::Ok(parcels()[..1].to_vec()));
     let labels = vec!["fragile".to_owned(), "this side up".to_owned(), String::new()];
     let labelled = client.label_parcels(ops::label_parcels::Params::new(labels)).await.unwrap();
@@ -252,7 +249,7 @@ async fn the_client_sends_and_reads_a_list_and_a_value() {
         }),
     )
     .unwrap()
-    .list_parcels(ops::list_parcels::Params::builder().build().unwrap())
+    .list_parcels(ops::list_parcels::builders::Params {}.build().unwrap())
     .await
     .unwrap();
     assert_eq!(other, ops::list_parcels::Response::Ok(vec![types::Parcel::new("Honeycomb")]));

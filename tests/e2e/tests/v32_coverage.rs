@@ -51,13 +51,14 @@ async fn form_fields_follow_their_encoding_style() {
         }),
     )
     .unwrap();
-    let body = types::SubmitFormBody::builder()
-        .tags(vec!["a".to_owned(), "b".to_owned()])
-        .filter(types::SubmitFormBodyFilter::new("x"))
-        .note("a/b?c")
-        .priority(types::SubmitFormBodyPriority::N2)
-        .blob(vec![0xde, 0xad])
-        .build();
+    let body = types::builders::SubmitFormBody {
+        tags: vec!["a".to_owned(), "b".to_owned()],
+        priority: types::SubmitFormBodyPriority::N2,
+    }
+    .filter(types::SubmitFormBodyFilter::new("x"))
+    .note("a/b?c")
+    .blob(vec![0xde, 0xad])
+    .build();
     client.submit_form(body).await.unwrap_or_else(|e| panic!("{e}"));
     let wire = seen.lock().map_or_default(|s| s.clone());
     assert!(wire.contains("tags=a|b") || wire.contains("tags=a%7Cb"), "pipeDelimited: {wire}");
@@ -214,7 +215,7 @@ fn honey() -> types::Product {
 /// The honey with the id `id`. Its schema is checked whole (`types::Product` wraps `types::ProductProperties`).
 fn lamp_numbered(id: i64) -> Result<types::Product, api::BuildError> {
     // ANCHOR: whole-schema
-    let honey = types::Product::builder().id(id).name("Honey").kind(types::ProductKind::Jar).build()?;
+    let honey = types::builders::Product { id, name: "Honey", kind: types::ProductKind::Jar }.build()?;
     let fields: &types::ProductProperties = honey.as_ref();
     // ANCHOR_END: whole-schema
     assert_eq!(fields.name.as_str(), "Honey");
@@ -322,13 +323,14 @@ impl api::Api for Products {
         &self,
         req: ops::get_products_search::Request<Self>,
     ) -> Result<ops::get_products_search::Response, api::ApiError> {
-        let found = types::ProductSearch::builder()
-            .lang(req.params.lang)
-            .brand(req.params.brand)
-            .sku(req.params.sku.as_str())
-            .category(req.params.category.as_str())
-            .limit(req.params.limit)
-            .build();
+        let found = types::builders::ProductSearch {
+            lang: req.params.lang,
+            brand: req.params.brand,
+            sku: req.params.sku.as_str(),
+            category: req.params.category.as_str(),
+            limit: req.params.limit,
+        }
+        .build();
         Ok(ops::get_products_search::Response::Ok(found))
     }
 
@@ -370,7 +372,7 @@ impl api::Api for Products {
     ) -> Result<ops::get_product::Response, api::ApiError> {
         self.keep(&req.params);
         let product = lamp_numbered(req.params.product_id).map_err(|e| {
-            api::ApiError::new(StatusCode::BAD_REQUEST, &types::Error::builder().message(e.to_string()).build())
+            api::ApiError::new(StatusCode::BAD_REQUEST, &types::builders::Error {}.message(e.to_string()).build())
         })?;
         Ok(ops::get_product::Response::Ok(product))
     }
@@ -517,7 +519,7 @@ impl api::Api for Products {
         &self,
         req: ops::get_order_summary::Request<Self>,
     ) -> Result<ops::get_order_summary::Response, api::ApiError> {
-        let summary = types::GetOrderSummaryOk::builder().label(req.params.order_id.to_string()).build();
+        let summary = types::builders::GetOrderSummaryOk {}.label(req.params.order_id.to_string()).build();
         Ok(ops::get_order_summary::Response::Ok(summary))
     }
 
@@ -541,7 +543,7 @@ impl api::Api for Products {
         &self,
         req: ops::get_reservation_cancellation::Request<Self>,
     ) -> Result<ops::get_reservation_cancellation::Response, api::ApiError> {
-        let summary = types::WarehouseInventoryReservationCancellationConfirmationSummary::builder()
+        let summary = types::builders::WarehouseInventoryReservationCancellationConfirmationSummary {}
             .reservation(req.params.id)
             .build();
         Ok(ops::get_reservation_cancellation::Response::Ok(summary))
@@ -561,8 +563,8 @@ impl api::Api for Products {
         req: ops::create_tasting::Request<Self>,
     ) -> Result<ops::create_tasting::Response, api::ApiError> {
         let judges = req.params.body.and_then(|b| b.judges).unwrap_or_default();
-        let signed = judges.into_keys().map(|judge| (judge, types::TastingJudgesValue::builder().build()));
-        let tasting = types::Tasting::builder().judges(signed.collect::<std::collections::BTreeMap<_, _>>()).build();
+        let signed = judges.into_keys().map(|judge| (judge, types::builders::TastingJudgesValue {}.build()));
+        let tasting = types::builders::Tasting {}.judges(signed.collect::<std::collections::BTreeMap<_, _>>()).build();
         Ok(ops::create_tasting::Response::Created(tasting))
     }
 
@@ -578,7 +580,7 @@ impl api::Api for Products {
 
     async fn get_stock(&self, req: ops::get_stock::Request<Self>) -> Result<ops::get_stock::Response, api::ApiError> {
         self.keep(&req.params);
-        Ok(ops::get_stock::Response::Ok(types::Stock::builder().jars(4).build()))
+        Ok(ops::get_stock::Response::Ok(types::builders::Stock {}.jars(4).build()))
     }
 
     async fn get_report(
@@ -591,7 +593,7 @@ impl api::Api for Products {
                 ops::get_report::OkBody::Json(types::SalesReport::new(format!("store {id}")))
             }
             ops::get_report::MediaType::HalJson => ops::get_report::OkBody::HalJson(
-                types::GetReportOk::builder().self_link(format!("/reports/{id}")).build(),
+                types::builders::GetReportOk {}.self_link(format!("/reports/{id}")).build(),
             ),
         };
         Ok(ops::get_report::Response::Ok(Box::new(body)))
@@ -619,16 +621,7 @@ impl api::Api for Products {
 
     async fn find_box(&self, req: ops::find_box::Request<Self>) -> Result<ops::find_box::Response, api::ApiError> {
         let ops::find_box::Params { width, height, depth, weight, color, shelf, row, bin } = req.params;
-        let found = types::Box_::builder()
-            .width(width)
-            .height(height)
-            .depth(depth)
-            .weight(weight)
-            .color(color)
-            .shelf(shelf)
-            .row(row)
-            .bin(bin)
-            .build();
+        let found = types::builders::Box_ { width, height, depth, weight, color, shelf, row, bin }.build();
         Ok(ops::find_box::Response::Ok(found))
     }
 
@@ -653,16 +646,16 @@ impl api::Api for Products {
 async fn each_operation_answers_from_its_request() {
     let products = Arc::new(Products::default());
     let client = served(&products);
-    let receipt = client.create_receipt(ops::create_receipt::Params::builder().register(3)).await;
+    let receipt = client.create_receipt(ops::create_receipt::builders::Params { register: 3 }).await;
     assert_eq!(receipt.ok(), Some(ops::create_receipt::Response::Created(types::Receipt::new("R3-1"))));
-    let summary = client.get_order_summary(ops::get_order_summary::Params::builder().order_id(7)).await;
-    let label = types::GetOrderSummaryOk::builder().label("7").build();
+    let summary = client.get_order_summary(ops::get_order_summary::builders::Params { order_id: 7 }).await;
+    let label = types::builders::GetOrderSummaryOk {}.label("7").build();
     assert_eq!(summary.ok(), Some(ops::get_order_summary::Response::Ok(label)));
     for (order_id, channel) in [(5, types::Channel::Store), (WEB_ORDERS, types::Channel::Web)] {
         let status = client.get_order_status(order_id).await;
         assert_eq!(status.ok(), Some(ops::get_order_status::Response::NoContent { x_channel: channel }));
     }
-    let copy = ops::copy_order::Params::builder().order_id(9).build();
+    let copy = ops::copy_order::builders::Params { order_id: 9 }.build();
     let copied = client.copy_order(&copy).await;
     assert_eq!(copied.ok(), Some(ops::copy_order::Response::NoContent));
     assert_eq!(products.last(), Some(copy));
@@ -708,13 +701,14 @@ fn served(products: &Arc<Products>) -> api::Client {
 #[expect(deprecated, reason = "`note` is deprecated in the description on purpose")]
 async fn the_server_decodes_the_form_the_client_encodes() {
     let products = Arc::new(Products::default());
-    let body = types::SubmitFormBody::builder()
-        .tags(vec!["a".to_owned(), "b".to_owned()])
-        .filter(types::SubmitFormBodyFilter::builder().a("x").b("y z").build())
-        .note("a/b?c")
-        .priority(types::SubmitFormBodyPriority::N3)
-        .blob(vec![0xde, 0xad])
-        .build();
+    let body = types::builders::SubmitFormBody {
+        tags: vec!["a".to_owned(), "b".to_owned()],
+        priority: types::SubmitFormBodyPriority::N3,
+    }
+    .filter(types::builders::SubmitFormBodyFilter { a: "x" }.b("y z").build())
+    .note("a/b?c")
+    .blob(vec![0xde, 0xad])
+    .build();
     let sent = ops::submit_form::Params::new(body);
     let got = served(&products).submit_form(sent.clone()).await;
     assert_eq!(got.ok(), Some(ops::submit_form::Response::NoContent));
@@ -774,13 +768,15 @@ async fn a_parameter_with_one_value_is_sent_without_an_argument() {
 async fn a_query_parameter_left_out_arrives_as_its_default() {
     let products = Arc::new(Products::default());
     let client = served(&products);
-    let omitted = ops::get_products_search::Params::builder().build().unwrap_or_else(|e| panic!("{e}"));
-    let filled = types::ProductSearch::builder().lang("en").brand("").sku("HONEY").category("food").limit(20).build();
+    let omitted = ops::get_products_search::builders::Params {}.build().unwrap_or_else(|e| panic!("{e}"));
+    let filled =
+        types::builders::ProductSearch { lang: "en", brand: "", sku: "HONEY", category: "food", limit: 20 }.build();
     let got = client.get_products_search(omitted).await.ok();
     assert_eq!(got, Some(ops::get_products_search::Response::Ok(filled)));
-    let sent = ops::get_products_search::Params::builder().lang("de").brand("Acme").sku("JAM").category("spreads");
+    let sent = ops::get_products_search::builders::Params {}.lang("de").brand("Acme").sku("JAM").category("spreads");
     let sent = sent.limit(5).build().unwrap_or_else(|e| panic!("{e}"));
-    let kept = types::ProductSearch::builder().lang("de").brand("Acme").sku("JAM").category("spreads").limit(5).build();
+    let kept =
+        types::builders::ProductSearch { lang: "de", brand: "Acme", sku: "JAM", category: "spreads", limit: 5 }.build();
     assert_eq!(client.get_products_search(sent).await.ok(), Some(ops::get_products_search::Response::Ok(kept)));
 }
 
@@ -809,8 +805,8 @@ async fn a_query_string_of_another_media_type_arrives_as_sent() {
 #[tokio::test]
 async fn a_json_query_string_decodes_as_json() {
     let products = Arc::new(Products::default());
-    let filter = types::FilterOrdersFilter::builder().status("open & paid").lines(vec![1, 2]).build();
-    let sent = ops::filter_orders::Params::builder().filter(filter).build();
+    let filter = types::builders::FilterOrdersFilter {}.status("open & paid").lines(vec![1, 2]).build();
+    let sent = ops::filter_orders::builders::Params { filter }.build();
     let got = served(&products).filter_orders(sent.clone()).await;
     assert_eq!(got.ok(), Some(ops::filter_orders::Response::NoContent));
     assert_eq!(products.last(), Some(sent));
@@ -876,7 +872,7 @@ async fn create_product_reads_each_body_media_type() {
     let client = served(&products);
     let product: types::ProductRequest =
         serde_json::from_value(json!({"name": "Honey", "kind": "jar"})).unwrap_or_else(|e| panic!("{e}"));
-    let form = types::CreateProductBodyRequest::builder().meta(product.clone()).photo(vec![1, 2, 3]).build().unwrap();
+    let form = types::builders::CreateProductBodyRequest {}.meta(product.clone()).photo(vec![1, 2, 3]).build().unwrap();
     let part: std::collections::BTreeMap<String, serde_json::Value> = [("a".to_owned(), json!(1))].into();
     for body in [
         ops::create_product::Body::Json(product),
@@ -901,7 +897,7 @@ async fn query_and_event_stream_operations_round_trip() {
         Some(ops::search_products::Response::Ok(vec![honey()]))
     );
     assert_eq!(products.last(), Some(sent));
-    let q = types::SearchQ::builder().term("honey").page(2).build();
+    let q = types::builders::SearchQ {}.term("honey").page(2).build();
     let sent = ops::search::Params::new().q(q);
     let want = vec![types::SearchOkItem::new(types::SearchOkItemData(honey()))];
     let found = (async {
@@ -1155,7 +1151,7 @@ fn nested_one_of_variants_are_pascal_case() {
 /// `null` in its place.
 #[test]
 fn a_value_that_does_not_write_out_does_not_build() {
-    let built = types::TextNoteProperties::builder().text("hi").point([f64::NAN, 0.0]).build();
+    let built = types::builders::TextNoteProperties { text: "hi" }.point([f64::NAN, 0.0]).build();
     let err = built.and_then(types::TextNote::try_from).expect_err("NaN is no JSON number");
     assert!(err.to_string().contains("NaN") || err.to_string().contains("finite"), "{err}");
 }
@@ -1189,8 +1185,9 @@ fn a_one_of_refuses_a_value_that_two_branches_match() {
 /// A map whose values have only read-only properties sends `{}` for each key, and decodes each key back.
 #[test]
 fn a_map_of_read_only_objects_sends_each_key() {
-    let tasting =
-        types::TastingRequest::builder().judges([("ana".to_owned(), types::TastingJudgesValueRequest::new())]).build();
+    let tasting = types::builders::TastingRequest {}
+        .judges([("ana".to_owned(), types::TastingJudgesValueRequest::new())])
+        .build();
     let sent = serde_json::to_value(&tasting).unwrap();
     assert_eq!(sent, json!({"judges": {"ana": {}}}));
     let back: types::TastingRequest = serde_json::from_value(sent).unwrap();
@@ -1224,8 +1221,8 @@ fn an_any_of_of_overlapping_objects_keeps_every_branch() {
     assert_eq!(options.client_settings.as_ref().and_then(|c| c.setup_future_usage.as_deref()), Some("off_session"));
     assert_eq!(serde_json::to_value(&options).unwrap(), both);
     let different = types::CardOptions {
-        settings: Some(types::CardSettings::builder().capture_method("manual").build()),
-        client_settings: Some(types::CardClientSettings::builder().capture_method("automatic").build()),
+        settings: Some(types::builders::CardSettings {}.capture_method("manual").build()),
+        client_settings: Some(types::builders::CardClientSettings {}.capture_method("automatic").build()),
     };
     assert!(serde_json::to_value(&different).is_err(), "two branches give capture_method different values");
     assert!(serde_json::from_value::<types::CardOptions>(json!(3)).is_err(), "no branch");
@@ -1628,21 +1625,30 @@ fn a_union_writes_the_tag_its_branch_leaves_out() {
 /// is set to `None`.
 #[test]
 fn a_builder_tells_an_unset_default_from_a_null() {
-    let unset = types::ImageNote::builder().url("https://x").build().unwrap();
+    let unset = types::builders::ImageNote { url: "https://x" }.build().unwrap();
     assert_eq!(unset.public, Some(false));
-    let null = types::ImageNote::builder().url("https://x").public(None).build().unwrap();
+    let null = types::builders::ImageNote { url: "https://x" }.public(None).build().unwrap();
     assert_eq!(null.public, None);
-    let set = types::ImageNote::builder().url("https://x").public(Some(true)).build().unwrap();
+    let set = types::builders::ImageNote { url: "https://x" }.public(Some(true)).build().unwrap();
     assert_eq!(set.public, Some(true));
 }
 
-/// A required property that may be `null` is set to `None` or to a value: `build` exists once it is set either way.
+/// A required property that may be `null` is set to `None` or to a value: the literal compiles only with one of them.
 #[test]
 fn a_required_nullable_value_is_set_to_none_or_a_value() {
-    let unknown = types::Restock::builder().sku("acacia").due(None).build();
+    let unknown = types::builders::Restock { sku: "acacia", due: None }.build();
     assert_eq!(unknown.due, None);
-    let known = types::Restock::builder().due("2027-01-04".to_owned()).sku("acacia").build();
+    let known = types::builders::Restock { due: "2027-01-04".to_owned(), sku: "acacia" }.build();
     assert_eq!(known.due.as_deref(), Some("2027-01-04"));
+}
+
+/// The properties `from` and `into` do not hide the traits that their builder calls.
+#[test]
+fn a_builder_has_properties_called_as_its_traits() {
+    let moved = types::builders::ShelfMove { from: "A1", into: "B2" }.jars(12).build();
+    assert_eq!((moved.from.as_str(), moved.into.as_str(), moved.jars), ("A1", "B2", Some(12)));
+    let period = types::builders::SalesPeriod { shop: "north" }.from("2027-01-01").into("2027-02-01").build();
+    assert_eq!((period.from.as_deref(), period.into.as_deref()), (Some("2027-01-01"), Some("2027-02-01")));
 }
 
 /// `Paged.limit` has the keywords of `Quantity`: it accepts and refuses the same values.
@@ -1726,7 +1732,7 @@ async fn a_streamed_item_has_its_format_checked() {
     );
     let streamed = client
         .unwrap()
-        .stream_product_links(ops::stream_product_links::Params::builder().category("honey"))
+        .stream_product_links(ops::stream_product_links::builders::Params { category: "honey" })
         .await
         .unwrap();
     let Streamed::Stream(mut links) = streamed else { panic!("the answer is the stream") };

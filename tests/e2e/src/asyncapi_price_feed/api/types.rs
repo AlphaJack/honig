@@ -894,757 +894,663 @@ impl From<SubscriptionStatusSuccess> for SubscriptionStatusVariants {
     }
 }
 pub mod builders {
-    use ::honig::__private::{parse_unless_failed, set_value};
+    use ::honig::__private::Builder;
     use super::super::types;
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct Ping {
-        reqid: Option<types::Reqid>,
-        sent_at: Option<types::SentAt>,
-        __state: ::core::marker::PhantomData<()>,
-    }
+    pub struct Ping;
     impl Ping {
-        pub const fn new() -> Self {
-            Self {
+        pub fn reqid(self, value: impl Into<types::Reqid>) -> super::optional::Ping {
+            Into::<super::optional::Ping>::into(self).reqid(value)
+        }
+        pub fn sent_at(self, value: impl Into<types::SentAt>) -> super::optional::Ping {
+            Into::<super::optional::Ping>::into(self).sent_at(value)
+        }
+        #[must_use]
+        pub fn build(self) -> super::Ping {
+            Into::<super::optional::Ping>::into(self).build()
+        }
+    }
+    impl From<Ping> for super::optional::Ping {
+        fn from(_: Ping) -> Self {
+            Self(super::Ping {
                 reqid: None,
                 sent_at: None,
-                __state: ::core::marker::PhantomData,
+                event: types::PingEvent {},
+            })
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct Heartbeat;
+    impl Heartbeat {
+        pub fn event(
+            self,
+            value: impl Into<types::HeartbeatEvent>,
+        ) -> super::optional::Heartbeat {
+            Into::<super::optional::Heartbeat>::into(self).event(value)
+        }
+        #[must_use]
+        pub fn build(self) -> super::Heartbeat {
+            Into::<super::optional::Heartbeat>::into(self).build()
+        }
+    }
+    impl From<Heartbeat> for super::optional::Heartbeat {
+        fn from(_: Heartbeat) -> Self {
+            Self(super::Heartbeat { event: None })
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct Pong;
+    impl Pong {
+        pub fn event(self, value: impl Into<types::PongEvent>) -> super::optional::Pong {
+            Into::<super::optional::Pong>::into(self).event(value)
+        }
+        pub fn reqid(self, value: impl Into<types::Reqid>) -> super::optional::Pong {
+            Into::<super::optional::Pong>::into(self).reqid(value)
+        }
+        pub fn sent_at(self, value: impl Into<types::SentAt>) -> super::optional::Pong {
+            Into::<super::optional::Pong>::into(self).sent_at(value)
+        }
+        #[must_use]
+        pub fn build(self) -> super::Pong {
+            Into::<super::optional::Pong>::into(self).build()
+        }
+    }
+    impl From<Pong> for super::optional::Pong {
+        fn from(_: Pong) -> Self {
+            Self(super::Pong {
+                event: None,
+                reqid: None,
+                sent_at: None,
+            })
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct StoreStatus;
+    impl StoreStatus {
+        pub fn event(
+            self,
+            value: impl TryInto<types::StoreStatusEvent, Error: std::fmt::Display>,
+        ) -> super::optional::StoreStatus {
+            Into::<super::optional::StoreStatus>::into(self).event(value)
+        }
+        pub fn connection_id(
+            self,
+            value: impl TryInto<i64, Error: std::fmt::Display>,
+        ) -> super::optional::StoreStatus {
+            Into::<super::optional::StoreStatus>::into(self).connection_id(value)
+        }
+        pub fn status(
+            self,
+            value: impl TryInto<types::Status, Error: std::fmt::Display>,
+        ) -> super::optional::StoreStatus {
+            Into::<super::optional::StoreStatus>::into(self).status(value)
+        }
+        pub fn version(
+            self,
+            value: impl TryInto<String, Error: std::fmt::Display>,
+        ) -> super::optional::StoreStatus {
+            Into::<super::optional::StoreStatus>::into(self).version(value)
+        }
+        pub fn batch(
+            self,
+            value: impl TryInto<types::StoreStatusBatch, Error: std::fmt::Display>,
+        ) -> super::optional::StoreStatus {
+            Into::<super::optional::StoreStatus>::into(self).batch(value)
+        }
+        pub fn build(self) -> Result<super::StoreStatus, ::honig::BuildError> {
+            Into::<super::optional::StoreStatus>::into(self).build()
+        }
+    }
+    impl From<StoreStatus> for super::optional::StoreStatus {
+        fn from(_: StoreStatus) -> Self {
+            Self(
+                Builder::start(|| Ok(super::StoreStatus {
+                    event: None,
+                    connection_id: None,
+                    status: None,
+                    version: None,
+                    batch: None,
+                })),
+            )
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct Subscribe;
+    impl Subscribe {
+        pub fn reqid(
+            self,
+            value: impl Into<types::Reqid>,
+        ) -> super::optional::Subscribe {
+            Into::<super::optional::Subscribe>::into(self).reqid(value)
+        }
+        pub fn products(
+            self,
+            value: impl Into<types::Products>,
+        ) -> super::optional::Subscribe {
+            Into::<super::optional::Subscribe>::into(self).products(value)
+        }
+        pub fn subscription(
+            self,
+            value: impl Into<types::SubscribeSubscription>,
+        ) -> super::optional::Subscribe {
+            Into::<super::optional::Subscribe>::into(self).subscription(value)
+        }
+        #[must_use]
+        pub fn build(self) -> super::Subscribe {
+            Into::<super::optional::Subscribe>::into(self).build()
+        }
+    }
+    impl From<Subscribe> for super::optional::Subscribe {
+        fn from(_: Subscribe) -> Self {
+            Self(super::Subscribe {
+                reqid: None,
+                products: None,
+                subscription: None,
+                event: types::SubscribeEvent {},
+            })
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct Unsubscribe;
+    impl Unsubscribe {
+        pub fn reqid(
+            self,
+            value: impl Into<types::Reqid>,
+        ) -> super::optional::Unsubscribe {
+            Into::<super::optional::Unsubscribe>::into(self).reqid(value)
+        }
+        pub fn products(
+            self,
+            value: impl Into<types::Products>,
+        ) -> super::optional::Unsubscribe {
+            Into::<super::optional::Unsubscribe>::into(self).products(value)
+        }
+        pub fn subscription(
+            self,
+            value: impl Into<types::UnsubscribeSubscription>,
+        ) -> super::optional::Unsubscribe {
+            Into::<super::optional::Unsubscribe>::into(self).subscription(value)
+        }
+        #[must_use]
+        pub fn build(self) -> super::Unsubscribe {
+            Into::<super::optional::Unsubscribe>::into(self).build()
+        }
+    }
+    impl From<Unsubscribe> for super::optional::Unsubscribe {
+        fn from(_: Unsubscribe) -> Self {
+            Self(super::Unsubscribe {
+                reqid: None,
+                products: None,
+                subscription: None,
+                event: types::UnsubscribeEvent {},
+            })
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct SubscriptionStatusError<ErrorMessage: Into<String>> {
+        pub error_message: ErrorMessage,
+    }
+    impl<ErrorMessage: Into<String>> SubscriptionStatusError<ErrorMessage> {
+        pub fn reqid(
+            self,
+            value: impl Into<types::Reqid>,
+        ) -> super::optional::SubscriptionStatusError {
+            Into::<super::optional::SubscriptionStatusError>::into(self).reqid(value)
+        }
+        pub fn products(
+            self,
+            value: impl Into<types::Products>,
+        ) -> super::optional::SubscriptionStatusError {
+            Into::<super::optional::SubscriptionStatusError>::into(self).products(value)
+        }
+        pub fn status(
+            self,
+            value: impl Into<types::Status>,
+        ) -> super::optional::SubscriptionStatusError {
+            Into::<super::optional::SubscriptionStatusError>::into(self).status(value)
+        }
+        #[must_use]
+        pub fn build(self) -> super::SubscriptionStatusError {
+            Into::<super::optional::SubscriptionStatusError>::into(self).build()
+        }
+    }
+    impl<ErrorMessage: Into<String>> From<SubscriptionStatusError<ErrorMessage>>
+    for super::optional::SubscriptionStatusError {
+        fn from(required: SubscriptionStatusError<ErrorMessage>) -> Self {
+            Self(super::SubscriptionStatusError {
+                error_message: required.error_message.into(),
+                reqid: None,
+                products: None,
+                status: None,
+                event: types::SubscriptionStatusErrorEvent {
+                },
+            })
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct SubscriptionStatusSuccess<
+        ChannelId: Into<i64>,
+        ChannelName: Into<String>,
+    > {
+        pub channel_id: ChannelId,
+        pub channel_name: ChannelName,
+    }
+    impl<
+        ChannelId: Into<i64>,
+        ChannelName: Into<String>,
+    > SubscriptionStatusSuccess<ChannelId, ChannelName> {
+        pub fn reqid(
+            self,
+            value: impl Into<types::Reqid>,
+        ) -> super::optional::SubscriptionStatusSuccess {
+            Into::<super::optional::SubscriptionStatusSuccess>::into(self).reqid(value)
+        }
+        pub fn products(
+            self,
+            value: impl Into<types::Products>,
+        ) -> super::optional::SubscriptionStatusSuccess {
+            Into::<super::optional::SubscriptionStatusSuccess>::into(self)
+                .products(value)
+        }
+        pub fn status(
+            self,
+            value: impl Into<types::Status>,
+        ) -> super::optional::SubscriptionStatusSuccess {
+            Into::<super::optional::SubscriptionStatusSuccess>::into(self).status(value)
+        }
+        #[must_use]
+        pub fn build(self) -> super::SubscriptionStatusSuccess {
+            Into::<super::optional::SubscriptionStatusSuccess>::into(self).build()
+        }
+    }
+    impl<
+        ChannelId: Into<i64>,
+        ChannelName: Into<String>,
+    > From<SubscriptionStatusSuccess<ChannelId, ChannelName>>
+    for super::optional::SubscriptionStatusSuccess {
+        fn from(required: SubscriptionStatusSuccess<ChannelId, ChannelName>) -> Self {
+            Self(super::SubscriptionStatusSuccess {
+                channel_id: required.channel_id.into(),
+                channel_name: required.channel_name.into(),
+                reqid: None,
+                products: None,
+                status: None,
+                event: types::SubscriptionStatusSuccessEvent {
+                },
+            })
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct SubscriptionStatusCommon;
+    impl SubscriptionStatusCommon {
+        pub fn reqid(
+            self,
+            value: impl Into<types::Reqid>,
+        ) -> super::optional::SubscriptionStatusCommon {
+            Into::<super::optional::SubscriptionStatusCommon>::into(self).reqid(value)
+        }
+        pub fn products(
+            self,
+            value: impl Into<types::Products>,
+        ) -> super::optional::SubscriptionStatusCommon {
+            Into::<super::optional::SubscriptionStatusCommon>::into(self).products(value)
+        }
+        pub fn status(
+            self,
+            value: impl Into<types::Status>,
+        ) -> super::optional::SubscriptionStatusCommon {
+            Into::<super::optional::SubscriptionStatusCommon>::into(self).status(value)
+        }
+        #[must_use]
+        pub fn build(self) -> super::SubscriptionStatusCommon {
+            Into::<super::optional::SubscriptionStatusCommon>::into(self).build()
+        }
+    }
+    impl From<SubscriptionStatusCommon> for super::optional::SubscriptionStatusCommon {
+        fn from(_: SubscriptionStatusCommon) -> Self {
+            Self(super::SubscriptionStatusCommon {
+                reqid: None,
+                products: None,
+                status: None,
+                event: types::SubscriptionStatusCommonEvent {
+                },
+            })
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct PriceInfo;
+    impl PriceInfo {
+        pub fn reqid(
+            self,
+            value: impl Into<types::Reqid>,
+        ) -> super::optional::PriceInfo {
+            Into::<super::optional::PriceInfo>::into(self).reqid(value)
+        }
+        pub fn data(
+            self,
+            value: impl Into<std::collections::BTreeMap<String, serde_json::Value>>,
+        ) -> super::optional::PriceInfo {
+            Into::<super::optional::PriceInfo>::into(self).data(value)
+        }
+        #[must_use]
+        pub fn build(self) -> super::PriceInfo {
+            Into::<super::optional::PriceInfo>::into(self).build()
+        }
+    }
+    impl From<PriceInfo> for super::optional::PriceInfo {
+        fn from(_: PriceInfo) -> Self {
+            Self(super::PriceInfo {
+                reqid: None,
+                data: None,
+                event: types::PriceInfoEvent {},
+            })
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct SubscribeSubscription<R0: Into<types::Name>> {
+        pub name: R0,
+    }
+    impl<R0: Into<types::Name>> SubscribeSubscription<R0> {
+        pub fn interval(
+            self,
+            value: impl Into<types::Interval>,
+        ) -> super::optional::SubscribeSubscription {
+            Into::<super::optional::SubscribeSubscription>::into(self).interval(value)
+        }
+        pub fn snapshot(
+            self,
+            value: impl Into<types::Snapshot>,
+        ) -> super::optional::SubscribeSubscription {
+            Into::<super::optional::SubscribeSubscription>::into(self).snapshot(value)
+        }
+        #[must_use]
+        pub fn build(self) -> super::SubscribeSubscription {
+            Into::<super::optional::SubscribeSubscription>::into(self).build()
+        }
+    }
+    impl<R0: Into<types::Name>> From<SubscribeSubscription<R0>>
+    for super::optional::SubscribeSubscription {
+        fn from(required: SubscribeSubscription<R0>) -> Self {
+            Self(super::SubscribeSubscription {
+                name: required.name.into(),
+                interval: None,
+                snapshot: None,
+            })
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct UnsubscribeSubscription<R0: Into<types::Name>> {
+        pub name: R0,
+    }
+    impl<R0: Into<types::Name>> UnsubscribeSubscription<R0> {
+        #[must_use]
+        pub fn build(self) -> super::UnsubscribeSubscription {
+            super::UnsubscribeSubscription {
+                name: self.name.into(),
             }
         }
     }
-    impl Default for Ping {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::Ping {
-        pub fn builder() -> Ping {
-            Ping::new()
-        }
-    }
+}
+pub mod optional {
+    use ::honig::__private::Builder;
+    use super::super::types;
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct Ping(pub(super) super::Ping);
     impl Ping {
         pub fn reqid(mut self, value: impl Into<types::Reqid>) -> Self {
-            self.reqid = Some(value.into());
+            self.0.reqid = Some(value.into());
             self
         }
         pub fn sent_at(mut self, value: impl Into<types::SentAt>) -> Self {
-            self.sent_at = Some(value.into());
+            self.0.sent_at = Some(value.into());
             self
         }
         #[must_use]
         pub fn build(self) -> super::Ping {
-            super::Ping {
-                reqid: self.reqid,
-                sent_at: self.sent_at,
-                event: types::PingEvent {},
-            }
+            self.0
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct Heartbeat {
-        event: Option<types::HeartbeatEvent>,
-        __state: ::core::marker::PhantomData<()>,
-    }
-    impl Heartbeat {
-        pub const fn new() -> Self {
-            Self {
-                event: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for Heartbeat {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::Heartbeat {
-        pub fn builder() -> Heartbeat {
-            Heartbeat::new()
-        }
-    }
+    pub struct Heartbeat(pub(super) super::Heartbeat);
     impl Heartbeat {
         pub fn event(mut self, value: impl Into<types::HeartbeatEvent>) -> Self {
-            self.event = Some(value.into());
+            self.0.event = Some(value.into());
             self
         }
         #[must_use]
         pub fn build(self) -> super::Heartbeat {
-            super::Heartbeat {
-                event: self.event,
-            }
+            self.0
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct Pong {
-        event: Option<types::PongEvent>,
-        reqid: Option<types::Reqid>,
-        sent_at: Option<types::SentAt>,
-        __state: ::core::marker::PhantomData<()>,
-    }
-    impl Pong {
-        pub const fn new() -> Self {
-            Self {
-                event: None,
-                reqid: None,
-                sent_at: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for Pong {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::Pong {
-        pub fn builder() -> Pong {
-            Pong::new()
-        }
-    }
+    pub struct Pong(pub(super) super::Pong);
     impl Pong {
         pub fn event(mut self, value: impl Into<types::PongEvent>) -> Self {
-            self.event = Some(value.into());
+            self.0.event = Some(value.into());
             self
         }
         pub fn reqid(mut self, value: impl Into<types::Reqid>) -> Self {
-            self.reqid = Some(value.into());
+            self.0.reqid = Some(value.into());
             self
         }
         pub fn sent_at(mut self, value: impl Into<types::SentAt>) -> Self {
-            self.sent_at = Some(value.into());
+            self.0.sent_at = Some(value.into());
             self
         }
         #[must_use]
         pub fn build(self) -> super::Pong {
-            super::Pong {
-                event: self.event,
-                reqid: self.reqid,
-                sent_at: self.sent_at,
-            }
+            self.0
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct StoreStatus {
-        event: Option<types::StoreStatusEvent>,
-        connection_id: Option<i64>,
-        status: Option<types::Status>,
-        version: Option<String>,
-        batch: Option<types::StoreStatusBatch>,
-        __error: Option<::honig::BuildError>,
-        __state: ::core::marker::PhantomData<()>,
-    }
-    impl StoreStatus {
-        pub const fn new() -> Self {
-            Self {
-                event: None,
-                connection_id: None,
-                status: None,
-                version: None,
-                batch: None,
-                __error: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for StoreStatus {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::StoreStatus {
-        pub fn builder() -> StoreStatus {
-            StoreStatus::new()
-        }
-    }
+    pub struct StoreStatus(pub(super) Builder<super::StoreStatus>);
     impl StoreStatus {
         pub fn event(
-            mut self,
-            value: impl TryInto<types::StoreStatusEvent, Error: ::core::fmt::Display>,
+            self,
+            value: impl TryInto<types::StoreStatusEvent, Error: std::fmt::Display>,
         ) -> Self {
-            let (value, error) = parse_unless_failed(
-                "event",
-                value,
-                self.__error.take(),
-            );
-            self.__error = error;
-            if let Some(value) = value {
-                self.event = Some(value);
-            }
-            self
+            Self(self.0.set("event", value, |built, value| built.event = Some(value)))
         }
         pub fn connection_id(
-            mut self,
-            value: impl TryInto<i64, Error: ::core::fmt::Display>,
+            self,
+            value: impl TryInto<i64, Error: std::fmt::Display>,
         ) -> Self {
-            let (value, error) = parse_unless_failed(
-                "connectionID",
-                value,
-                self.__error.take(),
-            );
-            self.__error = error;
-            if let Some(value) = value {
-                self.connection_id = Some(value);
-            }
-            self
+            Self(
+                self
+                    .0
+                    .set(
+                        "connectionID",
+                        value,
+                        |built, value| built.connection_id = Some(value),
+                    ),
+            )
         }
         pub fn status(
-            mut self,
-            value: impl TryInto<types::Status, Error: ::core::fmt::Display>,
+            self,
+            value: impl TryInto<types::Status, Error: std::fmt::Display>,
         ) -> Self {
-            let (value, error) = parse_unless_failed(
-                "status",
-                value,
-                self.__error.take(),
-            );
-            self.__error = error;
-            if let Some(value) = value {
-                self.status = Some(value);
-            }
-            self
+            Self(self.0.set("status", value, |built, value| built.status = Some(value)))
         }
         pub fn version(
-            mut self,
-            value: impl TryInto<String, Error: ::core::fmt::Display>,
+            self,
+            value: impl TryInto<String, Error: std::fmt::Display>,
         ) -> Self {
-            let (value, error) = parse_unless_failed(
-                "version",
-                value,
-                self.__error.take(),
-            );
-            self.__error = error;
-            if let Some(value) = value {
-                self.version = Some(value);
-            }
-            self
+            Self(
+                self.0.set("version", value, |built, value| built.version = Some(value)),
+            )
         }
         pub fn batch(
-            mut self,
-            value: impl TryInto<types::StoreStatusBatch, Error: ::core::fmt::Display>,
+            self,
+            value: impl TryInto<types::StoreStatusBatch, Error: std::fmt::Display>,
         ) -> Self {
-            let (value, error) = parse_unless_failed(
-                "batch",
-                value,
-                self.__error.take(),
-            );
-            self.__error = error;
-            if let Some(value) = value {
-                self.batch = Some(value);
-            }
-            self
+            Self(self.0.set("batch", value, |built, value| built.batch = Some(value)))
         }
         pub fn build(self) -> Result<super::StoreStatus, ::honig::BuildError> {
-            if let Some(e) = self.__error {
-                return Err(e);
-            }
-            let value = super::StoreStatus {
-                event: self.event,
-                connection_id: self.connection_id,
-                status: self.status,
-                version: self.version,
-                batch: self.batch,
-            };
-            Ok(value)
+            self.0.build()
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct Subscribe {
-        reqid: Option<types::Reqid>,
-        products: Option<types::Products>,
-        subscription: Option<types::SubscribeSubscription>,
-        __state: ::core::marker::PhantomData<()>,
-    }
-    impl Subscribe {
-        pub const fn new() -> Self {
-            Self {
-                reqid: None,
-                products: None,
-                subscription: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for Subscribe {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::Subscribe {
-        pub fn builder() -> Subscribe {
-            Subscribe::new()
-        }
-    }
+    pub struct Subscribe(pub(super) super::Subscribe);
     impl Subscribe {
         pub fn reqid(mut self, value: impl Into<types::Reqid>) -> Self {
-            self.reqid = Some(value.into());
+            self.0.reqid = Some(value.into());
             self
         }
         pub fn products(mut self, value: impl Into<types::Products>) -> Self {
-            self.products = Some(value.into());
+            self.0.products = Some(value.into());
             self
         }
         pub fn subscription(
             mut self,
             value: impl Into<types::SubscribeSubscription>,
         ) -> Self {
-            self.subscription = Some(value.into());
+            self.0.subscription = Some(value.into());
             self
         }
         #[must_use]
         pub fn build(self) -> super::Subscribe {
-            super::Subscribe {
-                reqid: self.reqid,
-                products: self.products,
-                subscription: self.subscription,
-                event: types::SubscribeEvent {},
-            }
+            self.0
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct Unsubscribe {
-        reqid: Option<types::Reqid>,
-        products: Option<types::Products>,
-        subscription: Option<types::UnsubscribeSubscription>,
-        __state: ::core::marker::PhantomData<()>,
-    }
-    impl Unsubscribe {
-        pub const fn new() -> Self {
-            Self {
-                reqid: None,
-                products: None,
-                subscription: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for Unsubscribe {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::Unsubscribe {
-        pub fn builder() -> Unsubscribe {
-            Unsubscribe::new()
-        }
-    }
+    pub struct Unsubscribe(pub(super) super::Unsubscribe);
     impl Unsubscribe {
         pub fn reqid(mut self, value: impl Into<types::Reqid>) -> Self {
-            self.reqid = Some(value.into());
+            self.0.reqid = Some(value.into());
             self
         }
         pub fn products(mut self, value: impl Into<types::Products>) -> Self {
-            self.products = Some(value.into());
+            self.0.products = Some(value.into());
             self
         }
         pub fn subscription(
             mut self,
             value: impl Into<types::UnsubscribeSubscription>,
         ) -> Self {
-            self.subscription = Some(value.into());
+            self.0.subscription = Some(value.into());
             self
         }
         #[must_use]
         pub fn build(self) -> super::Unsubscribe {
-            super::Unsubscribe {
-                reqid: self.reqid,
-                products: self.products,
-                subscription: self.subscription,
-                event: types::UnsubscribeEvent {},
-            }
+            self.0
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct SubscriptionStatusError<ErrorMessage = ::honig::Unset> {
-        error_message: Option<String>,
-        reqid: Option<types::Reqid>,
-        products: Option<types::Products>,
-        status: Option<types::Status>,
-        __state: ::core::marker::PhantomData<(ErrorMessage,)>,
-    }
+    pub struct SubscriptionStatusError(pub(super) super::SubscriptionStatusError);
     impl SubscriptionStatusError {
-        pub const fn new() -> Self {
-            Self {
-                error_message: None,
-                reqid: None,
-                products: None,
-                status: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for SubscriptionStatusError {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::SubscriptionStatusError {
-        pub fn builder() -> SubscriptionStatusError {
-            SubscriptionStatusError::new()
-        }
-    }
-    impl<ErrorMessage> SubscriptionStatusError<ErrorMessage> {
-        fn with_state<ErrorMessageNext>(
-            self,
-        ) -> SubscriptionStatusError<ErrorMessageNext> {
-            SubscriptionStatusError {
-                error_message: self.error_message,
-                reqid: self.reqid,
-                products: self.products,
-                status: self.status,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl SubscriptionStatusError<::honig::Unset> {
-        pub fn error_message(
-            mut self,
-            value: impl Into<String>,
-        ) -> SubscriptionStatusError<::honig::Set<String>> {
-            self.error_message = Some(value.into());
-            self.with_state()
-        }
-    }
-    impl<ErrorMessage> SubscriptionStatusError<ErrorMessage> {
         pub fn reqid(mut self, value: impl Into<types::Reqid>) -> Self {
-            self.reqid = Some(value.into());
+            self.0.reqid = Some(value.into());
             self
         }
         pub fn products(mut self, value: impl Into<types::Products>) -> Self {
-            self.products = Some(value.into());
+            self.0.products = Some(value.into());
             self
         }
         pub fn status(mut self, value: impl Into<types::Status>) -> Self {
-            self.status = Some(value.into());
+            self.0.status = Some(value.into());
             self
         }
-    }
-    impl SubscriptionStatusError<::honig::Set<String>> {
         #[must_use]
         pub fn build(self) -> super::SubscriptionStatusError {
-            super::SubscriptionStatusError {
-                error_message: set_value(self.error_message),
-                reqid: self.reqid,
-                products: self.products,
-                status: self.status,
-                event: types::SubscriptionStatusErrorEvent {
-                },
-            }
+            self.0
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct SubscriptionStatusSuccess<
-        ChannelId = ::honig::Unset,
-        ChannelName = ::honig::Unset,
-    > {
-        channel_id: Option<i64>,
-        channel_name: Option<String>,
-        reqid: Option<types::Reqid>,
-        products: Option<types::Products>,
-        status: Option<types::Status>,
-        __state: ::core::marker::PhantomData<(ChannelId, ChannelName)>,
-    }
+    pub struct SubscriptionStatusSuccess(pub(super) super::SubscriptionStatusSuccess);
     impl SubscriptionStatusSuccess {
-        pub const fn new() -> Self {
-            Self {
-                channel_id: None,
-                channel_name: None,
-                reqid: None,
-                products: None,
-                status: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for SubscriptionStatusSuccess {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::SubscriptionStatusSuccess {
-        pub fn builder() -> SubscriptionStatusSuccess {
-            SubscriptionStatusSuccess::new()
-        }
-    }
-    impl<ChannelId, ChannelName> SubscriptionStatusSuccess<ChannelId, ChannelName> {
-        fn with_state<ChannelIdNext, ChannelNameNext>(
-            self,
-        ) -> SubscriptionStatusSuccess<ChannelIdNext, ChannelNameNext> {
-            SubscriptionStatusSuccess {
-                channel_id: self.channel_id,
-                channel_name: self.channel_name,
-                reqid: self.reqid,
-                products: self.products,
-                status: self.status,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl<ChannelName> SubscriptionStatusSuccess<::honig::Unset, ChannelName> {
-        pub fn channel_id(
-            mut self,
-            value: impl Into<i64>,
-        ) -> SubscriptionStatusSuccess<::honig::Set<i64>, ChannelName> {
-            self.channel_id = Some(value.into());
-            self.with_state()
-        }
-    }
-    impl<ChannelId> SubscriptionStatusSuccess<ChannelId, ::honig::Unset> {
-        pub fn channel_name(
-            mut self,
-            value: impl Into<String>,
-        ) -> SubscriptionStatusSuccess<ChannelId, ::honig::Set<String>> {
-            self.channel_name = Some(value.into());
-            self.with_state()
-        }
-    }
-    impl<ChannelId, ChannelName> SubscriptionStatusSuccess<ChannelId, ChannelName> {
         pub fn reqid(mut self, value: impl Into<types::Reqid>) -> Self {
-            self.reqid = Some(value.into());
+            self.0.reqid = Some(value.into());
             self
         }
         pub fn products(mut self, value: impl Into<types::Products>) -> Self {
-            self.products = Some(value.into());
+            self.0.products = Some(value.into());
             self
         }
         pub fn status(mut self, value: impl Into<types::Status>) -> Self {
-            self.status = Some(value.into());
+            self.0.status = Some(value.into());
             self
         }
-    }
-    impl SubscriptionStatusSuccess<::honig::Set<i64>, ::honig::Set<String>> {
         #[must_use]
         pub fn build(self) -> super::SubscriptionStatusSuccess {
-            super::SubscriptionStatusSuccess {
-                channel_id: set_value(self.channel_id),
-                channel_name: set_value(self.channel_name),
-                reqid: self.reqid,
-                products: self.products,
-                status: self.status,
-                event: types::SubscriptionStatusSuccessEvent {
-                },
-            }
+            self.0
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct SubscriptionStatusCommon {
-        reqid: Option<types::Reqid>,
-        products: Option<types::Products>,
-        status: Option<types::Status>,
-        __state: ::core::marker::PhantomData<()>,
-    }
-    impl SubscriptionStatusCommon {
-        pub const fn new() -> Self {
-            Self {
-                reqid: None,
-                products: None,
-                status: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for SubscriptionStatusCommon {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::SubscriptionStatusCommon {
-        pub fn builder() -> SubscriptionStatusCommon {
-            SubscriptionStatusCommon::new()
-        }
-    }
+    pub struct SubscriptionStatusCommon(pub(super) super::SubscriptionStatusCommon);
     impl SubscriptionStatusCommon {
         pub fn reqid(mut self, value: impl Into<types::Reqid>) -> Self {
-            self.reqid = Some(value.into());
+            self.0.reqid = Some(value.into());
             self
         }
         pub fn products(mut self, value: impl Into<types::Products>) -> Self {
-            self.products = Some(value.into());
+            self.0.products = Some(value.into());
             self
         }
         pub fn status(mut self, value: impl Into<types::Status>) -> Self {
-            self.status = Some(value.into());
+            self.0.status = Some(value.into());
             self
         }
         #[must_use]
         pub fn build(self) -> super::SubscriptionStatusCommon {
-            super::SubscriptionStatusCommon {
-                reqid: self.reqid,
-                products: self.products,
-                status: self.status,
-                event: types::SubscriptionStatusCommonEvent {
-                },
-            }
+            self.0
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct PriceInfo {
-        reqid: Option<types::Reqid>,
-        data: Option<std::collections::BTreeMap<String, serde_json::Value>>,
-        __state: ::core::marker::PhantomData<()>,
-    }
-    impl PriceInfo {
-        pub const fn new() -> Self {
-            Self {
-                reqid: None,
-                data: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for PriceInfo {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::PriceInfo {
-        pub fn builder() -> PriceInfo {
-            PriceInfo::new()
-        }
-    }
+    pub struct PriceInfo(pub(super) super::PriceInfo);
     impl PriceInfo {
         pub fn reqid(mut self, value: impl Into<types::Reqid>) -> Self {
-            self.reqid = Some(value.into());
+            self.0.reqid = Some(value.into());
             self
         }
         pub fn data(
             mut self,
             value: impl Into<std::collections::BTreeMap<String, serde_json::Value>>,
         ) -> Self {
-            self.data = Some(value.into());
+            self.0.data = Some(value.into());
             self
         }
         #[must_use]
         pub fn build(self) -> super::PriceInfo {
-            super::PriceInfo {
-                reqid: self.reqid,
-                data: self.data,
-                event: types::PriceInfoEvent {},
-            }
+            self.0
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct SubscribeSubscription<R0 = ::honig::Unset> {
-        name: Option<types::Name>,
-        interval: Option<types::Interval>,
-        snapshot: Option<types::Snapshot>,
-        __state: ::core::marker::PhantomData<(R0,)>,
-    }
+    pub struct SubscribeSubscription(pub(super) super::SubscribeSubscription);
     impl SubscribeSubscription {
-        pub const fn new() -> Self {
-            Self {
-                name: None,
-                interval: None,
-                snapshot: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for SubscribeSubscription {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::SubscribeSubscription {
-        pub fn builder() -> SubscribeSubscription {
-            SubscribeSubscription::new()
-        }
-    }
-    impl<R0> SubscribeSubscription<R0> {
-        fn with_state<R0Next>(self) -> SubscribeSubscription<R0Next> {
-            SubscribeSubscription {
-                name: self.name,
-                interval: self.interval,
-                snapshot: self.snapshot,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl SubscribeSubscription<::honig::Unset> {
-        pub fn name(
-            mut self,
-            value: impl Into<types::Name>,
-        ) -> SubscribeSubscription<::honig::Set<types::Name>> {
-            self.name = Some(value.into());
-            self.with_state()
-        }
-    }
-    impl<R0> SubscribeSubscription<R0> {
         pub fn interval(mut self, value: impl Into<types::Interval>) -> Self {
-            self.interval = Some(value.into());
+            self.0.interval = Some(value.into());
             self
         }
         pub fn snapshot(mut self, value: impl Into<types::Snapshot>) -> Self {
-            self.snapshot = Some(value.into());
+            self.0.snapshot = Some(value.into());
             self
         }
-    }
-    impl SubscribeSubscription<::honig::Set<types::Name>> {
         #[must_use]
         pub fn build(self) -> super::SubscribeSubscription {
-            super::SubscribeSubscription {
-                name: set_value(self.name),
-                interval: self.interval,
-                snapshot: self.snapshot,
-            }
-        }
-    }
-    #[derive(Debug)]
-    #[must_use = "a builder does nothing until `build`"]
-    pub struct UnsubscribeSubscription<R0 = ::honig::Unset> {
-        name: Option<types::Name>,
-        __state: ::core::marker::PhantomData<(R0,)>,
-    }
-    impl UnsubscribeSubscription {
-        pub const fn new() -> Self {
-            Self {
-                name: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for UnsubscribeSubscription {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::UnsubscribeSubscription {
-        pub fn builder() -> UnsubscribeSubscription {
-            UnsubscribeSubscription::new()
-        }
-    }
-    impl<R0> UnsubscribeSubscription<R0> {
-        fn with_state<R0Next>(self) -> UnsubscribeSubscription<R0Next> {
-            UnsubscribeSubscription {
-                name: self.name,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl UnsubscribeSubscription<::honig::Unset> {
-        pub fn name(
-            mut self,
-            value: impl Into<types::Name>,
-        ) -> UnsubscribeSubscription<::honig::Set<types::Name>> {
-            self.name = Some(value.into());
-            self.with_state()
-        }
-    }
-    impl UnsubscribeSubscription<::honig::Set<types::Name>> {
-        #[must_use]
-        pub fn build(self) -> super::UnsubscribeSubscription {
-            super::UnsubscribeSubscription {
-                name: set_value(self.name),
-            }
+            self.0
         }
     }
 }

@@ -6,12 +6,12 @@ use shop::api::public::{self as api, types};
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let client = api::Client::new("", api::Server::new(Shop::default()).into_service())?;
-    let account = types::AccountRequest::builder().email("ann@example.com").password("correct horse").build()?;
+    let account = types::builders::AccountRequest { email: "ann@example.com", password: "correct horse" }.build()?;
     let created = client.create_account(account).await?.into_result()?;
     println!("account created:         {} with the id {}", created.email, created.id);
 
     // The answer to a sign-in sets the session cookie and gives the CSRF token of that session.
-    let credentials = types::Credentials::builder().email("ann@example.com").password("correct horse").build()?;
+    let credentials = types::builders::Credentials { email: "ann@example.com", password: "correct horse" }.build()?;
     let signed_in = client.sign_in(credentials).await?.into_result()?;
     let cookie = signed_in.set_cookie.cookies().and_then(|cookies| cookies.first()).ok_or("no cookie")?;
     let (name, session) = cookie.split(';').next().and_then(|pair| pair.split_once('=')).ok_or("no session")?;
@@ -19,8 +19,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     // The checkout needs the cookie and the CSRF token together.
     let shopper = client.with_session(session.to_owned()).with_csrf(signed_in.x_csrf_token);
-    let item = types::CartItem::builder().sku("ACA-0500").quantity(2).build()?;
-    let cart = types::Cart::builder().items(vec![item]).build()?;
+    let item = types::builders::CartItem { sku: "ACA-0500", quantity: 2 }.build()?;
+    let cart = types::builders::Cart { items: vec![item] }.build()?;
     let order = shopper.checkout(cart.clone()).await?.into_result()?;
     println!("checkout:                {} jars for {} euros", order.jars, order.total);
 

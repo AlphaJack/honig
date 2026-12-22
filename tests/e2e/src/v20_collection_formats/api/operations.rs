@@ -90,25 +90,51 @@ pub mod list_items {
         }
     }
     pub mod builders {
-        use ::honig::__private::set_value;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params<Ids = ::honig::Unset> {
-            ids: Option<Vec<i64>>,
-            csv: Option<Vec<String>>,
-            ssv: Option<Vec<String>>,
-            tsv: Option<Vec<String>>,
-            pipes: Option<Vec<String>>,
-            multi: Option<Vec<i64>>,
-            x_tags: Option<Vec<String>>,
-            flag: Option<bool>,
-            page: Option<i64>,
-            __state: ::core::marker::PhantomData<(Ids,)>,
+        pub struct Params<Ids: Into<Vec<i64>>> {
+            pub ids: Ids,
         }
-        impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    ids: None,
+        impl<Ids: Into<Vec<i64>>> Params<Ids> {
+            pub fn csv(self, value: impl Into<Vec<String>>) -> super::optional::Params {
+                Into::<super::optional::Params>::into(self).csv(value)
+            }
+            pub fn ssv(self, value: impl Into<Vec<String>>) -> super::optional::Params {
+                Into::<super::optional::Params>::into(self).ssv(value)
+            }
+            pub fn tsv(self, value: impl Into<Vec<String>>) -> super::optional::Params {
+                Into::<super::optional::Params>::into(self).tsv(value)
+            }
+            pub fn pipes(
+                self,
+                value: impl Into<Vec<String>>,
+            ) -> super::optional::Params {
+                Into::<super::optional::Params>::into(self).pipes(value)
+            }
+            pub fn multi(self, value: impl Into<Vec<i64>>) -> super::optional::Params {
+                Into::<super::optional::Params>::into(self).multi(value)
+            }
+            pub fn x_tags(
+                self,
+                value: impl Into<Vec<String>>,
+            ) -> super::optional::Params {
+                Into::<super::optional::Params>::into(self).x_tags(value)
+            }
+            pub fn flag(self, value: impl Into<bool>) -> super::optional::Params {
+                Into::<super::optional::Params>::into(self).flag(value)
+            }
+            pub fn page(self, value: impl Into<i64>) -> super::optional::Params {
+                Into::<super::optional::Params>::into(self).page(value)
+            }
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                Into::<super::optional::Params>::into(self).build()
+            }
+        }
+        impl<Ids: Into<Vec<i64>>> From<Params<Ids>> for super::optional::Params {
+            fn from(required: Params<Ids>) -> Self {
+                Self(super::Params {
+                    ids: required.ids.into(),
                     csv: None,
                     ssv: None,
                     tsv: None,
@@ -117,93 +143,50 @@ pub mod list_items {
                     x_tags: None,
                     flag: None,
                     page: None,
-                    __state: ::core::marker::PhantomData,
-                }
+                })
             }
         }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
-            }
-        }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
-        impl<Ids> Params<Ids> {
-            fn with_state<IdsNext>(self) -> Params<IdsNext> {
-                Params {
-                    ids: self.ids,
-                    csv: self.csv,
-                    ssv: self.ssv,
-                    tsv: self.tsv,
-                    pipes: self.pipes,
-                    multi: self.multi,
-                    x_tags: self.x_tags,
-                    flag: self.flag,
-                    page: self.page,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Params<::honig::Unset> {
-            pub fn ids(
-                mut self,
-                value: impl Into<Vec<i64>>,
-            ) -> Params<::honig::Set<Vec<i64>>> {
-                self.ids = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl<Ids> Params<Ids> {
+    }
+    pub mod optional {
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params(pub(super) super::Params);
+        impl Params {
             pub fn csv(mut self, value: impl Into<Vec<String>>) -> Self {
-                self.csv = Some(value.into());
+                self.0.csv = Some(value.into());
                 self
             }
             pub fn ssv(mut self, value: impl Into<Vec<String>>) -> Self {
-                self.ssv = Some(value.into());
+                self.0.ssv = Some(value.into());
                 self
             }
             pub fn tsv(mut self, value: impl Into<Vec<String>>) -> Self {
-                self.tsv = Some(value.into());
+                self.0.tsv = Some(value.into());
                 self
             }
             pub fn pipes(mut self, value: impl Into<Vec<String>>) -> Self {
-                self.pipes = Some(value.into());
+                self.0.pipes = Some(value.into());
                 self
             }
             pub fn multi(mut self, value: impl Into<Vec<i64>>) -> Self {
-                self.multi = Some(value.into());
+                self.0.multi = Some(value.into());
                 self
             }
             pub fn x_tags(mut self, value: impl Into<Vec<String>>) -> Self {
-                self.x_tags = Some(value.into());
+                self.0.x_tags = Some(value.into());
                 self
             }
             pub fn flag(mut self, value: impl Into<bool>) -> Self {
-                self.flag = Some(value.into());
+                self.0.flag = Some(value.into());
                 self
             }
             pub fn page(mut self, value: impl Into<i64>) -> Self {
-                self.page = Some(value.into());
+                self.0.page = Some(value.into());
                 self
             }
-        }
-        impl Params<::honig::Set<Vec<i64>>> {
             #[must_use]
             pub fn build(self) -> super::Params {
-                super::Params {
-                    ids: set_value(self.ids),
-                    csv: self.csv,
-                    ssv: self.ssv,
-                    tsv: self.tsv,
-                    pipes: self.pipes,
-                    multi: self.multi,
-                    x_tags: self.x_tags,
-                    flag: self.flag,
-                    page: self.page,
-                }
+                self.0
             }
         }
     }
@@ -235,7 +218,8 @@ pub mod list_items {
     }
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(Vec<i64>;);
-    ::honig::built_arg!(Vec<i64>);
+    ::honig::built_arg!(Ids: Vec<i64>);
+    ::honig::built_arg!(optional::Params);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl IntoArg<'p, Params>,
@@ -445,54 +429,17 @@ pub mod upload {
         }
     }
     pub mod builders {
-        use ::honig::__private::set_value;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params<Body = ::honig::Unset> {
-            body: Option<types::UploadBody>,
-            __state: ::core::marker::PhantomData<(Body,)>,
+        pub struct Params<Body: Into<types::UploadBody>> {
+            pub body: Body,
         }
-        impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    body: None,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
-            }
-        }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
-        impl<Body> Params<Body> {
-            fn with_state<BodyNext>(self) -> Params<BodyNext> {
-                Params {
-                    body: self.body,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Params<::honig::Unset> {
-            pub fn body(
-                mut self,
-                value: impl Into<types::UploadBody>,
-            ) -> Params<::honig::Set<types::UploadBody>> {
-                self.body = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl Params<::honig::Set<types::UploadBody>> {
+        impl<Body: Into<types::UploadBody>> Params<Body> {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    body: set_value(self.body),
+                    body: self.body.into(),
                 }
             }
         }
@@ -521,7 +468,7 @@ pub mod upload {
     }
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(types::UploadBody;);
-    ::honig::built_arg!(types::UploadBody);
+    ::honig::built_arg!(Body: types::UploadBody);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl IntoArg<'p, Params>,
@@ -600,36 +547,38 @@ pub mod tag {
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params {
-            body: Option<types::TagBody>,
-            __state: ::core::marker::PhantomData<()>,
-        }
+        pub struct Params;
         impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    body: None,
-                    __state: ::core::marker::PhantomData,
-                }
+            pub fn body(
+                self,
+                value: impl Into<types::TagBody>,
+            ) -> super::optional::Params {
+                Into::<super::optional::Params>::into(self).body(value)
+            }
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                Into::<super::optional::Params>::into(self).build()
             }
         }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
+        impl From<Params> for super::optional::Params {
+            fn from(_: Params) -> Self {
+                Self(super::Params { body: None })
             }
         }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
+    }
+    pub mod optional {
+        use super::types;
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params(pub(super) super::Params);
         impl Params {
             pub fn body(mut self, value: impl Into<types::TagBody>) -> Self {
-                self.body = Some(value.into());
+                self.0.body = Some(value.into());
                 self
             }
             #[must_use]
             pub fn build(self) -> super::Params {
-                super::Params { body: self.body }
+                self.0
             }
         }
     }
@@ -657,6 +606,7 @@ pub mod tag {
     }
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::built_arg!();
+    ::honig::built_arg!(optional::Params);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl IntoArg<'p, Params>,
@@ -772,116 +722,82 @@ pub mod rows {
         pub x_tsv: Option<Vec<String>>,
     }
     pub mod builders {
-        use ::honig::__private::set_value;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
         pub struct Params<
-            Ssv = ::honig::Unset,
-            Pipes = ::honig::Unset,
-            Tsv = ::honig::Unset,
+            Ssv: Into<Vec<String>>,
+            Pipes: Into<Vec<String>>,
+            Tsv: Into<Vec<String>>,
         > {
-            ssv: Option<Vec<String>>,
-            pipes: Option<Vec<String>>,
-            tsv: Option<Vec<String>>,
-            x_ssv: Option<Vec<String>>,
-            x_pipes: Option<Vec<String>>,
-            x_tsv: Option<Vec<String>>,
-            __state: ::core::marker::PhantomData<(Ssv, Pipes, Tsv)>,
+            pub ssv: Ssv,
+            pub pipes: Pipes,
+            pub tsv: Tsv,
         }
-        impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    ssv: None,
-                    pipes: None,
-                    tsv: None,
+        impl<
+            Ssv: Into<Vec<String>>,
+            Pipes: Into<Vec<String>>,
+            Tsv: Into<Vec<String>>,
+        > Params<Ssv, Pipes, Tsv> {
+            pub fn x_ssv(
+                self,
+                value: impl Into<Vec<String>>,
+            ) -> super::optional::Params {
+                Into::<super::optional::Params>::into(self).x_ssv(value)
+            }
+            pub fn x_pipes(
+                self,
+                value: impl Into<Vec<String>>,
+            ) -> super::optional::Params {
+                Into::<super::optional::Params>::into(self).x_pipes(value)
+            }
+            pub fn x_tsv(
+                self,
+                value: impl Into<Vec<String>>,
+            ) -> super::optional::Params {
+                Into::<super::optional::Params>::into(self).x_tsv(value)
+            }
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                Into::<super::optional::Params>::into(self).build()
+            }
+        }
+        impl<
+            Ssv: Into<Vec<String>>,
+            Pipes: Into<Vec<String>>,
+            Tsv: Into<Vec<String>>,
+        > From<Params<Ssv, Pipes, Tsv>> for super::optional::Params {
+            fn from(required: Params<Ssv, Pipes, Tsv>) -> Self {
+                Self(super::Params {
+                    ssv: required.ssv.into(),
+                    pipes: required.pipes.into(),
+                    tsv: required.tsv.into(),
                     x_ssv: None,
                     x_pipes: None,
                     x_tsv: None,
-                    __state: ::core::marker::PhantomData,
-                }
+                })
             }
         }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
-            }
-        }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
-        impl<Ssv, Pipes, Tsv> Params<Ssv, Pipes, Tsv> {
-            fn with_state<SsvNext, PipesNext, TsvNext>(
-                self,
-            ) -> Params<SsvNext, PipesNext, TsvNext> {
-                Params {
-                    ssv: self.ssv,
-                    pipes: self.pipes,
-                    tsv: self.tsv,
-                    x_ssv: self.x_ssv,
-                    x_pipes: self.x_pipes,
-                    x_tsv: self.x_tsv,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl<Pipes, Tsv> Params<::honig::Unset, Pipes, Tsv> {
-            pub fn ssv(
-                mut self,
-                value: impl Into<Vec<String>>,
-            ) -> Params<::honig::Set<Vec<String>>, Pipes, Tsv> {
-                self.ssv = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl<Ssv, Tsv> Params<Ssv, ::honig::Unset, Tsv> {
-            pub fn pipes(
-                mut self,
-                value: impl Into<Vec<String>>,
-            ) -> Params<Ssv, ::honig::Set<Vec<String>>, Tsv> {
-                self.pipes = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl<Ssv, Pipes> Params<Ssv, Pipes, ::honig::Unset> {
-            pub fn tsv(
-                mut self,
-                value: impl Into<Vec<String>>,
-            ) -> Params<Ssv, Pipes, ::honig::Set<Vec<String>>> {
-                self.tsv = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl<Ssv, Pipes, Tsv> Params<Ssv, Pipes, Tsv> {
+    }
+    pub mod optional {
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params(pub(super) super::Params);
+        impl Params {
             pub fn x_ssv(mut self, value: impl Into<Vec<String>>) -> Self {
-                self.x_ssv = Some(value.into());
+                self.0.x_ssv = Some(value.into());
                 self
             }
             pub fn x_pipes(mut self, value: impl Into<Vec<String>>) -> Self {
-                self.x_pipes = Some(value.into());
+                self.0.x_pipes = Some(value.into());
                 self
             }
             pub fn x_tsv(mut self, value: impl Into<Vec<String>>) -> Self {
-                self.x_tsv = Some(value.into());
+                self.0.x_tsv = Some(value.into());
                 self
             }
-        }
-        impl Params<
-            ::honig::Set<Vec<String>>,
-            ::honig::Set<Vec<String>>,
-            ::honig::Set<Vec<String>>,
-        > {
             #[must_use]
             pub fn build(self) -> super::Params {
-                super::Params {
-                    ssv: set_value(self.ssv),
-                    pipes: set_value(self.pipes),
-                    tsv: set_value(self.tsv),
-                    x_ssv: self.x_ssv,
-                    x_pipes: self.x_pipes,
-                    x_tsv: self.x_tsv,
-                }
+                self.0
             }
         }
     }
@@ -908,7 +824,8 @@ pub mod rows {
         }
     }
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
-    ::honig::built_arg!(Vec<String>, Vec<String>, Vec<String>);
+    ::honig::built_arg!(Ssv: Vec<String>, Pipes: Vec<String>, Tsv: Vec<String>);
+    ::honig::built_arg!(optional::Params);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl IntoArg<'p, Params>,
@@ -1103,74 +1020,22 @@ pub mod list_keys {
         pub limit: types::ListKeysLimit,
     }
     pub mod builders {
-        use ::honig::__private::parse_unless_failed;
+        use ::honig::__private::parse_field;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params<Limit = ::honig::Unset> {
-            limit: Option<types::ListKeysLimit>,
-            __error: Option<::honig::BuildError>,
-            __state: ::core::marker::PhantomData<(Limit,)>,
+        pub struct Params<
+            Limit: TryInto<types::ListKeysLimit, Error: std::fmt::Display>,
+        > {
+            pub limit: Limit,
         }
-        impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    limit: None,
-                    __error: None,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
-            }
-        }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
-        impl<Limit> Params<Limit> {
-            fn with_state<LimitNext>(self) -> Params<LimitNext> {
-                Params {
-                    limit: self.limit,
-                    __error: self.__error,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Params<::honig::Unset> {
-            pub fn limit(
-                mut self,
-                value: impl TryInto<types::ListKeysLimit, Error: ::core::fmt::Display>,
-            ) -> Params<::honig::Checked<types::ListKeysLimit>> {
-                let (value, error) = parse_unless_failed(
-                    "limit",
-                    value,
-                    self.__error.take(),
-                );
-                self.__error = error;
-                if let Some(value) = value {
-                    self.limit = Some(value);
-                }
-                self.with_state()
-            }
-        }
-        impl Params<::honig::Checked<types::ListKeysLimit>> {
+        impl<
+            Limit: TryInto<types::ListKeysLimit, Error: std::fmt::Display>,
+        > Params<Limit> {
             pub fn build(self) -> Result<super::Params, ::honig::BuildError> {
-                if let Some(e) = self.__error {
-                    return Err(e);
-                }
-                let Some(limit) = self.limit else {
-                    return Err(
-                        ::honig::BuildError::value(
-                            ::honig::Keyword::Required,
-                            String::new(),
-                        ),
-                    );
+                let value = super::Params {
+                    limit: parse_field("limit", self.limit)?,
                 };
-                let value = super::Params { limit };
                 Ok(value)
             }
         }

@@ -27,53 +27,16 @@ pub mod get_stock {
         }
     }
     pub mod builders {
-        use ::honig::__private::set_value;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params<Sku = ::honig::Unset> {
-            sku: Option<String>,
-            __state: ::core::marker::PhantomData<(Sku,)>,
+        pub struct Params<Sku: Into<String>> {
+            pub sku: Sku,
         }
-        impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    sku: None,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
-            }
-        }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
-        impl<Sku> Params<Sku> {
-            fn with_state<SkuNext>(self) -> Params<SkuNext> {
-                Params {
-                    sku: self.sku,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Params<::honig::Unset> {
-            pub fn sku(
-                mut self,
-                value: impl Into<String>,
-            ) -> Params<::honig::Set<String>> {
-                self.sku = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl Params<::honig::Set<String>> {
+        impl<Sku: Into<String>> Params<Sku> {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    sku: set_value(self.sku),
+                    sku: self.sku.into(),
                 }
             }
         }
@@ -136,7 +99,7 @@ pub mod get_stock {
         }
     }
     ::honig::value_arg!(String;);
-    ::honig::built_arg!(String);
+    ::honig::built_arg!(Sku: String);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl IntoArg<'p, Params>,

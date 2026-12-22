@@ -61,54 +61,17 @@ pub mod order_shipped {
         }
     }
     pub mod builders {
-        use ::honig::__private::set_value;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params<Body = ::honig::Unset> {
-            body: Option<types::Shipment>,
-            __state: ::core::marker::PhantomData<(Body,)>,
+        pub struct Params<Body: Into<types::Shipment>> {
+            pub body: Body,
         }
-        impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    body: None,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
-            }
-        }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
-        impl<Body> Params<Body> {
-            fn with_state<BodyNext>(self) -> Params<BodyNext> {
-                Params {
-                    body: self.body,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Params<::honig::Unset> {
-            pub fn body(
-                mut self,
-                value: impl Into<types::Shipment>,
-            ) -> Params<::honig::Set<types::Shipment>> {
-                self.body = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl Params<::honig::Set<types::Shipment>> {
+        impl<Body: Into<types::Shipment>> Params<Body> {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    body: set_value(self.body),
+                    body: self.body.into(),
                 }
             }
         }
@@ -142,7 +105,7 @@ pub mod order_shipped {
         super::WebhookOperation,
     >;
     ::honig::value_arg!(types::Shipment;);
-    ::honig::built_arg!(types::Shipment);
+    ::honig::built_arg!(Body: types::Shipment);
     #[must_use]
     pub fn security<A: super::WebhookSchemes>(
         passed: Option<::honig::SecurityRequirement<super::WebhookSchemeValue<A>>>,

@@ -313,7 +313,7 @@ async fn signed_in(lines: &'static [&'static str], browser: bool) -> Result<ops:
         std::future::ready(Ok::<_, std::convert::Infallible>(resp))
     });
     let credentials =
-        types::Credentials::builder().email("ann@example.com").password("a long passphrase").build().unwrap();
+        types::builders::Credentials { email: "ann@example.com", password: "a long passphrase" }.build().unwrap();
     api::Client::new("", transport).unwrap().sign_in(ops::sign_in::Params::new(credentials)).await
 }
 
@@ -421,10 +421,11 @@ async fn a_refusal_of_the_shop_decodes_as_its_error() {
     let note = ops::set_gift_note::Params::new(0, "For Bob".to_owned().try_into().unwrap());
     let refused = client.set_gift_note(note).await.unwrap().into_result().unwrap_err();
     assert_eq!(refused.status(), StatusCode::FORBIDDEN);
-    let consent = ops::authorize::Params::builder()
-        .response_type("token")
-        .client_id("web-shop")
-        .redirect_uri("https://shop.example.com/signed-in");
+    let consent = ops::authorize::builders::Params {
+        response_type: "token",
+        client_id: "web-shop",
+        redirect_uri: "https://shop.example.com/signed-in",
+    };
     let refused = client.authorize(consent).await.unwrap().into_result().unwrap_err();
     let ops::authorize::ErrorResponse::Default { status, body } = refused;
     assert_eq!((status.as_u16(), body.detail.as_str()), (400, "the response type is code"));

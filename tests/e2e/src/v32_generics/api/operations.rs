@@ -25,53 +25,16 @@ pub mod list_products {
         pub name: String,
     }
     pub mod builders {
-        use ::honig::__private::set_value;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params<Name = ::honig::Unset> {
-            name: Option<String>,
-            __state: ::core::marker::PhantomData<(Name,)>,
+        pub struct Params<Name: Into<String>> {
+            pub name: Name,
         }
-        impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    name: None,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
-            }
-        }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
-        impl<Name> Params<Name> {
-            fn with_state<NameNext>(self) -> Params<NameNext> {
-                Params {
-                    name: self.name,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Params<::honig::Unset> {
-            pub fn name(
-                mut self,
-                value: impl Into<String>,
-            ) -> Params<::honig::Set<String>> {
-                self.name = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl Params<::honig::Set<String>> {
+        impl<Name: Into<String>> Params<Name> {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    name: set_value(self.name),
+                    name: self.name.into(),
                 }
             }
         }
@@ -103,7 +66,7 @@ pub mod list_products {
         }
     }
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
-    ::honig::built_arg!(String);
+    ::honig::built_arg!(Name: String);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl IntoArg<'p, Params>,
@@ -180,53 +143,16 @@ pub mod tag_tree {
         pub name: String,
     }
     pub mod builders {
-        use ::honig::__private::set_value;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params<Name = ::honig::Unset> {
-            name: Option<String>,
-            __state: ::core::marker::PhantomData<(Name,)>,
+        pub struct Params<Name: Into<String>> {
+            pub name: Name,
         }
-        impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    name: None,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
-            }
-        }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
-        impl<Name> Params<Name> {
-            fn with_state<NameNext>(self) -> Params<NameNext> {
-                Params {
-                    name: self.name,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Params<::honig::Unset> {
-            pub fn name(
-                mut self,
-                value: impl Into<String>,
-            ) -> Params<::honig::Set<String>> {
-                self.name = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl Params<::honig::Set<String>> {
+        impl<Name: Into<String>> Params<Name> {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    name: set_value(self.name),
+                    name: self.name.into(),
                 }
             }
         }
@@ -258,7 +184,7 @@ pub mod tag_tree {
         }
     }
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
-    ::honig::built_arg!(String);
+    ::honig::built_arg!(Name: String);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl IntoArg<'p, Params>,
@@ -335,53 +261,16 @@ pub mod order_page {
         pub name: String,
     }
     pub mod builders {
-        use ::honig::__private::set_value;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params<Name = ::honig::Unset> {
-            name: Option<String>,
-            __state: ::core::marker::PhantomData<(Name,)>,
+        pub struct Params<Name: Into<String>> {
+            pub name: Name,
         }
-        impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    name: None,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
-            }
-        }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
-        impl<Name> Params<Name> {
-            fn with_state<NameNext>(self) -> Params<NameNext> {
-                Params {
-                    name: self.name,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Params<::honig::Unset> {
-            pub fn name(
-                mut self,
-                value: impl Into<String>,
-            ) -> Params<::honig::Set<String>> {
-                self.name = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl Params<::honig::Set<String>> {
+        impl<Name: Into<String>> Params<Name> {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    name: set_value(self.name),
+                    name: self.name.into(),
                 }
             }
         }
@@ -413,7 +302,7 @@ pub mod order_page {
         }
     }
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
-    ::honig::built_arg!(String);
+    ::honig::built_arg!(Name: String);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl IntoArg<'p, Params>,
@@ -490,53 +379,16 @@ pub mod any_page {
         pub name: String,
     }
     pub mod builders {
-        use ::honig::__private::set_value;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params<Name = ::honig::Unset> {
-            name: Option<String>,
-            __state: ::core::marker::PhantomData<(Name,)>,
+        pub struct Params<Name: Into<String>> {
+            pub name: Name,
         }
-        impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    name: None,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
-            }
-        }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
-        impl<Name> Params<Name> {
-            fn with_state<NameNext>(self) -> Params<NameNext> {
-                Params {
-                    name: self.name,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Params<::honig::Unset> {
-            pub fn name(
-                mut self,
-                value: impl Into<String>,
-            ) -> Params<::honig::Set<String>> {
-                self.name = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl Params<::honig::Set<String>> {
+        impl<Name: Into<String>> Params<Name> {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    name: set_value(self.name),
+                    name: self.name.into(),
                 }
             }
         }
@@ -568,7 +420,7 @@ pub mod any_page {
         }
     }
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
-    ::honig::built_arg!(String);
+    ::honig::built_arg!(Name: String);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl IntoArg<'p, Params>,

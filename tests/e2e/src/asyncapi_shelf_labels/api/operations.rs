@@ -55,59 +55,22 @@ pub mod prints_socket {
         }
     }
     pub mod builders {
-        use ::honig::__private::set_value;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params<Store = ::honig::Unset> {
-            store: Option<String>,
-            __state: ::core::marker::PhantomData<(Store,)>,
+        pub struct Params<Store: Into<String>> {
+            pub store: Store,
         }
-        impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    store: None,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
-            }
-        }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
-        impl<Store> Params<Store> {
-            fn with_state<StoreNext>(self) -> Params<StoreNext> {
-                Params {
-                    store: self.store,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Params<::honig::Unset> {
-            pub fn store(
-                mut self,
-                value: impl Into<String>,
-            ) -> Params<::honig::Set<String>> {
-                self.store = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl Params<::honig::Set<String>> {
+        impl<Store: Into<String>> Params<Store> {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    store: set_value(self.store),
+                    store: self.store.into(),
                 }
             }
         }
     }
     ::honig::value_arg!(String;);
-    ::honig::built_arg!(String);
+    ::honig::built_arg!(Store: String);
     impl DecodeRequest for Params {
         fn decode_request(
             incoming: DecoderInput<'_>,

@@ -23,12 +23,13 @@ mod derives;
 mod enums;
 mod fields;
 mod from_request;
+use super::builder::modules;
 pub(super) use aliases::{aliases, shared_names};
 pub(crate) use builders::parses;
-use builders::{builder, builders_mod, checked_builder, names_types, new_is_safe, struct_new};
+use builders::{builder, checked_builder, new_is_safe, struct_new};
 use checked::checked_type;
+pub(super) use defaults::default_expr;
 use defaults::{const_default, field_default, is_unit, struct_default, unit_value};
-pub(super) use defaults::{default_expr, owns_text};
 use derives::{derives, extra_derives};
 use enums::{one_of, str_enum, union};
 use fields::{extra_inits, field, field_ty, holds_text, pattern_fields};
@@ -53,8 +54,6 @@ pub(super) fn emit(
     // The index into `items` where the items of each type start, and its entry.
     let mut starts = vec![];
     let mut builders = vec![];
-    // Whether a builder refers to a generated type: then the module imports `types`.
-    let mut builders_name_types = false;
     for (id, def) in space.types.iter() {
         let name = type_ident(&def.name);
         starts.push((items.len(), entry(def, &name, aliases.contains_key(&id))));
@@ -84,7 +83,6 @@ pub(super) fn emit(
                 structure(&mut items, &doc, space, id, s, &attrs);
                 if space.builds(id) {
                     builders.push(builder(space, &name, &name, s));
-                    builders_name_types |= names_types(space, s);
                 }
                 if xml {
                     items.push(xml_shape(space, def, s));
@@ -95,11 +93,8 @@ pub(super) fn emit(
             Kind::Const(value) => constant(&mut items, &doc, def, value),
             Kind::Checked(c) => {
                 checked_type(&mut items, &doc, space, id, def, c);
-                if space.builds(id)
-                    && let Some((b, names_types)) = checked_builder(space, &name, c)
-                {
-                    builders.push(b);
-                    builders_name_types |= names_types;
+                if space.builds(id) {
+                    builders.extend(checked_builder(space, &name, c));
                 }
             }
             Kind::Union(u) => union(&mut items, &doc, space, space.cyclic(id), def, u),
@@ -122,7 +117,7 @@ pub(super) fn emit(
     }
     // A library exports the constructors. A binary may build a type only by decoding it.
     let header = binary.then(|| quote!(#![allow(dead_code, reason = "a binary may build none of the types by hand")]));
-    let builders = builders_mod(&builders, builders_name_types);
+    let builders = modules(&builders, crate::emit::rust::syntax::nested_types_import);
     parts(quote!(#header), items, starts, quote!(#builders))
 }
 

@@ -400,7 +400,7 @@ impl Shop {
             usize::try_from(question).ok().and_then(|index| support.question_accounts.get(index).copied())
         };
         let Some(sender) = account.and_then(|id| self.chats.get(&id)) else { return Ok(false) };
-        let answer = public::types::Answer::builder().question(question).staff(staff).text(text).build();
+        let answer = public::types::builders::Answer { question, staff, text }.build();
         Ok(sender.send_answer(answer).await.is_ok())
     }
 }

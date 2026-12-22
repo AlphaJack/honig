@@ -181,13 +181,20 @@ impl<'a, T: Clone> IntoArg<'a, T> for &'a T {
     }
 }
 
-/// `IntoArg<Params>` of the `plain` builder of `Params` with every required value, of these types, set: a client call
-/// accepts it without `build`.
+/// `IntoArg<Params>` of a builder of `Params` that cannot fail: a client call accepts it without `build`. The builder is
+/// `builders::Params`, given as each type parameter with the type that it converts into, or `optional::Params`.
 #[doc(hidden)]
 #[macro_export]
 macro_rules! built_arg {
-    ($($given:ty),*) => {
-        impl<'a> $crate::__private::IntoArg<'a, Params> for builders::Params<$($crate::Set<$given>),*> {
+    ($($param:ident: $value:ty),*) => {
+        impl<'a, $($param: Into<$value>),*> $crate::__private::IntoArg<'a, Params> for builders::Params<$($param),*> {
+            fn into_arg(self) -> ::std::borrow::Cow<'a, Params> {
+                ::std::borrow::Cow::Owned(self.build())
+            }
+        }
+    };
+    ($optional:ty) => {
+        impl<'a> $crate::__private::IntoArg<'a, Params> for $optional {
             fn into_arg(self) -> ::std::borrow::Cow<'a, Params> {
                 ::std::borrow::Cow::Owned(self.build())
             }

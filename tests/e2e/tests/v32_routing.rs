@@ -94,7 +94,7 @@ impl api::Api for Server {
 
 /// The receipt `id`, or one without an id.
 fn receipt(id: Option<i64>) -> api::types::Receipt {
-    id.map_or_else(api::types::Receipt::new, |id| api::types::Receipt::builder().id(id).build())
+    id.map_or_else(api::types::Receipt::new, |id| api::types::builders::Receipt {}.id(id).build())
 }
 
 async fn send(method: &'static str, path: &str) -> api::Response {

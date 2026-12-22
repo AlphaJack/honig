@@ -45,72 +45,49 @@ pub mod get_file {
         }
     }
     pub mod builders {
-        use ::honig::__private::set_value;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params<Path = ::honig::Unset> {
-            path: Option<String>,
-            filter: Option<String>,
-            x_trace: Option<String>,
-            __state: ::core::marker::PhantomData<(Path,)>,
+        pub struct Params<Path: Into<String>> {
+            pub path: Path,
         }
-        impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    path: None,
+        impl<Path: Into<String>> Params<Path> {
+            pub fn filter(self, value: impl Into<String>) -> super::optional::Params {
+                Into::<super::optional::Params>::into(self).filter(value)
+            }
+            pub fn x_trace(self, value: impl Into<String>) -> super::optional::Params {
+                Into::<super::optional::Params>::into(self).x_trace(value)
+            }
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                Into::<super::optional::Params>::into(self).build()
+            }
+        }
+        impl<Path: Into<String>> From<Params<Path>> for super::optional::Params {
+            fn from(required: Params<Path>) -> Self {
+                Self(super::Params {
+                    path: required.path.into(),
                     filter: None,
                     x_trace: None,
-                    __state: ::core::marker::PhantomData,
-                }
+                })
             }
         }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
-            }
-        }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
-        impl<Path> Params<Path> {
-            fn with_state<PathNext>(self) -> Params<PathNext> {
-                Params {
-                    path: self.path,
-                    filter: self.filter,
-                    x_trace: self.x_trace,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Params<::honig::Unset> {
-            pub fn path(
-                mut self,
-                value: impl Into<String>,
-            ) -> Params<::honig::Set<String>> {
-                self.path = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl<Path> Params<Path> {
+    }
+    pub mod optional {
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params(pub(super) super::Params);
+        impl Params {
             pub fn filter(mut self, value: impl Into<String>) -> Self {
-                self.filter = Some(value.into());
+                self.0.filter = Some(value.into());
                 self
             }
             pub fn x_trace(mut self, value: impl Into<String>) -> Self {
-                self.x_trace = Some(value.into());
+                self.0.x_trace = Some(value.into());
                 self
             }
-        }
-        impl Params<::honig::Set<String>> {
             #[must_use]
             pub fn build(self) -> super::Params {
-                super::Params {
-                    path: set_value(self.path),
-                    filter: self.filter,
-                    x_trace: self.x_trace,
-                }
+                self.0
             }
         }
     }
@@ -142,7 +119,8 @@ pub mod get_file {
     }
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(String;);
-    ::honig::built_arg!(String);
+    ::honig::built_arg!(Path: String);
+    ::honig::built_arg!(optional::Params);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl IntoArg<'p, Params>,
