@@ -1253,6 +1253,22 @@ components:
         stats: {$ref: '#/components/schemas/DeliveryStats'}
         status: {type: string, enum: [planned, delivered]}
     DeliveryStats: {type: object, properties: {parcels: {type: integer}}}
+    # Without `type`, a value that is no object is valid too: `Object` is far larger than `Other`.
+    StockCard:
+      properties:
+        sku: {type: string}
+        name: {type: string}
+        brand: {type: string}
+        color: {type: string}
+        size: {type: string}
+        material: {type: string}
+        origin: {type: string}
+        supplier: {type: string}
+        warehouse: {type: string}
+        shelf: {type: string}
+        barcode: {type: string}
+        currency: {type: string}
+        notes: {type: string}
   responses:
     Error:
       description: Error
