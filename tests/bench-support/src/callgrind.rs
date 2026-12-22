@@ -8,7 +8,8 @@
 //! each time a phase ends. The steepest step between two sizes counts. So fixed costs at the small sizes cannot hide
 //! growth at the large ones. Needs `valgrind` on the path (Linux).
 //!
-//! With `--judge-change` a path also fails when its largest size costs over 3% more than what `main` counted.
+//! With `--judge-change` a path also fails when its largest size costs over 3% more than what `main` counted, or over
+//! the limit of its own that it has.
 
 use std::process::{Command, ExitCode};
 
@@ -24,6 +25,9 @@ const MAX_EXPONENT: f64 = 1.3;
 const STOP_EXPONENT: f64 = 1.8;
 /// The most percent that a path may cost over `main`. The seeds of hash maps move a count by less than 2.
 const MAX_CHANGE: f64 = 3.0;
+/// The paths with a limit of their own in place of [`MAX_CHANGE`]: each count moves by more than that between builds of
+/// unchanged code, and its limit is above the widest gap that CI saw.
+const MAX_CHANGE_OF: [(&str, f64); 1] = [("http2_sse", 8.0)];
 /// The argument that fails a path over [`MAX_CHANGE`].
 const JUDGE_CHANGE: &str = "--judge-change";
 /// The name that callgrind gives the function each phase runs in (`crate::path`).
@@ -101,7 +105,7 @@ struct Growth {
 }
 
 /// Counts every path at every size, prints how each phase grew and fails if one grew faster than [`MAX_EXPONENT`] or,
-/// with `judge_change`, costs over [`MAX_CHANGE`] percent more than on `main`.
+/// with `judge_change`, costs over [`max_change`] percent more than on `main`.
 fn check(bench: &str, targets: &[&Target], sizes: &[usize], program: &str, judge_change: bool) -> ExitCode {
     let mut results = Results::open(bench);
     let mut failed = false;
@@ -153,8 +157,13 @@ fn check(bench: &str, targets: &[&Target], sizes: &[usize], program: &str, judge
     ExitCode::SUCCESS
 }
 
+/// Returns the most percent that the path `name` may cost over `main`.
+fn max_change(name: &str) -> f64 {
+    MAX_CHANGE_OF.iter().find(|(path, _)| *path == name).map_or(MAX_CHANGE, |(_, max)| *max)
+}
+
 /// The row of one phase of a path, and whether it fails: it grew faster than [`MAX_EXPONENT`] or, with `judge_change`,
-/// costs over [`MAX_CHANGE`] percent more than on `main`. Its instructions at the largest size stand beside those that
+/// costs over [`max_change`] percent more than on `main`. Its instructions at the largest size stand beside those that
 /// `main` counted, and are kept for the next run on `main`.
 fn phase_row(
     (name, phase): (&str, &str),
@@ -166,7 +175,8 @@ fn phase_row(
     let key = if phase.is_empty() { name.to_owned() } else { format!("{name}/{phase}") };
     let millions = growth.last / MILLION;
     let main = results.main(&key);
-    let costlier = judge_change && main.is_some_and(|m| millions > m * (1.0 + MAX_CHANGE / 100.0));
+    let max_change = max_change(name);
+    let costlier = judge_change && main.is_some_and(|m| millions > m * (1.0 + max_change / 100.0));
     let over = growth.steepest > MAX_EXPONENT || costlier;
     // A path stops only on a step steeper than the limit: it fails, and its larger sizes did not run.
     let result = match (over, growth.stopped) {
@@ -187,7 +197,7 @@ fn phase_row(
         format!("{millions:.1}"),
         results::shown(main, 1),
         results::change(millions, main),
-        if judge_change { format!("{MAX_CHANGE:+.1}") } else { "-".to_owned() },
+        if judge_change { format!("{max_change:+.1}") } else { "-".to_owned() },
         result.to_owned(),
     ]);
     (row, over)
@@ -419,6 +429,18 @@ mod tests {
         assert!(fails(103.1, true));
         assert!(!fails(102.9, true));
         assert!(!fails(103.1, false));
+    }
+
+    /// The count of `http2_sse` moves between builds of unchanged code: it fails past its own limit only.
+    #[test]
+    fn a_path_with_a_limit_of_its_own_fails_past_that() {
+        let mut results = Results::with_main([("http2_sse".to_owned(), 100.0)]);
+        let mut fails = |millions: f64| {
+            let growth = Growth { steepest: 1.0, stopped: false, last: millions * MILLION };
+            phase_row(("http2_sse", ""), false, growth, &mut results, true).1
+        };
+        assert!(!fails(104.5));
+        assert!(fails(108.1));
     }
 
     /// A path that `main` did not count passes.

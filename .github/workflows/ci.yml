@@ -375,7 +375,7 @@ jobs:
           echo "workspace: $WORKSPACE book: $BOOK"
           [ "$WORKSPACE" = success ] && [ "$BOOK" = success ]
 
-  # The scaling benches fail when a path costs more than n^1.3, or on a pull request over 3% more than on `main`.
+  # The scaling benches fail when a path costs more than n^1.3, or on a pull request over 3% more than on `main`, or a path's own limit.
   # They count instructions under callgrind, so their counts barely move between runs. The label `slower` on the pull
   # request accepts a higher cost: add it and run the failed jobs again.
   #
