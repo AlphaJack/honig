@@ -6,7 +6,8 @@ use ::honig::__private::{
     check_multiple, check_multiple_text, check_pattern, check_range, check_required,
     check_unique, check_unique_content, collect_violations, explain, fail, fits_fields,
     formats, kept_members, no_branch, no_other_entries, not_null, other_entries,
-    pattern_entries, record_unless, serialize_tagged, violation, violation_of,
+    pattern_entries, record_unless, serialize_tagged, shared_items, violation,
+    violation_of,
 };
 #[derive(Debug, Clone, PartialEq)]
 pub enum ReturnStatus {
@@ -23,12 +24,22 @@ impl serde::Serialize for ReturnStatus {
 }
 impl<'de> serde::Deserialize<'de> for ReturnStatus {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::members(d)?;
-        match v.tag("kind").as_deref() {
-            Some("Refunded") => v.decode_into(Self::Refunded),
-            Some("Exchanged") => v.decode_into(Self::Exchanged),
-            _ => Err(fail(Keyword::OneOf, "matches no variant")),
-        }
+        let decide = |v: Content<'de>| {
+            match v.tag("kind").as_deref() {
+                Some("Refunded") => v.decode_into(Self::Refunded),
+                Some("Exchanged") => v.decode_into(Self::Exchanged),
+                _ => Err(fail(Keyword::OneOf, "matches no variant")),
+            }
+        };
+        shared_items(
+            d,
+            "records",
+            decide,
+            |out, items: Vec<ReturnRecord>| match out {
+                Self::Refunded(x) => x.records = items,
+                Self::Exchanged(x) => x.records = items,
+            },
+        )
     }
 }
 impl From<Refunded> for ReturnStatus {
@@ -196,61 +207,71 @@ impl serde::Serialize for Return {
 }
 impl<'de> serde::Deserialize<'de> for Return {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::members(d)?;
-        let fit_0 = v.kind() == Kind::Object
-            && fits_fields(
-                &v,
-                &[
-                    ("refund", Presence::Required, &[Kind::Integer, Kind::Number]),
-                    ("records", Presence::Required, &[Kind::Array]),
-                ],
-            );
-        let fit_1 = v.kind() == Kind::Object
-            && fits_fields(
-                &v,
-                &[
-                    ("exchange", Presence::Required, &[Kind::Integer, Kind::Number]),
-                    ("records", Presence::Required, &[Kind::Array]),
-                ],
-            );
-        let mut first: FirstFailure = None;
-        let mut matches = 0usize;
-        let mut found: Option<Self> = None;
-        if fit_1 {
-            match v.branch::<ReturnExchange>() {
-                Some(x) => {
-                    matches += 1;
-                    found.get_or_insert(Self::Exchange(x));
-                }
-                None => {
-                    first.get_or_insert(explain::<ReturnExchange>);
-                }
-            }
-        }
-        if fit_0 {
-            match v.branch::<ReturnRefund>() {
-                Some(x) => {
-                    matches += 1;
-                    found.get_or_insert(Self::Refund(x));
-                }
-                None => {
-                    first.get_or_insert(explain::<ReturnRefund>);
-                }
-            }
-        }
-        match (matches, found) {
-            (1, Some(one)) => return Ok(one),
-            (n, Some(_)) => {
-                return Err(
-                    fail(
-                        Keyword::OneOf,
-                        format!("matches {n} of `oneOf`, not exactly one"),
-                    ),
+        let decide = |v: Content<'de>| {
+            let fit_0 = v.kind() == Kind::Object
+                && fits_fields(
+                    &v,
+                    &[
+                        ("refund", Presence::Required, &[Kind::Integer, Kind::Number]),
+                        ("records", Presence::Required, &[Kind::Array]),
+                    ],
                 );
+            let fit_1 = v.kind() == Kind::Object
+                && fits_fields(
+                    &v,
+                    &[
+                        ("exchange", Presence::Required, &[Kind::Integer, Kind::Number]),
+                        ("records", Presence::Required, &[Kind::Array]),
+                    ],
+                );
+            let mut first: FirstFailure = None;
+            let mut matches = 0usize;
+            let mut found: Option<Self> = None;
+            if fit_1 {
+                match v.branch::<ReturnExchange>() {
+                    Some(x) => {
+                        matches += 1;
+                        found.get_or_insert(Self::Exchange(x));
+                    }
+                    None => {
+                        first.get_or_insert(explain::<ReturnExchange>);
+                    }
+                }
             }
-            (_, None) => {}
-        }
-        Err(no_branch(Keyword::OneOf, &v, first))
+            if fit_0 {
+                match v.branch::<ReturnRefund>() {
+                    Some(x) => {
+                        matches += 1;
+                        found.get_or_insert(Self::Refund(x));
+                    }
+                    None => {
+                        first.get_or_insert(explain::<ReturnRefund>);
+                    }
+                }
+            }
+            match (matches, found) {
+                (1, Some(one)) => return Ok(one),
+                (n, Some(_)) => {
+                    return Err(
+                        fail(
+                            Keyword::OneOf,
+                            format!("matches {n} of `oneOf`, not exactly one"),
+                        ),
+                    );
+                }
+                (_, None) => {}
+            }
+            Err(no_branch(Keyword::OneOf, &v, first))
+        };
+        shared_items(
+            d,
+            "records",
+            decide,
+            |out, items: Vec<ReturnRecord>| match out {
+                Self::Refund(x) => x.records = items,
+                Self::Exchange(x) => x.records = items,
+            },
+        )
     }
 }
 impl From<ReturnRefund> for Return {
@@ -287,12 +308,22 @@ impl serde::Serialize for Claim {
 }
 impl<'de> serde::Deserialize<'de> for Claim {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = Content::members(d)?;
-        match v.tag("kind").as_deref() {
-            Some("refund") => v.decode_into(Self::RefundClaim),
-            Some("exchange") => v.decode_into(Self::ExchangeClaim),
-            _ => Err(fail(Keyword::OneOf, "matches no variant")),
-        }
+        let decide = |v: Content<'de>| {
+            match v.tag("kind").as_deref() {
+                Some("refund") => v.decode_into(Self::RefundClaim),
+                Some("exchange") => v.decode_into(Self::ExchangeClaim),
+                _ => Err(fail(Keyword::OneOf, "matches no variant")),
+            }
+        };
+        shared_items(
+            d,
+            "records",
+            decide,
+            |out, items: Vec<ReturnRecord>| match out {
+                Self::RefundClaim(x) => x.records = items,
+                Self::ExchangeClaim(x) => x.records = items,
+            },
+        )
     }
 }
 impl From<RefundClaim> for Claim {

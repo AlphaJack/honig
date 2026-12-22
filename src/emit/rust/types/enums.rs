@@ -8,8 +8,8 @@ use super::super::syntax::{doc_opt, has_float, holds, ident, lit, ty};
 use super::defaults::field_default;
 use crate::emit::rust::names::pascal;
 use crate::emit::rust::space::Space;
-use crate::emit::rust::syntax::{pascal_ident, type_ident};
-use crate::ir::types::{EnumValue, JsonKind, Kind, Leaf, Ty, TypeDef, Union, UnionMode};
+use crate::emit::rust::syntax::{pascal_ident, snake_ident, type_ident};
+use crate::ir::types::{EnumValue, Field, JsonKind, Kind, Leaf, Ty, TypeDef, Union, UnionMode};
 
 /// Adds the enum of the string values of `def`: one variant per value, and a variant for any other value when
 /// `def` is lenient.
@@ -179,8 +179,7 @@ fn every(
     eq: Option<&TokenStream>,
     u: &Union,
 ) -> TokenStream {
-    let names: Vec<proc_macro2::Ident> =
-        u.variants.iter().map(|v| super::super::syntax::snake_ident(&v.name)).collect();
+    let names: Vec<proc_macro2::Ident> = u.variants.iter().map(|v| snake_ident(&v.name)).collect();
     let tys: Vec<TokenStream> = u.variants.iter().map(|v| ty(space, &v.ty, false)).collect();
     let data = data();
     let buffer = buffer(space, u);
@@ -228,6 +227,21 @@ pub(super) fn union_deserialize_impl(
     if memo {
         return remembered(n, u, &de, &buffer);
     }
+    if let Some((name, item, fields)) = shared_items(space, def, u) {
+        let (name, item) = (lit(name), ty(space, item, false));
+        let puts = u.variants.iter().zip(fields).map(|(v, field)| {
+            let v = pascal_ident(&v.name);
+            quote!(Self::#v(x) => x.#field = items,)
+        });
+        return quote! {
+            impl<'de> serde::Deserialize<'de> for #n {
+                fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+                    let decide = |v: ::honig::__private::Content<'de>| { #de };
+                    ::honig::__private::shared_items(d, #name, decide, |out, items: Vec<#item>| match out { #(#puts)* })
+                }
+            }
+        };
+    }
     quote! {
         impl<'de> serde::Deserialize<'de> for #n {
             fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
@@ -236,6 +250,30 @@ pub(super) fn union_deserialize_impl(
             }
         }
     }
+}
+
+/// Returns the array that every branch of `u` requires with the same items: its wire name, the type of an item and its
+/// field in each branch. It decodes once, whatever branch the other members choose. `None` for a union with an `Other`,
+/// which accepts an array that does not decode, and for an array whose items are checked before they decode.
+fn shared_items<'t>(space: &Space<'t>, def: &TypeDef, u: &Union) -> Option<(&'t str, &'t Ty, Vec<proc_macro2::Ident>)> {
+    if has_other(u) || reads_added(def, u) {
+        return None;
+    }
+    let fields_of = |t: &Ty| {
+        let t = if let Ty::Indirect(inner) = t { inner } else { t };
+        let Ty::Named(id) = t else { return None };
+        let def = space.types.get(*id);
+        let Kind::Struct(s) = &def.kind else { return None };
+        def.rust_type.is_none().then_some(&s.fields)
+    };
+    let branches: Vec<_> = u.variants.iter().map(|v| fields_of(&v.ty)).collect::<Option<_>>()?;
+    branches.first()?.iter().find_map(|f| {
+        let Ty::Vec(item) = &f.ty else { return None };
+        let same = |g: &&Field| g.wire == f.wire && g.ty == f.ty && g.required && field_default(space, g).is_none();
+        let fields =
+            branches.iter().map(|b| b.iter().find(same).map(|g| snake_ident(&g.name))).collect::<Option<_>>()?;
+        holds(space, &f.ty).is_none().then_some((f.wire.as_str(), &**item, fields))
+    })
 }
 
 /// Returns `impl Deserialize` of a closed union whose branches differ by JSON kind, through `runtime::by_kind`.
