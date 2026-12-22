@@ -27,6 +27,7 @@
     reason = "generated docs are the description's own prose, whose words are not Rust code"
 )]
 #![allow(
+    clippy::should_implement_trait,
     clippy::similar_names,
     clippy::struct_excessive_bools,
     clippy::struct_field_names,
