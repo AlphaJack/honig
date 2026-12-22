@@ -324,12 +324,12 @@ pub fn paths(size: usize) -> Vec<Path> {
         Path {
             content_type: "application/json",
             body: return_body(size),
-            ..path("json_one_of", "POST", "/val/returns", "*/*", ([0.85, 0.95, 1.0, 1.0], [1.75, 1.5, 1.4, 1.3]))
+            ..path("json_one_of", "POST", "/val/returns", "*/*", ([0.85, 0.95, 1.0, 1.0], [1.5, 1.25, 1.15, 1.15]))
         },
         Path {
             content_type: "application/json",
             body: claim_body(size),
-            ..path("json_tagged", "POST", "/val/claims", "*/*", ([0.9, 1.0, 1.0, 1.0], [1.75, 1.5, 1.4, 1.3]))
+            ..path("json_tagged", "POST", "/val/claims", "*/*", ([0.9, 1.0, 1.0, 1.0], [1.55, 1.3, 1.15, 1.15]))
         },
     ]
 }
