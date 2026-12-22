@@ -16,17 +16,19 @@ Honig writes one Rust type per schema of your description. In this example we bu
 
 ## Build a struct
 
-### Typestate builders
+### Builders
 
-`builder` accepts each property by name, through one setter per property. A setter accepts anything that parses into its field. A builder has `build` only once every required property is set, so when the description adds a required property, your code stops compiling until you set it.
+`types::builders` has a struct for each type, with one field per required property. We write it as a literal, so each value stands beside the property that it sets. An optional property has a setter, and `build` returns the value. A field and a setter accept anything that converts into the type of their property.
+
+When the description adds a required property, the literal misses a field and your code stops compiling until you set it. A reordered description changes nothing.
 
 ### New
 
 `new` accepts the required properties in order. A struct has it only when it can't fail and when no two required properties have the same Rust type. The second rule stops a silent bug: with a `new` that accepts a name and a SKU, both strings, a reordered description would swap your arguments.
 
-### Struct literals
+### Literals of the type itself
 
-A struct literal and `serde_json` also build a value. Keep them for tests: a literal breaks when the description adds an optional property, and decoding fails only at run time.
+A literal such as `types::JarRequest { .. }` and `serde_json` also build a value. Keep them for tests: a literal breaks when the description adds an optional property, and decoding fails only at run time.
 
 ## Tell request and response types apart
 

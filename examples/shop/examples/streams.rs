@@ -17,7 +17,7 @@ async fn main() -> Result<(), api::ClientError> {
     };
     let mut feed = feed.no_reconnect();
 
-    let honey = types::JarRequest::builder().name("Acacia honey").sku("ACA-0042").build()?;
+    let honey = types::builders::JarRequest { name: "Acacia honey" }.sku("ACA-0042").build()?;
     let product = client.create_product(honey).await?.into_result()?;
     let id = product.id();
 
@@ -41,14 +41,14 @@ async fn main() -> Result<(), api::ClientError> {
 
     // A `multipart/form-data` body is a struct with one field per part. A file part is an `api::Binary`.
     let image = api::Binary::from(b"PNG".to_vec());
-    let label = types::PutLabelBody::builder().title("Acacia honey").image(image).build();
+    let label = types::builders::PutLabelBody { image }.title("Acacia honey").build();
     client.put_label(ops::put_label::Params::new("ACA-0042".try_into()?, label)).await?.into_result()?;
     println!("labelled:   ACA-0042");
 
     // A JSON Lines body is an `api::Items`: here a list in memory.
     let lines = vec![
-        types::StockLine::builder().sku("ACA-0500").jars(120).build()?,
-        types::StockLine::builder().sku("CHE-0250").jars(48).build()?,
+        types::builders::StockLine { sku: "ACA-0500", jars: 120 }.build()?,
+        types::builders::StockLine { sku: "CHE-0250", jars: 48 }.build()?,
     ];
     let imported = client.import_products(lines).await?;
     println!("imported:   {} lines", imported.into_result()?.lines);

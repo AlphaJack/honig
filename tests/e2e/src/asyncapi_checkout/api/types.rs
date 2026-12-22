@@ -82,261 +82,67 @@ impl OrderQuantity {
 }
 ::honig::checked_num_impls!(OrderQuantity, i64);
 pub mod builders {
-    use ::honig::__private::{parse_unless_failed, set_value};
+    use ::honig::__private::parse_field;
     use super::super::types;
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct Order<ProductId = ::honig::Unset, Quantity = ::honig::Unset> {
-        product_id: Option<String>,
-        quantity: Option<types::OrderQuantity>,
-        __error: Option<::honig::BuildError>,
-        __state: ::core::marker::PhantomData<(ProductId, Quantity)>,
+    pub struct Order<
+        ProductId: TryInto<String, Error: std::fmt::Display>,
+        Quantity: TryInto<types::OrderQuantity, Error: std::fmt::Display>,
+    > {
+        pub product_id: ProductId,
+        pub quantity: Quantity,
     }
-    impl Order {
-        pub const fn new() -> Self {
-            Self {
-                product_id: None,
-                quantity: None,
-                __error: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for Order {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::Order {
-        pub fn builder() -> Order {
-            Order::new()
-        }
-    }
-    impl<ProductId, Quantity> Order<ProductId, Quantity> {
-        fn with_state<ProductIdNext, QuantityNext>(
-            self,
-        ) -> Order<ProductIdNext, QuantityNext> {
-            Order {
-                product_id: self.product_id,
-                quantity: self.quantity,
-                __error: self.__error,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl<Quantity> Order<::honig::Unset, Quantity> {
-        pub fn product_id(
-            mut self,
-            value: impl TryInto<String, Error: ::core::fmt::Display>,
-        ) -> Order<::honig::Checked<String>, Quantity> {
-            let (value, error) = parse_unless_failed(
-                "productId",
-                value,
-                self.__error.take(),
-            );
-            self.__error = error;
-            if let Some(value) = value {
-                self.product_id = Some(value);
-            }
-            self.with_state()
-        }
-    }
-    impl<ProductId> Order<ProductId, ::honig::Unset> {
-        pub fn quantity(
-            mut self,
-            value: impl TryInto<types::OrderQuantity, Error: ::core::fmt::Display>,
-        ) -> Order<ProductId, ::honig::Checked<types::OrderQuantity>> {
-            let (value, error) = parse_unless_failed(
-                "quantity",
-                value,
-                self.__error.take(),
-            );
-            self.__error = error;
-            if let Some(value) = value {
-                self.quantity = Some(value);
-            }
-            self.with_state()
-        }
-    }
-    impl Order<::honig::Checked<String>, ::honig::Checked<types::OrderQuantity>> {
+    impl<
+        ProductId: TryInto<String, Error: std::fmt::Display>,
+        Quantity: TryInto<types::OrderQuantity, Error: std::fmt::Display>,
+    > Order<ProductId, Quantity> {
         pub fn build(self) -> Result<super::Order, ::honig::BuildError> {
-            if let Some(e) = self.__error {
-                return Err(e);
-            }
-            let Some(product_id) = self.product_id else {
-                return Err(
-                    ::honig::BuildError::value(::honig::Keyword::Required, String::new()),
-                );
-            };
-            let Some(quantity) = self.quantity else {
-                return Err(
-                    ::honig::BuildError::value(::honig::Keyword::Required, String::new()),
-                );
-            };
             let value = super::Order {
-                product_id,
-                quantity,
+                product_id: parse_field("productId", self.product_id)?,
+                quantity: parse_field("quantity", self.quantity)?,
             };
             Ok(value)
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct Placed<OrderId = ::honig::Unset> {
-        order_id: Option<String>,
-        __state: ::core::marker::PhantomData<(OrderId,)>,
+    pub struct Placed<OrderId: Into<String>> {
+        pub order_id: OrderId,
     }
-    impl Placed {
-        pub const fn new() -> Self {
-            Self {
-                order_id: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for Placed {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::Placed {
-        pub fn builder() -> Placed {
-            Placed::new()
-        }
-    }
-    impl<OrderId> Placed<OrderId> {
-        fn with_state<OrderIdNext>(self) -> Placed<OrderIdNext> {
-            Placed {
-                order_id: self.order_id,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Placed<::honig::Unset> {
-        pub fn order_id(
-            mut self,
-            value: impl Into<String>,
-        ) -> Placed<::honig::Set<String>> {
-            self.order_id = Some(value.into());
-            self.with_state()
-        }
-    }
-    impl Placed<::honig::Set<String>> {
+    impl<OrderId: Into<String>> Placed<OrderId> {
         #[must_use]
         pub fn build(self) -> super::Placed {
             super::Placed {
-                order_id: set_value(self.order_id),
+                order_id: self.order_id.into(),
             }
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct Rejected<Reason = ::honig::Unset> {
-        reason: Option<String>,
-        __state: ::core::marker::PhantomData<(Reason,)>,
+    pub struct Rejected<Reason: Into<String>> {
+        pub reason: Reason,
     }
-    impl Rejected {
-        pub const fn new() -> Self {
-            Self {
-                reason: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for Rejected {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::Rejected {
-        pub fn builder() -> Rejected {
-            Rejected::new()
-        }
-    }
-    impl<Reason> Rejected<Reason> {
-        fn with_state<ReasonNext>(self) -> Rejected<ReasonNext> {
-            Rejected {
-                reason: self.reason,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Rejected<::honig::Unset> {
-        pub fn reason(
-            mut self,
-            value: impl Into<String>,
-        ) -> Rejected<::honig::Set<String>> {
-            self.reason = Some(value.into());
-            self.with_state()
-        }
-    }
-    impl Rejected<::honig::Set<String>> {
+    impl<Reason: Into<String>> Rejected<Reason> {
         #[must_use]
         pub fn build(self) -> super::Rejected {
             super::Rejected {
-                reason: set_value(self.reason),
+                reason: self.reason.into(),
             }
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct Receipt<OrderId = ::honig::Unset, Total = ::honig::Unset> {
-        order_id: Option<String>,
-        total: Option<f64>,
-        __state: ::core::marker::PhantomData<(OrderId, Total)>,
+    pub struct Receipt<OrderId: Into<String>, Total: Into<f64>> {
+        pub order_id: OrderId,
+        pub total: Total,
     }
-    impl Receipt {
-        pub const fn new() -> Self {
-            Self {
-                order_id: None,
-                total: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for Receipt {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::Receipt {
-        pub fn builder() -> Receipt {
-            Receipt::new()
-        }
-    }
-    impl<OrderId, Total> Receipt<OrderId, Total> {
-        fn with_state<OrderIdNext, TotalNext>(self) -> Receipt<OrderIdNext, TotalNext> {
-            Receipt {
-                order_id: self.order_id,
-                total: self.total,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl<Total> Receipt<::honig::Unset, Total> {
-        pub fn order_id(
-            mut self,
-            value: impl Into<String>,
-        ) -> Receipt<::honig::Set<String>, Total> {
-            self.order_id = Some(value.into());
-            self.with_state()
-        }
-    }
-    impl<OrderId> Receipt<OrderId, ::honig::Unset> {
-        pub fn total(
-            mut self,
-            value: impl Into<f64>,
-        ) -> Receipt<OrderId, ::honig::Set<f64>> {
-            self.total = Some(value.into());
-            self.with_state()
-        }
-    }
-    impl Receipt<::honig::Set<String>, ::honig::Set<f64>> {
+    impl<OrderId: Into<String>, Total: Into<f64>> Receipt<OrderId, Total> {
         #[must_use]
         pub fn build(self) -> super::Receipt {
             super::Receipt {
-                order_id: set_value(self.order_id),
-                total: set_value(self.total),
+                order_id: self.order_id.into(),
+                total: self.total.into(),
             }
         }
     }

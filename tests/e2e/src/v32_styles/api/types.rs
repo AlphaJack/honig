@@ -14,70 +14,20 @@ pub type Arr = Vec<String>;
     }
 }
 pub mod builders {
-    use ::honig::__private::set_value;
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct Obj<R = ::honig::Unset, G = ::honig::Unset, B = ::honig::Unset> {
-        r: Option<i64>,
-        g: Option<i64>,
-        b: Option<i64>,
-        __state: ::core::marker::PhantomData<(R, G, B)>,
+    pub struct Obj<R: Into<i64>, G: Into<i64>, B: Into<i64>> {
+        pub r: R,
+        pub g: G,
+        pub b: B,
     }
-    impl Obj {
-        pub const fn new() -> Self {
-            Self {
-                r: None,
-                g: None,
-                b: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for Obj {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::Obj {
-        pub fn builder() -> Obj {
-            Obj::new()
-        }
-    }
-    impl<R, G, B> Obj<R, G, B> {
-        fn with_state<RNext, GNext, BNext>(self) -> Obj<RNext, GNext, BNext> {
-            Obj {
-                r: self.r,
-                g: self.g,
-                b: self.b,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl<G, B> Obj<::honig::Unset, G, B> {
-        pub fn r(mut self, value: impl Into<i64>) -> Obj<::honig::Set<i64>, G, B> {
-            self.r = Some(value.into());
-            self.with_state()
-        }
-    }
-    impl<R, B> Obj<R, ::honig::Unset, B> {
-        pub fn g(mut self, value: impl Into<i64>) -> Obj<R, ::honig::Set<i64>, B> {
-            self.g = Some(value.into());
-            self.with_state()
-        }
-    }
-    impl<R, G> Obj<R, G, ::honig::Unset> {
-        pub fn b(mut self, value: impl Into<i64>) -> Obj<R, G, ::honig::Set<i64>> {
-            self.b = Some(value.into());
-            self.with_state()
-        }
-    }
-    impl Obj<::honig::Set<i64>, ::honig::Set<i64>, ::honig::Set<i64>> {
+    impl<R: Into<i64>, G: Into<i64>, B: Into<i64>> Obj<R, G, B> {
         #[must_use]
         pub fn build(self) -> super::Obj {
             super::Obj {
-                r: set_value(self.r),
-                g: set_value(self.g),
-                b: set_value(self.b),
+                r: self.r.into(),
+                g: self.g.into(),
+                b: self.b.into(),
             }
         }
     }

@@ -61,154 +61,92 @@ pub mod get_event {
         }
     }
     pub mod builders {
-        use ::honig::__private::parse_unless_failed;
+        use ::honig::__private::{Builder, parse_field};
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params<Id = ::honig::Unset> {
-            id: Option<::honig::UuidStr>,
-            on: Option<::honig::DateStr>,
-            home: Option<::honig::url::Url>,
-            above: Option<::honig::Decimal>,
-            below: Option<::honig::Decimal128>,
-            __error: Option<::honig::BuildError>,
-            __state: ::core::marker::PhantomData<(Id,)>,
+        pub struct Params<Id: TryInto<::honig::UuidStr, Error: std::fmt::Display>> {
+            pub id: Id,
         }
-        impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    id: None,
-                    on: None,
-                    home: None,
-                    above: None,
-                    below: None,
-                    __error: None,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
-            }
-        }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
-        impl<Id> Params<Id> {
-            fn with_state<IdNext>(self) -> Params<IdNext> {
-                Params {
-                    id: self.id,
-                    on: self.on,
-                    home: self.home,
-                    above: self.above,
-                    below: self.below,
-                    __error: self.__error,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Params<::honig::Unset> {
-            pub fn id(
-                mut self,
-                value: impl TryInto<::honig::UuidStr, Error: ::core::fmt::Display>,
-            ) -> Params<::honig::Checked<::honig::UuidStr>> {
-                let (value, error) = parse_unless_failed(
-                    "id",
-                    value,
-                    self.__error.take(),
-                );
-                self.__error = error;
-                if let Some(value) = value {
-                    self.id = Some(value);
-                }
-                self.with_state()
-            }
-        }
-        impl<Id> Params<Id> {
+        impl<Id: TryInto<::honig::UuidStr, Error: std::fmt::Display>> Params<Id> {
             pub fn on(
-                mut self,
-                value: impl TryInto<::honig::DateStr, Error: ::core::fmt::Display>,
-            ) -> Self {
-                let (value, error) = parse_unless_failed(
-                    "on",
-                    value,
-                    self.__error.take(),
-                );
-                self.__error = error;
-                if let Some(value) = value {
-                    self.on = Some(value);
-                }
-                self
+                self,
+                value: impl TryInto<::honig::DateStr, Error: std::fmt::Display>,
+            ) -> super::optional::Params {
+                Into::<super::optional::Params>::into(self).on(value)
             }
             pub fn home(
-                mut self,
-                value: impl TryInto<::honig::url::Url, Error: ::core::fmt::Display>,
-            ) -> Self {
-                let (value, error) = parse_unless_failed(
-                    "home",
-                    value,
-                    self.__error.take(),
-                );
-                self.__error = error;
-                if let Some(value) = value {
-                    self.home = Some(value);
-                }
-                self
+                self,
+                value: impl TryInto<::honig::url::Url, Error: std::fmt::Display>,
+            ) -> super::optional::Params {
+                Into::<super::optional::Params>::into(self).home(value)
             }
             pub fn above(
-                mut self,
-                value: impl TryInto<::honig::Decimal, Error: ::core::fmt::Display>,
-            ) -> Self {
-                let (value, error) = parse_unless_failed(
-                    "above",
-                    value,
-                    self.__error.take(),
-                );
-                self.__error = error;
-                if let Some(value) = value {
-                    self.above = Some(value);
-                }
-                self
+                self,
+                value: impl TryInto<::honig::Decimal, Error: std::fmt::Display>,
+            ) -> super::optional::Params {
+                Into::<super::optional::Params>::into(self).above(value)
             }
             pub fn below(
-                mut self,
-                value: impl TryInto<::honig::Decimal128, Error: ::core::fmt::Display>,
-            ) -> Self {
-                let (value, error) = parse_unless_failed(
-                    "below",
-                    value,
-                    self.__error.take(),
-                );
-                self.__error = error;
-                if let Some(value) = value {
-                    self.below = Some(value);
-                }
-                self
+                self,
+                value: impl TryInto<::honig::Decimal128, Error: std::fmt::Display>,
+            ) -> super::optional::Params {
+                Into::<super::optional::Params>::into(self).below(value)
+            }
+            pub fn build(self) -> Result<super::Params, ::honig::BuildError> {
+                Into::<super::optional::Params>::into(self).build()
             }
         }
-        impl Params<::honig::Checked<::honig::UuidStr>> {
+        impl<Id: TryInto<::honig::UuidStr, Error: std::fmt::Display>> From<Params<Id>>
+        for super::optional::Params {
+            fn from(required: Params<Id>) -> Self {
+                Self(
+                    Builder::start(|| Ok(super::Params {
+                        id: parse_field("id", required.id)?,
+                        on: None,
+                        home: None,
+                        above: None,
+                        below: None,
+                    })),
+                )
+            }
+        }
+    }
+    pub mod optional {
+        use ::honig::__private::Builder;
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params(pub(super) Builder<super::Params>);
+        impl Params {
+            pub fn on(
+                self,
+                value: impl TryInto<::honig::DateStr, Error: std::fmt::Display>,
+            ) -> Self {
+                Self(self.0.set("on", value, |built, value| built.on = Some(value)))
+            }
+            pub fn home(
+                self,
+                value: impl TryInto<::honig::url::Url, Error: std::fmt::Display>,
+            ) -> Self {
+                Self(self.0.set("home", value, |built, value| built.home = Some(value)))
+            }
+            pub fn above(
+                self,
+                value: impl TryInto<::honig::Decimal, Error: std::fmt::Display>,
+            ) -> Self {
+                Self(
+                    self.0.set("above", value, |built, value| built.above = Some(value)),
+                )
+            }
+            pub fn below(
+                self,
+                value: impl TryInto<::honig::Decimal128, Error: std::fmt::Display>,
+            ) -> Self {
+                Self(
+                    self.0.set("below", value, |built, value| built.below = Some(value)),
+                )
+            }
             pub fn build(self) -> Result<super::Params, ::honig::BuildError> {
-                if let Some(e) = self.__error {
-                    return Err(e);
-                }
-                let Some(id) = self.id else {
-                    return Err(
-                        ::honig::BuildError::value(
-                            ::honig::Keyword::Required,
-                            String::new(),
-                        ),
-                    );
-                };
-                let value = super::Params {
-                    id,
-                    on: self.on,
-                    home: self.home,
-                    above: self.above,
-                    below: self.below,
-                };
-                Ok(value)
+                self.0.build()
             }
         }
     }

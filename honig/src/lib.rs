@@ -11,7 +11,6 @@ mod auth;
 mod base64;
 mod binary;
 mod builder;
-mod builder_typestate;
 mod by_kind;
 mod canonical;
 mod checks;
@@ -81,9 +80,6 @@ pub use auth::Presented;
 pub use base64::Base64Url;
 pub use binary::Binary;
 pub use builder::BuildError;
-#[doc(hidden)]
-pub use builder_typestate::Unset;
-pub use builder_typestate::{Checked, Set};
 pub use bytes::Bytes;
 #[cfg(feature = "client")]
 pub use client::auth::{Credential, TokenSource};
@@ -159,7 +155,6 @@ pub mod __private {
     pub use crate::base64::*;
     pub use crate::binary::*;
     pub use crate::builder::{Builder, parse_field};
-    pub use crate::builder_typestate::{parse_unless_failed, set_value};
     pub use crate::by_kind::{ByKind, by_kind};
     /// Library types of formats, decoded with their text checked.
     pub mod formats {

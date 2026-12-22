@@ -59,7 +59,7 @@ impl api::Api for Hives {
     ) -> Result<ops::hive_updates::Response, api::ApiError> {
         let hive = req.params.hive;
         let data = std::collections::BTreeMap::from([("hive".to_owned(), serde_json::Value::from(hive.as_str()))]);
-        let update = types::HiveUpdatesOkItem::builder().id(hive).data(data).build();
+        let update = types::builders::HiveUpdatesOkItem {}.id(hive).data(data).build();
         Ok(ops::hive_updates::Response::Ok(api::Items::from(vec![update])))
     }
     async fn support_stream(

@@ -257,653 +257,347 @@ impl AddBatchBodyItem {
     }
 }
 pub mod builders {
-    use ::honig::__private::{parse_unless_failed, set_value};
+    use ::honig::__private::parse_field;
     use super::super::types;
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct UploadBody<Image = ::honig::Unset, Meta = ::honig::Unset> {
-        image: Option<::honig::Binary>,
-        meta: Option<types::UploadBodyMeta>,
-        tags: Option<Vec<String>>,
-        bundle: Option<types::UploadBodyBundle>,
-        pages: Option<Vec<String>>,
-        __state: ::core::marker::PhantomData<(Image, Meta)>,
+    pub struct UploadBody<
+        Image: Into<::honig::Binary>,
+        Meta: Into<types::UploadBodyMeta>,
+    > {
+        pub image: Image,
+        pub meta: Meta,
     }
-    impl UploadBody {
-        pub const fn new() -> Self {
-            Self {
-                image: None,
-                meta: None,
+    impl<
+        Image: Into<::honig::Binary>,
+        Meta: Into<types::UploadBodyMeta>,
+    > UploadBody<Image, Meta> {
+        pub fn tags(self, value: impl Into<Vec<String>>) -> super::optional::UploadBody {
+            Into::<super::optional::UploadBody>::into(self).tags(value)
+        }
+        pub fn bundle(
+            self,
+            value: impl Into<types::UploadBodyBundle>,
+        ) -> super::optional::UploadBody {
+            Into::<super::optional::UploadBody>::into(self).bundle(value)
+        }
+        pub fn pages(
+            self,
+            value: impl Into<Vec<String>>,
+        ) -> super::optional::UploadBody {
+            Into::<super::optional::UploadBody>::into(self).pages(value)
+        }
+        #[must_use]
+        pub fn build(self) -> super::UploadBody {
+            Into::<super::optional::UploadBody>::into(self).build()
+        }
+    }
+    impl<
+        Image: Into<::honig::Binary>,
+        Meta: Into<types::UploadBodyMeta>,
+    > From<UploadBody<Image, Meta>> for super::optional::UploadBody {
+        fn from(required: UploadBody<Image, Meta>) -> Self {
+            Self(super::UploadBody {
+                image: required.image.into(),
+                meta: required.meta.into(),
                 tags: None,
                 bundle: None,
                 pages: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for UploadBody {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::UploadBody {
-        pub fn builder() -> UploadBody {
-            UploadBody::new()
-        }
-    }
-    impl<Image, Meta> UploadBody<Image, Meta> {
-        fn with_state<ImageNext, MetaNext>(self) -> UploadBody<ImageNext, MetaNext> {
-            UploadBody {
-                image: self.image,
-                meta: self.meta,
-                tags: self.tags,
-                bundle: self.bundle,
-                pages: self.pages,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl<Meta> UploadBody<::honig::Unset, Meta> {
-        pub fn image(
-            mut self,
-            value: impl Into<::honig::Binary>,
-        ) -> UploadBody<::honig::Set<::honig::Binary>, Meta> {
-            self.image = Some(value.into());
-            self.with_state()
-        }
-    }
-    impl<Image> UploadBody<Image, ::honig::Unset> {
-        pub fn meta(
-            mut self,
-            value: impl Into<types::UploadBodyMeta>,
-        ) -> UploadBody<Image, ::honig::Set<types::UploadBodyMeta>> {
-            self.meta = Some(value.into());
-            self.with_state()
-        }
-    }
-    impl<Image, Meta> UploadBody<Image, Meta> {
-        pub fn tags(mut self, value: impl Into<Vec<String>>) -> Self {
-            self.tags = Some(value.into());
-            self
-        }
-        pub fn bundle(mut self, value: impl Into<types::UploadBodyBundle>) -> Self {
-            self.bundle = Some(value.into());
-            self
-        }
-        pub fn pages(mut self, value: impl Into<Vec<String>>) -> Self {
-            self.pages = Some(value.into());
-            self
-        }
-    }
-    impl UploadBody<::honig::Set<::honig::Binary>, ::honig::Set<types::UploadBodyMeta>> {
-        #[must_use]
-        pub fn build(self) -> super::UploadBody {
-            super::UploadBody {
-                image: set_value(self.image),
-                meta: set_value(self.meta),
-                tags: self.tags,
-                bundle: self.bundle,
-                pages: self.pages,
-            }
+            })
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct UploadBodyMeta<Title = ::honig::Unset> {
-        title: Option<String>,
-        width: Option<i64>,
-        __state: ::core::marker::PhantomData<(Title,)>,
+    pub struct UploadBodyMeta<Title: Into<String>> {
+        pub title: Title,
     }
-    impl UploadBodyMeta {
-        pub const fn new() -> Self {
-            Self {
-                title: None,
-                width: None,
-                __state: ::core::marker::PhantomData,
-            }
+    impl<Title: Into<String>> UploadBodyMeta<Title> {
+        pub fn width(self, value: impl Into<i64>) -> super::optional::UploadBodyMeta {
+            Into::<super::optional::UploadBodyMeta>::into(self).width(value)
         }
-    }
-    impl Default for UploadBodyMeta {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::UploadBodyMeta {
-        pub fn builder() -> UploadBodyMeta {
-            UploadBodyMeta::new()
-        }
-    }
-    impl<Title> UploadBodyMeta<Title> {
-        fn with_state<TitleNext>(self) -> UploadBodyMeta<TitleNext> {
-            UploadBodyMeta {
-                title: self.title,
-                width: self.width,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl UploadBodyMeta<::honig::Unset> {
-        pub fn title(
-            mut self,
-            value: impl Into<String>,
-        ) -> UploadBodyMeta<::honig::Set<String>> {
-            self.title = Some(value.into());
-            self.with_state()
-        }
-    }
-    impl<Title> UploadBodyMeta<Title> {
-        pub fn width(mut self, value: impl Into<i64>) -> Self {
-            self.width = Some(value.into());
-            self
-        }
-    }
-    impl UploadBodyMeta<::honig::Set<String>> {
         #[must_use]
         pub fn build(self) -> super::UploadBodyMeta {
-            super::UploadBodyMeta {
-                title: set_value(self.title),
-                width: self.width,
-            }
+            Into::<super::optional::UploadBodyMeta>::into(self).build()
+        }
+    }
+    impl<Title: Into<String>> From<UploadBodyMeta<Title>>
+    for super::optional::UploadBodyMeta {
+        fn from(required: UploadBodyMeta<Title>) -> Self {
+            Self(super::UploadBodyMeta {
+                title: required.title.into(),
+                width: None,
+            })
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct UploadBodyBundle {
-        note: Option<String>,
-        scan: Option<::honig::Binary>,
-        __state: ::core::marker::PhantomData<()>,
-    }
+    pub struct UploadBodyBundle;
     impl UploadBodyBundle {
-        pub const fn new() -> Self {
-            Self {
-                note: None,
-                scan: None,
-                __state: ::core::marker::PhantomData,
-            }
+        pub fn note(
+            self,
+            value: impl Into<String>,
+        ) -> super::optional::UploadBodyBundle {
+            Into::<super::optional::UploadBodyBundle>::into(self).note(value)
         }
-    }
-    impl Default for UploadBodyBundle {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::UploadBodyBundle {
-        pub fn builder() -> UploadBodyBundle {
-            UploadBodyBundle::new()
-        }
-    }
-    impl UploadBodyBundle {
-        pub fn note(mut self, value: impl Into<String>) -> Self {
-            self.note = Some(value.into());
-            self
-        }
-        pub fn scan(mut self, value: impl Into<::honig::Binary>) -> Self {
-            self.scan = Some(value.into());
-            self
+        pub fn scan(
+            self,
+            value: impl Into<::honig::Binary>,
+        ) -> super::optional::UploadBodyBundle {
+            Into::<super::optional::UploadBodyBundle>::into(self).scan(value)
         }
         #[must_use]
         pub fn build(self) -> super::UploadBodyBundle {
-            super::UploadBodyBundle {
-                note: self.note,
-                scan: self.scan,
-            }
+            Into::<super::optional::UploadBodyBundle>::into(self).build()
+        }
+    }
+    impl From<UploadBodyBundle> for super::optional::UploadBodyBundle {
+        fn from(_: UploadBodyBundle) -> Self {
+            Self(super::UploadBodyBundle {
+                note: None,
+                scan: None,
+            })
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct PutIconBody<Icon = ::honig::Unset> {
-        icon: Option<::honig::Binary>,
-        name: Option<String>,
-        __state: ::core::marker::PhantomData<(Icon,)>,
+    pub struct PutIconBody<Icon: Into<::honig::Binary>> {
+        pub icon: Icon,
     }
-    impl PutIconBody {
-        pub const fn new() -> Self {
-            Self {
-                icon: None,
-                name: None,
-                __state: ::core::marker::PhantomData,
-            }
+    impl<Icon: Into<::honig::Binary>> PutIconBody<Icon> {
+        pub fn name(self, value: impl Into<String>) -> super::optional::PutIconBody {
+            Into::<super::optional::PutIconBody>::into(self).name(value)
         }
-    }
-    impl Default for PutIconBody {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::PutIconBody {
-        pub fn builder() -> PutIconBody {
-            PutIconBody::new()
-        }
-    }
-    impl<Icon> PutIconBody<Icon> {
-        fn with_state<IconNext>(self) -> PutIconBody<IconNext> {
-            PutIconBody {
-                icon: self.icon,
-                name: self.name,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl PutIconBody<::honig::Unset> {
-        pub fn icon(
-            mut self,
-            value: impl Into<::honig::Binary>,
-        ) -> PutIconBody<::honig::Set<::honig::Binary>> {
-            self.icon = Some(value.into());
-            self.with_state()
-        }
-    }
-    impl<Icon> PutIconBody<Icon> {
-        pub fn name(mut self, value: impl Into<String>) -> Self {
-            self.name = Some(value.into());
-            self
-        }
-    }
-    impl PutIconBody<::honig::Set<::honig::Binary>> {
         #[must_use]
         pub fn build(self) -> super::PutIconBody {
-            super::PutIconBody {
-                icon: set_value(self.icon),
-                name: self.name,
-            }
+            Into::<super::optional::PutIconBody>::into(self).build()
+        }
+    }
+    impl<Icon: Into<::honig::Binary>> From<PutIconBody<Icon>>
+    for super::optional::PutIconBody {
+        fn from(required: PutIconBody<Icon>) -> Self {
+            Self(super::PutIconBody {
+                icon: required.icon.into(),
+                name: None,
+            })
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct UploadScanBody<Scan = ::honig::Unset> {
-        scan: Option<::honig::Binary>,
-        label: Option<String>,
-        __state: ::core::marker::PhantomData<(Scan,)>,
+    pub struct UploadScanBody<Scan: Into<::honig::Binary>> {
+        pub scan: Scan,
     }
-    impl UploadScanBody {
-        pub const fn new() -> Self {
-            Self {
-                scan: None,
-                label: None,
-                __state: ::core::marker::PhantomData,
-            }
+    impl<Scan: Into<::honig::Binary>> UploadScanBody<Scan> {
+        pub fn label(self, value: impl Into<String>) -> super::optional::UploadScanBody {
+            Into::<super::optional::UploadScanBody>::into(self).label(value)
         }
-    }
-    impl Default for UploadScanBody {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::UploadScanBody {
-        pub fn builder() -> UploadScanBody {
-            UploadScanBody::new()
-        }
-    }
-    impl<Scan> UploadScanBody<Scan> {
-        fn with_state<ScanNext>(self) -> UploadScanBody<ScanNext> {
-            UploadScanBody {
-                scan: self.scan,
-                label: self.label,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl UploadScanBody<::honig::Unset> {
-        pub fn scan(
-            mut self,
-            value: impl Into<::honig::Binary>,
-        ) -> UploadScanBody<::honig::Set<::honig::Binary>> {
-            self.scan = Some(value.into());
-            self.with_state()
-        }
-    }
-    impl<Scan> UploadScanBody<Scan> {
-        pub fn label(mut self, value: impl Into<String>) -> Self {
-            self.label = Some(value.into());
-            self
-        }
-    }
-    impl UploadScanBody<::honig::Set<::honig::Binary>> {
         #[must_use]
         pub fn build(self) -> super::UploadScanBody {
-            super::UploadScanBody {
-                scan: set_value(self.scan),
-                label: self.label,
-            }
+            Into::<super::optional::UploadScanBody>::into(self).build()
+        }
+    }
+    impl<Scan: Into<::honig::Binary>> From<UploadScanBody<Scan>>
+    for super::optional::UploadScanBody {
+        fn from(required: UploadScanBody<Scan>) -> Self {
+            Self(super::UploadScanBody {
+                scan: required.scan.into(),
+                label: None,
+            })
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
     pub struct PlaceOrderBody<
-        Buyer = ::honig::Unset,
-        Skus = ::honig::Unset,
-        Quantities = ::honig::Unset,
+        Buyer: Into<String>,
+        Skus: Into<Vec<String>>,
+        Quantities: Into<Vec<types::PlaceOrderBodyQuantitiesItem>>,
     > {
-        buyer: Option<String>,
-        skus: Option<Vec<String>>,
-        quantities: Option<Vec<types::PlaceOrderBodyQuantitiesItem>>,
-        gift: Option<bool>,
-        __state: ::core::marker::PhantomData<(Buyer, Skus, Quantities)>,
+        pub buyer: Buyer,
+        pub skus: Skus,
+        pub quantities: Quantities,
     }
-    impl PlaceOrderBody {
-        pub const fn new() -> Self {
-            Self {
-                buyer: None,
-                skus: None,
-                quantities: None,
-                gift: None,
-                __state: ::core::marker::PhantomData,
-            }
+    impl<
+        Buyer: Into<String>,
+        Skus: Into<Vec<String>>,
+        Quantities: Into<Vec<types::PlaceOrderBodyQuantitiesItem>>,
+    > PlaceOrderBody<Buyer, Skus, Quantities> {
+        pub fn gift(self, value: impl Into<bool>) -> super::optional::PlaceOrderBody {
+            Into::<super::optional::PlaceOrderBody>::into(self).gift(value)
         }
-    }
-    impl Default for PlaceOrderBody {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::PlaceOrderBody {
-        pub fn builder() -> PlaceOrderBody {
-            PlaceOrderBody::new()
-        }
-    }
-    impl<Buyer, Skus, Quantities> PlaceOrderBody<Buyer, Skus, Quantities> {
-        fn with_state<BuyerNext, SkusNext, QuantitiesNext>(
-            self,
-        ) -> PlaceOrderBody<BuyerNext, SkusNext, QuantitiesNext> {
-            PlaceOrderBody {
-                buyer: self.buyer,
-                skus: self.skus,
-                quantities: self.quantities,
-                gift: self.gift,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl<Skus, Quantities> PlaceOrderBody<::honig::Unset, Skus, Quantities> {
-        pub fn buyer(
-            mut self,
-            value: impl Into<String>,
-        ) -> PlaceOrderBody<::honig::Set<String>, Skus, Quantities> {
-            self.buyer = Some(value.into());
-            self.with_state()
-        }
-    }
-    impl<Buyer, Quantities> PlaceOrderBody<Buyer, ::honig::Unset, Quantities> {
-        pub fn skus(
-            mut self,
-            value: impl Into<Vec<String>>,
-        ) -> PlaceOrderBody<Buyer, ::honig::Set<Vec<String>>, Quantities> {
-            self.skus = Some(value.into());
-            self.with_state()
-        }
-    }
-    impl<Buyer, Skus> PlaceOrderBody<Buyer, Skus, ::honig::Unset> {
-        pub fn quantities(
-            mut self,
-            value: impl Into<Vec<types::PlaceOrderBodyQuantitiesItem>>,
-        ) -> PlaceOrderBody<
-            Buyer,
-            Skus,
-            ::honig::Set<Vec<types::PlaceOrderBodyQuantitiesItem>>,
-        > {
-            self.quantities = Some(value.into());
-            self.with_state()
-        }
-    }
-    impl<Buyer, Skus, Quantities> PlaceOrderBody<Buyer, Skus, Quantities> {
-        pub fn gift(mut self, value: impl Into<bool>) -> Self {
-            self.gift = Some(value.into());
-            self
-        }
-    }
-    impl PlaceOrderBody<
-        ::honig::Set<String>,
-        ::honig::Set<Vec<String>>,
-        ::honig::Set<Vec<types::PlaceOrderBodyQuantitiesItem>>,
-    > {
         #[must_use]
         pub fn build(self) -> super::PlaceOrderBody {
-            super::PlaceOrderBody {
-                buyer: set_value(self.buyer),
-                skus: set_value(self.skus),
-                quantities: set_value(self.quantities),
-                gift: self.gift,
-            }
+            Into::<super::optional::PlaceOrderBody>::into(self).build()
+        }
+    }
+    impl<
+        Buyer: Into<String>,
+        Skus: Into<Vec<String>>,
+        Quantities: Into<Vec<types::PlaceOrderBodyQuantitiesItem>>,
+    > From<PlaceOrderBody<Buyer, Skus, Quantities>> for super::optional::PlaceOrderBody {
+        fn from(required: PlaceOrderBody<Buyer, Skus, Quantities>) -> Self {
+            Self(super::PlaceOrderBody {
+                buyer: required.buyer.into(),
+                skus: required.skus.into(),
+                quantities: required.quantities.into(),
+                gift: None,
+            })
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct RequestQuoteBody<Buyer = ::honig::Unset, Lines = ::honig::Unset> {
-        buyer: Option<String>,
-        lines: Option<Vec<types::RequestQuoteBodyLinesItem>>,
-        __state: ::core::marker::PhantomData<(Buyer, Lines)>,
-    }
-    impl RequestQuoteBody {
-        pub const fn new() -> Self {
-            Self {
-                buyer: None,
-                lines: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for RequestQuoteBody {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::RequestQuoteBody {
-        pub fn builder() -> RequestQuoteBody {
-            RequestQuoteBody::new()
-        }
-    }
-    impl<Buyer, Lines> RequestQuoteBody<Buyer, Lines> {
-        fn with_state<BuyerNext, LinesNext>(
-            self,
-        ) -> RequestQuoteBody<BuyerNext, LinesNext> {
-            RequestQuoteBody {
-                buyer: self.buyer,
-                lines: self.lines,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl<Lines> RequestQuoteBody<::honig::Unset, Lines> {
-        pub fn buyer(
-            mut self,
-            value: impl Into<String>,
-        ) -> RequestQuoteBody<::honig::Set<String>, Lines> {
-            self.buyer = Some(value.into());
-            self.with_state()
-        }
-    }
-    impl<Buyer> RequestQuoteBody<Buyer, ::honig::Unset> {
-        pub fn lines(
-            mut self,
-            value: impl Into<Vec<types::RequestQuoteBodyLinesItem>>,
-        ) -> RequestQuoteBody<
-            Buyer,
-            ::honig::Set<Vec<types::RequestQuoteBodyLinesItem>>,
-        > {
-            self.lines = Some(value.into());
-            self.with_state()
-        }
-    }
-    impl RequestQuoteBody<
-        ::honig::Set<String>,
-        ::honig::Set<Vec<types::RequestQuoteBodyLinesItem>>,
+    pub struct RequestQuoteBody<
+        Buyer: Into<String>,
+        Lines: Into<Vec<types::RequestQuoteBodyLinesItem>>,
     > {
+        pub buyer: Buyer,
+        pub lines: Lines,
+    }
+    impl<
+        Buyer: Into<String>,
+        Lines: Into<Vec<types::RequestQuoteBodyLinesItem>>,
+    > RequestQuoteBody<Buyer, Lines> {
         #[must_use]
         pub fn build(self) -> super::RequestQuoteBody {
             super::RequestQuoteBody {
-                buyer: set_value(self.buyer),
-                lines: set_value(self.lines),
+                buyer: self.buyer.into(),
+                lines: self.lines.into(),
             }
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
     pub struct RequestQuoteBodyLinesItem<
-        Sku = ::honig::Unset,
-        Quantity = ::honig::Unset,
-    > {
-        sku: Option<String>,
-        quantity: Option<types::RequestQuoteBodyLinesItemQuantity>,
-        __error: Option<::honig::BuildError>,
-        __state: ::core::marker::PhantomData<(Sku, Quantity)>,
-    }
-    impl RequestQuoteBodyLinesItem {
-        pub const fn new() -> Self {
-            Self {
-                sku: None,
-                quantity: None,
-                __error: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for RequestQuoteBodyLinesItem {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::RequestQuoteBodyLinesItem {
-        pub fn builder() -> RequestQuoteBodyLinesItem {
-            RequestQuoteBodyLinesItem::new()
-        }
-    }
-    impl<Sku, Quantity> RequestQuoteBodyLinesItem<Sku, Quantity> {
-        fn with_state<SkuNext, QuantityNext>(
-            self,
-        ) -> RequestQuoteBodyLinesItem<SkuNext, QuantityNext> {
-            RequestQuoteBodyLinesItem {
-                sku: self.sku,
-                quantity: self.quantity,
-                __error: self.__error,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl<Quantity> RequestQuoteBodyLinesItem<::honig::Unset, Quantity> {
-        pub fn sku(
-            mut self,
-            value: impl TryInto<String, Error: ::core::fmt::Display>,
-        ) -> RequestQuoteBodyLinesItem<::honig::Checked<String>, Quantity> {
-            let (value, error) = parse_unless_failed("sku", value, self.__error.take());
-            self.__error = error;
-            if let Some(value) = value {
-                self.sku = Some(value);
-            }
-            self.with_state()
-        }
-    }
-    impl<Sku> RequestQuoteBodyLinesItem<Sku, ::honig::Unset> {
-        pub fn quantity(
-            mut self,
-            value: impl TryInto<
+        Sku: TryInto<String, Error: std::fmt::Display>,
+        Quantity: TryInto<
                 types::RequestQuoteBodyLinesItemQuantity,
-                Error: ::core::fmt::Display,
+                Error: std::fmt::Display,
             >,
-        ) -> RequestQuoteBodyLinesItem<
-            Sku,
-            ::honig::Checked<types::RequestQuoteBodyLinesItemQuantity>,
-        > {
-            let (value, error) = parse_unless_failed(
-                "quantity",
-                value,
-                self.__error.take(),
-            );
-            self.__error = error;
-            if let Some(value) = value {
-                self.quantity = Some(value);
-            }
-            self.with_state()
-        }
-    }
-    impl RequestQuoteBodyLinesItem<
-        ::honig::Checked<String>,
-        ::honig::Checked<types::RequestQuoteBodyLinesItemQuantity>,
     > {
+        pub sku: Sku,
+        pub quantity: Quantity,
+    }
+    impl<
+        Sku: TryInto<String, Error: std::fmt::Display>,
+        Quantity: TryInto<
+                types::RequestQuoteBodyLinesItemQuantity,
+                Error: std::fmt::Display,
+            >,
+    > RequestQuoteBodyLinesItem<Sku, Quantity> {
         pub fn build(
             self,
         ) -> Result<super::RequestQuoteBodyLinesItem, ::honig::BuildError> {
-            if let Some(e) = self.__error {
-                return Err(e);
-            }
-            let Some(sku) = self.sku else {
-                return Err(
-                    ::honig::BuildError::value(::honig::Keyword::Required, String::new()),
-                );
-            };
-            let Some(quantity) = self.quantity else {
-                return Err(
-                    ::honig::BuildError::value(::honig::Keyword::Required, String::new()),
-                );
-            };
             let value = super::RequestQuoteBodyLinesItem {
-                sku,
-                quantity,
+                sku: parse_field("sku", self.sku)?,
+                quantity: parse_field("quantity", self.quantity)?,
             };
             Ok(value)
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct AddBatchBodyItem<Sku = ::honig::Unset, Quantity = ::honig::Unset> {
-        sku: Option<String>,
-        quantity: Option<i64>,
-        __state: ::core::marker::PhantomData<(Sku, Quantity)>,
+    pub struct AddBatchBodyItem<Sku: Into<String>, Quantity: Into<i64>> {
+        pub sku: Sku,
+        pub quantity: Quantity,
     }
-    impl AddBatchBodyItem {
-        pub const fn new() -> Self {
-            Self {
-                sku: None,
-                quantity: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for AddBatchBodyItem {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::AddBatchBodyItem {
-        pub fn builder() -> AddBatchBodyItem {
-            AddBatchBodyItem::new()
-        }
-    }
-    impl<Sku, Quantity> AddBatchBodyItem<Sku, Quantity> {
-        fn with_state<SkuNext, QuantityNext>(
-            self,
-        ) -> AddBatchBodyItem<SkuNext, QuantityNext> {
-            AddBatchBodyItem {
-                sku: self.sku,
-                quantity: self.quantity,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl<Quantity> AddBatchBodyItem<::honig::Unset, Quantity> {
-        pub fn sku(
-            mut self,
-            value: impl Into<String>,
-        ) -> AddBatchBodyItem<::honig::Set<String>, Quantity> {
-            self.sku = Some(value.into());
-            self.with_state()
-        }
-    }
-    impl<Sku> AddBatchBodyItem<Sku, ::honig::Unset> {
-        pub fn quantity(
-            mut self,
-            value: impl Into<i64>,
-        ) -> AddBatchBodyItem<Sku, ::honig::Set<i64>> {
-            self.quantity = Some(value.into());
-            self.with_state()
-        }
-    }
-    impl AddBatchBodyItem<::honig::Set<String>, ::honig::Set<i64>> {
+    impl<Sku: Into<String>, Quantity: Into<i64>> AddBatchBodyItem<Sku, Quantity> {
         #[must_use]
         pub fn build(self) -> super::AddBatchBodyItem {
             super::AddBatchBodyItem {
-                sku: set_value(self.sku),
-                quantity: set_value(self.quantity),
+                sku: self.sku.into(),
+                quantity: self.quantity.into(),
             }
+        }
+    }
+}
+pub mod optional {
+    use super::super::types;
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct UploadBody(pub(super) super::UploadBody);
+    impl UploadBody {
+        pub fn tags(mut self, value: impl Into<Vec<String>>) -> Self {
+            self.0.tags = Some(value.into());
+            self
+        }
+        pub fn bundle(mut self, value: impl Into<types::UploadBodyBundle>) -> Self {
+            self.0.bundle = Some(value.into());
+            self
+        }
+        pub fn pages(mut self, value: impl Into<Vec<String>>) -> Self {
+            self.0.pages = Some(value.into());
+            self
+        }
+        #[must_use]
+        pub fn build(self) -> super::UploadBody {
+            self.0
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct UploadBodyMeta(pub(super) super::UploadBodyMeta);
+    impl UploadBodyMeta {
+        pub fn width(mut self, value: impl Into<i64>) -> Self {
+            self.0.width = Some(value.into());
+            self
+        }
+        #[must_use]
+        pub fn build(self) -> super::UploadBodyMeta {
+            self.0
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct UploadBodyBundle(pub(super) super::UploadBodyBundle);
+    impl UploadBodyBundle {
+        pub fn note(mut self, value: impl Into<String>) -> Self {
+            self.0.note = Some(value.into());
+            self
+        }
+        pub fn scan(mut self, value: impl Into<::honig::Binary>) -> Self {
+            self.0.scan = Some(value.into());
+            self
+        }
+        #[must_use]
+        pub fn build(self) -> super::UploadBodyBundle {
+            self.0
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct PutIconBody(pub(super) super::PutIconBody);
+    impl PutIconBody {
+        pub fn name(mut self, value: impl Into<String>) -> Self {
+            self.0.name = Some(value.into());
+            self
+        }
+        #[must_use]
+        pub fn build(self) -> super::PutIconBody {
+            self.0
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct UploadScanBody(pub(super) super::UploadScanBody);
+    impl UploadScanBody {
+        pub fn label(mut self, value: impl Into<String>) -> Self {
+            self.0.label = Some(value.into());
+            self
+        }
+        #[must_use]
+        pub fn build(self) -> super::UploadScanBody {
+            self.0
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct PlaceOrderBody(pub(super) super::PlaceOrderBody);
+    impl PlaceOrderBody {
+        pub fn gift(mut self, value: impl Into<bool>) -> Self {
+            self.0.gift = Some(value.into());
+            self
+        }
+        #[must_use]
+        pub fn build(self) -> super::PlaceOrderBody {
+            self.0
         }
     }
 }

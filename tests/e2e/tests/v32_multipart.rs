@@ -61,7 +61,7 @@ impl api::Api for Store {
 }
 /// Sends a name and an icon as one `multipart/form-data` body. Each property of the schema is one part.
 async fn send_icon(client: &api::Client, png: Vec<u8>) -> Result<ops::put_icon::Response, api::ClientError> {
-    let body = types::PutIconBody::builder().icon(png).name("logo").build();
+    let body = types::builders::PutIconBody { icon: png }.name("logo").build();
     client.put_icon(ops::put_icon::Params::new(body)).await
 }
 
@@ -83,7 +83,7 @@ fn served(store: &Arc<Store>) -> api::Client {
 #[tokio::test]
 async fn the_server_reads_a_part_sent_as_a_listed_type() {
     let store = Arc::new(Store::default());
-    let body = types::PutIconBody::builder().name("logo").icon(vec![0xFF, 0xD8, 0xFF]).build();
+    let body = types::builders::PutIconBody { icon: vec![0xFF, 0xD8, 0xFF] }.name("logo").build();
     let sent = ops::put_icon::Params::new(body.clone()).part_types(api::PartTypes::from([("icon", "image/jpeg")]));
     served(&store).put_icon(sent).await.unwrap();
     let got = store.icon.lock().unwrap().take().expect("handler ran");
@@ -93,7 +93,7 @@ async fn the_server_reads_a_part_sent_as_a_listed_type() {
 /// The server decodes a base64-encoded part (see `a_base64_field_travels_transfer_encoded`) back to its bytes.
 #[tokio::test]
 async fn a_base64_part_arrives_decoded() {
-    let scan = types::UploadScanBody::builder().label("page 1").scan(vec![0, 1, 2, 0xFF]).build();
+    let scan = types::builders::UploadScanBody { scan: vec![0, 1, 2, 0xFF] }.label("page 1").build();
     let store = Arc::new(Store::default());
     served(&store).upload_scan(ops::upload_scan::Params::new(scan.clone())).await.unwrap();
     assert_eq!(store.scan.lock().unwrap().take().map(|p| p.body), Some(scan));
@@ -153,16 +153,13 @@ async fn a_part_goes_out_as_the_listed_type_the_caller_picks() {
 }
 
 fn params() -> ops::upload::Params {
-    let body = types::UploadBody::builder()
-        .image(vec![0x89, b'P', b'N', b'G'])
-        .meta(types::UploadBodyMeta::new("gadget"))
-        .bundle(types::UploadBodyBundle::builder().note("# scan").scan(vec![0x89, b'P']).build())
-        .pages(vec!["one".to_owned(), "two".to_owned()])
-        .build();
-    ops::upload::Params::builder()
-        .image_x_checksum("sha1-abcd")
+    let body =
+        types::builders::UploadBody { image: vec![0x89, b'P', b'N', b'G'], meta: types::UploadBodyMeta::new("gadget") }
+            .bundle(types::builders::UploadBodyBundle {}.note("# scan").scan(vec![0x89, b'P']).build())
+            .pages(vec!["one".to_owned(), "two".to_owned()])
+            .build();
+    ops::upload::builders::Params { image_x_checksum: "sha1-abcd", body }
         .meta_x_revision(7)
-        .body(body)
         .build()
         .expect("4 characters or more")
 }
@@ -292,7 +289,7 @@ async fn a_json_part_decodes_into_its_list() {
     let store = Arc::new(Store::default());
     let service = api::Server::new(Arc::clone(&store)).into_service();
     let client = api::Client::new("", service.clone()).unwrap();
-    let line = types::RequestQuoteBodyLinesItem::builder().sku("MUG-1").quantity(2).build().unwrap();
+    let line = types::builders::RequestQuoteBodyLinesItem { sku: "MUG-1", quantity: 2 }.build().unwrap();
     let body = types::RequestQuoteBody::new("Anne", vec![line]);
     client.request_quote(ops::request_quote::Params::new(body.clone())).await.unwrap();
     assert_eq!(store.quote.lock().unwrap().take().expect("handler ran").body, body);

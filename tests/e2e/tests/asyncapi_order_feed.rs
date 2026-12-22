@@ -26,9 +26,7 @@ const PRODUCT: &str = "A-17";
 
 /// `product`, with `quantity` of it in stock.
 fn level(product: &str, quantity: i64) -> types::StockLevel {
-    types::StockLevel::builder()
-        .product_id(product)
-        .quantity(types::StockLevelQuantity::new(quantity).unwrap())
+    types::builders::StockLevel { product_id: product, quantity: types::StockLevelQuantity::new(quantity).unwrap() }
         .build()
         .unwrap()
 }
@@ -75,7 +73,7 @@ impl server::Api for Shop {
     ) -> Result<ops::follow_order::Response, api::ApiError> {
         let order_id = req.params.order_id.clone();
         self.followed.lock().unwrap().push(req.params);
-        let shipped = types::Shipped::builder().order_id(order_id.clone()).carrier("parcel").build();
+        let shipped = types::builders::Shipped { order_id: order_id.clone(), carrier: "parcel" }.build();
         let events = vec![
             types::FollowOrderOkItem::Packed(types::Packed::new(order_id)),
             types::FollowOrderOkItem::Shipped(shipped),
@@ -94,7 +92,8 @@ impl server::Api for Shop {
         &self,
         req: ops::watch_stock::Request<Self>,
     ) -> Result<ops::watch_stock::Response, api::ApiError> {
-        let events = [3, 2].map(|n| types::WatchStockOkItem::builder().data(level(&req.params.product_id, n)).build());
+        let events =
+            [3, 2].map(|n| types::builders::WatchStockOkItem {}.data(level(&req.params.product_id, n)).build());
         Ok(ops::watch_stock::Response::Ok(api::Items::from(events.to_vec())))
     }
 }
@@ -106,12 +105,10 @@ async fn a_received_message_is_a_request_and_its_reply_the_response() {
     let shop = Shop::default();
     let client = client(shop.clone());
     for (key, ahead) in [("order-0042", 0), ("order-0043", 1)] {
-        let order = types::Order::builder()
-            .product_id(PRODUCT)
-            .quantity(types::OrderQuantity::new(2).unwrap())
+        let order = types::builders::Order { product_id: PRODUCT, quantity: types::OrderQuantity::new(2).unwrap() }
             .build()
             .unwrap();
-        let params = ops::place_order::Params::builder().idempotency_key(key).body(order).build().unwrap();
+        let params = ops::place_order::builders::Params { idempotency_key: key, body: order }.build().unwrap();
         let Ok(ops::place_order::Response::Ok { body, x_queue_position }) = client.place_order(params).await else {
             panic!("no reply")
         };
@@ -139,7 +136,7 @@ async fn sent_messages_stream_as_json_lines() {
 #[tokio::test]
 async fn an_event_stream_message_is_the_data_of_an_event() {
     let client = client(Shop::default());
-    let params = ops::watch_stock::Params::builder().product_id(PRODUCT);
+    let params = ops::watch_stock::builders::Params { product_id: PRODUCT };
     let Ok(api::Streamed::Stream(events)) = client.watch_stock(params).await else { panic!("no stream") };
     let levels: Vec<Option<types::StockLevel>> = events.take(2).map(|e| e.unwrap().data).collect().await;
     assert_eq!(levels, [Some(level(PRODUCT, 3)), Some(level(PRODUCT, 2))]);
@@ -159,7 +156,7 @@ async fn an_address_with_brackets_is_percent_encoded() {
     let body = http_body_util::BodyExt::collect(resp.into_body()).await.unwrap().to_bytes();
     let offer: types::StockLevel = serde_json::from_slice(body.trim_ascii_end()).unwrap();
     assert_eq!(offer, level("B-2", 4), "the offer of the product in the query");
-    let params = ops::list_offers::Params::builder().product_id(PRODUCT);
+    let params = ops::list_offers::builders::Params { product_id: PRODUCT };
     let Ok(api::Streamed::Stream(offers)) = client(Shop::default()).list_offers(params).await else {
         panic!("no stream")
     };

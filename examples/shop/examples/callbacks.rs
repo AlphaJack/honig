@@ -51,7 +51,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     // The partner asks for an export. The shop answers before the file exists.
     let shop = api::Client::new("", api::Server::new(Shop::default()).into_service())?.with_bearer(shop::TOKEN);
-    let params = ops::create_export::Params::builder().notify(notify.as_str()).build()?;
+    let params = ops::create_export::builders::Params { notify: notify.as_str() }.build()?;
     let started = shop.create_export(params.clone()).await?.into_result()?;
     println!("shop answers:               export {} started", started.id);
 
@@ -68,7 +68,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     // This program sends to the loopback address anyway, signed and over plain HTTP.
     let download = format!("https://shop.example.com/exports/{}.csv", started.id);
-    let ready = types::ExportReady::builder().id(started.id).download(download).build()?;
+    let ready = types::builders::ExportReady { id: started.id, download }.build()?;
     let callback = signed(ReqwestTransport::new(), receiver_key(&url)?).with_bearer("from-the-shop");
     callback.export_ready(&url, ready.clone()).await?;
 

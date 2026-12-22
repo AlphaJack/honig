@@ -14,7 +14,7 @@ fn op_module<'a>(ops: &'a str, op: &str) -> &'a str {
     rest.split_once("\npub mod ").map_or(rest, |(module, _)| module)
 }
 
-/// Returns `code` without its `builders` modules: a builder has a `new` and an `impl` of its own.
+/// Returns `code` without its modules `builders` and `optional`, whose types have an `impl` of their own.
 fn without_builders(code: &str) -> String {
     let mut out = Vec::new();
     let mut end: Option<String> = None;
@@ -22,8 +22,8 @@ fn without_builders(code: &str) -> String {
         match &end {
             Some(close) if line == close => end = None,
             Some(_) => {}
-            None if line.trim_start() == "pub mod builders {" => {
-                end = Some(format!("{}}}", line.trim_end_matches("pub mod builders {")));
+            None if ["pub mod builders {", "pub mod optional {"].contains(&line.trim_start()) => {
+                end = Some(format!("{}}}", " ".repeat(line.len() - line.trim_start().len())));
             }
             None => out.push(line),
         }
@@ -1517,7 +1517,8 @@ fn a_ref_beside_an_extension_or_keyword_names_is_typed() {
     );
 }
 
-/// Every struct gets a builder, with a checked field or without: the builder is the one way to set fields by name.
+/// Every struct gets a builder, with a checked field or without: `builders` has a field for each required property and
+/// `optional` a setter for each other one.
 #[test]
 fn every_struct_gets_a_builder() {
     let doc = common::spec(
@@ -1534,9 +1535,30 @@ fn every_struct_gets_a_builder() {
         }}),
     );
     let types = common::generated(&doc, "types.rs");
-    for name in ["Plain", "Coded", "Tagged"] {
-        assert!(types.contains(&format!("pub fn builder() -> {name} {{")), "{name}: {types}");
+    assert!(types.contains("pub struct Plain<Name: Into<String>> {"), "{types}");
+    for name in ["Coded", "Tagged"] {
+        assert!(types.contains(&format!("pub struct {name};")), "{name}: {types}");
     }
+    assert!(
+        types.contains("pub struct Coded(pub(super) Builder<super::Coded>);"),
+        "a code that may not parse: {types}"
+    );
+    assert!(types.contains("pub struct Tagged(pub(super) super::Tagged);"), "a list of parsed tags: {types}");
+}
+
+/// The builder of a type grows by the same size with each required property.
+#[test]
+fn a_builder_is_linear_in_the_required_properties() {
+    let size = |count: usize| {
+        let names: Vec<String> = (0..count).map(|i| format!("bin{i:03}")).collect();
+        let properties: serde_json::Map<String, serde_json::Value> =
+            names.iter().map(|n| (n.clone(), json!({"type": "string"}))).collect();
+        let shelf = json!({"type": "object", "required": names, "properties": properties});
+        let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"Shelf": shelf}}));
+        common::generated(&doc, "types.rs").len()
+    };
+    let (small, medium, large) = (size(50), size(100), size(200));
+    assert!(large - medium < (medium - small) * 3, "{small}, {medium}, {large}");
 }
 
 /// An XML field states only what differs from an element of its own name: the rest comes from `XmlField::new`.
@@ -2649,7 +2671,7 @@ fn new_exists_only_where_no_two_required_values_can_swap() {
     let (outside, ops) = (without_builders(types), without_builders(ops));
     assert!(!outside.contains("impl Person {"), "no positional new for two strings: {types}");
     assert!(outside.contains("impl Point {"), "a number and a string cannot swap: {types}");
-    assert!(types.contains("pub fn builder() -> Person {"), "Person has its builder: {types}");
+    assert!(types.contains("pub struct Person<"), "Person has its builder: {types}");
     assert!(!op_module(&ops, "get_repo").contains("fn new("), "two string path parameters: {ops}");
     assert!(op_module(&ops, "get_order").contains("fn new("), "one path parameter: {ops}");
 }

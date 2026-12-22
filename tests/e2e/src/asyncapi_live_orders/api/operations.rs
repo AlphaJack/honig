@@ -25,96 +25,84 @@ pub mod orders_socket {
         pub x_client_version: Option<String>,
     }
     pub mod builders {
-        use ::honig::__private::set_value;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params<Locale = ::honig::Unset> {
-            locale: Option<String>,
-            region: Option<types::OrdersRegion>,
-            page_size: Option<i64>,
-            include: Option<Vec<types::OrdersSocketIncludeItem>>,
-            x_client_version: Option<String>,
-            __state: ::core::marker::PhantomData<(Locale,)>,
+        pub struct Params<Locale: Into<String>> {
+            pub locale: Locale,
         }
-        impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    locale: None,
-                    region: None,
+        impl<Locale: Into<String>> Params<Locale> {
+            pub fn region(
+                self,
+                value: impl Into<types::OrdersRegion>,
+            ) -> super::optional::Params {
+                Into::<super::optional::Params>::into(self).region(value)
+            }
+            pub fn page_size(self, value: impl Into<i64>) -> super::optional::Params {
+                Into::<super::optional::Params>::into(self).page_size(value)
+            }
+            pub fn include(
+                self,
+                value: impl Into<Vec<types::OrdersSocketIncludeItem>>,
+            ) -> super::optional::Params {
+                Into::<super::optional::Params>::into(self).include(value)
+            }
+            pub fn x_client_version(
+                self,
+                value: impl Into<String>,
+            ) -> super::optional::Params {
+                Into::<super::optional::Params>::into(self).x_client_version(value)
+            }
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                Into::<super::optional::Params>::into(self).build()
+            }
+        }
+        impl<Locale: Into<String>> From<Params<Locale>> for super::optional::Params {
+            fn from(required: Params<Locale>) -> Self {
+                Self(super::Params {
+                    locale: required.locale.into(),
+                    region: types::OrdersRegion::Eu,
                     page_size: None,
                     include: None,
                     x_client_version: None,
-                    __state: ::core::marker::PhantomData,
-                }
+                })
             }
         }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
-            }
-        }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
-        impl<Locale> Params<Locale> {
-            fn with_state<LocaleNext>(self) -> Params<LocaleNext> {
-                Params {
-                    locale: self.locale,
-                    region: self.region,
-                    page_size: self.page_size,
-                    include: self.include,
-                    x_client_version: self.x_client_version,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Params<::honig::Unset> {
-            pub fn locale(
-                mut self,
-                value: impl Into<String>,
-            ) -> Params<::honig::Set<String>> {
-                self.locale = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl<Locale> Params<Locale> {
+    }
+    pub mod optional {
+        use super::types;
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params(pub(super) super::Params);
+        impl Params {
             pub fn region(mut self, value: impl Into<types::OrdersRegion>) -> Self {
-                self.region = Some(value.into());
+                self.0.region = value.into();
                 self
             }
             pub fn page_size(mut self, value: impl Into<i64>) -> Self {
-                self.page_size = Some(value.into());
+                self.0.page_size = Some(value.into());
                 self
             }
             pub fn include(
                 mut self,
                 value: impl Into<Vec<types::OrdersSocketIncludeItem>>,
             ) -> Self {
-                self.include = Some(value.into());
+                self.0.include = Some(value.into());
                 self
             }
             pub fn x_client_version(mut self, value: impl Into<String>) -> Self {
-                self.x_client_version = Some(value.into());
+                self.0.x_client_version = Some(value.into());
                 self
             }
-        }
-        impl Params<::honig::Set<String>> {
             #[must_use]
             pub fn build(self) -> super::Params {
-                super::Params {
-                    locale: set_value(self.locale),
-                    region: self.region.unwrap_or(types::OrdersRegion::Eu),
-                    page_size: self.page_size,
-                    include: self.include,
-                    x_client_version: self.x_client_version,
-                }
+                self.0
             }
         }
     }
-    ::honig::built_arg!(String);
+    ::honig::built_arg!(Locale: String);
+    ::honig::built_arg!(optional::Params);
     impl DecodeRequest for Params {
         fn decode_request(
             incoming: DecoderInput<'_>,

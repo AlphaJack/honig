@@ -33,74 +33,18 @@ pub mod get_mode {
         pub hour: types::GetModeHour,
     }
     pub mod builders {
-        use ::honig::__private::parse_unless_failed;
+        use ::honig::__private::parse_field;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params<Hour = ::honig::Unset> {
-            hour: Option<types::GetModeHour>,
-            __error: Option<::honig::BuildError>,
-            __state: ::core::marker::PhantomData<(Hour,)>,
+        pub struct Params<Hour: TryInto<types::GetModeHour, Error: std::fmt::Display>> {
+            pub hour: Hour,
         }
-        impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    hour: None,
-                    __error: None,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
-            }
-        }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
-        impl<Hour> Params<Hour> {
-            fn with_state<HourNext>(self) -> Params<HourNext> {
-                Params {
-                    hour: self.hour,
-                    __error: self.__error,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Params<::honig::Unset> {
-            pub fn hour(
-                mut self,
-                value: impl TryInto<types::GetModeHour, Error: ::core::fmt::Display>,
-            ) -> Params<::honig::Checked<types::GetModeHour>> {
-                let (value, error) = parse_unless_failed(
-                    "hour",
-                    value,
-                    self.__error.take(),
-                );
-                self.__error = error;
-                if let Some(value) = value {
-                    self.hour = Some(value);
-                }
-                self.with_state()
-            }
-        }
-        impl Params<::honig::Checked<types::GetModeHour>> {
+        impl<Hour: TryInto<types::GetModeHour, Error: std::fmt::Display>> Params<Hour> {
             pub fn build(self) -> Result<super::Params, ::honig::BuildError> {
-                if let Some(e) = self.__error {
-                    return Err(e);
-                }
-                let Some(hour) = self.hour else {
-                    return Err(
-                        ::honig::BuildError::value(
-                            ::honig::Keyword::Required,
-                            String::new(),
-                        ),
-                    );
+                let value = super::Params {
+                    hour: parse_field("hour", self.hour)?,
                 };
-                let value = super::Params { hour };
                 Ok(value)
             }
         }
@@ -230,123 +174,70 @@ pub mod create_customer {
         }
     }
     pub mod builders {
-        use ::honig::__private::parse_unless_failed;
+        use ::honig::__private::{Builder, parse_field};
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params<Body = ::honig::Unset> {
-            body: Option<types::Customer>,
-            limit: Option<types::CreateCustomerLimit>,
-            x_team: Option<types::CreateCustomerXTeam>,
-            __error: Option<::honig::BuildError>,
-            __state: ::core::marker::PhantomData<(Body,)>,
+        pub struct Params<Body: TryInto<types::Customer, Error: std::fmt::Display>> {
+            pub body: Body,
         }
-        impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    body: None,
-                    limit: None,
-                    x_team: None,
-                    __error: None,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
-            }
-        }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
-        impl<Body> Params<Body> {
-            fn with_state<BodyNext>(self) -> Params<BodyNext> {
-                Params {
-                    body: self.body,
-                    limit: self.limit,
-                    x_team: self.x_team,
-                    __error: self.__error,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Params<::honig::Unset> {
-            pub fn body(
-                mut self,
-                value: impl TryInto<types::Customer, Error: ::core::fmt::Display>,
-            ) -> Params<::honig::Checked<types::Customer>> {
-                let (value, error) = parse_unless_failed(
-                    "body",
-                    value,
-                    self.__error.take(),
-                );
-                self.__error = error;
-                if let Some(value) = value {
-                    self.body = Some(value);
-                }
-                self.with_state()
-            }
-        }
-        impl<Body> Params<Body> {
+        impl<Body: TryInto<types::Customer, Error: std::fmt::Display>> Params<Body> {
             pub fn limit(
-                mut self,
-                value: impl TryInto<
-                    types::CreateCustomerLimit,
-                    Error: ::core::fmt::Display,
-                >,
-            ) -> Self {
-                let (value, error) = parse_unless_failed(
-                    "limit",
-                    value,
-                    self.__error.take(),
-                );
-                self.__error = error;
-                if let Some(value) = value {
-                    self.limit = Some(value);
-                }
-                self
+                self,
+                value: impl TryInto<types::CreateCustomerLimit, Error: std::fmt::Display>,
+            ) -> super::optional::Params {
+                Into::<super::optional::Params>::into(self).limit(value)
             }
             pub fn x_team(
-                mut self,
-                value: impl TryInto<
-                    types::CreateCustomerXTeam,
-                    Error: ::core::fmt::Display,
-                >,
-            ) -> Self {
-                let (value, error) = parse_unless_failed(
-                    "X-Team",
-                    value,
-                    self.__error.take(),
-                );
-                self.__error = error;
-                if let Some(value) = value {
-                    self.x_team = Some(value);
-                }
-                self
+                self,
+                value: impl TryInto<types::CreateCustomerXTeam, Error: std::fmt::Display>,
+            ) -> super::optional::Params {
+                Into::<super::optional::Params>::into(self).x_team(value)
+            }
+            pub fn build(self) -> Result<super::Params, ::honig::BuildError> {
+                Into::<super::optional::Params>::into(self).build()
             }
         }
-        impl Params<::honig::Checked<types::Customer>> {
+        impl<Body: TryInto<types::Customer, Error: std::fmt::Display>> From<Params<Body>>
+        for super::optional::Params {
+            fn from(required: Params<Body>) -> Self {
+                Self(
+                    Builder::start(|| Ok(super::Params {
+                        body: parse_field("body", required.body)?,
+                        limit: None,
+                        x_team: None,
+                    })),
+                )
+            }
+        }
+    }
+    pub mod optional {
+        use ::honig::__private::Builder;
+        use super::types;
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params(pub(super) Builder<super::Params>);
+        impl Params {
+            pub fn limit(
+                self,
+                value: impl TryInto<types::CreateCustomerLimit, Error: std::fmt::Display>,
+            ) -> Self {
+                Self(
+                    self.0.set("limit", value, |built, value| built.limit = Some(value)),
+                )
+            }
+            pub fn x_team(
+                self,
+                value: impl TryInto<types::CreateCustomerXTeam, Error: std::fmt::Display>,
+            ) -> Self {
+                Self(
+                    self
+                        .0
+                        .set("X-Team", value, |built, value| built.x_team = Some(value)),
+                )
+            }
             pub fn build(self) -> Result<super::Params, ::honig::BuildError> {
-                if let Some(e) = self.__error {
-                    return Err(e);
-                }
-                let Some(body) = self.body else {
-                    return Err(
-                        ::honig::BuildError::value(
-                            ::honig::Keyword::Required,
-                            String::new(),
-                        ),
-                    );
-                };
-                let value = super::Params {
-                    body,
-                    limit: self.limit,
-                    x_team: self.x_team,
-                };
-                Ok(value)
+                self.0.build()
             }
         }
     }
@@ -552,74 +443,18 @@ pub mod create_shipment {
         }
     }
     pub mod builders {
-        use ::honig::__private::parse_unless_failed;
+        use ::honig::__private::parse_field;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params<Body = ::honig::Unset> {
-            body: Option<types::Shipment>,
-            __error: Option<::honig::BuildError>,
-            __state: ::core::marker::PhantomData<(Body,)>,
+        pub struct Params<Body: TryInto<types::Shipment, Error: std::fmt::Display>> {
+            pub body: Body,
         }
-        impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    body: None,
-                    __error: None,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
-            }
-        }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
-        impl<Body> Params<Body> {
-            fn with_state<BodyNext>(self) -> Params<BodyNext> {
-                Params {
-                    body: self.body,
-                    __error: self.__error,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Params<::honig::Unset> {
-            pub fn body(
-                mut self,
-                value: impl TryInto<types::Shipment, Error: ::core::fmt::Display>,
-            ) -> Params<::honig::Checked<types::Shipment>> {
-                let (value, error) = parse_unless_failed(
-                    "body",
-                    value,
-                    self.__error.take(),
-                );
-                self.__error = error;
-                if let Some(value) = value {
-                    self.body = Some(value);
-                }
-                self.with_state()
-            }
-        }
-        impl Params<::honig::Checked<types::Shipment>> {
+        impl<Body: TryInto<types::Shipment, Error: std::fmt::Display>> Params<Body> {
             pub fn build(self) -> Result<super::Params, ::honig::BuildError> {
-                if let Some(e) = self.__error {
-                    return Err(e);
-                }
-                let Some(body) = self.body else {
-                    return Err(
-                        ::honig::BuildError::value(
-                            ::honig::Keyword::Required,
-                            String::new(),
-                        ),
-                    );
+                let value = super::Params {
+                    body: parse_field("body", self.body)?,
                 };
-                let value = super::Params { body };
                 Ok(value)
             }
         }
@@ -774,54 +609,17 @@ pub mod login {
         }
     }
     pub mod builders {
-        use ::honig::__private::set_value;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params<Body = ::honig::Unset> {
-            body: Option<types::LoginRequest>,
-            __state: ::core::marker::PhantomData<(Body,)>,
+        pub struct Params<Body: Into<types::LoginRequest>> {
+            pub body: Body,
         }
-        impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    body: None,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
-            }
-        }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
-        impl<Body> Params<Body> {
-            fn with_state<BodyNext>(self) -> Params<BodyNext> {
-                Params {
-                    body: self.body,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Params<::honig::Unset> {
-            pub fn body(
-                mut self,
-                value: impl Into<types::LoginRequest>,
-            ) -> Params<::honig::Set<types::LoginRequest>> {
-                self.body = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl Params<::honig::Set<types::LoginRequest>> {
+        impl<Body: Into<types::LoginRequest>> Params<Body> {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    body: set_value(self.body),
+                    body: self.body.into(),
                 }
             }
         }
@@ -856,7 +654,7 @@ pub mod login {
     }
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(types::LoginRequest;);
-    ::honig::built_arg!(types::LoginRequest);
+    ::honig::built_arg!(Body: types::LoginRequest);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl IntoArg<'p, Params>,
@@ -938,53 +736,16 @@ pub mod add_customer {
         }
     }
     pub mod builders {
-        use ::honig::__private::set_value;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params<R0 = ::honig::Unset> {
-            body: Option<super::Body>,
-            __state: ::core::marker::PhantomData<(R0,)>,
+        pub struct Params<R0: Into<super::Body>> {
+            pub body: R0,
         }
-        impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    body: None,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
-            }
-        }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
-        impl<R0> Params<R0> {
-            fn with_state<R0Next>(self) -> Params<R0Next> {
-                Params {
-                    body: self.body,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Params<::honig::Unset> {
-            pub fn body(
-                mut self,
-                value: impl Into<super::Body>,
-            ) -> Params<::honig::Set<super::Body>> {
-                self.body = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl Params<::honig::Set<super::Body>> {
+        impl<R0: Into<super::Body>> Params<R0> {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    body: set_value(self.body),
+                    body: self.body.into(),
                 }
             }
         }
@@ -1018,7 +779,7 @@ pub mod add_customer {
     }
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(Body;);
-    ::honig::built_arg!(Body);
+    ::honig::built_arg!(R0: Body);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl IntoArg<'p, Params>,
@@ -1108,54 +869,17 @@ pub mod add_address {
         }
     }
     pub mod builders {
-        use ::honig::__private::set_value;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params<Body = ::honig::Unset> {
-            body: Option<types::AddAddressBody>,
-            __state: ::core::marker::PhantomData<(Body,)>,
+        pub struct Params<Body: Into<types::AddAddressBody>> {
+            pub body: Body,
         }
-        impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    body: None,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
-            }
-        }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
-        impl<Body> Params<Body> {
-            fn with_state<BodyNext>(self) -> Params<BodyNext> {
-                Params {
-                    body: self.body,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Params<::honig::Unset> {
-            pub fn body(
-                mut self,
-                value: impl Into<types::AddAddressBody>,
-            ) -> Params<::honig::Set<types::AddAddressBody>> {
-                self.body = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl Params<::honig::Set<types::AddAddressBody>> {
+        impl<Body: Into<types::AddAddressBody>> Params<Body> {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    body: set_value(self.body),
+                    body: self.body.into(),
                 }
             }
         }
@@ -1184,7 +908,7 @@ pub mod add_address {
     }
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(types::AddAddressBody;);
-    ::honig::built_arg!(types::AddAddressBody);
+    ::honig::built_arg!(Body: types::AddAddressBody);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl IntoArg<'p, Params>,
@@ -1287,53 +1011,16 @@ pub mod add_closed {
         }
     }
     pub mod builders {
-        use ::honig::__private::set_value;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params<R0 = ::honig::Unset> {
-            body: Option<super::Body>,
-            __state: ::core::marker::PhantomData<(R0,)>,
+        pub struct Params<R0: Into<super::Body>> {
+            pub body: R0,
         }
-        impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    body: None,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
-            }
-        }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
-        impl<R0> Params<R0> {
-            fn with_state<R0Next>(self) -> Params<R0Next> {
-                Params {
-                    body: self.body,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Params<::honig::Unset> {
-            pub fn body(
-                mut self,
-                value: impl Into<super::Body>,
-            ) -> Params<::honig::Set<super::Body>> {
-                self.body = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl Params<::honig::Set<super::Body>> {
+        impl<R0: Into<super::Body>> Params<R0> {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    body: set_value(self.body),
+                    body: self.body.into(),
                 }
             }
         }
@@ -1368,7 +1055,7 @@ pub mod add_closed {
     }
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(Body;);
-    ::honig::built_arg!(Body);
+    ::honig::built_arg!(R0: Body);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl IntoArg<'p, Params>,
@@ -1479,36 +1166,34 @@ pub mod add_badge {
     pub mod builders {
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params {
-            body: Option<super::Body>,
-            __state: ::core::marker::PhantomData<()>,
-        }
+        pub struct Params;
         impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    body: None,
-                    __state: ::core::marker::PhantomData,
-                }
+            pub fn body(self, value: impl Into<super::Body>) -> super::optional::Params {
+                Into::<super::optional::Params>::into(self).body(value)
+            }
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                Into::<super::optional::Params>::into(self).build()
             }
         }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
+        impl From<Params> for super::optional::Params {
+            fn from(_: Params) -> Self {
+                Self(super::Params { body: None })
             }
         }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
+    }
+    pub mod optional {
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params(pub(super) super::Params);
         impl Params {
             pub fn body(mut self, value: impl Into<super::Body>) -> Self {
-                self.body = Some(value.into());
+                self.0.body = Some(value.into());
                 self
             }
             #[must_use]
             pub fn build(self) -> super::Params {
-                super::Params { body: self.body }
+                self.0
             }
         }
     }
@@ -1541,6 +1226,7 @@ pub mod add_badge {
     }
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::built_arg!();
+    ::honig::built_arg!(optional::Params);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl IntoArg<'p, Params>,
@@ -1643,54 +1329,17 @@ pub mod place_order {
         }
     }
     pub mod builders {
-        use ::honig::__private::set_value;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params<Body = ::honig::Unset> {
-            body: Option<types::Order>,
-            __state: ::core::marker::PhantomData<(Body,)>,
+        pub struct Params<Body: Into<types::Order>> {
+            pub body: Body,
         }
-        impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    body: None,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
-            }
-        }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
-        impl<Body> Params<Body> {
-            fn with_state<BodyNext>(self) -> Params<BodyNext> {
-                Params {
-                    body: self.body,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Params<::honig::Unset> {
-            pub fn body(
-                mut self,
-                value: impl Into<types::Order>,
-            ) -> Params<::honig::Set<types::Order>> {
-                self.body = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl Params<::honig::Set<types::Order>> {
+        impl<Body: Into<types::Order>> Params<Body> {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    body: set_value(self.body),
+                    body: self.body.into(),
                 }
             }
         }
@@ -1719,7 +1368,7 @@ pub mod place_order {
     }
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(types::Order;);
-    ::honig::built_arg!(types::Order);
+    ::honig::built_arg!(Body: types::Order);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl IntoArg<'p, Params>,
@@ -1787,54 +1436,17 @@ pub mod submit_document {
         }
     }
     pub mod builders {
-        use ::honig::__private::set_value;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params<Body = ::honig::Unset> {
-            body: Option<types::Document>,
-            __state: ::core::marker::PhantomData<(Body,)>,
+        pub struct Params<Body: Into<types::Document>> {
+            pub body: Body,
         }
-        impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    body: None,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
-            }
-        }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
-        impl<Body> Params<Body> {
-            fn with_state<BodyNext>(self) -> Params<BodyNext> {
-                Params {
-                    body: self.body,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Params<::honig::Unset> {
-            pub fn body(
-                mut self,
-                value: impl Into<types::Document>,
-            ) -> Params<::honig::Set<types::Document>> {
-                self.body = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl Params<::honig::Set<types::Document>> {
+        impl<Body: Into<types::Document>> Params<Body> {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    body: set_value(self.body),
+                    body: self.body.into(),
                 }
             }
         }
@@ -1863,7 +1475,7 @@ pub mod submit_document {
     }
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(types::Document; std::collections::BTreeMap<String, serde_json::Value>, Vec<serde_json::Value>);
-    ::honig::built_arg!(types::Document);
+    ::honig::built_arg!(Body: types::Document);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl IntoArg<'p, Params>,
@@ -1931,54 +1543,17 @@ pub mod submit_claim {
         }
     }
     pub mod builders {
-        use ::honig::__private::set_value;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params<Body = ::honig::Unset> {
-            body: Option<types::Claim>,
-            __state: ::core::marker::PhantomData<(Body,)>,
+        pub struct Params<Body: Into<types::Claim>> {
+            pub body: Body,
         }
-        impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    body: None,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
-            }
-        }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
-        impl<Body> Params<Body> {
-            fn with_state<BodyNext>(self) -> Params<BodyNext> {
-                Params {
-                    body: self.body,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Params<::honig::Unset> {
-            pub fn body(
-                mut self,
-                value: impl Into<types::Claim>,
-            ) -> Params<::honig::Set<types::Claim>> {
-                self.body = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl Params<::honig::Set<types::Claim>> {
+        impl<Body: Into<types::Claim>> Params<Body> {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    body: set_value(self.body),
+                    body: self.body.into(),
                 }
             }
         }
@@ -2007,7 +1582,7 @@ pub mod submit_claim {
     }
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(types::Claim; types::RefundClaim, types::ExchangeClaim);
-    ::honig::built_arg!(types::Claim);
+    ::honig::built_arg!(Body: types::Claim);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl IntoArg<'p, Params>,
@@ -2075,54 +1650,17 @@ pub mod submit_return {
         }
     }
     pub mod builders {
-        use ::honig::__private::set_value;
         use super::types;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params<Body = ::honig::Unset> {
-            body: Option<types::Return>,
-            __state: ::core::marker::PhantomData<(Body,)>,
+        pub struct Params<Body: Into<types::Return>> {
+            pub body: Body,
         }
-        impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    body: None,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
-            }
-        }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
-        impl<Body> Params<Body> {
-            fn with_state<BodyNext>(self) -> Params<BodyNext> {
-                Params {
-                    body: self.body,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Params<::honig::Unset> {
-            pub fn body(
-                mut self,
-                value: impl Into<types::Return>,
-            ) -> Params<::honig::Set<types::Return>> {
-                self.body = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl Params<::honig::Set<types::Return>> {
+        impl<Body: Into<types::Return>> Params<Body> {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    body: set_value(self.body),
+                    body: self.body.into(),
                 }
             }
         }
@@ -2151,7 +1689,7 @@ pub mod submit_return {
     }
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(types::Return; types::ReturnRefund, types::ReturnExchange);
-    ::honig::built_arg!(types::Return);
+    ::honig::built_arg!(Body: types::Return);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl IntoArg<'p, Params>,
@@ -2220,50 +1758,16 @@ pub mod get_return {
         }
     }
     pub mod builders {
-        use ::honig::__private::set_value;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params<Id = ::honig::Unset> {
-            id: Option<i64>,
-            __state: ::core::marker::PhantomData<(Id,)>,
+        pub struct Params<Id: Into<i64>> {
+            pub id: Id,
         }
-        impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    id: None,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
-            }
-        }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
-        impl<Id> Params<Id> {
-            fn with_state<IdNext>(self) -> Params<IdNext> {
-                Params {
-                    id: self.id,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Params<::honig::Unset> {
-            pub fn id(mut self, value: impl Into<i64>) -> Params<::honig::Set<i64>> {
-                self.id = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl Params<::honig::Set<i64>> {
+        impl<Id: Into<i64>> Params<Id> {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    id: set_value(self.id),
+                    id: self.id.into(),
                 }
             }
         }
@@ -2296,7 +1800,7 @@ pub mod get_return {
     }
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(i64;);
-    ::honig::built_arg!(i64);
+    ::honig::built_arg!(Id: i64);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl IntoArg<'p, Params>,

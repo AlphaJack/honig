@@ -300,7 +300,7 @@ async fn the_client_reads_a_status_range_with_its_actual_status() {
 async fn into_result_of_a_status_range_keeps_the_status() {
     let service = api::Server::new(Server::default()).into_service();
     let client = api::Client::new("", service).unwrap();
-    let got = client.ping(ops::ping::Params::builder().status(202).build().unwrap()).await.unwrap().into_result();
+    let got = client.ping(ops::ping::builders::Params { status: 202 }.build().unwrap()).await.unwrap().into_result();
     assert_eq!(got.ok(), Some(ops::ping::Response::Successful { status: ops::ping::SuccessfulStatus::ACCEPTED }));
 }
 

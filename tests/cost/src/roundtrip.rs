@@ -196,15 +196,16 @@ pub fn at(size: usize, server: Server) -> (Head, Base) {
         1,
         "Anne".to_owned(),
         parcels(size)
-            .map(|(name, grams)| v32_xml::api::types::Parcel::builder().name(name).grams(grams).build())
+            .map(|(name, grams)| v32_xml::api::types::builders::Parcel { name }.grams(grams).build())
             .collect(),
     );
-    let customer = v32_validation::api::types::Customer::builder()
-        .name("Alice")
-        .tier(v32_validation::api::types::CustomerTier::Gold)
-        .age(30)
-        .build()
-        .expect("a valid customer");
+    let customer = v32_validation::api::types::builders::Customer {
+        name: "Alice",
+        tier: v32_validation::api::types::CustomerTier::Gold,
+    }
+    .age(30)
+    .build()
+    .expect("a valid customer");
     let head = Head {
         up: v32_uploads::api::Client::new("/up", over()).unwrap(),
         mp: v32_multipart::api::Client::new("/mp", over()).unwrap(),

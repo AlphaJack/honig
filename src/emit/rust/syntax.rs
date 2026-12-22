@@ -35,7 +35,7 @@ pub(crate) fn snake_ident(n: &Name) -> Ident {
 /// one that clippy reserves for an iterator.
 pub(crate) fn builder_setter(n: &Name) -> Ident {
     let mut setter = snake(n);
-    if ["build", "builder", "iter", "new", "with_state"].contains(&setter.as_str()) {
+    if ["build", "iter", "new"].contains(&setter.as_str()) {
         setter.push('_');
     }
     ident(&setter)
@@ -48,6 +48,26 @@ pub(crate) fn names_ident(tokens: &TokenStream, name: &str) -> bool {
         proc_macro2::TokenTree::Group(g) => names_ident(&g.stream(), name),
         proc_macro2::TokenTree::Punct(_) | proc_macro2::TokenTree::Literal(_) => false,
     })
+}
+
+/// Does a path in `tokens` start at the module `types`, also inside a group? A field named `types` is no path.
+pub(crate) fn names_types(tokens: &TokenStream) -> bool {
+    let mut tokens = tokens.clone().into_iter().peekable();
+    while let Some(token) = tokens.next() {
+        let found = match token {
+            proc_macro2::TokenTree::Ident(i) => {
+                i == "types"
+                    && matches!(tokens.peek(), Some(proc_macro2::TokenTree::Punct(p))
+                        if p.as_char() == ':' && p.spacing() == proc_macro2::Spacing::Joint)
+            }
+            proc_macro2::TokenTree::Group(g) => names_types(&g.stream()),
+            proc_macro2::TokenTree::Punct(_) | proc_macro2::TokenTree::Literal(_) => false,
+        };
+        if found {
+            return true;
+        }
+    }
+    false
 }
 
 /// Returns a [`Name`] as a `PascalCase` identifier: types and variants.

@@ -33,12 +33,12 @@ When a browser, the HTTP client's cookie store or a transport layer sends a sche
 - No two of them have the same Rust type, for the reason that [Build values of the generated types](types.md#new) gives.
 - No query or header value is required.
 
-Otherwise every value goes by name through the builder: `Params::builder().id(id).names(names)`. A description that makes another value of the same type required then fails to compile.
+Otherwise every value goes by name through the builder: `builders::Params { id, names }`. A description that makes another value of the same type required then fails to compile.
 
 | Case | What the method accepts |
 |---|---|
 | Any operation | `Params` by value, or by reference to send the same value again |
-| A builder | The builder once every required value is set; one with a field that can fail to parse needs `.build()?` first |
+| A builder | The builder without `build`; one with a value that can fail to parse needs `.build()?` first |
 | `Params::new` of one value | That value itself: `client.get_product(id)` |
 | No parameters and no body | Nothing: `client.stream_product_events()` |
 | A union body | Also each of its branches |

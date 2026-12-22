@@ -161,7 +161,7 @@ const CONSENT_PAGE: &str = "<!doctype html><title>Honey shop</title><p>Sign in t
 /// The problem details that the server sends for `status`, with the shop's own `detail`.
 pub fn problem(status: StatusCode, detail: &str) -> types::Problem {
     let sent = Problem::new(status, detail);
-    types::Problem::builder().type_(sent.r#type).title(sent.title).status(sent.status).detail(detail).build()
+    types::builders::Problem { type_: sent.r#type, title: sent.title, status: sent.status, detail }.build()
 }
 
 impl Shop {
@@ -224,7 +224,7 @@ impl Shop {
 
 /// A bearer token that expires in an hour.
 fn bearer(access_token: String, refresh_token: Option<String>) -> types::Token {
-    let mut token = types::Token::builder().access_token(access_token).token_type("Bearer").expires_in(TOKEN_SECONDS);
+    let mut token = types::builders::Token { access_token, token_type: "Bearer" }.expires_in(TOKEN_SECONDS);
     if let Some(refresh_token) = refresh_token {
         token = token.refresh_token(refresh_token);
     }
@@ -385,13 +385,14 @@ impl api::Api for Shop {
         let grant =
             Grant::Device { user_code: user_code.clone(), scopes, member: None, expires: in_seconds(DEVICE_SECONDS) };
         lock(&self.grants)?.insert(digest(&device_code), grant);
-        let code = types::DeviceCode::builder()
-            .device_code(device_code)
-            .user_code(user_code)
-            .verification_uri("https://shop.example.com/device")
-            .expires_in(DEVICE_SECONDS)
-            .interval(self.poll_interval)
-            .build();
+        let code = types::builders::DeviceCode {
+            device_code,
+            user_code,
+            verification_uri: "https://shop.example.com/device",
+            expires_in: DEVICE_SECONDS,
+        }
+        .interval(self.poll_interval)
+        .build();
         Ok(ops::authorize_device::Response::Ok(code))
     }
 
@@ -412,7 +413,7 @@ impl api::Api for Shop {
         }
         let id = i64::try_from(accounts.len()).map_err(unavailable)?;
         accounts.push(StoredAccount { email: email.clone(), password_hash });
-        Ok(ops::create_account::Response::Created(types::Account::builder().id(id).email(email).build()?))
+        Ok(ops::create_account::Response::Created(types::builders::Account { id, email }.build()?))
     }
 
     // ANCHOR: sign-in
@@ -466,7 +467,7 @@ impl api::Api for Shop {
                 ops::list_deals::Security::Anonymous => offer.anonymous,
                 ops::list_deals::Security::Session(_) => offer.signed_in,
             };
-            types::Deal::builder().name(offer.name.as_str()).price(offer.price.clone()).percent_off(percent_off).build()
+            types::builders::Deal { name: offer.name.as_str(), price: offer.price.clone(), percent_off }.build()
         });
         Ok(ops::list_deals::Response::Ok(deals.collect::<Result<_, _>>()?))
     }
@@ -495,7 +496,7 @@ impl api::Api for Shop {
         };
         let mut orders = lock(&self.orders)?;
         let id = orders.next_id;
-        let order = types::Order::builder().id(id).status(types::OrderStatus::Paid).jars(jars).total(total).build()?;
+        let order = types::builders::Order { id, status: types::OrderStatus::Paid, jars, total }.build()?;
         orders.next_id += 1;
         orders.by_id.insert(id, (account, order.clone()));
         Ok(ops::checkout::Response::Created(order))
@@ -759,7 +760,7 @@ mod tests {
         let ann = client.with_session("s-ann".to_owned());
         let first = ann.open_support().await.unwrap();
         let second = ann.open_support().await.unwrap();
-        let question = types::Question::builder().text("Is the acacia honey raw?").build().unwrap();
+        let question = types::builders::Question { text: "Is the acacia honey raw?" }.build().unwrap();
         let received = second.ask_question(question).await.unwrap();
         drop(first);
         let answer = || shop.answer(received.id, "Bea".to_owned(), "Yes.".to_owned());

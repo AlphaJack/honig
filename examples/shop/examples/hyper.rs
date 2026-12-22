@@ -70,7 +70,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let products = shopper.list_products().await?.into_result()?;
         println!("public:   {} product, {}", products.len(), products[0].name());
         let chat = shopper.with_session("s-ann".to_owned()).open_support().await?;
-        let question = public::types::Question::builder().text("Is the acacia honey raw?").build()?;
+        let question = public::types::builders::Question { text: "Is the acacia honey raw?" }.build()?;
         let received = chat.ask_question(question).await?;
         println!("support:  question {} received", received.id);
         // A client that sends requests and never reads the answers: once the server's writes wait, it closes.

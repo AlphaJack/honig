@@ -30,8 +30,8 @@ async fn sign_in(client: &api::Client) -> Result<api::Client, api::ClientError> 
 /// Imports the stock of two honeys as one JSON Lines body.
 async fn import(client: &api::Client) -> Result<i32, api::ClientError> {
     let lines = vec![
-        types::StockLine::builder().sku("ACA-0500").jars(120).build()?,
-        types::StockLine::builder().sku("CHE-0250").jars(48).build()?,
+        types::builders::StockLine { sku: "ACA-0500", jars: 120 }.build()?,
+        types::builders::StockLine { sku: "CHE-0250", jars: 48 }.build()?,
     ];
     let params = ops::import_products::Params::new(api::Items::from(lines));
     Ok(client.import_products(params).await?.into_result()?.lines)
@@ -40,7 +40,7 @@ async fn import(client: &api::Client) -> Result<i32, api::ClientError> {
 /// Sends a title and a label image as one `multipart/form-data` body. Each property of the schema is one part.
 /// The image goes out as `image/png`, the first type that the description lists for it.
 async fn label(client: &api::Client, sku: &str, png: Vec<u8>) -> Result<(), api::ClientError> {
-    let body = types::PutLabelBody::builder().title("Acacia honey").image(png).build();
+    let body = types::builders::PutLabelBody { image: png }.title("Acacia honey").build();
     let sku = sku.try_into()?;
     client.put_label(ops::put_label::Params::new(sku, body)).await?.into_result()?;
     Ok(())
@@ -137,6 +137,6 @@ async fn a_call_with_one_required_value_takes_the_value() {
     let created = client.create_product(types::JarRequest::new("Acacia honey")).await.unwrap().into_result().unwrap();
     let found = client.get_product(created.id()).await.unwrap().into_result().unwrap();
     assert_eq!(found.id(), created.id());
-    let line = types::StockLine::builder().sku("ACA-0500").jars(120).build().unwrap();
+    let line = types::builders::StockLine { sku: "ACA-0500", jars: 120 }.build().unwrap();
     assert_eq!(client.import_products(vec![line]).await.unwrap().into_result().unwrap().lines, 1);
 }

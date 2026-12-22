@@ -28,10 +28,7 @@
     clippy::zero_sized_map_values,
     reason = "a map whose values have only read-only properties sends `{}` for each key in a request"
 )]
-pub use ::honig::{
-    ApiError, BuildError, Checked, ClientError, Keyword, ServerUrl, Transport, Unset,
-    http,
-};
+pub use ::honig::{ApiError, BuildError, ClientError, ServerUrl, Transport, http};
 pub mod types;
 pub mod operations;
 pub mod server;

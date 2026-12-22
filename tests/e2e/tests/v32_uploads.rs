@@ -25,7 +25,7 @@ impl api::Api for Server {
             chunks += 1;
         }
         Ok(ops::put_file::Response::Ok(
-            types::PutFileOk::builder().bytes(i64::try_from(bytes).unwrap()).chunks(chunks).build(),
+            types::builders::PutFileOk { bytes: i64::try_from(bytes).unwrap(), chunks }.build(),
         ))
     }
 }
@@ -81,5 +81,5 @@ async fn a_streamed_client_upload_reaches_the_handler_streamed() {
     let pieces = futures_util::stream::iter(vec![b"ab".to_vec(), b"cd".to_vec()]);
     let params = ops::put_file::Params::new("a.bin", api::Blob::stream(pieces));
     let resp = client.put_file(params).await.unwrap();
-    assert_eq!(resp, ops::put_file::Response::Ok(types::PutFileOk::builder().bytes(4).chunks(2).build()));
+    assert_eq!(resp, ops::put_file::Response::Ok(types::builders::PutFileOk { bytes: 4, chunks: 2 }.build()));
 }

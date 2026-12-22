@@ -5,33 +5,20 @@ use quote::quote;
 
 use super::fields::Field;
 use super::responses::with_media_doc;
-use crate::emit::rust::builder::{Builder, Member, Start};
+use crate::emit::rust::builder::{Builder, Member, modules};
 use crate::emit::rust::http::shared::{
     blob, body_ty, chooses_media, chooses_part_types, content_ty, eq_derive, is_const, is_required_param, media_enum,
-    media_field, media_init, param_init, param_start, part_types_field, part_types_init, server_url,
+    media_field, media_init, param_init, param_start, part_types_field, part_types_init, server_url, types_import,
 };
 use crate::emit::rust::names::snake;
 use crate::emit::rust::space::Space;
 use crate::emit::rust::syntax::{
-    builder_setter, converts, doc_opt, ident, is_unit_ty, lit, mentions, pascal_ident, snake_ident, ty,
+    builder_setter, converts, doc_opt, ident, is_unit_ty, lit, pascal_ident, snake_ident, ty,
 };
-use crate::emit::rust::types::{owns_text, parses};
+use crate::emit::rust::types::parses;
 use crate::ir::http::{Location, Operation, Param};
 use crate::ir::names::Name;
 use crate::ir::types::{Kind, Leaf, Ty};
-
-/// Returns what the params builder starts optional parameter `p` at. A default that calls `to_owned` waits until
-/// `build` needs it, and an empty string is the `Default`: clippy refuses both as an argument of `unwrap_or`.
-fn builder_start(space: &Space<'_>, p: &Param) -> Start {
-    let start = param_start(space, p);
-    match &p.default {
-        Some(serde_json::Value::String(s)) if s.is_empty() && *space.types.unalias(&p.ty) == Ty::Leaf(Leaf::String) => {
-            Start::Default
-        }
-        Some(d) if owns_text(space, &p.ty, d) => Start::Call(quote!(|| #start)),
-        Some(_) | None => Start::Value(start),
-    }
-}
 
 /// Returns an argument of `Params::new`: it accepts anything that converts into it when [`converts`].
 fn new_arg(space: &Space<'_>, p: &Param) -> TokenStream {
@@ -181,23 +168,18 @@ pub(crate) fn params_new_is_safe(space: &Space<'_>, op: &Operation) -> bool {
     space.distinct(&types)
 }
 
-/// Returns `builders::Params`: each parameter by name through a typestate builder, with `Params::builder()`.
-/// A client call accepts a builder that cannot fail once every required value is set. An operation without parameters
-/// or body has none.
-pub(crate) fn params_builder(space: &Space<'_>, op: &Operation) -> Option<TokenStream> {
+/// Returns the builder of `Params`, which accepts each parameter by name. An operation without parameters or body has
+/// none. `bodies` is the path of the enum of a body with several media types.
+fn params_builder(space: &Space<'_>, op: &Operation, bodies: &TokenStream) -> Option<Builder> {
     if op.params.is_empty() && op.body.is_none() {
         return None;
     }
-    let member = |p: &Param| {
-        Member::new(&p.name, ty(space, &p.ty, true), &p.wire)
-            .required_option(p.ty.is_option())
-            .unit(is_unit_ty(space, &p.ty))
-    };
+    let member = |p: &Param| Member::new(&p.name, ty(space, &p.ty, true), &p.wire).unit(is_unit_ty(space, &p.ty));
     let mut members: Vec<Member> = new_args(space, op).into_iter().map(member).collect();
     let body_member = |(t, unit): &(TokenStream, bool)| Member::new(&Name::new("body"), t.clone(), "body").unit(*unit);
     let body = op.body.as_ref().map(|b| match &b.contents[..] {
         [c] => (b.required, (content_ty(space, c), is_unit_ty(space, &c.ty))),
-        _ => (b.required, (quote!(super::Body), false)),
+        _ => (b.required, (bodies.clone(), false)),
     });
     if let Some((true, t)) = &body {
         members.push(body_member(t));
@@ -219,7 +201,7 @@ pub(crate) fn params_builder(space: &Space<'_>, op: &Operation) -> Option<TokenS
             Member::new(&p.name, ty(space, &p.ty, true), &p.wire)
                 .deprecated(p.deprecated)
                 .unit(is_unit_ty(space, &p.ty))
-                .optional(builder_start(space, p))
+                .optional(param_start(space, p))
         });
     }
     if let Some((false, t)) = &body {
@@ -231,19 +213,8 @@ pub(crate) fn params_builder(space: &Space<'_>, op: &Operation) -> Option<TokenS
     if chooses_media(op) {
         fixed.extend(quote!(media_type: super::MediaType::ALL[0],));
     }
-    // A body of several media types is `super::Body`, which needs no import.
-    let single = op.body.iter().filter_map(|b| if let [c] = &b.contents[..] { Some(&c.ty) } else { None });
-    let uses_types = op.params.iter().map(|p| &p.ty).chain(single).any(|t| mentions(t).0);
-    let types_import = crate::emit::rust::http::shared::types_import(uses_types);
     let plain = plain_builder(space, op);
-    let builder = Builder { name: ident("Params"), target: quote!(super::Params), outer: None, plain, members, fixed };
-    let builder = builder.tokens();
-    Some(quote! {
-        pub mod builders {
-            #types_import
-            #builder
-        }
-    })
+    Some(Builder { name: ident("Params"), target: quote!(super::Params), outer: None, plain, members, fixed })
 }
 
 /// Returns whether `builders::Params` builds without parsing a value: then a set builder cannot fail.
@@ -252,14 +223,9 @@ fn plain_builder(space: &Space<'_>, op: &Operation) -> bool {
     !op.params.iter().map(|p| &p.ty).chain(bodies).any(|t| parses(space, t))
 }
 
-/// Returns the client's `IntoArg` of a `builders::Params` whose required members are set, when it cannot fail.
+/// Returns the client's `IntoArg` of the builder of `Params` when it cannot fail.
 pub(super) fn built_arg(space: &Space<'_>, op: &Operation) -> Option<TokenStream> {
-    if (op.params.is_empty() && op.body.is_none()) || !plain_builder(space, op) {
-        return None;
-    }
-    let body_ty = new_body(space, op).map(|(t, _)| t);
-    let given = new_args(space, op).into_iter().map(|p| ty(space, &p.ty, true)).chain(body_ty);
-    Some(quote!(::honig::built_arg!(#(#given),*);))
+    params_builder(space, op, &quote!(Body)).filter(|b| b.plain).map(|b| b.args())
 }
 
 /// Returns whether `Params::new` can set the optional parameter `p` in a `const fn`? Yes for `None` or a spec default
@@ -336,7 +302,8 @@ pub(crate) fn params_struct(space: &Space<'_>, op: &Operation, conveniences: boo
     let part_types_field = part_types_field(op);
     let (media_field, media_enum) = (media_field(op), media_enum(op));
     let new = conveniences.then(|| params_new(space, op)).filter(|_| params_new_is_safe(space, op));
-    let builder = conveniences.then(|| params_builder(space, op)).flatten();
+    let builder = conveniences.then(|| params_builder(space, op, &quote!(super::Body))).flatten();
+    let builder = builder.map(|b| modules(&[b.items()], types_import));
     if op.params.is_empty() && op.body.is_none() && part_types_field.is_none() && media_field.is_none() {
         return quote!(#servers #server_enum);
     }

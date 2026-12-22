@@ -40,93 +40,60 @@ impl GetItemOk {
     }
 }
 pub mod builders {
-    use ::honig::__private::set_value;
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct GetItemOk<Id = ::honig::Unset, Tags = ::honig::Unset> {
-        id: Option<String>,
-        tags: Option<Vec<String>>,
-        trace: Option<String>,
-        session: Option<String>,
-        source_ip: Option<String>,
-        __state: ::core::marker::PhantomData<(Id, Tags)>,
+    pub struct GetItemOk<Id: Into<String>, Tags: Into<Vec<String>>> {
+        pub id: Id,
+        pub tags: Tags,
     }
-    impl GetItemOk {
-        pub const fn new() -> Self {
-            Self {
-                id: None,
-                tags: None,
+    impl<Id: Into<String>, Tags: Into<Vec<String>>> GetItemOk<Id, Tags> {
+        pub fn trace(self, value: impl Into<String>) -> super::optional::GetItemOk {
+            Into::<super::optional::GetItemOk>::into(self).trace(value)
+        }
+        pub fn session(self, value: impl Into<String>) -> super::optional::GetItemOk {
+            Into::<super::optional::GetItemOk>::into(self).session(value)
+        }
+        pub fn source_ip(self, value: impl Into<String>) -> super::optional::GetItemOk {
+            Into::<super::optional::GetItemOk>::into(self).source_ip(value)
+        }
+        #[must_use]
+        pub fn build(self) -> super::GetItemOk {
+            Into::<super::optional::GetItemOk>::into(self).build()
+        }
+    }
+    impl<Id: Into<String>, Tags: Into<Vec<String>>> From<GetItemOk<Id, Tags>>
+    for super::optional::GetItemOk {
+        fn from(required: GetItemOk<Id, Tags>) -> Self {
+            Self(super::GetItemOk {
+                id: required.id.into(),
+                tags: required.tags.into(),
                 trace: None,
                 session: None,
                 source_ip: None,
-                __state: ::core::marker::PhantomData,
-            }
+            })
         }
     }
-    impl Default for GetItemOk {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::GetItemOk {
-        pub fn builder() -> GetItemOk {
-            GetItemOk::new()
-        }
-    }
-    impl<Id, Tags> GetItemOk<Id, Tags> {
-        fn with_state<IdNext, TagsNext>(self) -> GetItemOk<IdNext, TagsNext> {
-            GetItemOk {
-                id: self.id,
-                tags: self.tags,
-                trace: self.trace,
-                session: self.session,
-                source_ip: self.source_ip,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl<Tags> GetItemOk<::honig::Unset, Tags> {
-        pub fn id(
-            mut self,
-            value: impl Into<String>,
-        ) -> GetItemOk<::honig::Set<String>, Tags> {
-            self.id = Some(value.into());
-            self.with_state()
-        }
-    }
-    impl<Id> GetItemOk<Id, ::honig::Unset> {
-        pub fn tags(
-            mut self,
-            value: impl Into<Vec<String>>,
-        ) -> GetItemOk<Id, ::honig::Set<Vec<String>>> {
-            self.tags = Some(value.into());
-            self.with_state()
-        }
-    }
-    impl<Id, Tags> GetItemOk<Id, Tags> {
+}
+pub mod optional {
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct GetItemOk(pub(super) super::GetItemOk);
+    impl GetItemOk {
         pub fn trace(mut self, value: impl Into<String>) -> Self {
-            self.trace = Some(value.into());
+            self.0.trace = Some(value.into());
             self
         }
         pub fn session(mut self, value: impl Into<String>) -> Self {
-            self.session = Some(value.into());
+            self.0.session = Some(value.into());
             self
         }
         pub fn source_ip(mut self, value: impl Into<String>) -> Self {
-            self.source_ip = Some(value.into());
+            self.0.source_ip = Some(value.into());
             self
         }
-    }
-    impl GetItemOk<::honig::Set<String>, ::honig::Set<Vec<String>>> {
         #[must_use]
         pub fn build(self) -> super::GetItemOk {
-            super::GetItemOk {
-                id: set_value(self.id),
-                tags: set_value(self.tags),
-                trace: self.trace,
-                session: self.session,
-                source_ip: self.source_ip,
-            }
+            self.0
         }
     }
 }

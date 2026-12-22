@@ -6,7 +6,7 @@ use shop::api::internal::{self as api, types};
 /// `new` and the builder make the same value.
 #[test]
 fn a_struct_starts_from_its_required_properties() -> Result<(), shop::api::internal::BuildError> {
-    assert_eq!(types::JarRequest::new("Acacia honey"), types::JarRequest::builder().name("Acacia honey").build()?);
+    assert_eq!(types::JarRequest::new("Acacia honey"), types::builders::JarRequest { name: "Acacia honey" }.build()?);
     Ok(())
 }
 
@@ -15,7 +15,7 @@ fn a_struct_starts_from_its_required_properties() -> Result<(), shop::api::inter
 #[test]
 fn a_union_wraps_the_struct_of_its_branch() -> Result<(), shop::api::internal::BuildError> {
     use types::ProductRequest;
-    let honey = types::JarRequest::builder().name("Acacia honey").sku("ACA-0042").build()?;
+    let honey = types::builders::JarRequest { name: "Acacia honey" }.sku("ACA-0042").build()?;
     let product: ProductRequest = honey.into();
     let names: Vec<&str> = std::iter::once(&product).map(ProductRequest::name).collect();
     assert_eq!(names, ["Acacia honey"]);
@@ -30,8 +30,8 @@ fn a_union_wraps_the_struct_of_its_branch() -> Result<(), shop::api::internal::B
 /// A product moves out of its request with the ID that the server chose, field by field as a handler would write it.
 #[test]
 fn a_product_is_built_from_its_request() -> Result<(), shop::api::internal::BuildError> {
-    let request = types::JarRequest::builder().name("Acacia honey").raw(true).build()?;
-    let by_hand = types::Product::Jar(types::Jar::builder().id(7).name("Acacia honey").raw(true).build()?);
+    let request = types::builders::JarRequest { name: "Acacia honey" }.raw(true).build()?;
+    let by_hand = types::Product::Jar(types::builders::Jar { id: 7, name: "Acacia honey" }.raw(true).build()?);
     assert_eq!(types::Product::from_request(types::ProductRequest::Jar(request), 7), by_hand);
     Ok(())
 }
@@ -39,7 +39,7 @@ fn a_product_is_built_from_its_request() -> Result<(), shop::api::internal::Buil
 /// A struct literal and a decoded text make the same value as the builder.
 #[test]
 fn a_literal_and_a_decoded_text_make_the_same_value() -> Result<(), Box<dyn std::error::Error>> {
-    let built = types::JarRequest::builder().name("Acacia honey").sku("ACA-0042").raw(true).build()?;
+    let built = types::builders::JarRequest { name: "Acacia honey" }.sku("ACA-0042").raw(true).build()?;
     let honey = types::JarRequest {
         kind: types::JarKind,
         name: "Acacia honey".to_owned(),
@@ -58,7 +58,7 @@ fn a_literal_and_a_decoded_text_make_the_same_value() -> Result<(), Box<dyn std:
 #[test]
 fn try_into_builds_a_checked_field() -> Result<(), shop::api::internal::BuildError> {
     let sku: types::JarSku = "ACA-0042".try_into()?;
-    let honey = types::JarRequest::builder().name("Acacia honey").sku(sku).build()?;
+    let honey = types::builders::JarRequest { name: "Acacia honey" }.sku(sku).build()?;
     assert_eq!(honey.sku.as_ref().map(types::JarSku::as_str), Some("ACA-0042"));
     Ok(())
 }
@@ -70,7 +70,7 @@ fn every_way_to_build_a_value_fails_with_build_error() {
     fn honey(sku: &str) -> Result<types::JarRequest, shop::api::internal::BuildError> {
         let sku: types::JarSku = sku.parse()?;
         let checked: types::JarSku = sku.as_str().try_into()?;
-        types::JarRequest::builder().name("Acacia honey").sku(checked).build()
+        types::builders::JarRequest { name: "Acacia honey" }.sku(checked).build()
     }
     assert!(honey("ACA-0042").is_ok());
     let e = honey("acacia").expect_err("not the pattern");
@@ -98,10 +98,10 @@ fn an_email_is_checked_when_it_is_made() -> Result<(), Box<dyn std::error::Error
 /// A builder parses each field and returns the first one that does not parse, with its pointer.
 #[test]
 fn a_builder_needs_one_question_mark() -> Result<(), Box<dyn std::error::Error>> {
-    let honey = types::JarRequest::builder().name("Acacia honey").sku("ACA-0042").raw(true).build()?;
+    let honey = types::builders::JarRequest { name: "Acacia honey" }.sku("ACA-0042").raw(true).build()?;
     assert_eq!(honey.sku.as_ref().map(types::JarSku::as_str), Some("ACA-0042"));
     let err =
-        types::JarRequest::builder().name("Acacia honey").sku("acacia").build().expect_err("a SKU off its pattern");
+        types::builders::JarRequest { name: "Acacia honey" }.sku("acacia").build().expect_err("a SKU off its pattern");
     assert_eq!(err.to_string(), "/sku: does not match `^[A-Z]{3}-[0-9]{4}$`");
     Ok(())
 }

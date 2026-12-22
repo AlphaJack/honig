@@ -101,7 +101,7 @@ impl api::Api for Hives {
     ) -> Result<ops::hive_updates::Response, api::ApiError> {
         let hive = req.params.hive;
         let data = std::collections::BTreeMap::from([("hive".to_owned(), serde_json::Value::from(hive.as_str()))]);
-        let update = types::HiveUpdatesOkItem::builder().id(hive).data(data).build();
+        let update = types::builders::HiveUpdatesOkItem {}.id(hive).data(data).build();
         Ok(ops::hive_updates::Response::Ok(api::Items::from(vec![update])))
     }
     async fn support_stream(
@@ -146,7 +146,7 @@ async fn a_sequence_is_held_to_its_item_limits_on_both_sides() {
         assert!(refused.contains("400") && refused.contains(why), "{refused}");
     }
     let read = (async {
-        let three = ops::hive_top::Params::builder().limit(3).build().unwrap();
+        let three = ops::hive_top::builders::Params { limit: 3 }.build().unwrap();
         let Ok(api::Streamed::Stream(mut items)) = client.hive_top(three).await else { panic!("the stream") };
         let mut read = vec![];
         while let Some(item) = items.next().await {
@@ -238,7 +238,7 @@ async fn an_event_answers_from_its_request() {
     };
     let updates: Vec<_> = updates.no_reconnect().map(Result::unwrap).collect().await;
     let data = std::collections::BTreeMap::from([("hive".to_owned(), serde_json::json!("north"))]);
-    assert_eq!(updates, [types::HiveUpdatesOkItem::builder().id("north").data(data).build()]);
+    assert_eq!(updates, [types::builders::HiveUpdatesOkItem {}.id("north").data(data).build()]);
     let Ok(api::Streamed::Stream(events)) = client.support_stream(7).await else { panic!("the support events") };
     let events: Vec<_> = events.no_reconnect().map(Result::unwrap).collect().await;
     assert_eq!(events, [[("ticket".to_owned(), serde_json::json!(7))].into()]);

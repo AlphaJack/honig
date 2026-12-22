@@ -176,7 +176,7 @@ fn ready_callback(params: &ops::create_export::Params) -> Option<String> {
 
 #[test]
 fn the_callback_goes_where_the_request_says() {
-    let params = ops::create_export::Params::builder().notify("https://hooks.example.com/a").build().unwrap();
+    let params = ops::create_export::builders::Params { notify: "https://hooks.example.com/a" }.build().unwrap();
     assert_eq!(ready_callback(&params).as_deref(), Some("https://hooks.example.com/a"));
 }
 
@@ -184,7 +184,7 @@ fn the_callback_goes_where_the_request_says() {
 #[tokio::test]
 async fn an_export_answers_202_with_its_id() {
     let client = shop();
-    let params = ops::create_export::Params::builder().notify("https://hooks.example.com/a").build().unwrap();
+    let params = ops::create_export::builders::Params { notify: "https://hooks.example.com/a" }.build().unwrap();
     let first = client.create_export(params.clone()).await.unwrap().into_result().unwrap();
     let second = client.create_export(params).await.unwrap().into_result().unwrap();
     assert_ne!(first.id, second.id);

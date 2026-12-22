@@ -29,53 +29,16 @@ pub mod get_export {
         }
     }
     pub mod builders {
-        use ::honig::__private::set_value;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params<Id = ::honig::Unset> {
-            id: Option<String>,
-            __state: ::core::marker::PhantomData<(Id,)>,
+        pub struct Params<Id: Into<String>> {
+            pub id: Id,
         }
-        impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    id: None,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
-            }
-        }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
-        impl<Id> Params<Id> {
-            fn with_state<IdNext>(self) -> Params<IdNext> {
-                Params {
-                    id: self.id,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Params<::honig::Unset> {
-            pub fn id(
-                mut self,
-                value: impl Into<String>,
-            ) -> Params<::honig::Set<String>> {
-                self.id = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl Params<::honig::Set<String>> {
+        impl<Id: Into<String>> Params<Id> {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    id: set_value(self.id),
+                    id: self.id.into(),
                 }
             }
         }
@@ -139,7 +102,7 @@ pub mod get_export {
     }
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(String;);
-    ::honig::built_arg!(String);
+    ::honig::built_arg!(Id: String);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl IntoArg<'p, Params>,
@@ -222,53 +185,16 @@ pub mod get_thumbnail {
         }
     }
     pub mod builders {
-        use ::honig::__private::set_value;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params<Id = ::honig::Unset> {
-            id: Option<String>,
-            __state: ::core::marker::PhantomData<(Id,)>,
+        pub struct Params<Id: Into<String>> {
+            pub id: Id,
         }
-        impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    id: None,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
-            }
-        }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
-        impl<Id> Params<Id> {
-            fn with_state<IdNext>(self) -> Params<IdNext> {
-                Params {
-                    id: self.id,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Params<::honig::Unset> {
-            pub fn id(
-                mut self,
-                value: impl Into<String>,
-            ) -> Params<::honig::Set<String>> {
-                self.id = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl Params<::honig::Set<String>> {
+        impl<Id: Into<String>> Params<Id> {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    id: set_value(self.id),
+                    id: self.id.into(),
                 }
             }
         }
@@ -301,7 +227,7 @@ pub mod get_thumbnail {
     }
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(String;);
-    ::honig::built_arg!(String);
+    ::honig::built_arg!(Id: String);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl IntoArg<'p, Params>,
@@ -376,66 +302,18 @@ pub mod count_sections {
         pub names: Vec<String>,
     }
     pub mod builders {
-        use ::honig::__private::set_value;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params<Id = ::honig::Unset, Names = ::honig::Unset> {
-            id: Option<String>,
-            names: Option<Vec<String>>,
-            __state: ::core::marker::PhantomData<(Id, Names)>,
+        pub struct Params<Id: Into<String>, Names: Into<Vec<String>>> {
+            pub id: Id,
+            pub names: Names,
         }
-        impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    id: None,
-                    names: None,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
-            }
-        }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
-        impl<Id, Names> Params<Id, Names> {
-            fn with_state<IdNext, NamesNext>(self) -> Params<IdNext, NamesNext> {
-                Params {
-                    id: self.id,
-                    names: self.names,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl<Names> Params<::honig::Unset, Names> {
-            pub fn id(
-                mut self,
-                value: impl Into<String>,
-            ) -> Params<::honig::Set<String>, Names> {
-                self.id = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl<Id> Params<Id, ::honig::Unset> {
-            pub fn names(
-                mut self,
-                value: impl Into<Vec<String>>,
-            ) -> Params<Id, ::honig::Set<Vec<String>>> {
-                self.names = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl Params<::honig::Set<String>, ::honig::Set<Vec<String>>> {
+        impl<Id: Into<String>, Names: Into<Vec<String>>> Params<Id, Names> {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    id: set_value(self.id),
-                    names: set_value(self.names),
+                    id: self.id.into(),
+                    names: self.names.into(),
                 }
             }
         }
@@ -463,7 +341,7 @@ pub mod count_sections {
         }
     }
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
-    ::honig::built_arg!(String, Vec<String>);
+    ::honig::built_arg!(Id: String, Names: Vec<String>);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl IntoArg<'p, Params>,
@@ -550,53 +428,16 @@ pub mod get_manifest {
         }
     }
     pub mod builders {
-        use ::honig::__private::set_value;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params<Id = ::honig::Unset> {
-            id: Option<String>,
-            __state: ::core::marker::PhantomData<(Id,)>,
+        pub struct Params<Id: Into<String>> {
+            pub id: Id,
         }
-        impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    id: None,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
-            }
-        }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
-        impl<Id> Params<Id> {
-            fn with_state<IdNext>(self) -> Params<IdNext> {
-                Params {
-                    id: self.id,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl Params<::honig::Unset> {
-            pub fn id(
-                mut self,
-                value: impl Into<String>,
-            ) -> Params<::honig::Set<String>> {
-                self.id = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl Params<::honig::Set<String>> {
+        impl<Id: Into<String>> Params<Id> {
             #[must_use]
             pub fn build(self) -> super::Params {
                 super::Params {
-                    id: set_value(self.id),
+                    id: self.id.into(),
                 }
             }
         }
@@ -668,7 +509,7 @@ pub mod get_manifest {
     }
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
     ::honig::value_arg!(String;);
-    ::honig::built_arg!(String);
+    ::honig::built_arg!(Id: String);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl IntoArg<'p, Params>,
@@ -804,77 +645,44 @@ pub mod replace_manifest {
         }
     }
     pub mod builders {
-        use ::honig::__private::set_value;
         #[derive(Debug)]
         #[must_use = "a builder does nothing until `build`"]
-        pub struct Params<Id = ::honig::Unset, Body = ::honig::Unset> {
-            id: Option<String>,
-            body: Option<Vec<String>>,
-            if_match: Option<String>,
-            __state: ::core::marker::PhantomData<(Id, Body)>,
+        pub struct Params<Id: Into<String>, Body: Into<Vec<String>>> {
+            pub id: Id,
+            pub body: Body,
         }
-        impl Params {
-            pub const fn new() -> Self {
-                Self {
-                    id: None,
-                    body: None,
-                    if_match: None,
-                    __state: ::core::marker::PhantomData,
-                }
+        impl<Id: Into<String>, Body: Into<Vec<String>>> Params<Id, Body> {
+            pub fn if_match(self, value: impl Into<String>) -> super::optional::Params {
+                Into::<super::optional::Params>::into(self).if_match(value)
             }
-        }
-        impl Default for Params {
-            fn default() -> Self {
-                Self::new()
-            }
-        }
-        impl super::Params {
-            pub fn builder() -> Params {
-                Params::new()
-            }
-        }
-        impl<Id, Body> Params<Id, Body> {
-            fn with_state<IdNext, BodyNext>(self) -> Params<IdNext, BodyNext> {
-                Params {
-                    id: self.id,
-                    body: self.body,
-                    if_match: self.if_match,
-                    __state: ::core::marker::PhantomData,
-                }
-            }
-        }
-        impl<Body> Params<::honig::Unset, Body> {
-            pub fn id(
-                mut self,
-                value: impl Into<String>,
-            ) -> Params<::honig::Set<String>, Body> {
-                self.id = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl<Id> Params<Id, ::honig::Unset> {
-            pub fn body(
-                mut self,
-                value: impl Into<Vec<String>>,
-            ) -> Params<Id, ::honig::Set<Vec<String>>> {
-                self.body = Some(value.into());
-                self.with_state()
-            }
-        }
-        impl<Id, Body> Params<Id, Body> {
-            pub fn if_match(mut self, value: impl Into<String>) -> Self {
-                self.if_match = Some(value.into());
-                self
-            }
-        }
-        impl Params<::honig::Set<String>, ::honig::Set<Vec<String>>> {
             #[must_use]
             pub fn build(self) -> super::Params {
-                super::Params {
-                    id: set_value(self.id),
-                    body: set_value(self.body),
-                    if_match: self.if_match,
-                }
+                Into::<super::optional::Params>::into(self).build()
+            }
+        }
+        impl<Id: Into<String>, Body: Into<Vec<String>>> From<Params<Id, Body>>
+        for super::optional::Params {
+            fn from(required: Params<Id, Body>) -> Self {
+                Self(super::Params {
+                    id: required.id.into(),
+                    body: required.body.into(),
+                    if_match: None,
+                })
+            }
+        }
+    }
+    pub mod optional {
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params(pub(super) super::Params);
+        impl Params {
+            pub fn if_match(mut self, value: impl Into<String>) -> Self {
+                self.0.if_match = Some(value.into());
+                self
+            }
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                self.0
             }
         }
     }
@@ -936,7 +744,8 @@ pub mod replace_manifest {
         }
     }
     pub type Request = ::honig::HandlerRequest<Params, (), super::Operation>;
-    ::honig::built_arg!(String, Vec<String>);
+    ::honig::built_arg!(Id: String, Body: Vec<String>);
+    ::honig::built_arg!(optional::Params);
     pub fn encode_request<'p>(
         base_url: &str,
         p: impl IntoArg<'p, Params>,

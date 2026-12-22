@@ -35,7 +35,7 @@ impl server::Api for Shop {
 
 fn order(product: &str) -> ops::place_order::Params {
     let quantity = types::OrderQuantity::new(2).unwrap();
-    ops::place_order::Params::new(types::Order::builder().product_id(product).quantity(quantity).build().unwrap())
+    ops::place_order::Params::new(types::builders::Order { product_id: product, quantity }.build().unwrap())
 }
 
 /// What the client sends is the body of a request, and the reply to it the response, with the status code and the

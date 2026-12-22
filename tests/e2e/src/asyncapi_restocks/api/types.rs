@@ -82,100 +82,25 @@ impl RestockedType {
 }
 ::honig::const_impls!(RestockedType, VALUE);
 pub mod builders {
-    use ::honig::__private::{parse_unless_failed, set_value};
+    use ::honig::__private::parse_field;
     use super::super::types;
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct Restock<ProductId = ::honig::Unset, Quantity = ::honig::Unset> {
-        product_id: Option<String>,
-        quantity: Option<types::RestockQuantity>,
-        __error: Option<::honig::BuildError>,
-        __state: ::core::marker::PhantomData<(ProductId, Quantity)>,
+    pub struct Restock<
+        ProductId: TryInto<String, Error: std::fmt::Display>,
+        Quantity: TryInto<types::RestockQuantity, Error: std::fmt::Display>,
+    > {
+        pub product_id: ProductId,
+        pub quantity: Quantity,
     }
-    impl Restock {
-        pub const fn new() -> Self {
-            Self {
-                product_id: None,
-                quantity: None,
-                __error: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for Restock {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::Restock {
-        pub fn builder() -> Restock {
-            Restock::new()
-        }
-    }
-    impl<ProductId, Quantity> Restock<ProductId, Quantity> {
-        fn with_state<ProductIdNext, QuantityNext>(
-            self,
-        ) -> Restock<ProductIdNext, QuantityNext> {
-            Restock {
-                product_id: self.product_id,
-                quantity: self.quantity,
-                __error: self.__error,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl<Quantity> Restock<::honig::Unset, Quantity> {
-        pub fn product_id(
-            mut self,
-            value: impl TryInto<String, Error: ::core::fmt::Display>,
-        ) -> Restock<::honig::Checked<String>, Quantity> {
-            let (value, error) = parse_unless_failed(
-                "productId",
-                value,
-                self.__error.take(),
-            );
-            self.__error = error;
-            if let Some(value) = value {
-                self.product_id = Some(value);
-            }
-            self.with_state()
-        }
-    }
-    impl<ProductId> Restock<ProductId, ::honig::Unset> {
-        pub fn quantity(
-            mut self,
-            value: impl TryInto<types::RestockQuantity, Error: ::core::fmt::Display>,
-        ) -> Restock<ProductId, ::honig::Checked<types::RestockQuantity>> {
-            let (value, error) = parse_unless_failed(
-                "quantity",
-                value,
-                self.__error.take(),
-            );
-            self.__error = error;
-            if let Some(value) = value {
-                self.quantity = Some(value);
-            }
-            self.with_state()
-        }
-    }
-    impl Restock<::honig::Checked<String>, ::honig::Checked<types::RestockQuantity>> {
+    impl<
+        ProductId: TryInto<String, Error: std::fmt::Display>,
+        Quantity: TryInto<types::RestockQuantity, Error: std::fmt::Display>,
+    > Restock<ProductId, Quantity> {
         pub fn build(self) -> Result<super::Restock, ::honig::BuildError> {
-            if let Some(e) = self.__error {
-                return Err(e);
-            }
-            let Some(product_id) = self.product_id else {
-                return Err(
-                    ::honig::BuildError::value(::honig::Keyword::Required, String::new()),
-                );
-            };
-            let Some(quantity) = self.quantity else {
-                return Err(
-                    ::honig::BuildError::value(::honig::Keyword::Required, String::new()),
-                );
-            };
             let value = super::Restock {
-                product_id,
-                quantity,
+                product_id: parse_field("productId", self.product_id)?,
+                quantity: parse_field("quantity", self.quantity)?,
                 type_: types::RestockType {},
             };
             Ok(value)
@@ -183,65 +108,16 @@ pub mod builders {
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct Restocked<ProductId = ::honig::Unset, Stock = ::honig::Unset> {
-        product_id: Option<String>,
-        stock: Option<i64>,
-        __state: ::core::marker::PhantomData<(ProductId, Stock)>,
+    pub struct Restocked<ProductId: Into<String>, Stock: Into<i64>> {
+        pub product_id: ProductId,
+        pub stock: Stock,
     }
-    impl Restocked {
-        pub const fn new() -> Self {
-            Self {
-                product_id: None,
-                stock: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for Restocked {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::Restocked {
-        pub fn builder() -> Restocked {
-            Restocked::new()
-        }
-    }
-    impl<ProductId, Stock> Restocked<ProductId, Stock> {
-        fn with_state<ProductIdNext, StockNext>(
-            self,
-        ) -> Restocked<ProductIdNext, StockNext> {
-            Restocked {
-                product_id: self.product_id,
-                stock: self.stock,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl<Stock> Restocked<::honig::Unset, Stock> {
-        pub fn product_id(
-            mut self,
-            value: impl Into<String>,
-        ) -> Restocked<::honig::Set<String>, Stock> {
-            self.product_id = Some(value.into());
-            self.with_state()
-        }
-    }
-    impl<ProductId> Restocked<ProductId, ::honig::Unset> {
-        pub fn stock(
-            mut self,
-            value: impl Into<i64>,
-        ) -> Restocked<ProductId, ::honig::Set<i64>> {
-            self.stock = Some(value.into());
-            self.with_state()
-        }
-    }
-    impl Restocked<::honig::Set<String>, ::honig::Set<i64>> {
+    impl<ProductId: Into<String>, Stock: Into<i64>> Restocked<ProductId, Stock> {
         #[must_use]
         pub fn build(self) -> super::Restocked {
             super::Restocked {
-                product_id: set_value(self.product_id),
-                stock: set_value(self.stock),
+                product_id: self.product_id.into(),
+                stock: self.stock.into(),
                 type_: types::RestockedType {},
             }
         }

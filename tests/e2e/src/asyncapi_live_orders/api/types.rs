@@ -169,191 +169,101 @@ pub enum OrdersSocketIncludeItem {
     }
 );
 pub mod builders {
-    use ::honig::__private::set_value;
     use super::super::types;
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct Subscribe<OrderId = ::honig::Unset> {
-        order_id: Option<String>,
-        request_id: Option<i64>,
-        __state: ::core::marker::PhantomData<(OrderId,)>,
+    pub struct Subscribe<OrderId: Into<String>> {
+        pub order_id: OrderId,
     }
-    impl Subscribe {
-        pub const fn new() -> Self {
-            Self {
-                order_id: None,
-                request_id: None,
-                __state: ::core::marker::PhantomData,
-            }
+    impl<OrderId: Into<String>> Subscribe<OrderId> {
+        pub fn request_id(self, value: impl Into<i64>) -> super::optional::Subscribe {
+            Into::<super::optional::Subscribe>::into(self).request_id(value)
         }
-    }
-    impl Default for Subscribe {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::Subscribe {
-        pub fn builder() -> Subscribe {
-            Subscribe::new()
-        }
-    }
-    impl<OrderId> Subscribe<OrderId> {
-        fn with_state<OrderIdNext>(self) -> Subscribe<OrderIdNext> {
-            Subscribe {
-                order_id: self.order_id,
-                request_id: self.request_id,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Subscribe<::honig::Unset> {
-        pub fn order_id(
-            mut self,
-            value: impl Into<String>,
-        ) -> Subscribe<::honig::Set<String>> {
-            self.order_id = Some(value.into());
-            self.with_state()
-        }
-    }
-    impl<OrderId> Subscribe<OrderId> {
-        pub fn request_id(mut self, value: impl Into<i64>) -> Self {
-            self.request_id = Some(value.into());
-            self
-        }
-    }
-    impl Subscribe<::honig::Set<String>> {
         #[must_use]
         pub fn build(self) -> super::Subscribe {
-            super::Subscribe {
-                order_id: set_value(self.order_id),
-                request_id: self.request_id,
+            Into::<super::optional::Subscribe>::into(self).build()
+        }
+    }
+    impl<OrderId: Into<String>> From<Subscribe<OrderId>> for super::optional::Subscribe {
+        fn from(required: Subscribe<OrderId>) -> Self {
+            Self(super::Subscribe {
+                order_id: required.order_id.into(),
+                request_id: None,
                 type_: types::SubscribeType {},
-            }
+            })
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct Subscribed<OrderId = ::honig::Unset, Status = ::honig::Unset> {
-        order_id: Option<String>,
-        status: Option<types::SubscribedStatus>,
-        request_id: Option<i64>,
-        __state: ::core::marker::PhantomData<(OrderId, Status)>,
+    pub struct Subscribed<OrderId: Into<String>, Status: Into<types::SubscribedStatus>> {
+        pub order_id: OrderId,
+        pub status: Status,
     }
-    impl Subscribed {
-        pub const fn new() -> Self {
-            Self {
-                order_id: None,
-                status: None,
-                request_id: None,
-                __state: ::core::marker::PhantomData,
-            }
+    impl<
+        OrderId: Into<String>,
+        Status: Into<types::SubscribedStatus>,
+    > Subscribed<OrderId, Status> {
+        pub fn request_id(self, value: impl Into<i64>) -> super::optional::Subscribed {
+            Into::<super::optional::Subscribed>::into(self).request_id(value)
         }
-    }
-    impl Default for Subscribed {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::Subscribed {
-        pub fn builder() -> Subscribed {
-            Subscribed::new()
-        }
-    }
-    impl<OrderId, Status> Subscribed<OrderId, Status> {
-        fn with_state<OrderIdNext, StatusNext>(
-            self,
-        ) -> Subscribed<OrderIdNext, StatusNext> {
-            Subscribed {
-                order_id: self.order_id,
-                status: self.status,
-                request_id: self.request_id,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl<Status> Subscribed<::honig::Unset, Status> {
-        pub fn order_id(
-            mut self,
-            value: impl Into<String>,
-        ) -> Subscribed<::honig::Set<String>, Status> {
-            self.order_id = Some(value.into());
-            self.with_state()
-        }
-    }
-    impl<OrderId> Subscribed<OrderId, ::honig::Unset> {
-        pub fn status(
-            mut self,
-            value: impl Into<types::SubscribedStatus>,
-        ) -> Subscribed<OrderId, ::honig::Set<types::SubscribedStatus>> {
-            self.status = Some(value.into());
-            self.with_state()
-        }
-    }
-    impl<OrderId, Status> Subscribed<OrderId, Status> {
-        pub fn request_id(mut self, value: impl Into<i64>) -> Self {
-            self.request_id = Some(value.into());
-            self
-        }
-    }
-    impl Subscribed<::honig::Set<String>, ::honig::Set<types::SubscribedStatus>> {
         #[must_use]
         pub fn build(self) -> super::Subscribed {
-            super::Subscribed {
-                order_id: set_value(self.order_id),
-                status: set_value(self.status),
-                request_id: self.request_id,
+            Into::<super::optional::Subscribed>::into(self).build()
+        }
+    }
+    impl<
+        OrderId: Into<String>,
+        Status: Into<types::SubscribedStatus>,
+    > From<Subscribed<OrderId, Status>> for super::optional::Subscribed {
+        fn from(required: Subscribed<OrderId, Status>) -> Self {
+            Self(super::Subscribed {
+                order_id: required.order_id.into(),
+                status: required.status.into(),
+                request_id: None,
                 type_: types::SubscribedType {},
-            }
+            })
         }
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct Track<OrderId = ::honig::Unset> {
-        order_id: Option<String>,
-        __state: ::core::marker::PhantomData<(OrderId,)>,
+    pub struct Track<OrderId: Into<String>> {
+        pub order_id: OrderId,
     }
-    impl Track {
-        pub const fn new() -> Self {
-            Self {
-                order_id: None,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Default for Track {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-    impl super::Track {
-        pub fn builder() -> Track {
-            Track::new()
-        }
-    }
-    impl<OrderId> Track<OrderId> {
-        fn with_state<OrderIdNext>(self) -> Track<OrderIdNext> {
-            Track {
-                order_id: self.order_id,
-                __state: ::core::marker::PhantomData,
-            }
-        }
-    }
-    impl Track<::honig::Unset> {
-        pub fn order_id(
-            mut self,
-            value: impl Into<String>,
-        ) -> Track<::honig::Set<String>> {
-            self.order_id = Some(value.into());
-            self.with_state()
-        }
-    }
-    impl Track<::honig::Set<String>> {
+    impl<OrderId: Into<String>> Track<OrderId> {
         #[must_use]
         pub fn build(self) -> super::Track {
             super::Track {
-                order_id: set_value(self.order_id),
+                order_id: self.order_id.into(),
                 type_: types::TrackType {},
             }
+        }
+    }
+}
+pub mod optional {
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct Subscribe(pub(super) super::Subscribe);
+    impl Subscribe {
+        pub fn request_id(mut self, value: impl Into<i64>) -> Self {
+            self.0.request_id = Some(value.into());
+            self
+        }
+        #[must_use]
+        pub fn build(self) -> super::Subscribe {
+            self.0
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct Subscribed(pub(super) super::Subscribed);
+    impl Subscribed {
+        pub fn request_id(mut self, value: impl Into<i64>) -> Self {
+            self.0.request_id = Some(value.into());
+            self
+        }
+        #[must_use]
+        pub fn build(self) -> super::Subscribed {
+            self.0
         }
     }
 }

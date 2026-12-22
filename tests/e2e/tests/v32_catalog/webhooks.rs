@@ -69,7 +69,7 @@ async fn listen(received: Arc<Inbox>) -> String {
 
 /// The export 7, built at a URL of the shop.
 fn ready() -> types::ExportReady {
-    types::ExportReady::builder().id(7).download("https://shop.example.com/exports/7.csv").build().unwrap()
+    types::builders::ExportReady { id: 7, download: "https://shop.example.com/exports/7.csv" }.build().unwrap()
 }
 
 #[tokio::test]
