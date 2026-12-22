@@ -187,6 +187,9 @@ impl<'de> Content<'de> {
     /// Returns [`Content::decode`] wrapped by `wrap` (a variant such as `Self::Text`) with the error type that the
     /// caller returns. Errors: the value does not fit `T`.
     pub fn decode_into<T: Deserialize<'de>, U, E: de::Error>(&self, wrap: impl FnOnce(T) -> U) -> Result<U, E> {
+        if in_trial() {
+            return self.tried().map(wrap);
+        }
         self.decode_ref().map(wrap).map_err(|e| {
             // Decoded again to say where inside the value it failed. The tracker of the whole body adds that.
             if let Some(pointer) = self.failure::<T>() {
@@ -229,6 +232,11 @@ impl<'de> Content<'de> {
     pub fn branch<T: Deserialize<'de>>(&self) -> Option<T> {
         let Self::Raw(text) = self else { return trial(|| T::deserialize(Probe(self)).ok()) };
         crate::json::fits(text)
+    }
+
+    /// Returns [`Content::branch`] inside a trial, which asks whether the value fits and not why: the error says nothing.
+    fn tried<T: Deserialize<'de>, E: de::Error>(&self) -> Result<T, E> {
+        self.branch().ok_or_else(|| E::custom(""))
     }
 
     /// Returns [`Content::decode`] without consuming the value.
@@ -658,6 +666,75 @@ pub fn read_once<'de, D: Deserializer<'de>, T: Deserialize<'de>>(d: D) -> Result
     d.deserialize_newtype_struct(crate::raw_value::RAW_VALUE, ReadOnce(PhantomData))
 }
 
+/// Decodes `T` from `d` as [`read_once`] does, with the value buffered in one pass: `T` decodes from the buffer, not
+/// from the text again. A number buffered loses digits that a `Decimal` keeps: a type that holds one needs
+/// [`read_once`].
+///
+/// # Errors
+/// The value does not decode as `T`.
+pub fn read_buffered<'de, D: Deserializer<'de>, T: Deserialize<'de>>(
+    d: D,
+) -> Result<(T, Option<Content<'de>>), D::Error> {
+    d.deserialize_newtype_struct(crate::convert::BUFFERED, ReadBuffered(PhantomData))
+}
+
+/// The visitor of [`read_buffered`]. A union by kind decodes its branch from a value that it has already begun
+/// ([`crate::by_kind`]): serde gives that one without a name, so each kind is buffered too.
+struct ReadBuffered<T>(PhantomData<T>);
+
+impl<'de, T: Deserialize<'de>> Visitor<'de> for ReadBuffered<T> {
+    type Value = (T, Option<Content<'de>>);
+
+    fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("a JSON value")
+    }
+
+    fn visit_newtype_struct<D: Deserializer<'de>>(self, d: D) -> Result<Self::Value, D::Error> {
+        ReadOnce::buffered(Content::deserialize(d)?)
+    }
+
+    fn visit_bool<E: de::Error>(self, v: bool) -> Result<Self::Value, E> {
+        ReadOnce::buffered(BUFFERED.visit_bool(v)?)
+    }
+
+    fn visit_i64<E: de::Error>(self, v: i64) -> Result<Self::Value, E> {
+        ReadOnce::buffered(BUFFERED.visit_i64(v)?)
+    }
+
+    fn visit_u64<E: de::Error>(self, v: u64) -> Result<Self::Value, E> {
+        ReadOnce::buffered(BUFFERED.visit_u64(v)?)
+    }
+
+    fn visit_f64<E: de::Error>(self, v: f64) -> Result<Self::Value, E> {
+        ReadOnce::buffered(BUFFERED.visit_f64(v)?)
+    }
+
+    fn visit_str<E: de::Error>(self, v: &str) -> Result<Self::Value, E> {
+        ReadOnce::buffered(BUFFERED.visit_str(v)?)
+    }
+
+    fn visit_string<E: de::Error>(self, v: String) -> Result<Self::Value, E> {
+        ReadOnce::buffered(BUFFERED.visit_string(v)?)
+    }
+
+    fn visit_unit<E: de::Error>(self) -> Result<Self::Value, E> {
+        ReadOnce::buffered(Content::Null)
+    }
+
+    fn visit_seq<A: SeqAccess<'de>>(self, seq: A) -> Result<Self::Value, A::Error> {
+        ReadOnce::buffered(BUFFERED.visit_seq(seq)?)
+    }
+
+    fn visit_map<A: MapAccess<'de>>(self, map: A) -> Result<Self::Value, A::Error> {
+        ReadOnce::buffered(BUFFERED.visit_map(map)?)
+    }
+
+    /// Wire text ([`crate::convert::newtype`]) decodes as `T` with its hints: buffered, it would lose them.
+    fn visit_some<D: Deserializer<'de>>(self, d: D) -> Result<Self::Value, D::Error> {
+        ReadOnce::plain(d)
+    }
+}
+
 /// The visitor of [`read_once`].
 struct ReadOnce<T>(PhantomData<T>);
 
@@ -667,9 +744,21 @@ impl<'de, T: Deserialize<'de>> ReadOnce<T> {
         T::deserialize(d).map(|t| (t, None)).map_err(E::custom)
     }
 
-    /// Returns `T` decoded from the buffered `content`, with `content`.
+    /// Returns `T` decoded from the buffered `content`, with `content`. Where inside it decoding fails is recorded for
+    /// the tracker of the whole body.
     fn buffered<E: de::Error>(content: Content<'de>) -> Result<(T, Option<Content<'de>>), E> {
-        content.decode_ref::<T>().map(|t| (t, Some(content))).map_err(E::custom)
+        if in_trial() {
+            return content.tried().map(|t| (t, Some(content)));
+        }
+        match content.decode_ref::<T>() {
+            Ok(t) => Ok((t, Some(content))),
+            Err(e) => {
+                if let Some(pointer) = content.failure::<T>() {
+                    crate::path::nested_failure(pointer);
+                }
+                Err(E::custom(e))
+            }
+        }
     }
 }
 
@@ -687,6 +776,10 @@ impl<'de, T: Deserialize<'de>> Visitor<'de> for ReadOnce<T> {
         if first == crate::raw_value::RAW_VALUE {
             let Key(text) = map.next_value()?;
             return match text {
+                Cow::Borrowed(text) if in_trial() => {
+                    let value = Content::Raw(text).tried()?;
+                    Ok((value, Some(Content::parse(text).map_err(de::Error::custom)?)))
+                }
                 Cow::Borrowed(text) => match Content::Raw(text).decode_ref::<T>() {
                     Ok(value) => Ok((value, Some(Content::parse(text).map_err(de::Error::custom)?))),
                     // Read again to say where inside the value it failed. The tracker of the whole body adds that.

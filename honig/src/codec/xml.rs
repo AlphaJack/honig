@@ -99,7 +99,7 @@ impl<'de> Deserializer<'de> for XmlDe {
     fn deserialize_newtype_struct<V: Visitor<'de>>(self, name: &'static str, v: V) -> Result<V::Value, ConvertError> {
         match self.0 {
             leaf @ (Xml::Null | Xml::Text(_)) => Convert(leaf.into_value()).deserialize_newtype_struct(name, v),
-            other @ (Xml::List(_) | Xml::Obj(_)) => v.visit_newtype_struct(Self(other)),
+            other @ (Xml::List(_) | Xml::Obj(_)) => crate::convert::newtype(Self(other), name, v),
         }
     }
 

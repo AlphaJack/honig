@@ -221,7 +221,7 @@ impl Unsubscribe {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct SubscriptionStatus(pub(super) SubscriptionStatusVariants);
-::honig::checked_deserialize!(SubscriptionStatus, SubscriptionStatusVariants, once);
+::honig::checked_deserialize!(SubscriptionStatus, SubscriptionStatusVariants, buffered);
 impl SubscriptionStatus {
     fn checked(
         value: SubscriptionStatusVariants,

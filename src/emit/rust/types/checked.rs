@@ -214,13 +214,14 @@ pub(super) fn checked_type(
             });
             let checks = if added { quote!(if !matches!(value, #base::Other(_)) { #checks }) } else { checks };
             let eq = (!has_float(space, &Ty::Named(id))).then(|| quote!(Eq,));
-            // The base decodes the text of its library formats checked, as a field of it would. Otherwise JSON text is
-            // parsed once when the checks use it as JSON.
+            // The base decodes the text of its library formats checked, as a field of it would. Otherwise the checks that
+            // use the value as JSON see it buffered once: as its text when the base decodes from that.
             let de = match holds(space, &c.base) {
                 Some(h) => quote!(::honig::checked_deserialize!(#n, #base, read #h);),
-                None if json.get() => {
+                None if json.get() && space.reads_text(&c.base) => {
                     quote!(::honig::checked_deserialize!(#n, #base, once);)
                 }
+                None if json.get() => quote!(::honig::checked_deserialize!(#n, #base, buffered);),
                 None => quote!(::honig::checked_deserialize!(#n, #base);),
             };
             (checks, quote!(PartialEq, #eq), Some(de))

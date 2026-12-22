@@ -7,7 +7,7 @@ use serde::de::{self, DeserializeSeed, Deserializer, MapAccess, SeqAccess, Visit
 use serde_json::Value;
 
 use crate::binary::BINARY;
-use crate::convert::{CONST, Convert, ConvertError};
+use crate::convert::{CONST, Convert, ConvertError, newtype};
 use crate::params::Text;
 use crate::raw_value::RAW_VALUE;
 
@@ -213,7 +213,7 @@ impl<'p> Deserializer<'p> for PartValue<'p> {
         if [BINARY, RAW_VALUE, CONST].contains(&name) {
             return Convert(self.into_value()).deserialize_newtype_struct(name, v);
         }
-        v.visit_newtype_struct(self)
+        newtype(self, name, v)
     }
 }
 
