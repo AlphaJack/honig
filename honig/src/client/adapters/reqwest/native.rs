@@ -3,10 +3,6 @@
 use crate::{Body, ClientError};
 
 /// Returns a client that follows no redirect.
-///
-/// # Panics
-///
-/// When the TLS backend cannot start, as `reqwest::Client::new` does.
 #[expect(clippy::expect_used, reason = "as `reqwest::Client::new`")]
 pub(crate) fn client() -> reqwest::Client {
     reqwest::Client::builder().redirect(reqwest::redirect::Policy::none()).build().expect("the TLS backend starts")

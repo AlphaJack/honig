@@ -132,8 +132,6 @@ pub fn form_decode_with<T: DeserializeOwned, S: DecodeSide>(
 ) -> Result<T, S::Error> {
     let fields = form_fields(body, styles, types).map_err(|e| side.fail(e))?;
     T::deserialize(Convert(Value::Object(fields))).map_err(|e| {
-        // Tracking the pointer allocates per key. So only a body that fails is decoded again with tracking to say
-        // where.
         let pointer = form_fields(body, styles, types)
             .ok()
             .and_then(|fields| crate::path::deserialize::<_, T>(Convert(Value::Object(fields))).err())

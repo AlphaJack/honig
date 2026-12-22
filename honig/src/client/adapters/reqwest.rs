@@ -1,5 +1,5 @@
-//! `reqwest` transport. It is included when the crate depends on `reqwest`. With `reqwest-middleware` the same
-//! transport sends through a middleware stack. Retries, tracing and caching come from the stack that you build.
+//! `reqwest` transport. With `reqwest-middleware` the same transport sends through a middleware stack. Retries, tracing
+//! and caching come from the stack that you build.
 
 use std::future::Future;
 
@@ -32,8 +32,7 @@ impl Execute for reqwest::Client {
 
 /// `reqwest` transport: `api::Client::new("https://api.example.com", api::ReqwestTransport::new())?`.
 ///
-/// TLS comes from your own `reqwest` dependency: honig turns off its default features, so cargo adds the ones that
-/// your crate turns on. With none of `rustls` or `native-tls` every `https` request fails.
+/// TLS and redirects: see [`Transport`](crate::Transport).
 #[derive(Debug, Clone)]
 pub struct ReqwestTransport<C = reqwest::Client> {
     /// The underlying client. Configure timeouts, proxies, TLS or the middleware stack on it.
@@ -41,9 +40,8 @@ pub struct ReqwestTransport<C = reqwest::Client> {
 }
 
 impl ReqwestTransport {
-    /// Creates a transport with a default client that follows no redirect: a `3xx` is the answer, as the description
-    /// declares it, and a request never reaches an address that its caller did not name. To follow redirects, pass a
-    /// client that does to [`with_client`](Self::with_client).
+    /// Creates a transport with a default client that follows no redirect. To follow them, pass a client that does to
+    /// [`with_client`](Self::with_client).
     ///
     /// # Panics
     ///
@@ -130,7 +128,7 @@ impl<C: Execute> tower_service::Service<Request> for ReqwestTransport<C> {
         Box::pin(async move {
             let resp = started.await?;
             let head = response(&resp, Body::default());
-            // The stated length lets `collect` reserve the body once. reqwest gives none while it decompresses.
+            // reqwest gives no length while it decompresses.
             let len = resp.content_length();
             Ok(head.map(|_| Body::stream(ByteStream::chunks(imp::chunks(resp), len))))
         })

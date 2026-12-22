@@ -119,7 +119,6 @@ fn item<'p>(part: &'p Part<'_>) -> PartValue<'p> {
     if json_type(&ct) {
         return PartValue::Json { text: &part.data, whole: true, explain: false };
     }
-    // A binary part is never text: no UTF-8 pass over its bytes.
     match ct.starts_with("text/").then(|| utf8(&part.data)).flatten() {
         Some(text) => PartValue::Text(text),
         None => PartValue::Value(Value::String(raw_mark(&part.data, None, Some(ct.as_str())))),

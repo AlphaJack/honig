@@ -24,7 +24,7 @@ pub trait Operation: crate::sealed::Sealed + Copy + Eq + std::fmt::Debug + Send 
     }
 }
 
-/// The JSON media types that the description declares for the error body of an operation and status.
+/// Returns the [`RejectedRequest::media_types`](crate::RejectedRequest::media_types) of a status.
 pub type ErrorMedia = fn(http::StatusCode) -> &'static [&'static str];
 
 /// Declares no media type for an error body: it goes out as `application/json`.

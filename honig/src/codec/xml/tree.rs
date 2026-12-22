@@ -145,9 +145,7 @@ pub fn xml_encode<T: Serialize + XmlShape>(v: &T) -> Result<Vec<u8>, ClientError
     Ok(encode::body(v, T::xml())?.into_bytes())
 }
 
-/// Encodes an XML body that is a list or a value.
-///
-/// The one field of `root`, `value`, is the items or the text of the root element.
+/// Encodes an XML body that is a list or a value, with the `root` of [`xml_decode_root`](super::xml_decode_root).
 /// Errors: the value does not encode.
 pub fn xml_encode_root<T: Serialize + ?Sized>(v: &T, root: &'static XmlNode) -> Result<Vec<u8>, ClientError> {
     Ok(encode::body(&Root { value: v }, root)?.into_bytes())
@@ -631,9 +629,8 @@ impl Xml {
 /// Names an object this small are scanned for; past it an index finds them.
 const SCAN: usize = 8;
 
-/// Adds properties to an object. A name that it already has gets one more value and its values become a list. This
-/// is what [`push_multi`] does for a `Value`. An index finds the names once the object is past [`SCAN`]. So an element
-/// with many attributes or children of its own costs linear time, and a small one no index.
+/// Adds properties to an object, as [`push_multi`] does for a `Value`. An index finds the names once the object is past
+/// [`SCAN`]. So an element with many attributes or children of its own costs linear time, and a small one no index.
 fn push_named(o: &mut Vec<(Cow<'static, str>, Xml)>, props: impl IntoIterator<Item = (Cow<'static, str>, Xml)>) {
     let mut at: Option<BTreeMap<Cow<'static, str>, usize>> = None;
     for (key, v) in props {
@@ -705,7 +702,6 @@ mod tests {
         Box::leak(name.into_boxed_str())
     }
 
-    /// The element `k` with `fields`, for as long as the test runs.
     fn node(fields: Vec<XmlField<XmlNode>>) -> &'static XmlNode {
         Box::leak(Box::new(XmlNode { name: "k", namespace: "", prefix: "", fields: fields.leak() }))
     }

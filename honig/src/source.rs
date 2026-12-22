@@ -172,7 +172,7 @@ impl ByteStream {
         Self(Some(shared(source)))
     }
 
-    /// Returns a body fed from the chunks of `chunks`. With `len` it goes out with `Content-Length` and not chunked.
+    /// Returns a body fed from the chunks of `chunks`, which add up to `len` bytes as in [`Blob::sized`].
     #[doc(hidden)]
     pub fn chunks<S>(chunks: S, len: Option<u64>) -> Self
     where
@@ -541,8 +541,8 @@ impl http_body::Body for Body {
         self.bytes.is_empty() && !self.stream.is_present()
     }
 
-    /// Returns an exact size for a body in memory or streamed from a source that knows its length. Such a body goes
-    /// out with `Content-Length` and not in chunks. At least the whole part when more is streamed after it.
+    /// Returns an exact size for a body in memory or streamed from a source that knows its length. At least the whole
+    /// part when more is streamed after it.
     fn size_hint(&self) -> http_body::SizeHint {
         let whole = self.bytes.len() as u64;
         if !self.stream.is_present() {

@@ -8,8 +8,6 @@ pub(crate) type Engine<'de> = sonic_rs::Deserializer<sonic_rs::Read<'de>>;
 /// The error of the engine.
 pub(crate) type EngineError = sonic_rs::Error;
 
-/// Returns what `f` reads from a deserializer over `text`. With `whole`, nothing but whitespace may follow.
-/// Errors: `f` fails, or something follows: the error of the engine, which builds no message until it is shown.
 pub(crate) fn read<'de, R>(
     text: &'de str,
     whole: bool,
@@ -26,7 +24,6 @@ pub(crate) fn to_string<T: Serialize + ?Sized>(v: &T) -> Result<String, String> 
     sonic_rs::to_string(&crate::finite::With(v, rules)).map_err(|e| e.to_string())
 }
 
-/// Returns `v` appended to `out`. With `finite`, a float JSON cannot write is an error.
 pub(crate) fn to_writer<T: Serialize + ?Sized>(out: &mut Vec<u8>, v: &T, finite: bool) -> Result<(), String> {
     let rules = crate::finite::Rules { finite, raw: crate::raw_value::SONIC_RAW_VALUE };
     sonic_rs::to_writer(out, &crate::finite::With(v, rules)).map_err(|e| e.to_string())

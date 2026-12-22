@@ -591,7 +591,6 @@ mod tests {
         assert_eq!(check_media("application/xml", &declared), Err(refused));
     }
 
-    /// A body past the limit is `413` with the limit. One that broke off is `400` with the cause.
     #[test]
     #[cfg(feature = "server")]
     fn an_unread_body_is_too_large_or_unreadable() {
@@ -788,7 +787,6 @@ mod tests {
         assert_eq!(resp.body().bytes(), b"method not allowed; allowed: GET, OPTIONS");
     }
 
-    /// A request is refused at its first violation: the rejection carries that one, and the body lists it.
     #[test]
     fn an_invalid_request_holds_its_one_violation() {
         let rejection = Rejection::invalid("/query/limit", "must be at most 100");

@@ -69,7 +69,6 @@ pub(crate) struct Decoder {
 }
 
 impl Decoder {
-    /// Returns a decoder that refuses a message longer than `max_message` bytes with `1009`.
     pub(crate) fn new(role: Role, max_message: usize) -> Self {
         Self { role, max_message, buf: BytesMut::new(), partial: None }
     }

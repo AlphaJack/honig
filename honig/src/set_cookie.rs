@@ -33,7 +33,6 @@ impl SetCookie {
         self.0.as_deref()
     }
 
-    /// The header of a response that a browser read.
     pub(crate) const fn hidden() -> Self {
         Self(None)
     }

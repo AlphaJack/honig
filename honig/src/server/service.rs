@@ -452,8 +452,6 @@ where
     async move {
         let config = &shared.config;
         let (path, raw_query) = split_uri(&head.uri);
-        // `*` or the authority of a `CONNECT` (RFC 9112 section 3.2): no path to route. A URI is ASCII (RFC 3986
-        // section 2).
         let connect = head.uri.scheme().is_none() && head.uri.authority().is_some();
         if !path.starts_with('/') || connect || !path.is_ascii() || !raw_query.is_ascii() {
             return config.unrouted(&head, Rejection::InvalidTarget);
@@ -481,6 +479,7 @@ where
         #[cfg(not(feature = "websocket"))]
         let frames = false;
         let uri = head.uri.clone();
+        // Kept here: the request moves into the layers.
         let conditions = Conditions::of(&head);
         let ranges = Ranges::of(&head, op.ranges);
         // In a block, so the request has no place in the future once it moved into `through`.

@@ -8,8 +8,6 @@ pub(crate) type Engine<'de> = serde_json::Deserializer<serde_json::de::StrRead<'
 /// The error of the engine.
 pub(crate) type EngineError = serde_json::Error;
 
-/// Returns what `f` reads from a deserializer over `text`. With `whole`, nothing but whitespace may follow.
-/// Errors: `f` fails, or something follows: the error of the engine, which builds no message until it is shown.
 pub(crate) fn read<'de, R>(
     text: &'de str,
     whole: bool,
@@ -25,7 +23,6 @@ pub(crate) fn to_string<T: Serialize + ?Sized>(v: &T) -> Result<String, String> 
     serde_json::to_string(v).map_err(|e| e.to_string())
 }
 
-/// Returns `v` appended to `out`. With `finite`, a float JSON cannot write is an error.
 pub(crate) fn to_writer<T: Serialize + ?Sized>(out: &mut Vec<u8>, v: &T, finite: bool) -> Result<(), String> {
     let written =
         if finite { serde_json::to_writer(out, &crate::finite::Finite(v)) } else { serde_json::to_writer(out, v) };

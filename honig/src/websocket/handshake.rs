@@ -195,7 +195,7 @@ fn check_version(headers: &HeaderMap) -> Result<(), HandshakeError> {
 /// Accepts `req` and returns the answer whose body runs `session` on the socket.
 ///
 /// The client's frames are the bytes after `101` that a host such as [`handoff`](super::hyper::handoff) adds to
-/// `req`, else its body. A message longer than `max_message` bytes closes the socket with `1009`.
+/// `req`, else its body.
 ///
 /// # Errors
 /// The request does not open a WebSocket. [`HandshakeError::response`] is the answer to send.
@@ -370,8 +370,6 @@ impl Opening {
     /// Checks the head of the answer and returns the socket that reads `inbound`: the response body, or the bytes of
     /// the upgraded connection. The second value is the body of frames to write to that connection, unless
     /// [`Opening::frames`] took them.
-    ///
-    /// A message longer than `max_message` bytes closes the socket with `1009`.
     ///
     /// # Errors
     /// The server did not accept the WebSocket.

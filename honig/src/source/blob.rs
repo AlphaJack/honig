@@ -29,7 +29,7 @@ pub struct Blob {
 enum BlobBody {
     /// Every byte in memory. Clones share the buffer. So the same `Params` given to a client again copies nothing.
     Bytes(bytes::Bytes),
-    /// Chunks still to come: a request body the server has not consumed or chunks that your code produces.
+    /// Chunks still to come.
     Stream(ByteStream),
 }
 
@@ -113,7 +113,7 @@ impl Blob {
         if media_type.is_empty() { self } else { self.with_media_type(media_type.to_owned()) }
     }
 
-    /// Returns whether chunks are still to come. A request body that the server has not consumed has them.
+    /// Returns whether chunks are still to come.
     pub const fn is_streamed(&self) -> bool {
         matches!(self.body, BlobBody::Stream(_))
     }

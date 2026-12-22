@@ -187,9 +187,8 @@ const DECIMAL128_MIN_EXPONENT: i64 = -6176;
 /// The largest exponent of the first digit that decimal128 represents: its largest values are below `1e6145`.
 const DECIMAL128_MAX_EXPONENT: i64 = 6144;
 
-/// Checks that `s` is a decimal number that IEEE 754 decimal128 represents exactly: an optional `-`, digits with an
-/// optional fraction and an optional exponent, at most 34 significant digits, within its exponent range. Zeros before
-/// the first and after the last nonzero digit are not significant: `1.50000` counts as `1.5`.
+/// Checks that `s` is the text of a [`Decimal128`]. Zeros before the first and after the last nonzero digit are not
+/// significant: `1.50000` counts as `1.5`.
 ///
 /// # Errors
 ///

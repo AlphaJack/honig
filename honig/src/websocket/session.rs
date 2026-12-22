@@ -260,9 +260,8 @@ async fn open(transport: &BoxTransport, signer: &Signer, max_message: usize) -> 
 }
 
 impl Session {
-    /// Opens a socket through `transport` with the handshake of `signer`, which signs each reconnect again. A message
-    /// longer than `max_message` bytes closes it with `1009`. Each pattern match of a decode takes at most the
-    /// `max_pattern_time` in force here.
+    /// Opens a socket through `transport` with the handshake of `signer`, which signs each reconnect again. Each
+    /// pattern match of a decode takes at most the `max_pattern_time` in force here.
     ///
     /// # Errors
     /// The transport failed or the server did not accept the WebSocket.

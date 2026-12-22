@@ -37,7 +37,7 @@ use crate::{Body, Response};
 /// The one range unit that HTTP defines. `Accept-Ranges` declares it.
 const BYTES: &str = "bytes";
 
-/// The `Range` and `If-Range` of a request. They are kept while the request goes through the layers.
+/// The `Range` and `If-Range` of a request.
 #[derive(Debug, Default)]
 pub(crate) struct Ranges {
     /// The response of the operation may be cut and the method is `GET` or `HEAD`. Its `200` says `Accept-Ranges`.

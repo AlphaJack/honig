@@ -2,8 +2,7 @@
 
 use crate::ClientError;
 
-/// Is the `Content-Type` of a body one that the operation declares? A body that states none passes. Many clients
-/// leave it out. The body then decodes or not on its own.
+/// Is `actual` one of the `declared` media types? A body that states none passes.
 pub(crate) fn declared_media(actual: &str, declared: &[&str]) -> bool {
     // Bodies are decoded as UTF-8: one that says it is not would be decoded wrong (JSON is UTF-8 by RFC 8259).
     if !utf8_charset(actual) {
