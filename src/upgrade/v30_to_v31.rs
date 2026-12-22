@@ -22,7 +22,6 @@ use crate::diag::Diagnostics;
 use crate::json::{Category, Fields, Keyword, Member, Pointer, join};
 use crate::walk::{self, Obj, Visit};
 
-/// Returns `doc` as a 3.1 document, with the values that moved.
 pub(super) fn upgrade(mut doc: Value, diags: &mut Diagnostics) -> (Value, Vec<Move>) {
     let mut schemas = Schemas { diags, moves: Moves::default() };
     walk::walk(&mut doc, &mut schemas);

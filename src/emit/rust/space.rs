@@ -21,7 +21,7 @@ pub(crate) struct Space<'a> {
     kinds: Vec<JsonKind>,
     /// The rough size of each definition by `TypeId` ([`Space::approx_size`]).
     sizes: Vec<usize>,
-    /// Which definitions lie on a cycle of references by `TypeId`.
+    /// [`on_cycle`] by `TypeId`.
     cyclic: Vec<bool>,
     /// The earlier checked type of the same base and keywords that checks for each checked type, by `TypeId`.
     checked_firsts: Vec<Option<TypeId>>,
@@ -33,9 +33,8 @@ pub(crate) struct Space<'a> {
     declared: BTreeMap<TypeId, TypeId>,
 }
 
-/// The checked type that checks for each other one of the same base and keywords: see [`Space::checked_first`]. Of
-/// each set the one with the shortest name, then the first in order, checks: the order of the description decides
-/// none. Keywords hold floats and so no hash: their text is the key, as for the inline aliases.
+/// The checked type that checks for each other one of the same base and keywords: see [`Space::checked_first`]. It is
+/// picked from its set as an inline alias is. Keywords contain floats and so no hash: their text is the key.
 fn checked_firsts(types: &TypeSpace) -> Vec<Option<TypeId>> {
     let key = |def: &crate::ir::types::TypeDef| {
         let Kind::Checked(c) = &def.kind else { return None };
@@ -147,8 +146,7 @@ impl<'a> Space<'a> {
         reaches(ty, float_here, &self.floats)
     }
 
-    /// Resolves aliases and wrappers down to the JSON kind on the wire, as [`TypeSpace::kind_of`] does with each
-    /// definition's kind found once.
+    /// Returns [`TypeSpace::kind_of`] with each definition's kind found once.
     pub(crate) fn kind_of(&self, ty: &Ty) -> JsonKind {
         if let Ty::Named(id) = ty {
             return self.kinds.get(id.index()).copied().unwrap_or(JsonKind::Any);
@@ -220,8 +218,8 @@ enum Size {
     Found(usize),
 }
 
-/// Returns [`Space::approx_size`] of every definition of `types`, each found once. A union of unions asks for the size
-/// of each type again on every path to it: found afresh each time, that grows with the paths and not with the types.
+/// Returns [`Space::approx_size`] of every definition of `types`, each found once, for the reason that
+/// [`TypeSpace::kinds`] gives.
 fn def_sizes(types: &TypeSpace) -> Vec<usize> {
     fn named(types: &TypeSpace, found: &mut [Size], i: usize) -> usize {
         match found[i] {

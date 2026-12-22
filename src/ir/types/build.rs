@@ -66,10 +66,9 @@ pub(crate) struct Builder<'a> {
     /// Objects without `additionalProperties` keep unknown keys too (config
     /// `keep_unknown_properties = true`); explicitly open objects always do.
     pub keep_unknown: bool,
-    /// The generated crate's dependencies (`-` as `_`): an object-form `x-rust-type` refers to one of them.
+    /// [`BuildOptions::crates`](crate::ir::BuildOptions::crates), `-` as `_`.
     pub crates: Vec<String>,
-    /// The description was Swagger 2.0: an optional property decodes `null` as absent
-    /// ([`crate::ir::types::Presence::NullAsAbsent`]).
+    /// [`BuildOptions::from_v20`](crate::ir::BuildOptions::from_v20).
     pub from_v20: bool,
     /// The `$ref` targets whose keywords are being collected: one met again is a cycle, whose keywords its own type
     /// carries.

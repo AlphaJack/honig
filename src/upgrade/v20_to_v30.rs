@@ -29,7 +29,6 @@ use crate::json::Pointer;
 use crate::spec::SWAGGER_METHODS as METHODS;
 use crate::upgrade::Move;
 
-/// Returns `doc` as a 3.0 document, with the values that moved.
 pub(super) fn upgrade(doc: Value, diags: &mut Diagnostics) -> (Value, Vec<Move>) {
     let Value::Object(src) = doc else { return (doc, vec![]) };
     let mut cx = Cx { src: &src, diags, moves: vec![] };

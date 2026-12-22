@@ -161,9 +161,8 @@ fn str_literal_constructor(n: &proc_macro2::Ident, c: &Constraints) -> TokenStre
     }
 }
 
-/// Emits a checked newtype: a scalar that only `TryFrom` and decoding build. Both check the keywords of its schema and
-/// return the first that the value breaks. The impls shared by every checked type of one base are a macro (see
-/// `checked_macros`).
+/// Emits a checked newtype. `TryFrom` and decoding check the keywords of its schema and return the first that the
+/// value breaks. The impls shared by every checked type of one base are a macro (see `checked_macros`).
 pub(super) fn checked_type(
     items: &mut Vec<TokenStream>,
     doc: &TokenStream,
@@ -228,7 +227,6 @@ pub(super) fn checked_type(
         }
     };
     let literal_str = defaults::length_only(c).then(|| str_literal_constructor(&n, &c.constraints));
-    // A string checked by its length alone holds a `Cow`: `from_static` borrows a literal.
     let inner = if literal_str.is_some() { quote!(::std::borrow::Cow<'static, str>) } else { base.clone() };
     let shared = match kind {
         Base::Str => quote!(#literal_str ::honig::checked_str_impls!(#n);),

@@ -12,8 +12,7 @@ use crate::settings::{FEATURES, Manifest, RUNTIME};
 /// Checks that the crate has every dependency that generated code needs ([`missing_dependencies`]).
 ///
 /// # Errors
-/// The crate requires another version of Honig, or it lacks a dependency or a feature: the error says the `cargo add`
-/// lines that fix it.
+/// [`Error::Runtime`] or [`Error::Dependencies`].
 pub(crate) fn check_dependencies(manifest: &Manifest, needed: &[&str], crates: &[&str]) -> Result<(), Error> {
     let lines = missing_dependencies(manifest, needed, crates)?;
     if lines.is_empty() { Ok(()) } else { Err(Error::Dependencies(lines.join("\n"))) }

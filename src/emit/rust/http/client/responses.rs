@@ -160,7 +160,6 @@ fn header_field(space: &Space<'_>, h: &ResponseHeader) -> TokenStream {
             }
         }
     };
-    // A library type has the text of its format checked first, as in a request.
     let checked = crate::emit::rust::http::codec::validated_map(space, &h.ty);
     let from = if h.codec == HeaderCodec::Json {
         quote!(::honig::__private::from_json_param)

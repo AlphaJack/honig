@@ -68,7 +68,6 @@ pub(crate) fn stream_method(
     respond: &dyn Fn(&[Status]) -> TokenStream,
 ) -> Option<TokenStream> {
     let Some((ri, item, seq)) = stream_target(op) else { return blob_stream_method(op, arg, prelude, respond) };
-    // Each item has the text of its library formats checked before the library parses it, as on the server.
     let multipart = seq.iter().any(|(_, _, kind, _)| *kind == MediaKind::MultipartMixed);
     let validated = holds(space, item).filter(|_| !multipart).map(|h| quote!(.validated::<#h>()));
     let limits = op.responses[ri].contents.iter().find(|c| c.kind.is_sequence()).map(|c| c.item_limits);

@@ -78,10 +78,9 @@ pub(crate) struct Server {
 pub(crate) struct BuildOptions<'a> {
     /// Objects without `additionalProperties` keep unknown keys.
     pub keep_unknown: bool,
-    /// The description was Swagger 2.0: every optional property decodes `null` as absent.
+    /// The description was Swagger 2.0: see [`NullAsAbsent`](types::Presence::NullAsAbsent).
     pub from_v20: bool,
-    /// Response types accept an enum value or a property that the description does not list (`client = {
-    /// allow_unknown_values = true }`).
+    /// [`ClientSettings::allow_unknown_values`](crate::settings::ClientSettings::allow_unknown_values).
     pub lenient: bool,
     /// Names that the target language keeps for itself. Nothing generated uses them.
     pub reserved: Reserved<'a>,

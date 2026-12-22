@@ -229,13 +229,11 @@ impl Builder<'_> {
         }
     }
 
-    /// Queues the schemas that a value also decodes as: the keywords beside a union, and the members of an `allOf` that
-    /// one merged type cannot represent.
+    /// Queues the schemas of [`Constraints::also`].
     fn queue_also(&self, s: &Value, at: &Pointer, c: &mut Constraints) {
         if let Some(beside) = beside_union(s).filter(|b| !self.in_every_branch(s, b, at)) {
             c.also.push(self.queue_named(&beside, None, join(at, "common")));
         }
-        // Members that one merged type cannot represent: the value also decodes as each of them.
         if self.lossy_all_of(s) {
             let at = join(at, Keyword::AllOf.as_str());
             for (i, m) in json::items(s.keyword(Keyword::AllOf)) {
@@ -257,7 +255,6 @@ impl Builder<'_> {
             s.keyword(Keyword::UnevaluatedProperties).is_some() && self.evaluation::<Evaluated>(s, 0, None).is_some();
         let unevaluated_items =
             s.keyword(Keyword::UnevaluatedItems).is_some() && self.evaluation::<EvaluatedItems>(s, 0, None).is_some();
-        // `propertyNames` of any other schema: each name decodes as its type.
         let names_any =
             !names && s.keyword(Keyword::PropertyNames).is_some() && s.as_object().is_some_and(|o| may_be(o, "object"));
         let dependent_schemas = typed_dependent_schemas(s);
@@ -292,7 +289,6 @@ impl Builder<'_> {
         // A `$dynamicRef` inside whose anchor several resources declare resolves in the dynamic scope from here: only
         // the run-time check of the whole schema follows it there.
         let dynamic = self.dynamic_refs_vary(s);
-        // A tuple (`prefixItems`, maybe closed by `items: false`) is checked item by item ([`Constraints::tuple`]).
         let typed_tuple = !dynamic && checked_items(s);
         // Without `type`, a value of any kind or of the union of an implied shape: `required` and `format` by kind.
         if typeless_assertions(s) || s.as_object().is_some_and(|o| inferred_kind(o).is_some()) {

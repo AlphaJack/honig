@@ -68,8 +68,8 @@ fn request_ty(op: &Operation, m: &TokenStream) -> TokenStream {
     if op.security.is_empty() { quote!(#m::Request) } else { quote!(#m::Request<Self>) }
 }
 
-/// Returns the method of `op` as your `impl` of the server trait writes it: `async`, with a `todo!()` body. It refers
-/// to the generated module as `api` and to its operations as `ops`.
+/// Returns the method of the [`Handler`](crate::emit::rust::Handler) of `op`. It refers to the generated module as
+/// `api` and to its operations as `ops`.
 pub(crate) fn api_handler(op: &Operation) -> TokenStream {
     let (name, m) = (snake_ident(&op.name), op_path(op));
     let answer = quote!(Result<#m::Response, api::ApiError>);
@@ -302,7 +302,7 @@ pub(crate) fn sends_problem(api: &Api) -> bool {
 }
 
 /// Returns `impl ErrorBody` for each object or union that the JSON body of an error response declares: a handler
-/// builds an `ApiError` from one of them. An alias counts as the type that it aliases.
+/// builds an `ApiError` from one of them.
 fn error_bodies(
     api: &Api,
     space: &Space<'_>,

@@ -372,7 +372,7 @@ pub(crate) struct EvaluatedItems {
     pub all: bool,
     /// Schemas of `contains`, as indices into [`TypeSpace::subschemas`]: an item that decodes as one is evaluated.
     pub contains: Vec<usize>,
-    /// What it evaluates only when the value decodes as a schema, or when it does not, as [`Evaluated::branches`].
+    /// As [`Evaluated::branches`].
     pub branches: Vec<(usize, bool, Self)>,
 }
 

@@ -15,8 +15,7 @@ use crate::diag::Diagnostics;
 use crate::json::{Fields, Member, Pointer};
 use crate::upgrade::{Move, moved, written};
 
-/// Returns `doc` as an AsyncAPI 3.0 or 3.1 document, with the values that each upgrade step moved. `None` when Honig
-/// reads no document of its version.
+/// Returns `doc` as an AsyncAPI 3.0 or 3.1 document, with the values that each upgrade step moved.
 pub(super) fn to_v3<'d>(doc: &'d Value, diags: &mut Diagnostics) -> Option<(Cow<'d, Value>, Vec<Vec<Move>>)> {
     let version = doc.keyword(Member::AsyncApi).and_then(Value::as_str).unwrap_or_default();
     let release = !version.contains('-');
@@ -48,7 +47,8 @@ pub(super) fn to_v3<'d>(doc: &'d Value, diags: &mut Diagnostics) -> Option<(Cow<
     }
 }
 
-/// Returns `doc` upgraded by `upgrade`, each `$ref` pointing at where its target moved, with each value that moved.
+/// Returns `doc` upgraded by `upgrade`, which leaves each `$ref` as it was, with each `$ref` pointing at where its
+/// target moved.
 fn step(
     doc: Value,
     diags: &mut Diagnostics,

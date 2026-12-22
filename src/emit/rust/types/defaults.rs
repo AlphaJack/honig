@@ -87,8 +87,7 @@ pub(super) fn literal_expr(space: &Space<'_>, t: &Ty, v: &serde_json::Value, qua
                 return (value == v).then(|| ty(space, t, qualify));
             }
             if let Kind::Checked(c) = kind {
-                // Built without the checks: the test of the documented examples checks the default. A string checked
-                // by its length alone borrows the literal.
+                // Built without the checks: the test of the documented examples checks the default.
                 let inner = if let (serde_json::Value::String(x), true) = (v, length_only(c)) {
                     let x = lit(x);
                     quote!(::std::borrow::Cow::Borrowed(#x))
