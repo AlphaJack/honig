@@ -2,7 +2,7 @@
 
 use std::cell::Cell;
 
-use proc_macro2::TokenStream;
+use proc_macro2::{Ident, TokenStream};
 use quote::quote;
 
 use super::defaults;
@@ -161,6 +161,18 @@ fn str_literal_constructor(n: &proc_macro2::Ident, c: &Constraints) -> TokenStre
     }
 }
 
+/// Returns the `Deserialize` of the checked type `n` of `ty`, written `base`: the base decodes the text of its library
+/// formats checked, as a field of it would. Otherwise checks that use the value as `json` see it buffered once: as its
+/// text when the base decodes from that.
+fn decoding(space: &Space<'_>, n: &Ident, base: &TokenStream, ty: &Ty, json: bool) -> TokenStream {
+    match holds(space, ty) {
+        Some(h) => quote!(::honig::checked_deserialize!(#n, #base, read #h);),
+        None if json && space.reads_text(ty) => quote!(::honig::checked_deserialize!(#n, #base, once);),
+        None if json => quote!(::honig::checked_deserialize!(#n, #base, buffered);),
+        None => quote!(::honig::checked_deserialize!(#n, #base);),
+    }
+}
+
 /// Emits a checked newtype. `TryFrom` and decoding check the keywords of its schema and return the first that the
 /// value breaks. The impls shared by every checked type of one base are a macro (see `checked_macros`).
 pub(super) fn checked_type(
@@ -214,16 +226,7 @@ pub(super) fn checked_type(
             });
             let checks = if added { quote!(if !matches!(value, #base::Other(_)) { #checks }) } else { checks };
             let eq = (!has_float(space, &Ty::Named(id))).then(|| quote!(Eq,));
-            // The base decodes the text of its library formats checked, as a field of it would. Otherwise the checks that
-            // use the value as JSON see it buffered once: as its text when the base decodes from that.
-            let de = match holds(space, &c.base) {
-                Some(h) => quote!(::honig::checked_deserialize!(#n, #base, read #h);),
-                None if json.get() && space.reads_text(&c.base) => {
-                    quote!(::honig::checked_deserialize!(#n, #base, once);)
-                }
-                None if json.get() => quote!(::honig::checked_deserialize!(#n, #base, buffered);),
-                None => quote!(::honig::checked_deserialize!(#n, #base);),
-            };
+            let de = decoding(space, &n, &base, &c.base, json.get());
             (checks, quote!(PartialEq, #eq), Some(de))
         }
     };

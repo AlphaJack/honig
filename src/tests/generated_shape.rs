@@ -2393,28 +2393,29 @@ fn examples_are_judged_by_the_generated_types_only() {
     assert!(examples.contains("/properties/n/example"), "{examples}");
 }
 
-/// Keywords beside an implied shape check the JSON text that the value decoded from: the value is not written out
-/// again.
+/// Keywords beside an implied shape check the buffer that the value decoded from: the value is not written out again.
 #[test]
-fn implied_keywords_read_the_decoded_text() {
+fn implied_keywords_read_the_decoded_buffer() {
     let s = json!({"properties": {"name": {"type": "string"}}, "required": ["name"], "minLength": 2});
     let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"S": s}}));
     let types = common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
         .to_owned();
-    assert!(types.contains(", once);") && types.contains("Content::Str(text)"), "{types}");
+    assert!(types.contains(", buffered);") && types.contains("Content::Str(text)"), "{types}");
     assert!(!types.contains("to_value(&value).unwrap_or_default()"), "{types}");
 }
 
-/// A checked type whose checks see the value as JSON parses JSON text once: the value decodes from it and the checks
-/// use it, with no value written out again.
+/// A checked type whose checks see the value as JSON reads it once: the value decodes from the buffer that the checks
+/// use, or from its text when a `Decimal` in it keeps its digits.
 #[test]
-fn a_checked_type_reads_json_text_once() {
+fn a_checked_type_reads_json_once() {
     let item = json!({"type": "object", "properties": {"a": {"type": "string"}}, "not": {"required": ["b"]}});
-    let holder = json!({"type": "object", "properties": {"item": {"$ref": "#/components/schemas/Item"}}});
-    let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"Item": item, "Holder": holder}}));
+    let price = json!({"type": "object", "properties": {"net": {"type": "number", "format": "decimal"}},
+        "not": {"required": ["b"]}});
+    let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"Item": item, "Price": price}}));
     let types = common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
         .to_owned();
-    assert!(types.contains("::honig::checked_deserialize!(") && types.contains(", once);"), "{types}");
+    assert!(types.contains("checked_deserialize!(Item, ItemProperties, buffered);"), "{types}");
+    assert!(types.contains("checked_deserialize!(Price, PriceProperties, once);"), "{types}");
 }
 
 /// A property named `json` is no buffer of JSON: checks that only count the fields of a struct decode it once, with
