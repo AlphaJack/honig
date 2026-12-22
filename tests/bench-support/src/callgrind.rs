@@ -7,6 +7,8 @@
 //! not the building of its input. A [`Phased`] path counts each phase apart in that one run: callgrind writes a count
 //! each time a phase ends. The steepest step between two sizes counts. So fixed costs at the small sizes cannot hide
 //! growth at the large ones. Needs `valgrind` on the path (Linux).
+//!
+//! With `--judge-change` a path also fails when its largest size costs over 3% more than what `main` counted.
 
 use std::process::{Command, ExitCode};
 
@@ -20,6 +22,10 @@ use crate::{Path, Phased, Work};
 const MAX_EXPONENT: f64 = 1.3;
 /// A step this steep stops a path before its larger sizes. It is quadratic apart from fixed costs.
 const STOP_EXPONENT: f64 = 1.8;
+/// The most percent that a path may cost over `main`. The seeds of hash maps move a count by less than 2.
+const MAX_CHANGE: f64 = 3.0;
+/// The argument that fails a path over [`MAX_CHANGE`].
+const JUDGE_CHANGE: &str = "--judge-change";
 /// The name that callgrind gives the function each phase runs in (`crate::path`).
 const PHASE_FN: &str = "bench_support::path::measured_phase";
 /// How many lines of the stderr of a failed run an error quotes: the last ones, where the panic is.
@@ -58,7 +64,7 @@ fn run(bench: &str, targets: &[Target], sizes: &[usize]) -> ExitCode {
         [program, ref rest @ ..] => {
             let names: Vec<&str> = rest.iter().copied().filter(|a| !a.starts_with('-')).collect();
             let picked: Vec<&Target> = targets.iter().filter(|t| names.is_empty() || names.contains(&t.name)).collect();
-            check(bench, &picked, sizes, program)
+            check(bench, &picked, sizes, program, rest.contains(&JUDGE_CHANGE))
         }
         [] => ExitCode::FAILURE,
     }
@@ -94,8 +100,9 @@ struct Growth {
     last: f64,
 }
 
-/// Counts every path at every size, prints how each phase grew and fails if one grew faster than [`MAX_EXPONENT`].
-fn check(bench: &str, targets: &[&Target], sizes: &[usize], program: &str) -> ExitCode {
+/// Counts every path at every size, prints how each phase grew and fails if one grew faster than [`MAX_EXPONENT`] or,
+/// with `judge_change`, costs over [`MAX_CHANGE`] percent more than on `main`.
+fn check(bench: &str, targets: &[&Target], sizes: &[usize], program: &str, judge_change: bool) -> ExitCode {
     let mut results = Results::open(bench);
     let mut failed = false;
     // In the order of their names, so a path is easy to find in the table. Its phases stay in the order they run.
@@ -114,6 +121,7 @@ fn check(bench: &str, targets: &[&Target], sizes: &[usize], program: &str) -> Ex
         Column::right("head_Minstr", "99999.9"),
         Column::right("main_Minstr", "99999.9"),
         Column::right("change_%", "+999.9"),
+        Column::right("max_%", "+9.9"),
         Column::left("result", "stopped".len()),
     ]);
     // Counted first: the header and the rows then print together, however long the runs last.
@@ -132,7 +140,7 @@ fn check(bench: &str, targets: &[&Target], sizes: &[usize], program: &str) -> Ex
         };
         let names: Vec<&str> = if target.phases.is_empty() { vec![""] } else { target.phases.to_vec() };
         for (phase, growth) in names.iter().zip(growths) {
-            let (row, over) = phase_row(target.name, phase, phased, growth, &mut results);
+            let (row, over) = phase_row((target.name, phase), phased, growth, &mut results, judge_change);
             table.row(&row);
             failed |= over;
         }
@@ -145,19 +153,27 @@ fn check(bench: &str, targets: &[&Target], sizes: &[usize], program: &str) -> Ex
     ExitCode::SUCCESS
 }
 
-/// The row of one phase of a path, and whether it grew faster than [`MAX_EXPONENT`]. Its instructions at the largest
-/// size stand beside those that `main` counted, and are kept for the next run on `main`.
-fn phase_row(name: &str, phase: &str, phased: bool, growth: Growth, results: &mut Results) -> (Vec<String>, bool) {
-    let over = growth.steepest > MAX_EXPONENT;
+/// The row of one phase of a path, and whether it fails: it grew faster than [`MAX_EXPONENT`] or, with `judge_change`,
+/// costs over [`MAX_CHANGE`] percent more than on `main`. Its instructions at the largest size stand beside those that
+/// `main` counted, and are kept for the next run on `main`.
+fn phase_row(
+    (name, phase): (&str, &str),
+    phased: bool,
+    growth: Growth,
+    results: &mut Results,
+    judge_change: bool,
+) -> (Vec<String>, bool) {
+    let key = if phase.is_empty() { name.to_owned() } else { format!("{name}/{phase}") };
+    let millions = growth.last / MILLION;
+    let main = results.main(&key);
+    let costlier = judge_change && main.is_some_and(|m| millions > m * (1.0 + MAX_CHANGE / 100.0));
+    let over = growth.steepest > MAX_EXPONENT || costlier;
     // A path stops only on a step steeper than the limit: it fails, and its larger sizes did not run.
     let result = match (over, growth.stopped) {
         (_, true) => "stopped",
         (true, false) => "FAIL",
         (false, false) => "ok",
     };
-    let key = if phase.is_empty() { name.to_owned() } else { format!("{name}/{phase}") };
-    let millions = growth.last / MILLION;
-    let main = results.main(&key);
     if !growth.stopped {
         results.record(&key, millions);
     }
@@ -171,6 +187,7 @@ fn phase_row(name: &str, phase: &str, phased: bool, growth: Growth, results: &mu
         format!("{millions:.1}"),
         results::shown(main, 1),
         results::change(millions, main),
+        if judge_change { format!("{MAX_CHANGE:+.1}") } else { "-".to_owned() },
         result.to_owned(),
     ]);
     (row, over)
@@ -389,6 +406,26 @@ mod tests {
             panic!("one phase")
         };
         assert!(g.stopped && g.steepest.abs() < 1e-9 && (g.last - 10.0).abs() < 1e-9);
+    }
+
+    /// A path that costs over [`MAX_CHANGE`] percent more than on `main` fails, only when changes are judged.
+    #[test]
+    fn a_path_costlier_than_on_main_fails() {
+        let mut results = Results::with_main([("t".to_owned(), 100.0)]);
+        let mut fails = |millions: f64, judge_change| {
+            let growth = Growth { steepest: 1.0, stopped: false, last: millions * MILLION };
+            phase_row(("t", ""), false, growth, &mut results, judge_change).1
+        };
+        assert!(fails(103.1, true));
+        assert!(!fails(102.9, true));
+        assert!(!fails(103.1, false));
+    }
+
+    /// A path that `main` did not count passes.
+    #[test]
+    fn a_path_new_to_main_passes() {
+        let growth = Growth { steepest: 1.0, stopped: false, last: MILLION };
+        assert!(!phase_row(("t", ""), false, growth, &mut Results::with_main([]), true).1);
     }
 
     /// A failed run is an error and no growth.
