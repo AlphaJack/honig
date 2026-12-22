@@ -116,15 +116,19 @@ macro_rules! dispatch {
                             let $d = crate::integral::Ints(&mut *d, text);
                             $call
                         }?;
-                        d.end().map(|()| decoded)
+                        crate::json::end(d, text).map(|()| decoded)
                     })
                     .map_err(ConvertError::from)
                 } else {
-                    crate::json::read(text, true, |$d| {
-                        let $d = crate::integral::Ints($d, text);
-                        $call
-                    })
-                    .map_err(|_| ConvertError(String::new()))
+                    crate::text::utf8(text)
+                        .and_then(|json| {
+                            crate::json::read(json, true, |$d| {
+                                let $d = crate::integral::Ints($d, text);
+                                $call
+                            })
+                            .ok()
+                        })
+                        .ok_or_else(|| ConvertError(String::new()))
                 }
             }
             #[cfg(feature = "xml")]

@@ -156,7 +156,11 @@ fn canonical_content<S: Sink>(v: &Content<'_>, out: &mut S) {
         Content::Null => out.text("null"),
         Content::Bool(b) => out.text(if *b { "true" } else { "false" }),
         Content::Str(s) => quoted(out, s),
-        Content::Raw(text) => canonical(&crate::json::from_slice(text.as_bytes()).unwrap_or(Value::Null), out),
+        Content::Raw(text) => match crate::json::from_str::<Value>(text) {
+            Ok(value) => canonical(&value, out),
+            // Text that no value stores, such as `1e999`, equals only itself.
+            Err(_) => out.text(text),
+        },
     }
 }
 
@@ -527,7 +531,7 @@ impl ser::SerializeStruct for Object<'_> {
     fn serialize_field<T: Serialize + ?Sized>(&mut self, key: &'static str, v: &T) -> Result<(), NotJson> {
         if self.raw {
             let text = crate::scalar::scalar_text(v).ok_or(NotJson)?;
-            let number: Value = crate::json::from_slice(text.as_bytes())?;
+            let number: Value = crate::json::from_str(&text)?;
             canonical(&number, self.out);
             return Ok(());
         }
@@ -688,6 +692,13 @@ mod tests {
     use serde_json::json;
 
     use super::fingerprint;
+
+    /// Numbers that no value stores are not equal to each other or to `null`.
+    #[test]
+    fn raw_text_that_no_value_stores_equals_only_itself() {
+        let text = |raw| super::content_text(&super::Content::Raw(raw));
+        assert_eq!([text("1e999"), text("2e999"), text("1.50")], ["1e999", "2e999", "1.5"]);
+    }
 
     /// A map key that is a unit variant of an enum is the name of the variant, as in JSON.
     #[test]

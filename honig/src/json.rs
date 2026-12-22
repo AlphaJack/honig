@@ -16,9 +16,20 @@ mod imp;
 
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
+use serde_json::value::RawValue;
 use serde_json::{Map, Value};
 
 pub(crate) use imp::{Engine, EngineError, read, to_writer};
+
+/// Ends the [`reread`] of `text` by `d`.
+/// Errors: something follows the value, or a string that `d` skipped is not UTF-8.
+pub(crate) fn end<'de>(
+    d: &mut serde_json::Deserializer<serde_json::de::SliceRead<'de>>,
+    text: &'de [u8],
+) -> Result<(), serde_json::Error> {
+    d.end()?;
+    serde_json::from_slice::<&RawValue>(text).map(drop)
+}
 
 /// Returns what `f` reads from `serde_json` over `text`, to say where and why a value that failed to decode fails.
 /// Errors: `f` fails.
@@ -31,22 +42,30 @@ pub(crate) fn reread<'de, R, E>(
 
 /// Returns `text` decoded, `None` when it does not fit `T`. Integral floats are integers, as JSON Schema says. It builds
 /// no error message.
-pub(crate) fn fits<'de, T: Deserialize<'de>>(text: &'de [u8]) -> Option<T> {
-    read(text, true, |d| T::deserialize(crate::integral::Ints(d, text))).ok()
+pub(crate) fn fits<'de, T: Deserialize<'de>>(text: &'de str) -> Option<T> {
+    read(text, true, |d| T::deserialize(crate::integral::Ints(d, text.as_bytes()))).ok()
+}
+
+/// Creates `text` decoded, as [`from_slice`] does.
+/// Errors: as [`from_slice`].
+pub(crate) fn from_str<'de, T: Deserialize<'de>>(text: &'de str) -> Result<T, serde_json::Error> {
+    fits(text).map_or_else(|| refused(text.as_bytes()), Ok)
 }
 
 /// Creates `text` decoded, as [`fits`] does.
 /// Errors: the text is no JSON, or its JSON does not fit `T`, as [`reread`] says: its message quotes none of the text.
 pub(crate) fn from_slice<'de, T: Deserialize<'de>>(text: &'de [u8]) -> Result<T, serde_json::Error> {
-    fits(text).map_or_else(
-        || {
-            reread(text, |d| {
-                let v = T::deserialize(crate::integral::Ints(&mut *d, text))?;
-                d.end().map(|()| v)
-            })
-        },
-        Ok,
-    )
+    // No engine checks the strings that it skips or lends as written.
+    simdutf8::basic::from_utf8(text).ok().and_then(fits).map_or_else(|| refused(text), Ok)
+}
+
+/// Returns the [`reread`] of a whole `text` that did not decode.
+/// Errors: `text` does not decode.
+fn refused<'de, T: Deserialize<'de>>(text: &'de [u8]) -> Result<T, serde_json::Error> {
+    reread(text, |d| {
+        let v = T::deserialize(crate::integral::Ints(&mut *d, text))?;
+        end(d, text).map(|()| v)
+    })
 }
 
 /// The bytes reserved for JSON text before it is written, as `serde_json::to_string` reserves.

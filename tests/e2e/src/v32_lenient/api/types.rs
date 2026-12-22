@@ -302,7 +302,7 @@ impl<'de> serde::Deserialize<'de> for DeliveryVariants {
         match v.tag("kind").as_deref() {
             Some("pickup") => v.decode_into(Self::Pickup),
             Some("courier") => v.decode_into(Self::Courier),
-            Some(_) => Ok(Self::Other(v.clone().into_value())),
+            Some(_) => v.clone().into_value().map(Self::Other),
             _ => Err(fail(Keyword::OneOf, "matches no variant")),
         }
     }

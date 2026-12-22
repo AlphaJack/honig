@@ -635,7 +635,7 @@ fn a_field_inside_a_union_branch_is_named() {
             match v.kind() {
                 Kind::Object => v.decode_into(Self::Object),
                 Kind::Null | Kind::Bool | Kind::Integer | Kind::Number | Kind::String | Kind::Array => {
-                    Ok(Self::Other(v.into_value()))
+                    v.into_value().map(Self::Other)
                 }
             }
         }

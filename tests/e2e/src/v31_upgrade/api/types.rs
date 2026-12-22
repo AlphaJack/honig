@@ -21,7 +21,7 @@ impl<'de> serde::Deserialize<'de> for Parcel {
         match v.tag("kind").as_deref() {
             Some("box") => v.decode_into(Self::Box),
             Some("bag") => v.decode_into(Self::Bag),
-            _ => Ok(Self::Other(v.clone().into_value())),
+            _ => v.clone().into_value().map(Self::Other),
         }
     }
 }

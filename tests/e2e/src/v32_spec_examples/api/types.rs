@@ -607,18 +607,18 @@ impl<'de> serde::Deserialize<'de> for OrderedMultipartWithRequiredHeaderBodyItem
         let v = Content::members(d)?;
         match v.kind() {
             Kind::String => {
-                Ok(
-                    v
-                        .branch::<String>()
-                        .map_or_else(|| Self::Other(v.into_value()), Self::String),
-                )
+                v.branch::<String>()
+                    .map_or_else(
+                        || v.into_value().map(Self::Other),
+                        |x| Ok(Self::String(x)),
+                    )
             }
             Kind::Null
             | Kind::Bool
             | Kind::Integer
             | Kind::Number
             | Kind::Array
-            | Kind::Object => Ok(Self::Other(v.into_value())),
+            | Kind::Object => v.into_value().map(Self::Other),
         }
     }
 }
@@ -864,7 +864,7 @@ impl<'de> serde::Deserialize<'de> for ServerSentEventStreamsBodyItemAllOf1OneOf2
             | Kind::Integer
             | Kind::Number
             | Kind::String
-            | Kind::Array => Ok(Self::Other(v.into_value())),
+            | Kind::Array => v.into_value().map(Self::Other),
         }
     }
 }
@@ -922,7 +922,7 @@ impl<'de> serde::Deserialize<'de> for ServerSentEventStreamsBodyItemAllOf1OneOf1
             | Kind::Integer
             | Kind::Number
             | Kind::String
-            | Kind::Array => Ok(Self::Other(v.into_value())),
+            | Kind::Array => v.into_value().map(Self::Other),
         }
     }
 }
@@ -987,7 +987,7 @@ impl<'de> serde::Deserialize<'de> for ServerSentEventStreamsBodyItemAllOf1OneOf0
             | Kind::Integer
             | Kind::Number
             | Kind::String
-            | Kind::Array => Ok(Self::Other(v.into_value())),
+            | Kind::Array => v.into_value().map(Self::Other),
         }
     }
 }

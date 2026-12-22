@@ -58,9 +58,7 @@ impl<'de> Content<'de> {
     #[must_use]
     pub fn tag(&self, property: &str) -> Option<Cow<'_, str>> {
         match self {
-            Self::Raw(text) => {
-                crate::json::read(text.as_bytes(), false, |d| TagSeed(property).deserialize(d)).ok().flatten()
-            }
+            Self::Raw(text) => crate::json::read(text, false, |d| TagSeed(property).deserialize(d)).ok().flatten(),
             other @ (Self::Null
             | Self::Bool(_)
             | Self::U64(_)
@@ -75,9 +73,7 @@ impl<'de> Content<'de> {
                 if let Some(s) = plain(text) {
                     return Some(Cow::Borrowed(s));
                 }
-                crate::json::fits(text.as_bytes())
-                    .map(Cow::Borrowed)
-                    .or_else(|| crate::json::fits(text.as_bytes()).map(Cow::Owned))
+                crate::json::fits(text).map(Cow::Borrowed).or_else(|| crate::json::fits(text).map(Cow::Owned))
             }
         }
     }
@@ -109,7 +105,7 @@ impl<'de> Content<'de> {
     /// Returns JSON text as a tree to look into, its strings borrowed from it where they need no unescaping. Integral
     /// floats are integers, as in a whole body. Errors: the text is no JSON value.
     pub fn parse(text: &'de str) -> Result<Self, serde_json::Error> {
-        crate::json::from_slice(text.as_bytes())
+        crate::json::from_str(text)
     }
 
     /// Returns the string if this is one.
@@ -151,19 +147,21 @@ impl<'de> Content<'de> {
     }
 
     /// Converts the value into a `serde_json::Value` (for `Other` variants).
-    #[must_use]
-    pub fn into_value(self) -> Value {
-        match self {
+    /// Errors: raw text that a `Value` cannot store, such as `1e999` or `"\ud800"`.
+    pub fn into_value<E: de::Error>(self) -> Result<Value, E> {
+        Ok(match self {
             Self::Null => Value::Null,
             Self::Bool(b) => Value::Bool(b),
             Self::U64(n) => Value::from(n),
             Self::I64(n) => Value::from(n),
             Self::F64(n) => serde_json::Number::from_f64(n).map_or(Value::Null, Value::Number),
             Self::Str(s) => Value::String(s.into_owned()),
-            Self::Seq(a) => Value::Array(a.into_iter().map(Self::into_value).collect()),
-            Self::Map(m) => Value::Object(m.into_iter().map(|(k, v)| (k.into_owned(), v.into_value())).collect()),
-            Self::Raw(text) => crate::json::from_slice(text.as_bytes()).unwrap_or(Value::Null),
-        }
+            Self::Seq(a) => Value::Array(a.into_iter().map(Self::into_value).collect::<Result<_, E>>()?),
+            Self::Map(m) => Value::Object(
+                m.into_iter().map(|(k, v)| Ok((k.into_owned(), v.into_value()?))).collect::<Result<_, E>>()?,
+            ),
+            Self::Raw(text) => crate::json::from_str(text).map_err(|e| E::custom(crate::text::without_position(&e)))?,
+        })
     }
 
     /// Returns the value as written when `d` is `serde_json` that parses a slice or a string. Otherwise it is buffered.
@@ -219,7 +217,10 @@ impl<'de> Content<'de> {
                 return None;
             }
         };
-        items.any(|x| matches!(x, Self::Raw(_))).then(|| Content::owned(self.clone().into_value()))
+        if !items.any(|x| matches!(x, Self::Raw(_))) {
+            return None;
+        }
+        self.clone().into_value::<serde_json::Error>().ok().map(Content::owned)
     }
 
     /// Returns the value decoded as `T` for a branch of a union, `None` when it does not fit. It builds no error message:
@@ -227,7 +228,7 @@ impl<'de> Content<'de> {
     #[must_use]
     pub fn branch<T: Deserialize<'de>>(&self) -> Option<T> {
         let Self::Raw(text) = self else { return trial(|| T::deserialize(Probe(self)).ok()) };
-        crate::json::fits(text.as_bytes())
+        crate::json::fits(text)
     }
 
     /// Returns [`Content::decode`] without consuming the value.
@@ -236,7 +237,7 @@ impl<'de> Content<'de> {
         let Self::Raw(text) = self else {
             return T::deserialize(self).or_else(|e| self.buffered().map_or(Err(e), |b| T::deserialize(&b)));
         };
-        crate::json::from_slice(text.as_bytes())
+        crate::json::from_str(text)
     }
 }
 
@@ -276,7 +277,7 @@ fn stream<'de, R>(
     text: &'de str,
     f: impl FnOnce(Ints<'de, &mut crate::json::Engine<'de>>) -> Result<R, crate::json::EngineError>,
 ) -> Result<R, serde_json::Error> {
-    crate::json::read(text.as_bytes(), false, |d| f(Ints(d, text.as_bytes()))).map_err(de::Error::custom)
+    crate::json::read(text, false, |d| f(Ints(d, text.as_bytes()))).map_err(de::Error::custom)
 }
 
 /// The first branch of a union that failed to decode a value: [`explain`] of its type.
@@ -394,8 +395,7 @@ pub enum Members<'a> {
 pub fn kept_members(v: &Content<'_>, kept: Members<'_>) -> usize {
     // Raw text keeps its numbers exact. Its names are counted from a buffered copy.
     if let Content::Raw(text) = v {
-        return crate::json::from_slice::<Content<'_>>(text.as_bytes())
-            .map_or(0, |buffered| kept_members(&buffered, kept));
+        return crate::json::from_str::<Content<'_>>(text).map_or(0, |buffered| kept_members(&buffered, kept));
     }
     v.as_object().map_or(0, |members| {
         members
@@ -529,7 +529,7 @@ impl<'de> Visitor<'de> for ContentVisitor {
                 let Key(text) = map.next_value()?;
                 return match text {
                     Cow::Borrowed(text) => Ok(Content::Raw(text)),
-                    Cow::Owned(text) => crate::json::from_slice::<Value>(text.as_bytes())
+                    Cow::Owned(text) => crate::json::from_str::<Value>(&text)
                         .map_err(de::Error::custom)?
                         .deserialize_any(BUFFERED)
                         .map_err(de::Error::custom),
@@ -653,7 +653,7 @@ impl<'de, T: Deserialize<'de>> Visitor<'de> for ReadOnce<T> {
                 },
                 // Text that `serde_json` had to copy (a reader) does not live long enough to run the checks on.
                 Cow::Owned(text) => {
-                    let value: Value = crate::json::from_slice(text.as_bytes()).map_err(de::Error::custom)?;
+                    let value: Value = crate::json::from_str(&text).map_err(de::Error::custom)?;
                     Self::buffered(Content::owned(value))
                 }
             };
@@ -810,7 +810,7 @@ impl<'de> Deserializer<'de> for Content<'de> {
             | Self::I64(_)
             | Self::F64(_)
             | Self::Seq(_)
-            | Self::Map(_)) => other.into_value().deserialize_enum(name, variants, v),
+            | Self::Map(_)) => other.into_value::<serde_json::Error>()?.deserialize_enum(name, variants, v),
         }
     }
 
@@ -1143,9 +1143,15 @@ mod tests {
         let text = r#"[{"sku": "kb-01", "quantity": 2}]"#;
         let parsed = Content::parse(text).unwrap();
         let (_, json) = read_once::<_, Vec<IgnoredAny>>(&parsed).unwrap();
-        assert_eq!(json.map(Content::into_value), Some(serde_json::from_str(text).unwrap()));
+        assert_eq!(
+            json.map(|v| v.into_value::<serde_json::Error>().unwrap()),
+            Some(serde_json::from_str(text).unwrap())
+        );
         let (_, json) = read_once::<_, Vec<IgnoredAny>>(Content::parse(text).unwrap()).unwrap();
-        assert_eq!(json.map(Content::into_value), Some(serde_json::from_str(text).unwrap()));
+        assert_eq!(
+            json.map(|v| v.into_value::<serde_json::Error>().unwrap()),
+            Some(serde_json::from_str(text).unwrap())
+        );
     }
 
     /// A branch keeps the members that it declares, or every one when it keeps the rest, whether the value is buffered
@@ -1225,13 +1231,13 @@ mod tests {
     /// A string with an escape is lent from the body as raw text, as any other value: the first decode keeps it.
     #[test]
     fn a_string_with_an_escape_is_lent_from_the_body() {
-        assert_matches!(crate::json::fits::<Lent>(br#""Panel \"Nova\"""#), Some(Lent(true)));
-        assert_matches!(crate::json::fits::<Vec<Lent>>(br#"["a\tb", 1]"#).as_deref(), Some([Lent(true), Lent(true)]));
+        assert_matches!(crate::json::fits::<Lent>(r#""Panel \"Nova\"""#), Some(Lent(true)));
+        assert_matches!(crate::json::fits::<Vec<Lent>>(r#"["a\tb", 1]"#).as_deref(), Some([Lent(true), Lent(true)]));
     }
 
     /// Returns `text` buffered member by member, as a union of the body buffers it.
     fn members(text: &str) -> Content<'_> {
-        crate::json::read(text.as_bytes(), true, |d| Content::members(Ints(d, text.as_bytes()))).unwrap()
+        crate::json::read(text, true, |d| Content::members(Ints(d, text.as_bytes()))).unwrap()
     }
 
     #[derive(Debug, Deserialize)]
@@ -1308,9 +1314,9 @@ mod tests {
     #[test]
     fn a_value_survives_owned_and_into_value() {
         let value = serde_json::json!({"a": [null, true, 7, -7, 1.5, "x"], "b": {}});
-        assert_eq!(Content::owned(value.clone()).into_value(), value);
+        assert_matches!(Content::owned(value.clone()).into_value::<serde_json::Error>(), Ok(v) if v == value);
         let raw = Content::exact(&mut serde_json::Deserializer::from_str(r#"{"n": 1.50}"#)).unwrap();
-        assert_eq!(raw.into_value(), serde_json::json!({"n": 1.5}));
+        assert_matches!(raw.into_value::<serde_json::Error>(), Ok(v) if v == serde_json::json!({"n": 1.5}));
         let texts: Vec<String> =
             [Content::U64(7), Content::I64(-7), Content::F64(1.5), Content::F64(f64::NAN), Content::Null]
                 .iter()

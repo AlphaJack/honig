@@ -3489,7 +3489,7 @@ impl<'de> serde::Deserialize<'de> for ShipmentElseMeta {
             | Kind::Integer
             | Kind::Number
             | Kind::String
-            | Kind::Array => Ok(Self::Other(v.into_value())),
+            | Kind::Array => v.into_value().map(Self::Other),
         }
     }
 }
@@ -4152,7 +4152,7 @@ impl<'de> serde::Deserialize<'de> for KindedIf {
             | Kind::Integer
             | Kind::Number
             | Kind::String
-            | Kind::Array => Ok(Self::Other(v.into_value())),
+            | Kind::Array => v.into_value().map(Self::Other),
         }
     }
 }
@@ -4228,7 +4228,7 @@ impl<'de> serde::Deserialize<'de> for TwoElsesAllOf1If {
             | Kind::Integer
             | Kind::Number
             | Kind::String
-            | Kind::Array => Ok(Self::Other(v.into_value())),
+            | Kind::Array => v.into_value().map(Self::Other),
         }
     }
 }
@@ -4685,7 +4685,7 @@ impl<'de> serde::Deserialize<'de> for ImpliedVariants {
             | Kind::Integer
             | Kind::Number
             | Kind::String
-            | Kind::Array => Ok(Self::Other(v.into_value())),
+            | Kind::Array => v.into_value().map(Self::Other),
         }
     }
 }
@@ -5366,7 +5366,7 @@ impl<'de> serde::Deserialize<'de> for ShipmentInternationalParcelsContainsVarian
             | Kind::Integer
             | Kind::Number
             | Kind::String
-            | Kind::Array => Ok(Self::Other(v.into_value())),
+            | Kind::Array => v.into_value().map(Self::Other),
         }
     }
 }
@@ -5401,7 +5401,7 @@ impl<'de> serde::Deserialize<'de> for NotVariants {
             | Kind::Integer
             | Kind::Number
             | Kind::String
-            | Kind::Array => Ok(Self::Other(v.into_value())),
+            | Kind::Array => v.into_value().map(Self::Other),
         }
     }
 }
@@ -5433,7 +5433,7 @@ impl<'de> serde::Deserialize<'de> for VoucherDependentSchemasCodeVariants {
             | Kind::Integer
             | Kind::Number
             | Kind::String
-            | Kind::Array => Ok(Self::Other(v.into_value())),
+            | Kind::Array => v.into_value().map(Self::Other),
         }
     }
 }

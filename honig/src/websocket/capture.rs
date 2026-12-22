@@ -21,8 +21,9 @@ pub(super) fn member(at: &str) -> Option<&str> {
 /// does not decode, or `T` does not decode it as an object.
 pub(super) fn decode<'de, T: Deserialize<'de>>(text: &'de [u8], at: &[&str]) -> Option<(T, Option<Content<'de>>)> {
     let mut captured = Captured { object: false, member: None };
-    let decoded =
-        crate::json::read(text, true, |d| T::deserialize(Object { d: Ints(d, text), at, captured: &mut captured }));
+    let decoded = crate::json::read(crate::text::utf8(text)?, true, |d| {
+        T::deserialize(Object { d: Ints(d, text), at, captured: &mut captured })
+    });
     let decoded = decoded.ok()?;
     captured.object.then(|| (decoded, captured.member.map(|(_, value)| value)))
 }

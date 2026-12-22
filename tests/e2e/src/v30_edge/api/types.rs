@@ -429,18 +429,18 @@ impl<'de> serde::Deserialize<'de> for OrderDiscount {
         let v = Content::members(d)?;
         match v.kind() {
             Kind::Object => {
-                Ok(
-                    v
-                        .branch::<Money>()
-                        .map_or_else(|| Self::Other(v.into_value()), Self::Money),
-                )
+                v.branch::<Money>()
+                    .map_or_else(
+                        || v.into_value().map(Self::Other),
+                        |x| Ok(Self::Money(x)),
+                    )
             }
             Kind::Null
             | Kind::Bool
             | Kind::Integer
             | Kind::Number
             | Kind::String
-            | Kind::Array => Ok(Self::Other(v.into_value())),
+            | Kind::Array => v.into_value().map(Self::Other),
         }
     }
 }

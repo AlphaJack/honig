@@ -342,7 +342,7 @@ impl<'de> serde::Deserialize<'de> for ElementsWithAttributesAndTextOkItem {
             | Kind::Integer
             | Kind::Number
             | Kind::String
-            | Kind::Array => Ok(Self::Other(v.into_value())),
+            | Kind::Array => v.into_value().map(Self::Other),
         }
     }
 }
