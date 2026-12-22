@@ -5,12 +5,12 @@
 use proc_macro2::TokenStream;
 use quote::quote;
 
-use crate::asyncapi::read::{Kind, Message, Operation};
-use crate::asyncapi::ws::{Role, Socket};
 use crate::emit::rust::names::{pascal_with, snake_with};
 use crate::emit::rust::space::Space;
 use crate::emit::rust::syntax::{ident, lit, pascal_ident, snake_ident, type_ident};
 use crate::ir::Api;
+use crate::ir::messaging::{Kind, Message, Operation};
+use crate::ir::messaging::{Role, Socket};
 use crate::ir::names::Name;
 use crate::json::Member;
 

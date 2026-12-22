@@ -22,9 +22,9 @@ use super::shared::{
     query_media, spec_default, types_import,
 };
 
-use crate::asyncapi::read::Kind;
 use crate::emit::rust::space::Space;
 use crate::emit::rust::syntax::{doc_opt, lit, mentions};
+use crate::ir::messaging::Kind;
 
 use crate::emit::rust::syntax::{pascal_ident, snake_ident};
 use crate::ir::Api;

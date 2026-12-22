@@ -6,7 +6,6 @@ use quote::quote;
 
 use super::codec::xml_root;
 use super::shared::{param_enc, query_media};
-use crate::asyncapi::read::Kind as MessageKind;
 use crate::emit::rust::asyncapi::ws::channels::schema_type;
 use crate::emit::rust::space::Space;
 use crate::emit::rust::syntax::type_ident;
@@ -14,6 +13,7 @@ use crate::emit::rust::syntax::{lit, ty};
 use crate::ir::Api;
 use crate::ir::http::{HeaderCodec, Location, Operation, Param};
 use crate::ir::media::MediaKind;
+use crate::ir::messaging::Kind as MessageKind;
 use crate::ir::types::{Kind, Leaf, Ty};
 use crate::json::Pointer;
 

@@ -133,7 +133,7 @@ fn checked(loaded: &crate::load::Loaded) -> Result<Loaded, Diagnostics> {
 pub fn ir(loaded: &Loaded, opts: &Options) -> Ir {
     let mut diagnostics = Diagnostics::default();
     let mut api = build_ir(&loaded.doc, loaded.from_v20, opts, &mut diagnostics);
-    api.messaging = loaded.messaging.clone();
+    api.messaging = loaded.messaging.model.clone();
     Ir { api, diagnostics }
 }
 

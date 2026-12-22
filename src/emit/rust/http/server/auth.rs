@@ -5,7 +5,6 @@ use std::collections::BTreeSet;
 use proc_macro2::TokenStream;
 use quote::quote;
 
-use crate::asyncapi::ws::Socket;
 use crate::emit::rust::http::security::scope_enum;
 use crate::emit::rust::http::shared::boxing;
 use crate::emit::rust::names::pascal;
@@ -14,6 +13,7 @@ use crate::emit::rust::syntax::{doc_opt, ident, lit};
 use crate::ir::Api;
 use crate::ir::http::Operation;
 use crate::ir::http::declared as requirements;
+use crate::ir::messaging::Socket;
 use crate::ir::names::Name;
 use crate::ir::security::{SchemeKind, SecurityScheme as Scheme};
 use crate::requirement::Requirement;

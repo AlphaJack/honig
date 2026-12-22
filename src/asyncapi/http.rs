@@ -9,9 +9,8 @@
 use honig::http::StatusCode;
 use serde_json::{Map, Value, json};
 
-use crate::asyncapi::Placed;
-use crate::asyncapi::read::{Channel, Kind, Message, Operation, Security, Server};
 use crate::diag::Diagnostics;
+use crate::ir::messaging::{Channel, Kind, Message, Operation, Placed, Security, Server};
 use crate::json::{Fields, Keyword, Member, Pointer, join};
 
 /// Adds the operations of each channel of `channels` on an HTTP server to the `paths` of `openapi`.
