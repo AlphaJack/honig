@@ -7,16 +7,15 @@ use quick_xml::XmlVersion;
 use quick_xml::escape::resolve_predefined_entity;
 use quick_xml::events::{BytesStart, Event};
 use quick_xml::reader::Reader;
-use serde::Serialize;
 use serde_json::{Map, Value};
 
-use crate::ClientError;
 use crate::json::push_multi;
 
-mod encode;
+pub(crate) mod encode;
 pub(crate) mod name;
 mod write;
 
+use self::encode::EncodeError;
 use self::name::local;
 
 /// How a type maps to XML: generated from the schemas' `xml` objects.
@@ -139,18 +138,6 @@ fn lists(fields: &[XmlField<XmlNode>], key: &str) -> bool {
     fields.iter().any(|f| f.wire == key)
 }
 
-/// Encodes an XML body. `null` is written as `xsi:nil="true"`.
-/// Errors: the value does not encode.
-pub fn xml_encode<T: Serialize + XmlShape>(v: &T) -> Result<Vec<u8>, ClientError> {
-    Ok(encode::body(v, T::xml())?.into_bytes())
-}
-
-/// Encodes an XML body that is a list or a value, with the `root` of [`xml_decode_root`](super::xml_decode_root).
-/// Errors: the value does not encode.
-pub fn xml_encode_root<T: Serialize + ?Sized>(v: &T, root: &'static XmlNode) -> Result<Vec<u8>, ClientError> {
-    Ok(encode::body(&Root { value: v }, root)?.into_bytes())
-}
-
 /// A body that is a list or a value as the one field, `value`, of its root element.
 #[derive(serde::Serialize, serde::Deserialize)]
 pub(crate) struct Root<T> {
@@ -161,7 +148,7 @@ pub(crate) struct Root<T> {
 /// Returns a form field sent as `application/xml`. In 3.2 "Parsing and Serializing" `extra: {info: abc}` becomes
 /// `extra=<info>abc</info>`. The properties of an object are elements. The field itself gets no element. Its name is
 /// the form key. Any other value is its escaped text.
-pub(crate) fn xml_fields(v: &Value) -> Result<String, ClientError> {
+pub(crate) fn xml_fields(v: &Value) -> Result<String, EncodeError> {
     encode::fields(v)
 }
 
@@ -169,7 +156,7 @@ pub(crate) fn xml_fields(v: &Value) -> Result<String, ClientError> {
 /// `application/xml; charset=utf-8` in 3.2 "Multipart Form with Encoding Objects". It is one document. Its root has
 /// the name of the part.
 #[cfg(feature = "base64")]
-pub(crate) fn xml_document(root: &str, v: &Value) -> Result<Vec<u8>, ClientError> {
+pub(crate) fn xml_document(root: &str, v: &Value) -> Result<Vec<u8>, EncodeError> {
     encode::document(root, v).map(String::into_bytes)
 }
 

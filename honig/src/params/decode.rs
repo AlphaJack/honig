@@ -594,10 +594,7 @@ impl Text<'_> {
 macro_rules! text_num {
     ($method:ident, $visit:ident, $ty:ty, $format:literal, $ok:expr) => {
         fn $method<V: Visitor<'de>>(self, v: V) -> Result<V::Value, ConvertError> {
-            match crate::convert::number::<$ty>(&self.0, $ok) {
-                Some(n) => v.$visit(n),
-                None => Err(crate::convert::not_a_number($format)),
-            }
+            v.$visit(crate::convert::number::<$ty>(&self.0, $format, $ok)?)
         }
     };
 }
@@ -608,7 +605,7 @@ impl<'de> Deserializer<'de> for Text<'_> {
     crate::convert::numbers!(text_num);
 
     fn deserialize_bool<V: Visitor<'de>>(self, v: V) -> Result<V::Value, ConvertError> {
-        crate::convert::boolean(&self.0).map_or_else(|| Err(crate::convert::not_a_boolean()), |b| v.visit_bool(b))
+        v.visit_bool(crate::convert::boolean(&self.0)?)
     }
 
     fn deserialize_option<V: Visitor<'de>>(self, v: V) -> Result<V::Value, ConvertError> {

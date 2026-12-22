@@ -70,29 +70,24 @@ macro_rules! numbers {
 }
 pub(crate) use numbers;
 
-/// Returns `text` as a number of `T`. The `OpenAPI` numbers are the numbers of JSON. They follow its grammar (no `+5`,
+/// Returns `text` as a number of `T`, the type of the `format` of a schema. The `OpenAPI` numbers are the numbers of JSON. They follow its grammar (no `+5`,
 /// `007`, ` 5`, `NaN` or `inf`). They are finite where `ok` asks and in the range of `T`.
-pub(crate) fn number<T: std::str::FromStr>(text: &str, ok: impl FnOnce(&T) -> bool) -> Option<T> {
-    crate::decimal::is_json_number(text).then(|| text.parse::<T>().ok()).flatten().filter(ok)
-}
-
-/// Returns why a text is not a number of the `format` of a schema.
-pub(crate) fn not_a_number(format: &str) -> ConvertError {
-    ConvertError(format!("is not a number in the range of `{format}`"))
+pub(crate) fn number<T: std::str::FromStr>(
+    text: &str,
+    format: &str,
+    ok: impl FnOnce(&T) -> bool,
+) -> Result<T, ConvertError> {
+    let number = crate::decimal::is_json_number(text).then(|| text.parse::<T>().ok()).flatten().filter(ok);
+    number.ok_or_else(|| ConvertError(format!("is not a number in the range of `{format}`")))
 }
 
 /// Returns `text` as a boolean: `true` or `1`, `false` or `0`, with spaces around.
-pub(crate) fn boolean(text: &str) -> Option<bool> {
+pub(crate) fn boolean(text: &str) -> Result<bool, ConvertError> {
     match text.trim() {
-        "true" | "1" => Some(true),
-        "false" | "0" => Some(false),
-        _ => None,
+        "true" | "1" => Ok(true),
+        "false" | "0" => Ok(false),
+        _ => Err(ConvertError("is not a boolean".to_owned())),
     }
-}
-
-/// Returns why a text is not a boolean.
-pub(crate) fn not_a_boolean() -> ConvertError {
-    ConvertError("is not a boolean".to_owned())
 }
 
 /// Whether the keys of `o` are the indexes 0 to n-1, as `deepObject` items `name[0][key]` decode.
@@ -105,10 +100,7 @@ macro_rules! convert_num {
     ($method:ident, $visit:ident, $ty:ty, $format:literal, $ok:expr) => {
         fn $method<V: Visitor<'de>>(self, v: V) -> Result<V::Value, ConvertError> {
             match self.0 {
-                Value::String(s) => match number::<$ty>(&s, $ok) {
-                    Some(n) => v.$visit(n),
-                    None => Err(not_a_number($format)),
-                },
+                Value::String(s) => v.$visit(number::<$ty>(&s, $format, $ok)?),
                 other => other.$method(v).map_err(ConvertError::from),
             }
         }
@@ -151,10 +143,7 @@ impl<'de> Deserializer<'de> for Convert {
 
     fn deserialize_bool<V: Visitor<'de>>(self, v: V) -> Result<V::Value, ConvertError> {
         match self.0 {
-            Value::String(s) => match boolean(&s) {
-                Some(b) => v.visit_bool(b),
-                None => Err(not_a_boolean()),
-            },
+            Value::String(s) => v.visit_bool(boolean(&s)?),
             other @ (Value::Null | Value::Bool(_) | Value::Number(_) | Value::Array(_) | Value::Object(_)) => {
                 other.deserialize_bool(v).map_err(ConvertError::from)
             }

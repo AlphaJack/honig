@@ -16,11 +16,31 @@ use serde_json::{Map, Value};
 use super::name::is_name;
 use super::write::{self, Tag};
 use super::{XmlField, XmlNode};
-use crate::ClientError;
 use crate::raw_value::RAW_VALUE;
 
 /// The most bytes of one `char` in UTF-8.
 const CHAR_BYTES: usize = 4;
+
+/// Why a value does not encode as XML.
+#[derive(Debug)]
+pub(crate) enum EncodeError {
+    /// A map key or a part name is no XML name.
+    Name(String),
+    /// The value does not serialize.
+    Value(serde_json::Error),
+    /// XML has no form for the value.
+    Unrepresentable,
+}
+
+impl fmt::Display for EncodeError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Name(name) => write!(f, "`{name}` is no XML name"),
+            Self::Value(e) => e.fmt(f),
+            Self::Unrepresentable => f.write_str("a value XML cannot represent"),
+        }
+    }
+}
 
 /// Why writing stopped.
 #[derive(Debug)]
@@ -28,7 +48,7 @@ pub(super) enum Stop {
     /// This way of writing cannot write the value, another way can.
     OtherWay,
     /// The value does not encode.
-    Invalid(ClientError),
+    Invalid(EncodeError),
 }
 
 impl fmt::Display for Stop {
@@ -64,7 +84,7 @@ enum Mode {
 }
 
 /// Returns `v` as an XML document with `node` at its root.
-pub(super) fn body<T: Serialize + ?Sized>(v: &T, node: &'static XmlNode) -> std::result::Result<String, ClientError> {
+pub(crate) fn body<T: Serialize + ?Sized>(v: &T, node: &'static XmlNode) -> std::result::Result<String, EncodeError> {
     let ns = write::namespace(node);
     let mut out = String::from(write::DECLARATION);
     element(&mut out, v, write::root(node), Some(node), ns.as_deref().unwrap_or(""))?;
@@ -73,7 +93,7 @@ pub(super) fn body<T: Serialize + ?Sized>(v: &T, node: &'static XmlNode) -> std:
 
 /// Returns a `Value` as an XML document whose root is `root`.
 #[cfg(feature = "base64")]
-pub(super) fn document(root: &str, v: &Value) -> std::result::Result<String, ClientError> {
+pub(super) fn document(root: &str, v: &Value) -> std::result::Result<String, EncodeError> {
     let mut out = String::from(write::DECLARATION);
     let tag = data_tag(root)?;
     value_element(&mut out, v, tag)?;
@@ -82,7 +102,7 @@ pub(super) fn document(root: &str, v: &Value) -> std::result::Result<String, Cli
 
 /// Returns a form field sent as `application/xml`: each property of an object as an element, any other value as its
 /// text.
-pub(super) fn fields(v: &Value) -> std::result::Result<String, ClientError> {
+pub(super) fn fields(v: &Value) -> std::result::Result<String, EncodeError> {
     let mut out = String::new();
     match v {
         Value::Object(o) => {
@@ -99,8 +119,8 @@ pub(super) fn fields(v: &Value) -> std::result::Result<String, ClientError> {
 }
 
 /// Returns the tag of a name that comes from data: a map key or a part name. Errors: it is no XML name.
-fn data_tag(name: &str) -> std::result::Result<Tag<'_>, ClientError> {
-    if is_name(name) { Ok(Tag::plain(name)) } else { Err(ClientError::Encode(format!("`{name}` is no XML name"))) }
+fn data_tag(name: &str) -> std::result::Result<Tag<'_>, EncodeError> {
+    if is_name(name) { Ok(Tag::plain(name)) } else { Err(EncodeError::Name(name.to_owned())) }
 }
 
 /// Returns `v` as the element `tag`: streamed, else ordered, else from its `Value`.
@@ -110,7 +130,7 @@ fn element<T: Serialize + ?Sized>(
     tag: Tag<'_>,
     node: Option<&'static XmlNode>,
     extra: &str,
-) -> std::result::Result<(), ClientError> {
+) -> std::result::Result<(), EncodeError> {
     let mark = out.len();
     for mode in [Mode::Stream, Mode::Ordered] {
         match v.serialize(Element { out, tag, node, extra, mode }) {
@@ -119,12 +139,12 @@ fn element<T: Serialize + ?Sized>(
             Err(Stop::OtherWay) => out.truncate(mark),
         }
     }
-    let value = crate::error::to_value(v)?;
+    let value = to_value(v)?;
     value.serialize(Element { out, tag, node, extra, mode: Mode::Ordered }).map_err(written)
 }
 
 /// Writes a `Value` as the element `tag` without a shape. Errors: a key is no XML name.
-fn value_element(out: &mut String, v: &Value, tag: Tag<'_>) -> std::result::Result<(), ClientError> {
+fn value_element(out: &mut String, v: &Value, tag: Tag<'_>) -> std::result::Result<(), EncodeError> {
     let mark = out.len();
     match v.serialize(Element { out, tag, node: None, extra: "", mode: Mode::Ordered }) {
         Err(Stop::Invalid(e)) => Err(e),
@@ -137,16 +157,21 @@ fn value_element(out: &mut String, v: &Value, tag: Tag<'_>) -> std::result::Resu
 }
 
 /// Returns the error of a `Value` that did not write. Every `Value` writes, so it is never `None`.
-fn written(stop: Stop) -> ClientError {
+fn written(stop: Stop) -> EncodeError {
     match stop {
         Stop::Invalid(e) => e,
-        Stop::OtherWay => ClientError::Encode("a value XML cannot represent".to_owned()),
+        Stop::OtherWay => EncodeError::Unrepresentable,
     }
+}
+
+/// Returns the `Value` of `v`, whose numbers are all finite.
+fn to_value<T: Serialize + ?Sized>(v: &T) -> std::result::Result<Value, EncodeError> {
+    crate::json::to_value(v, true).map_err(EncodeError::Value)
 }
 
 /// Returns the `Value` of `v` for a part that is not written as it encodes.
 fn value_of<T: Serialize + ?Sized>(v: &T) -> Result<Value> {
-    crate::error::to_value(v).map_err(Stop::Invalid)
+    to_value(v).map_err(Stop::Invalid)
 }
 
 /// Returns a number as `serde_json` writes it in a `Value`.
@@ -863,7 +888,8 @@ mod tests {
 
     #[cfg(feature = "base64")]
     use super::super::xml_document;
-    use super::super::{Placement, XmlField, XmlNode, XmlShape, xml_encode, xml_fields};
+    use super::super::{Placement, XmlField, XmlNode, XmlShape, xml_fields};
+    use crate::codec::xml::xml_encode;
 
     #[derive(Serialize)]
     struct Candle {

@@ -23,7 +23,7 @@ use crate::{
 fn form_field_text(v: &Value, media: Option<&str>) -> Result<String, ClientError> {
     match media {
         #[cfg(feature = "xml")]
-        Some(m) if is_xml_media(m) => crate::codec::xml::tree::xml_fields(v),
+        Some(m) if is_xml_media(m) => crate::codec::xml::tree::xml_fields(v).map_err(ClientError::from),
         Some(m) if json_type(m) => Ok(v.to_string()),
         _ => Ok(form_scalar(v)),
     }
