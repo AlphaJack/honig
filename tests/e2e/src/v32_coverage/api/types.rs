@@ -5489,6 +5489,7 @@ impl Build {
     #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct Weight {
+        /// The weight, limited by ["Parcel sizes"](sizes.html#weight).
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
@@ -8025,6 +8026,7 @@ impl BuildObject2 {
     #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct ParcelSized {
+        /// The weight, limited by ["Parcel sizes"](sizes.html#weight).
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",
@@ -12394,6 +12396,7 @@ impl From<Vec<ShelvesItemArrayItem>> for ShelvesItemVariants {
     #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct ParcelPlainProperties {
+        /// The weight, limited by ["Parcel sizes"](sizes.html#weight).
         #[serde(
             default,
             skip_serializing_if = "Option::is_none",

@@ -1059,7 +1059,11 @@ components:
         source: {type: string}
         buildType: {type: string}
       anyOf: [{required: [buildType]}, {required: [source]}]
-    Weight: {type: object, properties: {grams: {type: integer}}}
+    # Clippy's `doc_link_with_quotes` faults a link whose text is in quotes.
+    Weight:
+      type: object
+      properties:
+        grams: {type: integer, description: 'The weight, limited by ["Parcel sizes"](sizes.html#weight).'}
     # Keywords beside a `$ref` to an object: the merged type checks them, and `not` is checked on its own.
     Parcel:
       type: object

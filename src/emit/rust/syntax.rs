@@ -475,6 +475,7 @@ pub(crate) fn file_allow(
             reason = "generated docs contain only the description's own prose"
         )]
         #![allow(
+            clippy::doc_link_with_quotes,
             clippy::doc_markdown,
             reason = "generated docs are the description's own prose, whose words are not Rust code"
         )]
