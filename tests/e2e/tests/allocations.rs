@@ -136,7 +136,7 @@ fn a_parcel_that_does_not_match_contains_writes_no_error() {
         json_decode(Some(200), body.as_bytes()).unwrap();
     let (allocations, _) = mark.stop();
     assert_eq!(serde_json::to_string(&parcels).unwrap(), body);
-    assert!(allocations < 5 * PARCELS as u64, "{allocations} allocations for {PARCELS} parcels");
+    assert!(allocations <= 4 * PARCELS as u64 + 10, "{allocations} allocations for {PARCELS} parcels");
 }
 
 /// A download whose `Content-Length` the server states is collected into one buffer of that size: the reqwest
