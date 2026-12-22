@@ -1,5 +1,6 @@
 //! Request and response bodies in each media type with one module per family.
 
+pub(crate) mod event_stream;
 mod form;
 mod json;
 mod linkset;

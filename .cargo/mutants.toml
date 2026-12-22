@@ -132,7 +132,7 @@ exclude_re = [
   'honig/src/codec/multipart\.rs:15[45]:\d+: replace \+ with [-*] in assemble$',
   # An earlier position only scans the same bytes again: a last byte that ends no line starts no blank line, and the
   # loop ends at the end of the buffer either way.
-  'honig/src/codec/sse\.rs:\d+:\d+: replace (&& with \|\||< with <=) in sse_boundary$',
+  'honig/src/codec/event_stream\.rs:\d+:\d+: replace (&& with \|\||< with <=) in sse_boundary$',
   # Never shown: the callers of `FieldNames` only look at what it holds.
   'honig/src/codec/sse\.rs:\d+:\d+: replace <impl fmt::Display for FieldsError>::fmt ',
   # Never shown: `members` returns the reason it holds and `key_order` drops it.

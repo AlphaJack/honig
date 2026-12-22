@@ -15,6 +15,7 @@ use crate::message::Message;
 use crate::source::{Blob, BodySource, ByteStream, Feed, Sse, drive, put_slot};
 use crate::text::decode_err;
 
+use crate::codec::event_stream::{push_field, push_text, text_lines};
 use crate::{Body, ClientError, codec::json_seq_encode, codec::jsonl_encode, codec::sse_encode};
 
 mod item_stream;
@@ -411,19 +412,19 @@ fn frame_record<T: Serialize>(record: &Sse<T>, framing: Framing, out: &mut Vec<u
         Sse::Event { id, event, item } if framing == Framing::Sse => {
             for (key, value) in [("id", id), ("event", event)] {
                 if let Some(value) = value {
-                    crate::codec::push_field(out, key, value)?;
+                    push_field(out, key, value)?;
                 }
             }
             frame_one(item, framing, out)
         }
         Sse::Item(item) | Sse::Event { item, .. } => frame_one(item, framing, out),
         Sse::Retry(wait) if framing == Framing::Sse => {
-            crate::codec::push_text(out, &["retry: ", &wait.as_millis().to_string(), "\n\n"]);
+            push_text(out, &["retry: ", &wait.as_millis().to_string(), "\n\n"]);
             Ok(())
         }
         Sse::Comment(text) if framing == Framing::Sse => {
-            for line in crate::codec::text_lines(text) {
-                crate::codec::push_text(out, &[": ", line, "\n"]);
+            for line in text_lines(text) {
+                push_text(out, &[": ", line, "\n"]);
             }
             out.push(b'\n');
             Ok(())
