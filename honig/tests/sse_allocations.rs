@@ -28,3 +28,14 @@ fn an_event_of_one_data_line_decodes_without_a_map() {
     // The list of items, which grows a few times.
     assert!(allocations <= 10, "{EVENTS} events took {allocations} allocations");
 }
+
+#[test]
+fn an_event_of_a_number_decodes_without_a_map() {
+    let body: String = (0..EVENTS).map(|n| format!("data: {n}\n\n")).collect();
+    let mark = counting::start();
+    let prices = sse_decode::<u64, _>(Some(200), body.as_bytes()).unwrap();
+    let (allocations, _) = mark.stop();
+    assert_eq!(prices, (0..EVENTS).collect::<Vec<_>>());
+    println!("{EVENTS} numbers: {allocations} allocations");
+    assert!(allocations <= 10, "{EVENTS} events took {allocations} allocations");
+}

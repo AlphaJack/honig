@@ -203,27 +203,28 @@ pub(crate) fn sse_item_of<T: DeserializeOwned, S: DecodeSide>(
     // contains a JSON object. Any other struct was written whole as JSON in `data`.
     // Without a declared field list a `data` that contains a JSON object with keys
     // other than the event fields is a whole item.
-    let declared = declared_fields::<T>();
-    let event_shaped = declared.is_some_and(is_event_shape);
+    let asked = asked_by::<T>();
+    let event_shaped = matches!(asked, Asked::Struct(fields) if is_event_shape(fields));
     let data = fields.data.as_deref();
     // A declared struct decodes its JSON text straight. Through a `Value` every key and string would be
     // allocated twice.
     // The error of a declared struct whose JSON text did not decode: it names the field that is wrong, where the
-    // fields of the event would only miss the declared ones.
+    // fields of the event would only miss the declared ones. The fields are never a scalar.
     let mut whole = None;
-    if !event_shaped
-        && declared.is_some()
-        && let Some(d) = data.filter(|d| d.trim_start().starts_with('{'))
-    {
+    let is_whole = |d: &&str| match asked {
+        Asked::Struct(_) => !event_shaped && d.trim_start().starts_with('{'),
+        Asked::Scalar => true,
+        Asked::Other => false,
+    };
+    if let Some(d) = data.filter(is_whole) {
         match crate::json::from_str::<T>(d) {
             Ok(item) => return Ok(item),
             Err(e) => whole = Some(e),
         }
     }
-    if !event_shaped
-        && declared.is_none()
+    if matches!(asked, Asked::Other)
         && let Some(d) = data
-        && crate::json::from_str::<ItemKeys>(d).is_ok_and(|keys| keys.0)
+        && has_item_key(d)
         && let Ok(item) = crate::json::from_str::<T>(d)
     {
         return Ok(item);
@@ -233,7 +234,9 @@ pub(crate) fn sse_item_of<T: DeserializeOwned, S: DecodeSide>(
         // Items that are not objects travel as `data: <json>`.
         Err(e) => {
             let data = sse_data(block);
-            if let Some(item) = data.as_deref().and_then(|d| crate::json::from_str::<T>(d).ok()) {
+            if whole.is_none()
+                && let Some(item) = data.as_deref().and_then(|d| crate::json::from_str::<T>(d).ok())
+            {
                 return Ok(item);
             }
             // An item written whole whose `data` is no JSON at all. An example is `[DONE]`, the end marker that some
@@ -330,6 +333,19 @@ fn is_event_key(key: &str) -> bool {
     matches!(key, "data" | "event" | "id" | "retry")
 }
 
+/// Whether `text` is a JSON object with a key that is no field of an event: then it is a whole item. Its first key
+/// alone usually tells, with no pass over the values. The decoder of the item checks the rest.
+fn has_item_key(text: &str) -> bool {
+    first_key(text).is_some_and(|key| !is_event_key(key))
+        || crate::json::from_str::<ItemKeys>(text).is_ok_and(|keys| keys.0)
+}
+
+/// Returns the first key of the JSON object `text`. `None` when it is no object, has no key or the key has an escape.
+fn first_key(text: &str) -> Option<&str> {
+    let (key, _) = text.trim_start().strip_prefix('{')?.trim_start().strip_prefix('"')?.split_once('"')?;
+    (!key.contains('\\')).then_some(key)
+}
+
 /// Whether a JSON object has a key that is no field of an event: then it is a whole item. Its values are skipped.
 struct ItemKeys(bool);
 
@@ -365,20 +381,30 @@ fn struct_shape<T: Serialize + ?Sized>(v: &T) -> Option<Shape> {
     v.serialize(FieldNames).ok()
 }
 
-/// Returns the fields that a struct declares from its `Deserialize`. `None` for anything else.
-fn declared_fields<T: DeserializeOwned>() -> Option<&'static [&'static str]> {
+/// What the `Deserialize` of a type asks for.
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Asked {
+    /// A struct of these fields.
+    Struct(&'static [&'static str]),
+    /// A boolean, a number or a string.
+    Scalar,
+    Other,
+}
+
+/// Returns what the `Deserialize` of `T` asks for.
+fn asked_by<T: DeserializeOwned>() -> Asked {
     match T::deserialize(FieldNames) {
-        Err(FieldsError(found)) => found,
-        Ok(_) => None,
+        Err(FieldsError(asked)) => asked,
+        Ok(_) => Asked::Other,
     }
 }
 
 /// Reads the field names of a struct through serde without its values.
 struct FieldNames;
 
-/// Not a struct. Or (as a deserializer) the fields that a struct asked for.
+/// Not a struct. Or (as a deserializer) what a type asked for.
 #[derive(Debug)]
-struct FieldsError(Option<&'static [&'static str]>);
+struct FieldsError(Asked);
 
 impl fmt::Display for FieldsError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -388,20 +414,33 @@ impl fmt::Display for FieldsError {
 impl std::error::Error for FieldsError {}
 impl serde::ser::Error for FieldsError {
     fn custom<M: fmt::Display>(_: M) -> Self {
-        Self(None)
+        Self(Asked::Other)
     }
 }
 impl de::Error for FieldsError {
     fn custom<M: fmt::Display>(_: M) -> Self {
-        Self(None)
+        Self(Asked::Other)
     }
+}
+
+/// Answers that a type asks for a scalar.
+macro_rules! asks_scalar {
+    ($($f:ident)*) => {
+        $(fn $f<V: Visitor<'de>>(self, _: V) -> Result<V::Value, FieldsError> { Err(FieldsError(Asked::Scalar)) })*
+    };
 }
 
 impl<'de> Deserializer<'de> for FieldNames {
     type Error = FieldsError;
 
+    asks_scalar! {
+        deserialize_bool deserialize_i8 deserialize_i16 deserialize_i32 deserialize_i64 deserialize_i128
+        deserialize_u8 deserialize_u16 deserialize_u32 deserialize_u64 deserialize_u128 deserialize_f32
+        deserialize_f64 deserialize_char deserialize_str deserialize_string
+    }
+
     fn deserialize_any<V: Visitor<'de>>(self, _: V) -> Result<V::Value, FieldsError> {
-        Err(FieldsError(None))
+        Err(FieldsError(Asked::Other))
     }
 
     fn deserialize_struct<V: Visitor<'de>>(
@@ -410,12 +449,11 @@ impl<'de> Deserializer<'de> for FieldNames {
         fields: &'static [&'static str],
         _: V,
     ) -> Result<V::Value, FieldsError> {
-        Err(FieldsError(Some(fields)))
+        Err(FieldsError(Asked::Struct(fields)))
     }
 
     serde::forward_to_deserialize_any! {
-        bool i8 i16 i32 i64 i128 u8 u16 u32 u64 u128 f32 f64 char str string bytes byte_buf option unit
-        unit_struct newtype_struct seq tuple tuple_struct map enum identifier ignored_any
+        bytes byte_buf option unit unit_struct newtype_struct seq tuple tuple_struct map enum identifier ignored_any
     }
 }
 
@@ -465,15 +503,15 @@ impl Serializer for FieldNames {
     type SerializeStructVariant = serde::ser::Impossible<Shape, FieldsError>;
 
     // Every non-struct shape: no field list.
-    scalar_serializers!(refuse!(Shape, FieldsError, FieldsError(None);));
-    empty_serializers!(refuse!(Shape, FieldsError, FieldsError(None);));
-    refuse!(Shape, FieldsError, FieldsError(None); serialize_f32(v: f32), serialize_f64(v: f64));
+    scalar_serializers!(refuse!(Shape, FieldsError, FieldsError(Asked::Other);));
+    empty_serializers!(refuse!(Shape, FieldsError, FieldsError(Asked::Other);));
+    refuse!(Shape, FieldsError, FieldsError(Asked::Other); serialize_f32(v: f32), serialize_f64(v: f64));
 
     fn serialize_some<T: Serialize + ?Sized>(self, _: &T) -> Result<Shape, FieldsError> {
-        Err(FieldsError(None))
+        Err(FieldsError(Asked::Other))
     }
     fn serialize_newtype_struct<T: Serialize + ?Sized>(self, _: &'static str, _: &T) -> Result<Shape, FieldsError> {
-        Err(FieldsError(None))
+        Err(FieldsError(Asked::Other))
     }
     fn serialize_newtype_variant<T: Serialize + ?Sized>(
         self,
@@ -482,9 +520,9 @@ impl Serializer for FieldNames {
         _: &'static str,
         _: &T,
     ) -> Result<Shape, FieldsError> {
-        Err(FieldsError(None))
+        Err(FieldsError(Asked::Other))
     }
-    refuse_compound!(FieldsError(None); seq tuple tuple_struct tuple_variant map struct_variant);
+    refuse_compound!(FieldsError(Asked::Other); seq tuple tuple_struct tuple_variant map struct_variant);
     fn serialize_struct(self, _: &'static str, _: usize) -> Result<FieldList, FieldsError> {
         Ok(FieldList(Shape::default()))
     }
@@ -826,8 +864,8 @@ mod tests {
         let body = sse_encode(std::slice::from_ref(&t)).unwrap();
         assert_eq!(String::from_utf8_lossy(&body), "data: {\"data\":{\"k\":\"v\"}}\n\n");
         assert_eq!(sse_decode::<Tagged, _>(Some(200), &body).unwrap(), [t]);
-        assert_eq!(declared_fields::<Update>(), Some(&["id", "data"][..]));
-        assert_eq!(declared_fields::<Value>(), None);
+        assert_eq!(asked_by::<Update>(), Asked::Struct(&["id", "data"]));
+        assert_eq!(asked_by::<Value>(), Asked::Other);
     }
 
     #[test]
@@ -890,6 +928,17 @@ mod tests {
     fn an_object_in_data_is_an_undeclared_item() {
         let items = sse_decode::<Value, _>(Some(200), b"data: {\"name\":\"a\"}\n\n").unwrap();
         assert_eq!(items, [serde_json::json!({"name": "a"})]);
+    }
+
+    /// An event key first, an object cut short and text that is no object.
+    #[test]
+    fn a_whole_item_has_a_key_that_is_no_event_field() {
+        assert!(has_item_key("{\"data\":{\"sku\":1},\"name\":\"a\"}"));
+        assert!(!has_item_key("{\"data\":{\"sku\":1},\"id\":\"a\"}"));
+        assert!(has_item_key("{ \"a\\\"b\": 1}") && !has_item_key("{\"d\\u0061ta\": 1}"), "an escaped key");
+        assert!(!has_item_key("[1]") && !has_item_key("{}") && !has_item_key("[DONE]"));
+        let items = sse_decode::<Value, _>(Some(200), b"data: {\"name\":\"a\"\n\n").unwrap();
+        assert_eq!(items, [serde_json::json!({"data": "{\"name\":\"a\""})]);
     }
 
     /// A `retry` with a sign is not all digits and is ignored, even though Rust parses it.

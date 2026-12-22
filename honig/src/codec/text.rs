@@ -13,8 +13,10 @@ pub fn text_encode(s: &str) -> Vec<u8> {
 /// # Errors
 /// `T` does not encode.
 pub fn text_encode_as<T: serde::Serialize>(value: T) -> Result<Vec<u8>, ClientError> {
-    let value = crate::error::to_value(&value)?;
-    Ok(value.as_str().map_or_else(|| value.to_string(), str::to_owned).into_bytes())
+    if let Some(text) = crate::scalar::scalar_text(&value) {
+        return Ok(text.into_bytes());
+    }
+    Ok(crate::error::to_value(&value)?.to_string().into_bytes())
 }
 
 /// Decodes a text body.
@@ -41,5 +43,13 @@ mod tests {
     fn a_text_body_refuses_a_number_that_json_cannot_write() {
         assert_eq!(text_encode_as(1.5).unwrap(), b"1.5");
         assert!(text_encode_as(f64::NAN).is_err());
+    }
+
+    /// A string loses its quotes and any other value is its JSON.
+    #[test]
+    fn a_text_body_of_a_type_is_its_json_without_the_quotes_of_a_string() {
+        assert_eq!(text_encode_as("say \"h\u{e9}\"").unwrap(), "say \"h\u{e9}\"".as_bytes());
+        assert_eq!(text_encode_as(None::<u8>).unwrap(), b"null");
+        assert_eq!(text_encode_as([1, 2]).unwrap(), b"[1,2]");
     }
 }
