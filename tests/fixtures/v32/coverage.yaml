@@ -1244,6 +1244,15 @@ components:
         - {type: number, minimum: 30, maximum: 86400}
         - {type: number, enum: [1]}
     Lease: {type: object, properties: {ttl: {$ref: '#/components/schemas/Lifetime'}}}
+    # Clippy's `similar_names` faults `stats` beside `status`, the arguments of `new`.
+    DeliveryReport:
+      type: object
+      required: [id, stats, status]
+      properties:
+        id: {type: string}
+        stats: {$ref: '#/components/schemas/DeliveryStats'}
+        status: {type: string, enum: [planned, delivered]}
+    DeliveryStats: {type: object, properties: {parcels: {type: integer}}}
   responses:
     Error:
       description: Error
