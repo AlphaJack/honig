@@ -54,8 +54,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         println!("{label:<29} {}", shown(answer).await?);
     }
 
-    // The warehouse reports the stock with a client certificate. The TLS terminator verified it and says so in headers,
-    // with the secret that only it and the shop know.
+    // The warehouse reports the stock with a client certificate, which the TLS terminator verified.
     let internal = internal::Server::new(Shop::default().with_proxy_secret("proxy-secret")).into_service();
     for (label, verified) in [("stock, verified certificate:", "SUCCESS"), ("stock, failed certificate:", "FAILED")] {
         let headers = [
