@@ -1,8 +1,9 @@
 //! How the generator's cost grows with the description: a description of `n` bytes, as schemas and the operations
 //! that return them, must not cost more than `n^1.3` in any phase. The shapes: chains of `$ref`, of `anyOf`, of nested
-//! `oneOf`, of `allOf` and of `anyOf` with `unevaluatedProperties`, a ring of `anyOf`, and operations that repeat one
-//! nested inline schema. One run per size counts each phase (load, ir, emit, print) apart, so a phase that grows too
-//! fast shows by name. Counted by callgrind: see `tests/bench-support/src/callgrind.rs`.
+//! `oneOf`, of `allOf` and of `anyOf` with `unevaluatedProperties`, a ring of `anyOf`, operations that repeat one nested
+//! inline schema, and operations that each have a `default` response. One run per size counts each phase (load, ir,
+//! emit, print) apart, so a phase that grows too fast shows by name. Counted by callgrind: see
+//! `tests/bench-support/src/callgrind.rs`.
 
 #![expect(clippy::disallowed_methods, reason = "writes the description the generator loads")]
 
@@ -47,6 +48,7 @@ const PATHS: &[Phased] = &[
     Phased { name: "any_of_ring", phases: PHASES, prepare: |size| run(shapes::ring, size) },
     Phased { name: "unevaluated", phases: PHASES, prepare: |size| run(shapes::unevaluated, size) },
     Phased { name: "aliases", phases: PHASES, prepare: |size| run(shapes::aliases, size) },
+    Phased { name: "default_responses", phases: PHASES, prepare: |size| run(shapes::default_responses, size) },
 ];
 
 fn main() -> std::process::ExitCode {

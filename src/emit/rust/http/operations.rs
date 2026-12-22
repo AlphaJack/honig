@@ -31,7 +31,7 @@ use links::{LinkInput, links_mod, template_source};
 pub(crate) use params::new_body;
 use params::{built_arg, op_consts, params_struct};
 pub(crate) use params::{new_args, params_new_is_safe};
-use responses::{content_enum, response_enum};
+use responses::{StatusSets, content_enum, response_enum};
 
 /// Returns whether `operations.rs` has the conveniences for code that calls the API: not in a binary without a client.
 fn conveniences(opts: &crate::emit::Options) -> bool {
@@ -44,7 +44,8 @@ fn conveniences(opts: &crate::emit::Options) -> bool {
 /// operation, or none when it is left to its `501` default.
 pub(crate) fn operations(api: &Api, space: &Space<'_>, opts: &crate::emit::Options) -> Vec<Part> {
     let (binary, serves, conveniences) = (opts.rust.binary, opts.server.is_some(), conveniences(opts));
-    let mods = api.http.operations.iter().map(|op| operation_mod(api, space, op, opts));
+    let sets = StatusSets::new(api);
+    let mods = api.http.operations.iter().map(|op| operation_mod(api, space, &sets, op, opts));
     let dead_code = match (binary, serves, conveniences) {
         (false, ..) => None,
         (true, true, _) => Some("a handler may build only some of the responses of its operation"),
@@ -204,7 +205,13 @@ pub(crate) fn tags_mod(api: &Api) -> Option<TokenStream> {
 }
 
 /// Returns `pub mod <operation>` with constants, `Params`, `Response` and body enums.
-pub(crate) fn operation_mod(api: &Api, space: &Space<'_>, op: &Operation, opts: &crate::emit::Options) -> TokenStream {
+pub(crate) fn operation_mod(
+    api: &Api,
+    space: &Space<'_>,
+    sets: &StatusSets<'_>,
+    op: &Operation,
+    opts: &crate::emit::Options,
+) -> TokenStream {
     let (conveniences, serves, client) = (conveniences(opts), opts.server.is_some(), opts.client.is_some());
     let bx = boxing(space, op);
     let codec = client.then(|| super::client::client_codec(space, api, op)).flatten();
@@ -216,7 +223,7 @@ pub(crate) fn operation_mod(api: &Api, space: &Space<'_>, op: &Operation, opts: 
     {
         items.push(content_enum(space, "Body", &body.contents, &bx.body_enum));
     }
-    response_enum(&mut items, api, space, op, &bx);
+    response_enum(&mut items, sets, space, op, &bx);
     items.extend(serves.then(|| super::server::security_enum(api, op)).flatten());
     items.extend(serves.then(|| super::server::request_alias(op)));
     // A client call accepts the one value of `Params::new` or a set builder.

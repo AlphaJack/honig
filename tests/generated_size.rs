@@ -59,6 +59,7 @@ fn each_file_grows_with_the_description() {
     check("any_of_ring", shapes::ring, BYTES);
     check("unevaluated", shapes::unevaluated, BYTES);
     check("aliases", shapes::aliases, BYTES);
+    check("default_responses", shapes::default_responses, BYTES);
 }
 
 /// A description of one operation, `op`, and `schemas`.

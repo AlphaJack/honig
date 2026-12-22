@@ -1,5 +1,7 @@
 //! The `Response` enum of an operation: its variants, constructors, status sets and conversion into a `Result`.
 
+use std::collections::BTreeMap;
+
 use honig::__private::{CLASS, FINAL};
 use proc_macro2::TokenStream;
 use quote::{format_ident, quote};
@@ -35,13 +37,54 @@ fn responses_eq<'r>(space: &Space<'_>, responses: impl Iterator<Item = &'r Resp>
     eq_derive(space, &tys)
 }
 
+/// The range and `default` responses that define a status enum, each with its operation, by the codes that they stand
+/// for. Every other response with the same codes re-exports the enum.
+pub(crate) struct StatusSets<'a>(BTreeMap<Vec<u16>, (&'a Operation, &'a Resp)>);
+
+impl<'a> StatusSets<'a> {
+    pub(crate) fn new(api: &'a Api) -> Self {
+        let mut sets = BTreeMap::new();
+        for op in &api.http.operations {
+            for r in op.responses.iter().filter(|r| status_code(r).is_none()) {
+                let first = sets.entry(variant_codes(op, r)).or_insert((op, r));
+                // The operation with the first name defines it, whatever the order of the description.
+                if op.name < first.0.name {
+                    *first = (op, r);
+                }
+            }
+        }
+        Self(sets)
+    }
+
+    /// Returns the re-export of the status enum that an earlier response with `codes` defines, `None` when `r` defines
+    /// it.
+    fn shared(&self, r: &Resp, codes: &[u16]) -> Option<TokenStream> {
+        let (owner, first) = self.0.get(codes)?;
+        if std::ptr::eq(*first, r) {
+            return None;
+        }
+        let (module, defined, name) = (snake_ident(&owner.name), status_enum(first), status_enum(r));
+        Some(if defined == name {
+            quote!(pub use super::#module::#name;)
+        } else {
+            quote!(pub use super::#module::#defined as #name;)
+        })
+    }
+}
+
 /// Emits the `Response` enum of one operation and its per-status content enums.
-pub(crate) fn response_enum(items: &mut Vec<TokenStream>, api: &Api, space: &Space<'_>, op: &Operation, bx: &Boxing) {
+pub(crate) fn response_enum(
+    items: &mut Vec<TokenStream>,
+    sets: &StatusSets<'_>,
+    space: &Space<'_>,
+    op: &Operation,
+    bx: &Boxing,
+) {
     responses(items, space, op, bx);
     for r in op.responses.iter().filter(|r| status_code(r).is_none()) {
         let name = status_enum(r);
         let codes = variant_codes(op, r);
-        if let Some(shared) = shared_status_enum(api, r, &codes) {
+        if let Some(shared) = sets.shared(r, &codes) {
             items.push(shared);
             continue;
         }
@@ -234,25 +277,6 @@ fn status_set(op: &Operation, r: &Resp, name: &proc_macro2::Ident) -> TokenStrea
         }
         pub type #name = ::honig::Undeclared<#set>;
     }
-}
-
-/// Returns the re-export of the status enum of an earlier range or `default` response with the same `codes`, `None`
-/// when `r` is the first.
-fn shared_status_enum(api: &Api, r: &Resp, codes: &[u16]) -> Option<TokenStream> {
-    // The operation with the first name defines it, whatever the order of the description.
-    let (owner, first) = (api.http.operations.iter())
-        .flat_map(|o| o.responses.iter().filter(|x| status_code(x).is_none()).map(move |x| (o, x)))
-        .filter(|(o, x)| variant_codes(o, x) == codes)
-        .min_by(|(a, _), (b, _)| a.name.cmp(&b.name))?;
-    if std::ptr::eq(first, r) {
-        return None;
-    }
-    let (module, defined, name) = (snake_ident(&owner.name), status_enum(first), status_enum(r));
-    Some(if defined == name {
-        quote!(pub use super::#module::#name;)
-    } else {
-        quote!(pub use super::#module::#defined as #name;)
-    })
 }
 
 /// Returns a constructor of `Response` per variant that carries anything: `Response::ok(body)`. It takes every value of
