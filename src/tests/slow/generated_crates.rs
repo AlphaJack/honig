@@ -762,3 +762,38 @@ fn a_binary_of_a_private_nested_enum_builds_without_warnings() {
         assert_eq!(binary_warnings(&format!("binary-{name}"), &spec), None, "{name}");
     }
 }
+
+/// A security scheme that no operation requires builds without an unused import, with and without operations.
+#[test]
+#[ignore = "compiles generated crates"]
+fn a_scheme_that_no_operation_requires_builds_without_warnings() {
+    let key = serde_json::json!({"type": "apiKey", "in": "header", "name": "X-Key"});
+    let account = serde_json::json!({"type": "oauth2", "flows": {"clientCredentials": {
+        "tokenUrl": "https://auth.example.com/token", "scopes": {"orders:read": "Read orders"},
+    }}});
+    let orders = serde_json::json!({"/orders": {"get": {
+        "operationId": "listOrders", "responses": {"204": {"description": "No orders"}},
+    }}});
+    let none = serde_json::json!({});
+    let mut warnings = vec![];
+    for (name, paths, scheme) in [
+        ("unrequired-scopes", &orders, &account),
+        ("unrequired-key-alone", &none, &key),
+        ("unrequired-scopes-alone", &none, &account),
+    ] {
+        let out = fresh(name);
+        std::fs::create_dir_all(&out).unwrap();
+        let spec = out.join("openapi.json");
+        let doc = super::common::spec("3.2.0", paths, &serde_json::json!({"securitySchemes": {"account": scheme}}));
+        std::fs::write(&spec, doc.to_string()).unwrap();
+        super::common::new_crate(&spec, &out, name, &crate::emit::Options::default());
+        super::common::use_local_runtime(&out.join("Cargo.toml"));
+        // A binary allows `unused_imports`, a library does not.
+        std::fs::write(out.join("src").join("lib.rs"), "#![deny(warnings)]\npub mod api;\n").unwrap();
+        let built = cargo("check", &out).env("CARGO_TERM_COLOR", "never").output().expect("cargo runs");
+        if !built.status.success() {
+            warnings.push(String::from_utf8_lossy(&built.stderr).into_owned());
+        }
+    }
+    assert!(warnings.is_empty(), "{}", warnings.join("\n"));
+}

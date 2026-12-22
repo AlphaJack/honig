@@ -28,6 +28,7 @@ use crate::ir::http::{Location, OpKind, Operation, Status};
 use crate::ir::media::MediaKind;
 use crate::ir::names::Name;
 use crate::ir::types::TypeId;
+use crate::requirement::Requirement;
 
 /// Returns one `Api` trait method. With `allow_unimplemented` it has a default that answers 501.
 pub(crate) fn api_method(op: &Operation, allow_unimplemented: bool) -> TokenStream {
@@ -182,8 +183,6 @@ pub(crate) fn server(
     let channels = crate::emit::rust::asyncapi::ws::server::api_items(api, space);
     let sockets = crate::emit::rust::asyncapi::ws::server::channel_items(api, space);
     let credential = credential_enum(api);
-    let scope = api.schemes.iter().filter_map(|s| super::security::scope_enum(api, s)).collect::<Vec<_>>();
-    let scope = (!scope.is_empty()).then(|| quote!(use super::operations::{#(#scope),*};));
     // Channels alone still need the router: a handshake reaches them through it.
     let routed = !path_ops.is_empty() || !api.messaging.sockets.is_empty();
     let future = routed.then(|| {
@@ -198,6 +197,7 @@ pub(crate) fn server(
     let socket_specs = if routed { socket_specs(api, &sec) } else { vec![] };
     let webhooks = webhooks(api, space, aliases, &sec, allow_unimplemented, filled, live.as_ref());
     let served = requirements_of(api, &path_ops, true);
+    let scope = scope_imports(api, &served, &quote!(super::operations));
     let schemes = scheme_types(api, &served);
     let values =
         scheme_impl(api, &served, &quote!(super::operations::Schemes), &quote!(super::operations::SchemeValue));
@@ -213,7 +213,7 @@ pub(crate) fn server(
         quote!(use super::operations::Operation; #impls)
     });
     let error_response = routed.then(|| error_response_method(&quote!(RejectedRequest), filled, typed.as_ref()));
-    let ops_import = crate::emit::rust::http::shared::ops_import(api).filter(|_| !path_ops.is_empty());
+    let ops_import = crate::emit::rust::http::shared::ops_import(!path_ops.is_empty());
     let error_bodies = error_bodies(api, space, aliases);
     let problem = sends_problem(api).then(problem_type);
     quote! {
@@ -380,7 +380,7 @@ fn webhooks(
         let webhook = webhook_enum(&hook_enum);
         let ops = hooks.iter().map(|op| server_op(api, sec, op));
         let op_call = op_call();
-        let scopes = scope_imports(api, &hooks);
+        let scopes = scope_imports(api, &checked, &quote!(super::super::operations));
         let route = webhook_route(&found);
         let call = quote! {
             let webhook = self.webhook;
@@ -447,14 +447,11 @@ fn webhooks(
     })
 }
 
-/// Returns the `use` of the scope enums that the `verify_` methods of `hooks` name: the webhook module imports them from
-/// the operations module.
-fn scope_imports(api: &Api, hooks: &[&Operation]) -> Option<TokenStream> {
-    let scopes: Vec<_> = used_schemes(api, &requirements_of(api, hooks, false))
-        .into_iter()
-        .filter_map(|(s, _)| super::security::scope_enum(api, s))
-        .collect();
-    (!scopes.is_empty()).then(|| quote!(use super::super::operations::{#(#scopes),*};))
+/// Returns the `use` of the scope enums that the `verify_` methods for `reqs` refer to, from the module `operations`.
+fn scope_imports(api: &Api, reqs: &[&Requirement], operations: &TokenStream) -> Option<TokenStream> {
+    let scopes: Vec<_> =
+        used_schemes(api, reqs).into_iter().filter_map(|(s, _)| super::security::scope_enum(api, s)).collect();
+    (!scopes.is_empty()).then(|| quote!(use #operations::{#(#scopes),*};))
 }
 
 /// Returns for each operation of `hooks` and its variant: the arm of `route` that finds it, its `(Webhook, method)` pair
