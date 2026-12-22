@@ -3,8 +3,8 @@
 /// The struct name of `serde_json::value::RawValue`: the raw text of a value. `Decimal` writes itself as one.
 pub(crate) const RAW_VALUE: &str = "$serde_json::private::RawValue";
 
-/// The struct name that `sonic-rs` answers with the raw text of a value (`LazyValue`). Only its own deserializer and
-/// serializer see it.
+/// The struct name that `sonic-rs` answers with the raw text of a value (`LazyValue`). Only its own deserializer sees
+/// it.
 pub(crate) const SONIC_RAW_VALUE: &str = "$sonic_rs::LazyValue";
 
 /// The name of a `const` type.

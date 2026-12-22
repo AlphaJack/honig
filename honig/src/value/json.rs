@@ -1,6 +1,7 @@
 //! The one place that parses and writes JSON text, with the engine that the `simd` feature picks. A value that fails to
 //! decode is decoded again by `serde_json` ([`reread`]). That says where.
 
+mod encode;
 #[cfg(all(
     feature = "simd",
     any(target_arch = "aarch64", all(target_arch = "x86_64", target_feature = "avx2", target_feature = "pclmulqdq"))
@@ -19,12 +20,13 @@ use serde::{Deserialize, Serialize};
 use serde_json::value::RawValue;
 use serde_json::{Map, Value};
 
-// Every engine has these two:
+// Every engine has `read` and `write_scalar`:
 //
 // - `read` returns what `f` decodes from a deserializer over `text`. With `whole`, nothing but whitespace may follow.
 //   Its error is that of the engine, which builds no message until it is shown.
-// - `to_writer` appends `v` as JSON text to `out`. With `finite`, a float JSON cannot write is an error.
-pub(crate) use imp::{Engine, EngineError, read, to_writer};
+// - `write_scalar` appends a string, a `char` or a float as JSON text to `out`.
+pub(crate) use encode::to_writer;
+pub(crate) use imp::{Engine, EngineError, read};
 
 /// Ends the [`reread`] of `text` by `d`.
 /// Errors: something follows the value, or a string that `d` skipped is not UTF-8.
@@ -73,20 +75,17 @@ fn refused<'de, T: Deserialize<'de>>(text: &'de [u8]) -> Result<T, serde_json::E
     })
 }
 
-/// The bytes reserved for JSON text before it is written, as `serde_json::to_string` reserves.
-const ENCODED_CAPACITY: usize = 128;
-
 /// Returns `v` as JSON text, as `to_writer` writes it.
 /// Errors: `v` does not encode.
 pub(crate) fn to_vec<T: Serialize + ?Sized>(v: &T, finite: bool) -> Result<Vec<u8>, String> {
-    let mut out = Vec::with_capacity(ENCODED_CAPACITY);
+    let mut out = vec![];
     to_writer(&mut out, v, finite).map(|()| out)
 }
 
 /// Returns `v` as JSON text.
 /// Errors: `v` does not encode.
 pub fn to_string<T: Serialize + ?Sized>(v: &T) -> Result<String, String> {
-    imp::to_string(v)
+    to_vec(v, false).and_then(|text| String::from_utf8(text).map_err(|e| e.to_string()))
 }
 
 /// Returns `v` as a JSON value. With `finite`, a float JSON cannot write is an error.
