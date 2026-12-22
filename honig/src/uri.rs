@@ -10,39 +10,43 @@ pub(crate) enum Chars {
     Iri,
 }
 
-/// `unreserved` and `sub-delims` without the letters and digits.
-const PLAIN: &str = "-._~!$&'()*+,;=";
-/// The ASCII characters of a path: `PLAIN`, `pchar`'s `:` and `@`, and the `/` between segments.
-const PATH: u128 = ascii(":@/");
-/// The ASCII characters of a query and a fragment.
-const QUERY: u128 = ascii(":@/?");
-/// The ASCII characters of a user name, and of the text of a future IP literal.
-const USERINFO: u128 = ascii(":");
-/// The ASCII characters of a host name.
-const HOST: u128 = ascii("");
+/// How many values a byte has.
+const BYTES: usize = 1 << u8::BITS;
+/// The bytes that a text contains as they are: `true` at each of them.
+pub(crate) type ByteSet = [bool; BYTES];
 
-/// Returns the set of letters, digits, `PLAIN` and `extra`: bit `b` is set for the ASCII byte `b`.
-const fn ascii(extra: &str) -> u128 {
-    let mut set = 0;
+/// `unreserved` and `sub-delims` without the letters and digits.
+pub(crate) const PLAIN: &str = "-._~!$&'()*+,;=";
+/// The ASCII characters of a path: `PLAIN`, `pchar`'s `:` and `@`, and the `/` between segments.
+static PATH: ByteSet = ascii(PLAIN, ":@/");
+/// The ASCII characters of a query and a fragment.
+pub(crate) static QUERY: ByteSet = ascii(PLAIN, ":@/?");
+/// The ASCII characters of a user name, and of the text of a future IP literal.
+static USERINFO: ByteSet = ascii(PLAIN, ":");
+/// The ASCII characters of a host name.
+static HOST: ByteSet = ascii(PLAIN, "");
+
+/// Returns the set of letters, digits, `plain` and `extra`.
+pub(crate) const fn ascii(plain: &str, extra: &str) -> ByteSet {
+    let mut set = [false; BYTES];
     let mut b: u8 = 0;
     while b.is_ascii() {
-        if b.is_ascii_alphanumeric() {
-            set |= 1 << b;
-        }
+        set[b as usize] = b.is_ascii_alphanumeric();
         b += 1;
     }
-    set | bits(PLAIN) | bits(extra)
+    with(with(set, plain), extra)
 }
 
-/// Returns the set of the bytes of `chars`.
-const fn bits(chars: &str) -> u128 {
-    let (bytes, mut set, mut i) = (chars.as_bytes(), 0, 0);
+/// Returns `set` with the bytes of `chars`.
+const fn with(mut set: ByteSet, chars: &str) -> ByteSet {
+    let (bytes, mut i) = (chars.as_bytes(), 0);
     while i < bytes.len() {
-        set |= 1 << bytes[i];
+        set[bytes[i] as usize] = true;
         i += 1;
     }
     set
 }
+
 /// The digits of a percent-encoded octet.
 pub(crate) const PCT_DIGITS: usize = 2;
 
@@ -87,7 +91,7 @@ const IPRIVATE: [(u32, u32); 3] = [(0xE000, 0xF8FF), (0xF_0000, 0xF_FFFD), (0x10
 pub(crate) fn is_reference(text: &str, chars: Chars, absolute: bool) -> bool {
     let (rest, fragment) = text.split_once('#').map_or((text, None), |(r, f)| (r, Some(f)));
     let (rest, query) = rest.split_once('?').map_or((rest, None), |(r, q)| (r, Some(q)));
-    if fragment.is_some_and(|f| !all(f, chars, QUERY, false)) || query.is_some_and(|q| !all(q, chars, QUERY, true)) {
+    if fragment.is_some_and(|f| !all(f, chars, &QUERY, false)) || query.is_some_and(|q| !all(q, chars, &QUERY, true)) {
         return false;
     }
     let (scheme, rest) = rest.split_once(':').filter(|(s, _)| is_scheme(s)).map_or((None, rest), |(s, r)| (Some(s), r));
@@ -96,11 +100,11 @@ pub(crate) fn is_reference(text: &str, chars: Chars, absolute: bool) -> bool {
     }
     if let Some(after) = rest.strip_prefix("//") {
         let (authority, path) = after.find('/').map_or((after, ""), |end| after.split_at(end));
-        return is_authority(authority, chars) && all(path, chars, PATH, false);
+        return is_authority(authority, chars) && all(path, chars, &PATH, false);
     }
     // Without a scheme the first segment contains no `:`: it would parse as one (`path-noscheme`).
     let first_has_colon = rest.split('/').next().is_some_and(|s| s.contains(':'));
-    (scheme.is_some() || !first_has_colon) && all(rest, chars, PATH, false)
+    (scheme.is_some() || !first_has_colon) && all(rest, chars, &PATH, false)
 }
 
 /// Returns `ALPHA *( ALPHA / DIGIT / "+" / "-" / "." )`.
@@ -112,7 +116,7 @@ fn is_scheme(s: &str) -> bool {
 /// Checks the grammar `[ userinfo "@" ] host [ ":" port ]`.
 fn is_authority(authority: &str, chars: Chars) -> bool {
     let (userinfo, host_port) = authority.split_once('@').map_or((None, authority), |(u, h)| (Some(u), h));
-    if userinfo.is_some_and(|u| !all(u, chars, USERINFO, false)) {
+    if userinfo.is_some_and(|u| !all(u, chars, &USERINFO, false)) {
         return false;
     }
     let (host, port) = match host_port.strip_prefix('[') {
@@ -124,7 +128,7 @@ fn is_authority(authority: &str, chars: Chars) -> bool {
     };
     let port = port.strip_prefix(':').unwrap_or(port);
     let port_ok = port.bytes().all(|b| b.is_ascii_digit()) && (port.is_empty() || host_port.contains(':'));
-    port_ok && all(host, chars, HOST, false)
+    port_ok && all(host, chars, &HOST, false)
 }
 
 /// Returns an IPv6 address or `IPvFuture` (`v` hex digits `.` and then text).
@@ -134,7 +138,7 @@ fn is_ip_literal(ip: &str) -> bool {
             !version.is_empty()
                 && version.bytes().all(|b| b.is_ascii_hexdigit())
                 && !rest.is_empty()
-                && all(rest, Chars::Uri, USERINFO, false)
+                && all(rest, Chars::Uri, &USERINFO, false)
         });
     }
     ip.parse::<std::net::Ipv6Addr>().is_ok()
@@ -142,18 +146,25 @@ fn is_ip_literal(ip: &str) -> bool {
 
 /// Does every character of `text` belong: an ASCII character of `allowed`, a percent-encoded octet, and for an IRI
 /// `ucschar` (and `iprivate` when `private`)?
-fn all(text: &str, chars: Chars, allowed: u128, private: bool) -> bool {
-    let mut it = text.chars();
-    while let Some(c) = it.next() {
-        let ok = match c {
-            '%' => it.by_ref().take(PCT_DIGITS).filter(char::is_ascii_hexdigit).count() == PCT_DIGITS,
-            c if c.is_ascii() => u8::try_from(c).is_ok_and(|b| allowed >> b & 1 == 1),
-            c if !c.is_ascii() => chars == Chars::Iri && (is_ucschar(c) || (private && in_ranges(c, &IPRIVATE))),
-            _ => false,
+fn all(text: &str, chars: Chars, allowed: &ByteSet, private: bool) -> bool {
+    let bytes = text.as_bytes();
+    let mut i = 0;
+    while let Some(&b) = bytes.get(i) {
+        i += if allowed[usize::from(b)] {
+            1
+        } else if b == b'%' {
+            let digits = bytes.get(i + 1..=i + PCT_DIGITS);
+            if !digits.is_some_and(|d| d.iter().all(u8::is_ascii_hexdigit)) {
+                return false;
+            }
+            1 + PCT_DIGITS
+        } else {
+            let c = text.get(i..).and_then(|rest| rest.chars().next());
+            match c.filter(|&c| chars == Chars::Iri && (is_ucschar(c) || (private && in_ranges(c, &IPRIVATE)))) {
+                Some(c) => c.len_utf8(),
+                None => return false,
+            }
         };
-        if !ok {
-            return false;
-        }
     }
     true
 }
@@ -178,11 +189,14 @@ mod tests {
 
     #[test]
     fn each_set_holds_letters_digits_plain_and_its_own_characters() {
-        for (set, own) in [(PATH, ":@/"), (QUERY, ":@/?"), (USERINFO, ":"), (HOST, "")] {
+        for (set, own) in [(&PATH, ":@/"), (&QUERY, ":@/?"), (&USERINFO, ":"), (&HOST, "")] {
             for b in 0..=u8::MAX {
                 let c = char::from(b);
-                let member = b.is_ascii() && set >> b & 1 == 1;
-                assert_eq!(member, c.is_ascii_alphanumeric() || PLAIN.contains(c) || own.contains(c), "{own}: {c:?}");
+                assert_eq!(
+                    set[usize::from(b)],
+                    c.is_ascii_alphanumeric() || PLAIN.contains(c) || own.contains(c),
+                    "{own}: {c:?}"
+                );
             }
         }
     }
@@ -217,6 +231,8 @@ mod tests {
             "http://[zz]/",
             "%2",
             "%g0",
+            "%0g",
+            "%\u{00e9}",
             "http://\u{00e9}.example/",
             "#a#b",
         ] {
@@ -235,6 +251,7 @@ mod tests {
         assert!(!is_reference("http://example.com/\u{e000}", Chars::Iri, true), "iprivate outside a query");
         assert!(!is_reference("/abc", Chars::Iri, true), "no scheme");
         assert!(is_reference("/\u{00e2}\u{00e8}c", Chars::Iri, false));
+        assert!(is_reference("/%20\u{00e2}%C3%A8c", Chars::Iri, false), "escapes beside a non-ASCII character");
         assert!(!is_reference("http://example.com/\u{fffe}", Chars::Iri, false), "a noncharacter");
     }
 
