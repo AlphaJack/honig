@@ -31,6 +31,8 @@
 use crate::ApiError;
 
 mod capture;
+#[cfg(feature = "client")]
+mod connect;
 mod correlation;
 mod decoder;
 mod frame;
@@ -45,6 +47,9 @@ mod socket;
 #[cfg(target_arch = "wasm32")]
 mod wasm;
 
+#[cfg(feature = "client")]
+#[doc(hidden)]
+pub use connect::Signer;
 #[doc(hidden)]
 #[doc(hidden)]
 pub use correlation::{decode_correlated, decode_json, decode_none, encode_correlated, encode_json};
@@ -58,7 +63,7 @@ pub use senders::ChannelSender;
 pub use senders::Senders;
 #[cfg(feature = "client")]
 #[doc(hidden)]
-pub use session::{Session, Signer};
+pub use session::Session;
 pub use socket::{Keepalive, Sender, SocketError};
 #[doc(hidden)]
 pub use socket::{Message, Socket};

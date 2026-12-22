@@ -1,4 +1,4 @@
-//! The WebSocket of a generated client: opened through the client's transport, it waits for replies and reconnects.
+//! The WebSocket of a generated client: it waits for replies and reconnects.
 
 use std::collections::VecDeque;
 use std::fmt;
@@ -12,12 +12,9 @@ use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 
-use super::{CloseCode, CloseFrame, Keepalive, Message, RefusedError, Sender, Socket};
+use super::{CloseCode, CloseFrame, Keepalive, Message, Sender, Socket};
 use crate::ClientError;
-use crate::auth::Requirement;
-use crate::client::auth::{Credentials, apply_auth, resolve_auth};
-use crate::client::transport::BoxTransport;
-use crate::transport::BoxFuture;
+use crate::transport::{BoxFuture, MaybeSend, MaybeSync};
 
 /// When a [`Session`] opens its socket again after the socket closed: at most `attempts` times between two messages,
 /// the first after `retry` and each next one twice as late.
@@ -41,66 +38,13 @@ impl Reconnect {
     }
 }
 
-/// Signs a request of a handshake.
-type Sign = Box<dyn Fn(crate::Request) -> BoxFuture<'static, Result<crate::Request, ClientError>> + Send + Sync>;
+/// Opens the socket of a [`Session`] again after it closed.
+pub(super) trait Connect: MaybeSend + MaybeSync {
+    /// Returns the URI that the socket opens to.
+    fn uri(&self) -> &http::Uri;
 
-/// The request of each handshake of a [`Session`]: its URI and headers, and the credentials of the socket's `security`
-/// when it has one. A token source gives them afresh for each handshake, also when the socket opens again.
-#[doc(hidden)]
-pub struct Signer {
-    uri: http::Uri,
-    headers: http::HeaderMap,
-    sign: Option<Sign>,
-}
-
-impl fmt::Debug for Signer {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let signs = self.sign.is_some();
-        f.debug_struct("Signer").field("uri", &self.uri).field("headers", &self.headers).field("signs", &signs).finish()
-    }
-}
-
-impl Signer {
-    /// Returns the signer of a socket that asks for no credentials: each handshake has the URI and headers of
-    /// `request`.
-    #[must_use]
-    pub fn unsigned(request: crate::Request) -> Self {
-        let (http::request::Parts { uri, headers, .. }, _) = request.into_parts();
-        Self { uri, headers, sign: None }
-    }
-
-    /// Returns the signer of a socket whose `security` is `requirements`: each handshake has the URI and headers of
-    /// `request`, and a token source of `credentials` gives the credentials of `operation`, the handshake of the socket.
-    #[must_use]
-    pub fn signed<Op: Copy + Send + Sync + 'static>(
-        request: crate::Request,
-        credentials: Credentials<Op>,
-        requirements: &'static [&'static [Requirement]],
-        with: &'static [(&'static str, &'static str)],
-        operation: Op,
-    ) -> Self {
-        let credentials = Arc::new(credentials);
-        let sign: Sign = Box::new(move |mut request| {
-            let credentials = Arc::clone(&credentials);
-            Box::pin(async move {
-                let resolved = resolve_auth(&credentials, requirements, with, operation).await?;
-                apply_auth(&mut request, &resolved, requirements, with)?;
-                Ok(request)
-            })
-        });
-        Self { sign: Some(sign), ..Self::unsigned(request) }
-    }
-
-    /// Returns the request of the next handshake.
-    async fn request(&self) -> Result<crate::Request, ClientError> {
-        let mut request = crate::Request::default();
-        *request.uri_mut() = self.uri.clone();
-        *request.headers_mut() = self.headers.clone();
-        match &self.sign {
-            Some(sign) => sign(request).await,
-            None => Ok(request),
-        }
-    }
+    /// Opens a socket with a handshake of its own.
+    fn connect(&self) -> BoxFuture<'static, Result<Socket, ClientError>>;
 }
 
 /// A WebSocket that a generated client opened.
@@ -113,8 +57,8 @@ impl Signer {
 /// [`Session::recv`] reopens the socket, up to [`Session::max_retries`] times, when the peer closes it with any code but
 /// `1000` or the connection breaks off, and then returns [`ClientError::Reconnected`] once.
 pub struct Session {
-    transport: BoxTransport,
-    signer: Arc<Signer>,
+    connect: Arc<dyn Connect>,
+    /// The bytes of `queued` past which a request waits for [`Session::recv`].
     max_message: usize,
     /// The time each pattern match of a decode may take: the one in force when the session opened.
     pattern_time: Option<Duration>,
@@ -232,42 +176,14 @@ impl Drop for Waiting<'_> {
 
 impl fmt::Debug for Session {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("Session").field("uri", &self.signer.uri).finish_non_exhaustive()
-    }
-}
-
-/// Opens a socket to `uri` through `transport` over HTTP/1.1: the request body carries the frames this end sends and the
-/// response body brings the peer's. A transport that upgrades the connection after `101` puts its bytes there.
-async fn open(transport: &BoxTransport, signer: &Signer, max_message: usize) -> Result<Socket, ClientError> {
-    let (http::request::Parts { uri, headers, .. }, _) = signer.request().await?.into_parts();
-    let (mut req, mut opening) = super::open(uri, http::Version::HTTP_11).map_err(ClientError::transport)?;
-    req.headers_mut().extend(headers);
-    if let Some(frames) = opening.frames() {
-        *req.body_mut() = frames;
-    }
-    let resp = crate::client::transport::send_streaming(transport, req).await?;
-    let (head, body) = resp.into_parts();
-    // Clones share the stream: the body of a refused handshake is still there to read.
-    let inbound = body.into_stream();
-    match opening.finish(&head, inbound.clone(), max_message) {
-        Ok((socket, _)) => Ok(socket),
-        Err(RefusedError::Status(status)) => {
-            let body = crate::Body::from(inbound).collect_within(max_message).await?;
-            Err(ClientError::UnexpectedStatus { status, headers: head.headers, body })
-        }
-        Err(e @ RefusedError::Accept) => Err(ClientError::transport(e)),
+        f.debug_struct("Session").field("uri", self.connect.uri()).finish_non_exhaustive()
     }
 }
 
 impl Session {
-    /// Opens a socket through `transport` with the handshake of `signer`, which signs each reconnect again. Each
-    /// pattern match of a decode takes at most the `max_pattern_time` in force here.
-    ///
-    /// # Errors
-    /// The transport failed or the server did not accept the WebSocket.
-    #[doc(hidden)]
-    pub async fn open(transport: BoxTransport, signer: Signer, max_message: usize) -> Result<Self, ClientError> {
-        let socket = open(&transport, &signer, max_message).await?;
+    /// Returns the session of `socket`, which `connect` opens again. Each pattern match of a decode takes at most the
+    /// `max_pattern_time` in force here.
+    pub(super) fn new(socket: Socket, connect: Arc<dyn Connect>, max_message: usize) -> Self {
         let shared = Shared {
             sender: socket.sender(),
             closed: 0,
@@ -280,16 +196,15 @@ impl Session {
             next_key: 0,
             wakers: Vec::new(),
         };
-        Ok(Self {
-            transport,
-            signer: Arc::new(signer),
+        Self {
+            connect,
             max_message,
             pattern_time: crate::pattern_time::limit(),
             reconnect: Reconnect { attempts: ATTEMPTS, retry: Duration::from_secs(1) },
             keepalive: Keepalive::default(),
             reader: futures_util::lock::Mutex::new(Reader { socket, reopening: None, failed: None }),
             shared: Mutex::new(shared),
-        })
+        }
     }
 
     /// Ends the session after `n` attempts in a row to open the socket again fail. Without this it tries 5 times, the
@@ -351,10 +266,9 @@ impl Session {
             }
             shared.attempted
         };
-        let reopening = reader.reopening.get_or_insert_with(|| {
-            let (transport, signer) = (self.transport.clone(), Arc::clone(&self.signer));
-            Box::pin(reopened(transport, signer, self.max_message, attempted, self.reconnect))
-        });
+        let reopening = reader
+            .reopening
+            .get_or_insert_with(|| Box::pin(reopened(Arc::clone(&self.connect), attempted, self.reconnect)));
         let opened = reopening.await;
         reader.reopening = None;
         let mut shared = self.shared();
@@ -596,18 +510,12 @@ fn answer<R: DeserializeOwned, M>(
     }
 }
 
-/// Opens a socket through `transport` again, at most for the attempts from `from` that `reconnect` allows, each after
+/// Opens a socket through `connect` again, at most for the attempts from `from` that `reconnect` allows, each after
 /// its wait: the socket and its attempt, or `None` once each failed.
-async fn reopened(
-    transport: BoxTransport,
-    signer: Arc<Signer>,
-    max_message: usize,
-    from: u32,
-    reconnect: Reconnect,
-) -> Option<(Socket, u32)> {
+async fn reopened(connect: Arc<dyn Connect>, from: u32, reconnect: Reconnect) -> Option<(Socket, u32)> {
     for attempt in from..reconnect.attempts {
         crate::transport::sleep(reconnect.retry.saturating_mul(1 << attempt.min(MAX_DOUBLINGS))).await;
-        if let Ok(socket) = open(&transport, &signer, max_message).await {
+        if let Ok(socket) = connect.connect().await {
             return Some((socket, attempt));
         }
     }
@@ -629,10 +537,10 @@ mod tests {
     use std::sync::{Arc, Mutex};
     use std::time::Duration;
 
-    use super::{Session, Signer};
+    use super::Session;
     use crate::client::transport::BoxTransport;
     use crate::pattern_time::{limit, limited};
-    use crate::websocket::{CloseCode, CloseFrame, Keepalive, Message};
+    use crate::websocket::{CloseCode, CloseFrame, Keepalive, Message, Signer};
 
     /// The updates that the server pushes.
     const UPDATES: usize = 10;
