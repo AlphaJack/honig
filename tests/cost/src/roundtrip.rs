@@ -14,7 +14,7 @@ use honig::TowerTransport;
 use http_body_util::BodyExt;
 use tower::ServiceExt;
 
-use e2e::{v32_download, v32_multipart, v32_sse_items, v32_uploads, v32_validation, v32_xml};
+use crate::{v32_download, v32_multipart, v32_sse_items, v32_uploads, v32_validation, v32_xml};
 
 /// What a client ends with, the same for both sides. Only [`same_answer`] compares it.
 #[derive(Debug, PartialEq, Eq)]

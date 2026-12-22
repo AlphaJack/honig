@@ -1,6 +1,6 @@
 //! The time bench of a pull request: no kind of path needs more than its `max_time` times the time of its
 //! hand-rolled baseline at any of `cost::BENCH_SIZES`. Both run in turn in one process, so the speed of the machine
-//! cancels out of the ratio. It needs a release build: `cargo bench -p e2e --bench time`. `tests/allocations.rs` counts
+//! cancels out of the ratio. It needs a release build: `cargo bench -p cost --bench time`. `tests/allocations.rs` counts
 //! allocations.
 
 use std::time::{Duration, Instant};

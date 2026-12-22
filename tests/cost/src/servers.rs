@@ -15,7 +15,7 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post, put};
 use futures_util::StreamExt;
 
-use e2e::{v32_download, v32_multipart, v32_sse_items, v32_uploads, v32_validation, v32_xml};
+use crate::{v32_download, v32_multipart, v32_sse_items, v32_uploads, v32_validation, v32_xml};
 
 /// Eight sections in one query parameter. The same at every size: it measures the parameter, not a body.
 pub(crate) const SECTIONS: &str =

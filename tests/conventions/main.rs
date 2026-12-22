@@ -4,6 +4,7 @@
 #![expect(clippy::disallowed_methods, reason = "parses the sources")]
 
 mod ascii;
+mod benches;
 mod bindings;
 mod book;
 mod bool_args;

@@ -4,7 +4,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use axum::body::Bytes;
 
-use e2e::v32_sse_items;
+use crate::v32_sse_items;
 
 /// The payload of every path in bytes, set before the routers serve.
 pub static SIZE: AtomicUsize = AtomicUsize::new(0);

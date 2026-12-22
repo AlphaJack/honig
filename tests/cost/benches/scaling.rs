@@ -7,7 +7,7 @@
 //! way, and a stream of events.
 
 use bench_support::{Path, Work, callgrind};
-use e2e::v32_validation::api::types;
+use cost::v32_validation::api::types;
 use honig::__private::json_decode;
 use honig::http::Version;
 use serde_json::{Value, json};

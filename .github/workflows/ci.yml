@@ -379,9 +379,9 @@ jobs:
   # They count instructions under callgrind, so their counts barely move between runs. The label `slower` on the pull
   # request accepts a higher cost: add it and run the failed jobs again.
   #
-  # The time bench races generated paths against hand-rolled axum baselines: `tests/e2e/benches/time.rs`. The roundtrip
+  # The time bench races generated paths against hand-rolled axum baselines: `tests/cost/benches/time.rs`. The roundtrip
   # bench races the generated client against a hand-rolled one, both sending to the same hand-rolled server:
-  # `tests/e2e/benches/roundtrip.rs`. Each bench builds in release, so a pull request runs it only when it changes what
+  # `tests/cost/benches/roundtrip.rs`. Each bench builds in release, so a pull request runs it only when it changes what
   # that bench measures, `Cargo.toml` or `Cargo.lock`.
   benches:
     if: github.event.pull_request.draft != true
@@ -409,20 +409,16 @@ jobs:
             run: cargo bench -p cargo-honig --bench scaling --locked
           # The code that the generator writes, run on bodies that grow: decoding, and a request over a connection.
           - bench: scaling-e2e
-            paths: honig src tests/e2e tests/cost tests/bench-support :!honig/tests :!src/tests :!src/tests.rs :!tests/e2e/tests
+            paths: honig src tests/e2e/src tests/cost tests/bench-support :!honig/tests :!src/tests :!src/tests.rs
             valgrind: true
-            run: cargo bench -p e2e --bench scaling --locked
-          # The time and the peak heap of each kind of request, and the time of a streamed event, one build for all.
+            run: cargo bench -p cost --bench scaling --locked
+          # The time and the peak heap of each kind of request, the time of a roundtrip and of a streamed event, one build
+          # for all.
           - bench: time
-            paths: honig/src src/emit tests/e2e tests/cost tests/bench-support
+            paths: honig/src src/emit tests/e2e/src tests/cost tests/bench-support
             valgrind: false
             rustflags: -C target-cpu=x86-64-v3 -C target-feature=+pclmulqdq
-            run: cargo bench -p e2e --bench time --bench memory --bench latency --locked
-          - bench: roundtrip
-            paths: honig/src src/emit tests/e2e tests/cost tests/bench-support
-            valgrind: false
-            rustflags: -C target-cpu=x86-64-v3 -C target-feature=+pclmulqdq
-            run: cargo bench -p e2e --bench roundtrip --locked
+            run: cargo bench -p cost --bench time --bench roundtrip --bench memory --bench latency --locked --no-fail-fast
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

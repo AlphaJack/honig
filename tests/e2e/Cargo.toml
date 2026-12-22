@@ -49,7 +49,7 @@ axum = ["dep:axum"]
 
 [dev-dependencies]
 bench-support = { path = "../bench-support" }
-# `tests/allocations.rs` and the benches: the cost of each kind of request.
+# `tests/allocations.rs`: the cost of each kind of request.
 cost = { path = "../cost" }
 # `tests/v32_catalog` serves and calls the catalog of the example.
 shop = { path = "../../examples/shop" }
@@ -81,10 +81,7 @@ lambda_http = { version = "1.3.2", default-features = false, features = ["apigw_
 tokio = { version = "1", features = ["macros", "net", "rt-multi-thread", "sync", "test-util"] }
 axum = { version = "0.8", default-features = false, features = ["http1", "tokio", "json", "form", "multipart"] }
 futures-util = { version = "0.3", default-features = false }
-# The hand-rolled baselines that the allocation and time benches compare the generated paths with.
-quick-xml = { version = "0.42", features = ["serialize"] }
-regex = "1"
-base64 = "0.23"
+# `tests/public/oauth.rs` reads the form of a token request.
 serde_urlencoded = "0.7"
 # `tests/v32_catalog/observability.rs`: spans exported through OpenTelemetry carry a trace across a request.
 tracing = "0.1"
@@ -95,23 +92,3 @@ opentelemetry_sdk = { version = "0.33", default-features = false, features = ["t
 honig = { version = "=0.0.8", path = "../../honig", features = ["tracing-opentelemetry"] }
 # The JWT test: tokens signed with Ed25519, and the key pair of the test made at run time.
 aws-lc-rs = "1"
-
-[[bench]]
-name = "time"
-harness = false
-
-[[bench]]
-name = "roundtrip"
-harness = false
-
-[[bench]]
-name = "memory"
-harness = false
-
-[[bench]]
-name = "latency"
-harness = false
-
-[[bench]]
-name = "scaling"
-harness = false
