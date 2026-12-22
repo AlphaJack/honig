@@ -56,6 +56,12 @@ struct Order {
     line: Vec<Line>,
 }
 
+/// A form with an object in one field, which travels as JSON.
+#[derive(Serialize, Deserialize)]
+struct Cart {
+    order: Order,
+}
+
 static LINE: XmlNode = XmlNode {
     name: "line",
     namespace: "",
@@ -570,6 +576,13 @@ pub(crate) const PATHS: &[Path] = &[
         prepare: |size| {
             let body = built(__private::form_encode(&fields(size)));
             (body.len(), on(body, |b| __private::form_decode::<Value, _>(None, b)))
+        },
+    },
+    Path {
+        name: "form_decode_json",
+        prepare: |size| {
+            let body = built(__private::form_encode(&Cart { order: order(size) }));
+            (body.len(), on(body, |b| __private::form_decode::<Cart, _>(None, b)))
         },
     },
     Path { name: "form_encode", prepare: |size| (size, on(fields(size), __private::form_encode)) },

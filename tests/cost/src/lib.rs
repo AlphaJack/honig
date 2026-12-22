@@ -242,19 +242,19 @@ pub fn paths(size: usize) -> Vec<Path> {
         Path {
             content_type: SCAN_TYPE,
             body: scan_body(size),
-            ..path("multipart_b64", "POST", "/mp/scans", "*/*", ([0.9, 0.9, 0.9, 0.9], [1.4, 1.4, 1.45, 1.25]))
+            ..path("multipart_b64", "POST", "/mp/scans", "*/*", ([0.7, 0.7, 0.7, 0.75], [1.4, 1.4, 1.45, 1.25]))
         },
         Path {
             content_type: SCAN_TYPE,
             body: order_form(size),
             // A value per part: the baseline streams each part and keeps two lists.
             max_peak: 2.8,
-            ..path("multipart_fields", "POST", "/mp/orders", "*/*", ([0.55, 0.35, 0.25, 0.2], [0.95, 0.6, 0.45, 0.45]))
+            ..path("multipart_fields", "POST", "/mp/orders", "*/*", ([0.45, 0.2, 0.1, 0.05], [0.95, 0.6, 0.45, 0.45]))
         },
         Path {
             content_type: SCAN_TYPE,
             body: quote_form(size),
-            ..path("multipart_json", "POST", "/mp/quotes", "*/*", ([0.65, 0.8, 0.95, 1.0], [1.3, 1.6, 1.75, 1.75]))
+            ..path("multipart_json", "POST", "/mp/quotes", "*/*", ([0.6, 0.8, 0.95, 1.0], [1.3, 1.6, 1.75, 1.75]))
         },
         streamed("download", "/dl/exports/x", "application/zip", ([0.9, 0.9, 0.9, 1.0], [2.05, 2.05, 1.95, 1.3])),
         path("query_array", "GET", SECTIONS, "*/*", ([0.82, 0.82, 0.82, 0.82], [1.9, 1.9, 1.9, 1.9])),
@@ -301,7 +301,7 @@ pub fn paths(size: usize) -> Vec<Path> {
                 "POST",
                 "/val/customers/addresses",
                 "*/*",
-                ([1.15, 1.15, 1.15, 1.15], [1.9, 1.9, 1.9, 1.9]),
+                ([1.0, 1.0, 1.0, 1.0], [1.9, 1.9, 1.9, 1.9]),
             )
         },
         Path {

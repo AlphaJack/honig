@@ -355,7 +355,7 @@ fn part_of<'p>(part: &'p Part<'_>, depth: usize) -> Result<PartValue<'p>, String
     let mark = || raw_mark(&part.data, part.filename.as_deref(), Some(part_type).filter(|t| !t.is_empty()));
     Ok(match text {
         Some(_) if json => PartValue::Json { text: &part.data, whole: false, explain: false },
-        Some(text) => PartValue::Text(text),
+        Some(text) => PartValue::Text(Cow::Borrowed(text)),
         #[cfg(feature = "xml")]
         None if is_xml_media(part_type) => PartValue::Xml { text: &part.data, mark: mark() },
         None => PartValue::Value(Value::String(mark())),
