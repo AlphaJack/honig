@@ -65,14 +65,15 @@ pub fn not_one_of(allowed: &[&str]) -> crate::BuildError {
     crate::BuildError::value(Keyword::Enum, format!("is not one of {}", allowed.join(", ")))
 }
 
-/// Records a violation.
+/// Records a violation. A trial asks only whether there is one: its location is left out.
 pub fn violation(
     out: &mut Vec<Violation>,
     location: &InstanceLocation<'_>,
     keyword: Keyword,
     message: impl Into<String>,
 ) {
-    out.push(Violation::new(location.to_string(), keyword, message));
+    let location = if crate::tagged::in_trial() { String::new() } else { location.to_string() };
+    out.push(Violation::new(location, keyword, message));
 }
 
 /// Records that the value at `location` did not decode: `prefix`, then the error `e`, with the keyword that `e` breaks.

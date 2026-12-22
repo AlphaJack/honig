@@ -12,6 +12,20 @@ use crate::raw_value::RAW_VALUE;
 /// Serde name of a `const` type: [`Convert`] answers it with the text as sent.
 pub(crate) const CONST: &str = concat!(env!("CARGO_PKG_NAME"), "::Const");
 
+/// Serde name of a checked type that buffers its value: a deserializer of wire text answers it through [`newtype`].
+pub(crate) const BUFFERED: &str = concat!(env!("CARGO_PKG_NAME"), "::Buffered");
+
+/// Answers a request for the newtype `name` with `d`, a deserializer of wire text. A checked type that buffers JSON
+/// ([`BUFFERED`]) gets it as `Some`, which JSON never answers: whether `3` is a number or a list of one is for the type
+/// to say, and a buffer has no type.
+pub(crate) fn newtype<'de, D: Deserializer<'de>, V: Visitor<'de>>(
+    d: D,
+    name: &'static str,
+    v: V,
+) -> Result<V::Value, D::Error> {
+    if name == BUFFERED { v.visit_some(d) } else { v.visit_newtype_struct(d) }
+}
+
 /// Decodes a JSON value whose scalars may be strings (paths, queries, headers, forms).
 #[derive(Debug)]
 pub struct Convert(pub Value);
@@ -218,7 +232,7 @@ impl<'de> Deserializer<'de> for Convert {
             | Value::Number(_)
             | Value::String(_)
             | Value::Array(_)
-            | Value::Object(_)) => v.visit_newtype_struct(Self(other)),
+            | Value::Object(_)) => newtype(Self(other), name, v),
         }
     }
 

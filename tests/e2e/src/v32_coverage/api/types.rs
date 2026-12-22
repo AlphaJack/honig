@@ -66,7 +66,7 @@ impl OrderLineBatch {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct PriceRange(pub(super) Vec<serde_json::Value>);
-::honig::checked_deserialize!(PriceRange, Vec < serde_json::Value >, once);
+::honig::checked_deserialize!(PriceRange, Vec < serde_json::Value >, buffered);
 impl PriceRange {
     fn checked(
         value: Vec<serde_json::Value>,
@@ -123,7 +123,7 @@ impl TrackingId {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct ScanImage(pub(super) ::honig::Binary);
-::honig::checked_deserialize!(ScanImage, ::honig::Binary, once);
+::honig::checked_deserialize!(ScanImage, ::honig::Binary, buffered);
 impl ScanImage {
     fn checked(
         value: ::honig::Binary,
@@ -227,7 +227,7 @@ impl SmallQuantity {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct LooseCounts(pub(super) Vec<serde_json::Value>);
-::honig::checked_deserialize!(LooseCounts, Vec < serde_json::Value >, once);
+::honig::checked_deserialize!(LooseCounts, Vec < serde_json::Value >, buffered);
 impl LooseCounts {
     fn checked(
         value: Vec<serde_json::Value>,
@@ -281,7 +281,7 @@ impl PriceRule {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct LabelTemplate(pub(super) LabelTemplateVariants);
-::honig::checked_deserialize!(LabelTemplate, LabelTemplateVariants, once);
+::honig::checked_deserialize!(LabelTemplate, LabelTemplateVariants, buffered);
 impl LabelTemplate {
     fn checked(
         value: LabelTemplateVariants,
@@ -406,7 +406,7 @@ impl ReceiptId {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct OrderRef(pub(super) ::honig::UuidStr);
-::honig::checked_deserialize!(OrderRef, ::honig::UuidStr, once);
+::honig::checked_deserialize!(OrderRef, ::honig::UuidStr, buffered);
 impl OrderRef {
     fn checked(
         value: ::honig::UuidStr,
@@ -1423,7 +1423,7 @@ impl Default for GiftCard {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct Seal(pub(super) SealProperties);
-::honig::checked_deserialize!(Seal, SealProperties, once);
+::honig::checked_deserialize!(Seal, SealProperties, buffered);
 impl Seal {
     fn checked(
         value: SealProperties,
@@ -1758,7 +1758,7 @@ impl ReceiptDraft {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct Page(pub(super) PageProperties);
-::honig::checked_deserialize!(Page, PageProperties, once);
+::honig::checked_deserialize!(Page, PageProperties, buffered);
 impl Page {
     fn checked(
         value: PageProperties,
@@ -2009,7 +2009,7 @@ impl LabelTags {
 #[serde(transparent)]
 pub struct ShelfSide(pub(super) std::collections::BTreeMap<String, serde_json::Value>);
 ::honig::checked_deserialize!(
-    ShelfSide, std::collections::BTreeMap < String, serde_json::Value >, once
+    ShelfSide, std::collections::BTreeMap < String, serde_json::Value >, buffered
 );
 impl ShelfSide {
     fn checked(
@@ -2052,7 +2052,7 @@ impl ShelfSide {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct TopShelf(pub(super) TopShelfProperties);
-::honig::checked_deserialize!(TopShelf, TopShelfProperties, once);
+::honig::checked_deserialize!(TopShelf, TopShelfProperties, buffered);
 impl TopShelf {
     fn checked(
         value: TopShelfProperties,
@@ -2085,7 +2085,7 @@ impl TopShelf {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct ShortKeys(pub(super) ShortKeysProperties);
-::honig::checked_deserialize!(ShortKeys, ShortKeysProperties, once);
+::honig::checked_deserialize!(ShortKeys, ShortKeysProperties, buffered);
 impl ShortKeys {
     fn checked(
         value: ShortKeysProperties,
@@ -2114,7 +2114,7 @@ impl ShortKeys {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct Bin(pub(super) BinVariants);
-::honig::checked_deserialize!(Bin, BinVariants, once);
+::honig::checked_deserialize!(Bin, BinVariants, buffered);
 impl Bin {
     fn checked(
         value: BinVariants,
@@ -2133,7 +2133,7 @@ impl Bin {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct BinTags(pub(super) BinTagsVariants);
-::honig::checked_deserialize!(BinTags, BinTagsVariants, once);
+::honig::checked_deserialize!(BinTags, BinTagsVariants, buffered);
 impl BinTags {
     fn checked(
         value: BinTagsVariants,
@@ -2173,7 +2173,7 @@ impl BinTags {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct OrderTag(pub(super) OrderTagVariants);
-::honig::checked_deserialize!(OrderTag, OrderTagVariants, once);
+::honig::checked_deserialize!(OrderTag, OrderTagVariants, buffered);
 impl OrderTag {
     fn checked(
         value: OrderTagVariants,
@@ -2352,7 +2352,7 @@ impl Crate {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct Pallet(pub(super) PalletVariants);
-::honig::checked_deserialize!(Pallet, PalletVariants, once);
+::honig::checked_deserialize!(Pallet, PalletVariants, buffered);
 impl Pallet {
     fn checked(
         value: PalletVariants,
@@ -4743,7 +4743,7 @@ pub type Pixels = i64;
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct Crop(pub(super) CropVariants);
-::honig::checked_deserialize!(Crop, CropVariants, once);
+::honig::checked_deserialize!(Crop, CropVariants, buffered);
 impl Crop {
     fn checked(
         value: CropVariants,
@@ -5086,7 +5086,7 @@ impl Quantity {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct Pack(pub(super) PackVariants);
-::honig::checked_deserialize!(Pack, PackVariants, once);
+::honig::checked_deserialize!(Pack, PackVariants, buffered);
 impl Pack {
     fn checked(
         value: PackVariants,
@@ -5149,7 +5149,7 @@ impl Tin {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct Checkout(pub(super) CheckoutProperties);
-::honig::checked_deserialize!(Checkout, CheckoutProperties, once);
+::honig::checked_deserialize!(Checkout, CheckoutProperties, buffered);
 impl Checkout {
     fn checked(
         value: CheckoutProperties,
@@ -5212,7 +5212,7 @@ impl Swatch {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct Gift(pub(super) GiftProperties);
-::honig::checked_deserialize!(Gift, GiftProperties, once);
+::honig::checked_deserialize!(Gift, GiftProperties, buffered);
 impl Gift {
     fn checked(
         value: GiftProperties,
@@ -5251,7 +5251,7 @@ impl BundleBase {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct Bundle(pub(super) BundleProperties);
-::honig::checked_deserialize!(Bundle, BundleProperties, once);
+::honig::checked_deserialize!(Bundle, BundleProperties, buffered);
 impl Bundle {
     fn checked(
         value: BundleProperties,
@@ -5305,7 +5305,7 @@ impl Shelf {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct Engraving(pub(super) EngravingProperties);
-::honig::checked_deserialize!(Engraving, EngravingProperties, once);
+::honig::checked_deserialize!(Engraving, EngravingProperties, buffered);
 impl Engraving {
     fn checked(
         value: EngravingProperties,
@@ -5342,7 +5342,7 @@ impl Engraving {
 #[derive(Debug, Clone, PartialEq, serde::Serialize)]
 #[serde(transparent)]
 pub struct Dimension(pub(super) DimensionProperties);
-::honig::checked_deserialize!(Dimension, DimensionProperties, once);
+::honig::checked_deserialize!(Dimension, DimensionProperties, buffered);
 impl Dimension {
     fn checked(
         value: DimensionProperties,
@@ -5419,7 +5419,7 @@ impl Tagging {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct Build(pub(super) BuildVariants);
-::honig::checked_deserialize!(Build, BuildVariants, once);
+::honig::checked_deserialize!(Build, BuildVariants, buffered);
 impl Build {
     fn checked(
         value: BuildVariants,
@@ -5697,7 +5697,7 @@ impl OfferB {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct Offer(pub(super) OfferVariants);
-::honig::checked_deserialize!(Offer, OfferVariants, once);
+::honig::checked_deserialize!(Offer, OfferVariants, buffered);
 impl Offer {
     fn checked(
         value: OfferVariants,
@@ -5734,7 +5734,7 @@ impl Basket {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct Lockbox(pub(super) LockboxProperties);
-::honig::checked_deserialize!(Lockbox, LockboxProperties, once);
+::honig::checked_deserialize!(Lockbox, LockboxProperties, buffered);
 impl Lockbox {
     fn checked(
         value: LockboxProperties,
@@ -5815,7 +5815,7 @@ impl Paged {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct Wallet(pub(super) WalletProperties);
-::honig::checked_deserialize!(Wallet, WalletProperties, once);
+::honig::checked_deserialize!(Wallet, WalletProperties, buffered);
 impl Wallet {
     fn checked(
         value: WalletProperties,
@@ -5843,7 +5843,7 @@ impl Wallet {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct Ordered(pub(super) OrderedProperties);
-::honig::checked_deserialize!(Ordered, OrderedProperties, once);
+::honig::checked_deserialize!(Ordered, OrderedProperties, buffered);
 impl Ordered {
     fn checked(
         value: OrderedProperties,
@@ -5880,7 +5880,7 @@ impl Ordered {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct Sealed(pub(super) SealedProperties);
-::honig::checked_deserialize!(Sealed, SealedProperties, once);
+::honig::checked_deserialize!(Sealed, SealedProperties, buffered);
 impl Sealed {
     fn checked(
         value: SealedProperties,
@@ -5908,7 +5908,7 @@ impl Sealed {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct Scores(pub(super) ScoresProperties);
-::honig::checked_deserialize!(Scores, ScoresProperties, once);
+::honig::checked_deserialize!(Scores, ScoresProperties, buffered);
 impl Scores {
     fn checked(
         value: ScoresProperties,
@@ -5992,7 +5992,7 @@ impl Allowed {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct Wrapped(pub(super) WrappedVariants);
-::honig::checked_deserialize!(Wrapped, WrappedVariants, once);
+::honig::checked_deserialize!(Wrapped, WrappedVariants, buffered);
 impl Wrapped {
     fn checked(
         value: WrappedVariants,
@@ -6333,7 +6333,7 @@ impl From<CandlesObject2> for Candles {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct Calculation(pub(super) CalculationVariants);
-::honig::checked_deserialize!(Calculation, CalculationVariants, once);
+::honig::checked_deserialize!(Calculation, CalculationVariants, buffered);
 impl Calculation {
     fn checked(
         value: CalculationVariants,
@@ -6369,7 +6369,7 @@ impl From<CalculationCountOrCount> for Calculation {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct Fulfillment(pub(super) FulfillmentVariants);
-::honig::checked_deserialize!(Fulfillment, FulfillmentVariants, once);
+::honig::checked_deserialize!(Fulfillment, FulfillmentVariants, buffered);
 impl Fulfillment {
     fn checked(
         value: FulfillmentVariants,
@@ -6571,7 +6571,7 @@ impl ProductCodesItem {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct OrderLineBatch2(pub(super) OrderLineBatch2Variants);
-::honig::checked_deserialize!(OrderLineBatch2, OrderLineBatch2Variants, once);
+::honig::checked_deserialize!(OrderLineBatch2, OrderLineBatch2Variants, buffered);
 impl OrderLineBatch2 {
     fn checked(
         value: OrderLineBatch2Variants,
@@ -6724,7 +6724,7 @@ pub type ProductLot = CandleLot;
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct ProductAttrs(pub(super) ProductAttrsProperties);
-::honig::checked_deserialize!(ProductAttrs, ProductAttrsProperties, once);
+::honig::checked_deserialize!(ProductAttrs, ProductAttrsProperties, buffered);
 impl ProductAttrs {
     fn checked(
         value: ProductAttrsProperties,
@@ -6889,7 +6889,7 @@ impl TryFrom<String> for CandleLot {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct CandleAttrs(pub(super) AttrsProperties);
-::honig::checked_deserialize!(CandleAttrs, AttrsProperties, once);
+::honig::checked_deserialize!(CandleAttrs, AttrsProperties, buffered);
 impl CandleAttrs {
     fn checked(
         value: AttrsProperties,
@@ -7103,7 +7103,7 @@ impl TextNoteKind {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct ShelvesItem(pub(super) ShelvesItemVariants);
-::honig::checked_deserialize!(ShelvesItem, ShelvesItemVariants, once);
+::honig::checked_deserialize!(ShelvesItem, ShelvesItemVariants, buffered);
 impl ShelvesItem {
     fn checked(
         value: ShelvesItemVariants,
@@ -7930,7 +7930,7 @@ impl ParcelSized {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct ParcelPlain(pub(super) ParcelPlainProperties);
-::honig::checked_deserialize!(ParcelPlain, ParcelPlainProperties, once);
+::honig::checked_deserialize!(ParcelPlain, ParcelPlainProperties, buffered);
 impl ParcelPlain {
     fn checked(
         value: ParcelPlainProperties,
@@ -7954,7 +7954,7 @@ impl ParcelPlain {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct UntypedPatterns(pub(super) UntypedPatternsVariants);
-::honig::checked_deserialize!(UntypedPatterns, UntypedPatternsVariants, once);
+::honig::checked_deserialize!(UntypedPatterns, UntypedPatternsVariants, buffered);
 impl UntypedPatterns {
     fn checked(
         value: UntypedPatternsVariants,
@@ -8026,7 +8026,9 @@ impl UntypedPatternsObject {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct UntypedShapeContains(pub(super) UntypedShapeContainsVariants);
-::honig::checked_deserialize!(UntypedShapeContains, UntypedShapeContainsVariants, once);
+::honig::checked_deserialize!(
+    UntypedShapeContains, UntypedShapeContainsVariants, buffered
+);
 impl UntypedShapeContains {
     fn checked(
         value: UntypedShapeContainsVariants,
@@ -8137,7 +8139,9 @@ impl TryFrom<UntypedShapeDependsObjectProperties> for UntypedShapeDependsObject 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct UntypedShapeRequired(pub(super) UntypedShapeRequiredVariants);
-::honig::checked_deserialize!(UntypedShapeRequired, UntypedShapeRequiredVariants, once);
+::honig::checked_deserialize!(
+    UntypedShapeRequired, UntypedShapeRequiredVariants, buffered
+);
 impl UntypedShapeRequired {
     fn checked(
         value: UntypedShapeRequiredVariants,
@@ -8174,7 +8178,9 @@ impl UntypedShapeRequiredObject {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct UntypedShapeMinItems(pub(super) UntypedShapeMinItemsVariants);
-::honig::checked_deserialize!(UntypedShapeMinItems, UntypedShapeMinItemsVariants, once);
+::honig::checked_deserialize!(
+    UntypedShapeMinItems, UntypedShapeMinItemsVariants, buffered
+);
 impl UntypedShapeMinItems {
     fn checked(
         value: UntypedShapeMinItemsVariants,
@@ -8213,7 +8219,7 @@ impl UntypedShapeMinItems {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct UntypedList(pub(super) UntypedListVariants);
-::honig::checked_deserialize!(UntypedList, UntypedListVariants, once);
+::honig::checked_deserialize!(UntypedList, UntypedListVariants, buffered);
 impl UntypedList {
     fn checked(
         value: UntypedListVariants,
@@ -8240,7 +8246,7 @@ impl UntypedList {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct UntypedPair(pub(super) UntypedPairVariants);
-::honig::checked_deserialize!(UntypedPair, UntypedPairVariants, once);
+::honig::checked_deserialize!(UntypedPair, UntypedPairVariants, buffered);
 impl UntypedPair {
     fn checked(
         value: UntypedPairVariants,
@@ -8263,7 +8269,7 @@ impl UntypedPair {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct UntypedMap(pub(super) UntypedMapVariants);
-::honig::checked_deserialize!(UntypedMap, UntypedMapVariants, once);
+::honig::checked_deserialize!(UntypedMap, UntypedMapVariants, buffered);
 impl UntypedMap {
     fn checked(
         value: UntypedMapVariants,
@@ -8291,7 +8297,7 @@ impl UntypedMap {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct UntypedNamed(pub(super) UntypedNamedVariants);
-::honig::checked_deserialize!(UntypedNamed, UntypedNamedVariants, once);
+::honig::checked_deserialize!(UntypedNamed, UntypedNamedVariants, buffered);
 impl UntypedNamed {
     fn checked(
         value: UntypedNamedVariants,
@@ -8390,7 +8396,7 @@ pub type MixedList = MixedList2;
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct MixedList2(pub(super) MixedList2Variants);
-::honig::checked_deserialize!(MixedList2, MixedList2Variants, once);
+::honig::checked_deserialize!(MixedList2, MixedList2Variants, buffered);
 impl MixedList2 {
     fn checked(
         value: MixedList2Variants,
@@ -9710,7 +9716,7 @@ impl BinCommonB {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct BinTagsCommon(pub(super) BinTagsCommonVariants);
-::honig::checked_deserialize!(BinTagsCommon, BinTagsCommonVariants, once);
+::honig::checked_deserialize!(BinTagsCommon, BinTagsCommonVariants, buffered);
 impl BinTagsCommon {
     fn checked(
         value: BinTagsCommonVariants,
@@ -9782,7 +9788,7 @@ impl BinTagsCommonObject {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct OrderTagCommon(pub(super) OrderTagCommonVariants);
-::honig::checked_deserialize!(OrderTagCommon, OrderTagCommonVariants, once);
+::honig::checked_deserialize!(OrderTagCommon, OrderTagCommonVariants, buffered);
 impl OrderTagCommon {
     fn checked(
         value: OrderTagCommonVariants,
@@ -9895,7 +9901,7 @@ pub struct EngravingDependentSchemasText(
     pub(super) EngravingDependentSchemasTextVariants,
 );
 ::honig::checked_deserialize!(
-    EngravingDependentSchemasText, EngravingDependentSchemasTextVariants, once
+    EngravingDependentSchemasText, EngravingDependentSchemasTextVariants, buffered
 );
 impl EngravingDependentSchemasText {
     fn checked(
@@ -10210,7 +10216,9 @@ impl TryFrom<String> for CouponCodeNot {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct UntypedConditionalIf(pub(super) UntypedConditionalIfVariants);
-::honig::checked_deserialize!(UntypedConditionalIf, UntypedConditionalIfVariants, once);
+::honig::checked_deserialize!(
+    UntypedConditionalIf, UntypedConditionalIfVariants, buffered
+);
 impl UntypedConditionalIf {
     fn checked(
         value: UntypedConditionalIfVariants,
@@ -12792,7 +12800,7 @@ impl TryFrom<LineQuantity> for LineQuantityChecked {
 #[serde(transparent)]
 pub struct SwatchColors(pub(super) std::collections::BTreeMap<String, String>);
 ::honig::checked_deserialize!(
-    SwatchColors, std::collections::BTreeMap < String, String >, once
+    SwatchColors, std::collections::BTreeMap < String, String >, buffered
 );
 impl SwatchColors {
     fn checked(
@@ -12823,7 +12831,7 @@ impl SwatchColors {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct ShelfSlots(pub(super) Vec<serde_json::Value>);
-::honig::checked_deserialize!(ShelfSlots, Vec < serde_json::Value >, once);
+::honig::checked_deserialize!(ShelfSlots, Vec < serde_json::Value >, buffered);
 impl ShelfSlots {
     fn checked(
         value: Vec<serde_json::Value>,
@@ -12885,7 +12893,7 @@ impl CouponCode {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct PairingPair(pub(super) Vec<serde_json::Value>);
-::honig::checked_deserialize!(PairingPair, Vec < serde_json::Value >, once);
+::honig::checked_deserialize!(PairingPair, Vec < serde_json::Value >, buffered);
 impl PairingPair {
     fn checked(
         value: Vec<serde_json::Value>,
@@ -13044,7 +13052,7 @@ impl TryFrom<serde_json::Value> for UntypedEmail {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct UntypedContains(pub(super) serde_json::Value);
-::honig::checked_deserialize!(UntypedContains, serde_json::Value, once);
+::honig::checked_deserialize!(UntypedContains, serde_json::Value, buffered);
 impl UntypedContains {
     fn checked(
         value: serde_json::Value,
@@ -13113,7 +13121,7 @@ impl UntypedPatternsChecked {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct UntypedNames(pub(super) serde_json::Value);
-::honig::checked_deserialize!(UntypedNames, serde_json::Value, once);
+::honig::checked_deserialize!(UntypedNames, serde_json::Value, buffered);
 impl UntypedNames {
     fn checked(
         value: serde_json::Value,
@@ -13143,7 +13151,7 @@ impl UntypedNames {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct UntypedDepends(pub(super) serde_json::Value);
-::honig::checked_deserialize!(UntypedDepends, serde_json::Value, once);
+::honig::checked_deserialize!(UntypedDepends, serde_json::Value, buffered);
 impl UntypedDepends {
     fn checked(
         value: serde_json::Value,
@@ -13168,7 +13176,7 @@ impl UntypedDepends {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct UntypedConditional(pub(super) serde_json::Value);
-::honig::checked_deserialize!(UntypedConditional, serde_json::Value, once);
+::honig::checked_deserialize!(UntypedConditional, serde_json::Value, buffered);
 impl UntypedConditional {
     fn checked(
         value: serde_json::Value,
@@ -13400,7 +13408,7 @@ impl UntypedCodeChecked {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct BadgedTags(pub(super) Vec<String>);
-::honig::checked_deserialize!(BadgedTags, Vec < String >, once);
+::honig::checked_deserialize!(BadgedTags, Vec < String >, buffered);
 impl BadgedTags {
     fn checked(
         value: Vec<String>,
@@ -13439,7 +13447,7 @@ impl BadgedTags {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct BasketList(pub(super) Vec<serde_json::Value>);
-::honig::checked_deserialize!(BasketList, Vec < serde_json::Value >, once);
+::honig::checked_deserialize!(BasketList, Vec < serde_json::Value >, buffered);
 impl BasketList {
     fn checked(
         value: Vec<serde_json::Value>,
@@ -13508,7 +13516,7 @@ impl MixedListChecked {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct MixedBagChecked(pub(super) MixedBag);
-::honig::checked_deserialize!(MixedBagChecked, MixedBag, once);
+::honig::checked_deserialize!(MixedBagChecked, MixedBag, buffered);
 impl MixedBagChecked {
     fn checked(
         value: MixedBag,
@@ -13542,7 +13550,7 @@ pub struct AllowedObjects(
     pub(super) std::collections::BTreeMap<String, serde_json::Value>,
 );
 ::honig::checked_deserialize!(
-    AllowedObjects, std::collections::BTreeMap < String, serde_json::Value >, once
+    AllowedObjects, std::collections::BTreeMap < String, serde_json::Value >, buffered
 );
 impl AllowedObjects {
     fn checked(
@@ -13591,7 +13599,7 @@ impl AllowedObjects {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct AllowedMixedChecked(pub(super) serde_json::Value);
-::honig::checked_deserialize!(AllowedMixedChecked, serde_json::Value, once);
+::honig::checked_deserialize!(AllowedMixedChecked, serde_json::Value, buffered);
 impl AllowedMixedChecked {
     fn checked(
         value: serde_json::Value,
@@ -13636,7 +13644,7 @@ impl AllowedMixedChecked {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct AllowedNulls(pub(super) ());
-::honig::checked_deserialize!(AllowedNulls, (), once);
+::honig::checked_deserialize!(AllowedNulls, (), buffered);
 impl AllowedNulls {
     fn checked(value: (), json: &Content<'_>) -> Result<Self, ::honig::BuildError> {
         collect_violations(|out| {
@@ -13713,7 +13721,7 @@ pub type ProductPoint = CandlePoint;
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct CandleTags(pub(super) Vec<String>);
-::honig::checked_deserialize!(CandleTags, Vec < String >, once);
+::honig::checked_deserialize!(CandleTags, Vec < String >, buffered);
 impl CandleTags {
     fn checked(
         value: Vec<String>,
@@ -13753,7 +13761,7 @@ impl CandleTags {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct CandlePoint(pub(super) Vec<serde_json::Value>);
-::honig::checked_deserialize!(CandlePoint, Vec < serde_json::Value >, once);
+::honig::checked_deserialize!(CandlePoint, Vec < serde_json::Value >, buffered);
 impl CandlePoint {
     fn checked(
         value: Vec<serde_json::Value>,
@@ -13806,7 +13814,7 @@ impl TryFrom<[u8; 3]> for TextNoteRgb {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct CrateArray(pub(super) Vec<serde_json::Value>);
-::honig::checked_deserialize!(CrateArray, Vec < serde_json::Value >, once);
+::honig::checked_deserialize!(CrateArray, Vec < serde_json::Value >, buffered);
 impl CrateArray {
     fn checked(
         value: Vec<serde_json::Value>,
@@ -13856,7 +13864,7 @@ pub type ProductRequestPoint = CandlePoint;
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct CrateAnyOf0(pub(super) Vec<serde_json::Value>);
-::honig::checked_deserialize!(CrateAnyOf0, Vec < serde_json::Value >, once);
+::honig::checked_deserialize!(CrateAnyOf0, Vec < serde_json::Value >, buffered);
 impl CrateAnyOf0 {
     fn checked(
         value: Vec<serde_json::Value>,
@@ -14000,7 +14008,7 @@ impl TryFrom<serde_json::Value> for TextNoteIf {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct ShortKeysPropertyNames(pub(super) serde_json::Value);
-::honig::checked_deserialize!(ShortKeysPropertyNames, serde_json::Value, once);
+::honig::checked_deserialize!(ShortKeysPropertyNames, serde_json::Value, buffered);
 impl ShortKeysPropertyNames {
     fn checked(
         value: serde_json::Value,
@@ -14095,7 +14103,7 @@ impl OrderTagCommonChecked {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct PalletCommon(pub(super) serde_json::Value);
-::honig::checked_deserialize!(PalletCommon, serde_json::Value, once);
+::honig::checked_deserialize!(PalletCommon, serde_json::Value, buffered);
 impl PalletCommon {
     fn checked(
         value: serde_json::Value,
@@ -14339,7 +14347,7 @@ impl TryFrom<std::collections::BTreeMap<String, serde_json::Value>> for OfferCom
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct BasketListIf(pub(super) Vec<serde_json::Value>);
-::honig::checked_deserialize!(BasketListIf, Vec < serde_json::Value >, once);
+::honig::checked_deserialize!(BasketListIf, Vec < serde_json::Value >, buffered);
 impl BasketListIf {
     fn checked(
         value: Vec<serde_json::Value>,
@@ -14370,7 +14378,7 @@ impl BasketListIf {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct BasketListThenIf(pub(super) Vec<serde_json::Value>);
-::honig::checked_deserialize!(BasketListThenIf, Vec < serde_json::Value >, once);
+::honig::checked_deserialize!(BasketListThenIf, Vec < serde_json::Value >, buffered);
 impl BasketListThenIf {
     fn checked(
         value: Vec<serde_json::Value>,

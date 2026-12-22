@@ -669,8 +669,8 @@ impl<'de> Deserializer<'de> for List<'_> {
         v.visit_some(self)
     }
 
-    fn deserialize_newtype_struct<V: Visitor<'de>>(self, _: &'static str, v: V) -> Result<V::Value, ConvertError> {
-        v.visit_newtype_struct(self)
+    fn deserialize_newtype_struct<V: Visitor<'de>>(self, name: &'static str, v: V) -> Result<V::Value, ConvertError> {
+        crate::convert::newtype(self, name, v)
     }
 
     deserialize_through!(

@@ -8,7 +8,7 @@ pub type Point = (f64, f64, String);
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct Open(pub(super) Vec<serde_json::Value>);
-::honig::checked_deserialize!(Open, Vec < serde_json::Value >, once);
+::honig::checked_deserialize!(Open, Vec < serde_json::Value >, buffered);
 impl Open {
     fn checked(
         value: Vec<serde_json::Value>,

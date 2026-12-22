@@ -116,7 +116,7 @@ impl Van {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct Vehicle(pub(super) VehicleVariants);
-::honig::checked_deserialize!(Vehicle, VehicleVariants, once);
+::honig::checked_deserialize!(Vehicle, VehicleVariants, buffered);
 impl Vehicle {
     fn checked(
         value: VehicleVariants,

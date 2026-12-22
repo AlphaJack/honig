@@ -371,8 +371,9 @@ macro_rules! checked_text {
 }
 
 /// `Deserialize` of a checked type of `$base`: the value decodes as its base, then its checks run. With `read $h`, the
-/// base decodes the text of its library formats checked through `$h`. With `once`, the JSON value is read once: the
-/// value decodes from it and the checks use it, with the members that the base does not declare.
+/// base decodes the text of its library formats checked through `$h`. With `once` or `buffered`, the JSON value is read
+/// once ([`read_once`](crate::tagged::read_once), [`read_buffered`](crate::tagged::read_buffered)): the value decodes
+/// from it and the checks use it, with the members that the base does not declare.
 #[doc(hidden)]
 #[macro_export]
 macro_rules! checked_deserialize {
@@ -393,9 +394,15 @@ macro_rules! checked_deserialize {
         }
     };
     ($n:ident, $base:ty, once) => {
+        $crate::checked_deserialize!($n, $base, read_once);
+    };
+    ($n:ident, $base:ty, buffered) => {
+        $crate::checked_deserialize!($n, $base, read_buffered);
+    };
+    ($n:ident, $base:ty, $read:ident) => {
         impl<'de> ::serde::Deserialize<'de> for $n {
             fn deserialize<D: ::serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-                let (value, json) = $crate::__private::read_once::<_, $base>(d)?;
+                let (value, json) = $crate::__private::$read::<_, $base>(d)?;
                 match json {
                     Some(json) => Self::checked(value, &json),
                     None => Self::try_from(value),

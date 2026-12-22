@@ -87,7 +87,7 @@ impl<'de> serde::Deserialize<'de> for Status {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct Delivery(pub(super) DeliveryVariants);
-::honig::checked_deserialize!(Delivery, DeliveryVariants, once);
+::honig::checked_deserialize!(Delivery, DeliveryVariants, buffered);
 impl Delivery {
     fn checked(
         value: DeliveryVariants,
@@ -211,7 +211,7 @@ pub enum StatusRequest {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct DeliveryRequest(pub(super) DeliveryRequestVariants);
-::honig::checked_deserialize!(DeliveryRequest, DeliveryRequestVariants, once);
+::honig::checked_deserialize!(DeliveryRequest, DeliveryRequestVariants, buffered);
 impl DeliveryRequest {
     fn checked(
         value: DeliveryRequestVariants,

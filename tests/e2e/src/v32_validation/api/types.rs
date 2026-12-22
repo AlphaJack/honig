@@ -589,7 +589,7 @@ impl XmlShape for Wallet {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct Token(pub(super) ::honig::Binary);
-::honig::checked_deserialize!(Token, ::honig::Binary, once);
+::honig::checked_deserialize!(Token, ::honig::Binary, buffered);
 impl Token {
     fn checked(
         value: ::honig::Binary,
@@ -617,7 +617,7 @@ impl Token {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct Tagged(pub(super) TaggedVariants);
-::honig::checked_deserialize!(Tagged, TaggedVariants, once);
+::honig::checked_deserialize!(Tagged, TaggedVariants, buffered);
 impl Tagged {
     fn checked(
         value: TaggedVariants,
@@ -658,7 +658,7 @@ impl Tagged {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct Implied(pub(super) ImpliedVariants);
-::honig::checked_deserialize!(Implied, ImpliedVariants, once);
+::honig::checked_deserialize!(Implied, ImpliedVariants, buffered);
 impl Implied {
     fn checked(
         value: ImpliedVariants,
@@ -712,7 +712,7 @@ impl Implied {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct Reach(pub(super) ReachVariants);
-::honig::checked_deserialize!(Reach, ReachVariants, once);
+::honig::checked_deserialize!(Reach, ReachVariants, buffered);
 impl Reach {
     fn checked(
         value: ReachVariants,
@@ -1012,7 +1012,7 @@ impl XmlShape for Degenerate {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct Kinded(pub(super) KindedProperties);
-::honig::checked_deserialize!(Kinded, KindedProperties, once);
+::honig::checked_deserialize!(Kinded, KindedProperties, buffered);
 impl Kinded {
     fn checked(
         value: KindedProperties,
@@ -1033,7 +1033,7 @@ impl Kinded {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct TwoElses(pub(super) TwoElsesProperties);
-::honig::checked_deserialize!(TwoElses, TwoElsesProperties, once);
+::honig::checked_deserialize!(TwoElses, TwoElsesProperties, buffered);
 impl TwoElses {
     fn checked(
         value: TwoElsesProperties,
@@ -1965,7 +1965,7 @@ impl XmlShape for Loose {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct Voucher(pub(super) VoucherProperties);
-::honig::checked_deserialize!(Voucher, VoucherProperties, once);
+::honig::checked_deserialize!(Voucher, VoucherProperties, buffered);
 impl Voucher {
     fn checked(
         value: VoucherProperties,
@@ -4316,7 +4316,7 @@ pub struct ShipmentInternationalParcelsContains(
     pub(super) ShipmentInternationalParcelsContainsVariants,
 );
 ::honig::checked_deserialize!(
-    ShipmentInternationalParcelsContains, ShipmentInternationalParcelsContainsVariants, once
+    ShipmentInternationalParcelsContains, ShipmentInternationalParcelsContainsVariants, buffered
 );
 impl ShipmentInternationalParcelsContains {
     fn checked(
@@ -4388,7 +4388,7 @@ impl ShipmentInternationalParcelsContainsObjectFragile {
 #[serde(transparent)]
 pub struct ShipmentInternationalNot(pub(super) ShipmentInternationalNotVariants);
 ::honig::checked_deserialize!(
-    ShipmentInternationalNot, ShipmentInternationalNotVariants, once
+    ShipmentInternationalNot, ShipmentInternationalNotVariants, buffered
 );
 impl ShipmentInternationalNot {
     fn checked(
@@ -4415,7 +4415,7 @@ pub use NotObjectCustoms as ShipmentInternationalNotObjectCustoms;
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct ShipmentElseNot(pub(super) ShipmentElseNotVariants);
-::honig::checked_deserialize!(ShipmentElseNot, ShipmentElseNotVariants, once);
+::honig::checked_deserialize!(ShipmentElseNot, ShipmentElseNotVariants, buffered);
 impl ShipmentElseNot {
     fn checked(
         value: ShipmentElseNotVariants,
@@ -4441,7 +4441,7 @@ pub use NotObjectCustoms as ShipmentElseNotObjectCustoms;
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct ShipmentNot(pub(super) NotVariants);
-::honig::checked_deserialize!(ShipmentNot, NotVariants, once);
+::honig::checked_deserialize!(ShipmentNot, NotVariants, buffered);
 impl ShipmentNot {
     fn checked(
         value: NotVariants,
@@ -5518,7 +5518,7 @@ impl TryFrom<Vec<String>> for OrderLineTags {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct BadgeHolders(pub(super) Vec<String>);
-::honig::checked_deserialize!(BadgeHolders, Vec < String >, once);
+::honig::checked_deserialize!(BadgeHolders, Vec < String >, buffered);
 impl BadgeHolders {
     fn checked(
         value: Vec<String>,
@@ -5670,7 +5670,7 @@ pub struct ShipmentInternationalParcels(
     pub(super) Vec<ShipmentInternationalParcelsItem>,
 );
 ::honig::checked_deserialize!(
-    ShipmentInternationalParcels, Vec < ShipmentInternationalParcelsItem >, once
+    ShipmentInternationalParcels, Vec < ShipmentInternationalParcelsItem >, buffered
 );
 impl ShipmentInternationalParcels {
     fn checked(
@@ -5774,7 +5774,7 @@ impl TryFrom<serde_json::Value> for ShipmentElseRating {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct ShipmentElseParcels(pub(super) Vec<ParcelsItem>);
-::honig::checked_deserialize!(ShipmentElseParcels, Vec < ParcelsItem >, once);
+::honig::checked_deserialize!(ShipmentElseParcels, Vec < ParcelsItem >, buffered);
 impl ShipmentElseParcels {
     fn checked(
         value: Vec<ParcelsItem>,

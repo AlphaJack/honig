@@ -17,6 +17,8 @@ pub(crate) struct Space<'a> {
     pub libs: &'a FormatLibs,
     /// Which definitions contain a float somewhere by `TypeId`.
     floats: Vec<bool>,
+    /// Which definitions [`Space::reads_text`] by `TypeId`.
+    texts: Vec<bool>,
     /// The JSON kind of each definition by `TypeId`.
     kinds: Vec<JsonKind>,
     /// The rough size of each definition by `TypeId` ([`Space::approx_size`]).
@@ -60,10 +62,16 @@ impl<'a> Space<'a> {
     /// Creates the view of the emitter on `types` for a crate with `libs`.
     pub(crate) fn new(types: &'a TypeSpace, libs: &'a FormatLibs) -> Self {
         let floats = reaching(types, |d| d.rust_type.is_some() || def_types(&d.kind).iter().any(|t| float_here(t)));
+        let texts = reaching(types, |d| {
+            d.rust_type.is_some()
+                || matches!(d.kind, Kind::Checked(_))
+                || def_types(&d.kind).iter().any(|t| decimal_here(t))
+        });
         Self {
             types,
             libs,
             floats,
+            texts,
             kinds: types.kinds(),
             sizes: def_sizes(types),
             cyclic: on_cycle(&types.defs),
@@ -146,6 +154,12 @@ impl<'a> Space<'a> {
         reaches(ty, float_here, &self.floats)
     }
 
+    /// Does `ty` decode from the text of its value and not from a buffer? A `Decimal` or your own type (`x-rust-type`)
+    /// may keep a number as written. A checked type would copy its part of the buffer, once per level of nesting.
+    pub(crate) fn reads_text(&self, ty: &Ty) -> bool {
+        reaches(ty, decimal_here, &self.texts)
+    }
+
     /// Returns [`TypeSpace::kind_of`] with each definition's kind found once.
     pub(crate) fn kind_of(&self, ty: &Ty) -> JsonKind {
         if let Ty::Named(id) = ty {
@@ -202,6 +216,10 @@ fn reaching(space: &TypeSpace, own: impl Fn(&crate::ir::types::TypeDef) -> bool)
 /// Returns whether `ty` contains a float itself. Named types that it refers to do not count.
 fn float_here(ty: &Ty) -> bool {
     matches!(ty, Ty::Leaf(Leaf::F32 | Leaf::F64)) || ty.children().iter().any(float_here)
+}
+
+fn decimal_here(ty: &Ty) -> bool {
+    matches!(ty, Ty::Leaf(Leaf::Decimal | Leaf::Decimal128)) || ty.children().iter().any(decimal_here)
 }
 
 /// The size of a pointer, and of a variant that is boxed.

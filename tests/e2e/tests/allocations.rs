@@ -6,6 +6,7 @@
 //! same paths.
 
 use bench_support::to_f64;
+use honig::__private::json_decode;
 use honig::Body;
 use honig::ByteStream;
 use honig::Bytes;
@@ -123,6 +124,19 @@ fn a_collected_body_is_copied_at_most_once() {
     assert!(known <= size_kib + 2 * chunk_kib, "a known length: {known} KiB for {size_kib} KiB");
     assert!(unknown * 10 <= size_kib * 16 + chunk_kib * 10, "no second copy: {unknown} KiB for {size_kib} KiB");
     assert!(one <= chunk_kib, "one chunk is not copied: {one} KiB for {chunk_kib} KiB");
+}
+
+/// `contains` tries each parcel and only asks whether it matches: one that does not costs no error text.
+#[test]
+fn a_parcel_that_does_not_match_contains_writes_no_error() {
+    const PARCELS: usize = 1000;
+    let body = format!(r#"[{{"fragile":true}}{}]"#, r#",{"fragile":false}"#.repeat(PARCELS - 1));
+    let mark = bench_support::counting::start();
+    let parcels: e2e::v32_validation::api::types::ShipmentElseParcels =
+        json_decode(Some(200), body.as_bytes()).unwrap();
+    let (allocations, _) = mark.stop();
+    assert_eq!(serde_json::to_string(&parcels).unwrap(), body);
+    assert!(allocations <= 4 * PARCELS as u64 + 10, "{allocations} allocations for {PARCELS} parcels");
 }
 
 /// A download whose `Content-Length` the server states is collected into one buffer of that size: the reqwest

@@ -2,7 +2,7 @@
 
 use std::cell::Cell;
 
-use proc_macro2::TokenStream;
+use proc_macro2::{Ident, TokenStream};
 use quote::quote;
 
 use super::defaults;
@@ -49,7 +49,7 @@ impl Base {
 
 /// Returns the checks of the checked type `n` of `base`, which an earlier type `first` with the same base and keywords
 /// runs. With `json` the checks also see the value as JSON.
-fn checked_alias(n: &proc_macro2::Ident, first: &proc_macro2::Ident, base: &TokenStream, json: bool) -> TokenStream {
+fn checked_alias(n: &Ident, first: &Ident, base: &TokenStream, json: bool) -> TokenStream {
     if json {
         return quote! {
             impl #n {
@@ -73,7 +73,7 @@ fn checked_alias(n: &proc_macro2::Ident, first: &proc_macro2::Ident, base: &Toke
 /// Returns `new` for a checked integer whose only limits are its bounds: a `const fn` that returns `None` for a value
 /// outside them, as `NonZeroU8::new` does. `None` when another keyword also limits the value, or a bound is negative
 /// for an unsigned base.
-fn literal_constructor(n: &proc_macro2::Ident, base: &TokenStream, ty: &Ty, c: &Constraints) -> Option<TokenStream> {
+fn literal_constructor(n: &Ident, base: &TokenStream, ty: &Ty, c: &Constraints) -> Option<TokenStream> {
     use crate::emit::rust::checks::{Bound, Within, integer_bound, integer_range};
     let mut rest = c.clone();
     let bounds = [
@@ -134,7 +134,7 @@ fn literal_constructor(n: &proc_macro2::Ident, base: &TokenStream, ty: &Ty, c: &
 
 /// Returns `from_static` of the string type `n` checked by its length alone ([`defaults::length_only`]): a constant can
 /// hold one.
-fn str_literal_constructor(n: &proc_macro2::Ident, c: &Constraints) -> TokenStream {
+fn str_literal_constructor(n: &Ident, c: &Constraints) -> TokenStream {
     // Every length is `0` or more: a `u64` compared with `>= 0` is a warning in the crate of the user.
     let tests: Vec<TokenStream> = match (c.min_length.filter(|&m| m > 0), c.max_length) {
         (Some(min), Some(max)) if min == max => vec![quote!(n == #min)],
@@ -158,6 +158,18 @@ fn str_literal_constructor(n: &proc_macro2::Ident, c: &Constraints) -> TokenStre
                 #body
             }
         }
+    }
+}
+
+/// Returns the `Deserialize` of the checked type `n` of `ty`, written `base`: the base decodes the text of its library
+/// formats checked, as a field of it would. Otherwise checks that use the value as `json` see it buffered once: as its
+/// text when the base decodes from that.
+fn decoding(space: &Space<'_>, n: &Ident, base: &TokenStream, ty: &Ty, json: bool) -> TokenStream {
+    match holds(space, ty) {
+        Some(h) => quote!(::honig::checked_deserialize!(#n, #base, read #h);),
+        None if json && space.reads_text(ty) => quote!(::honig::checked_deserialize!(#n, #base, once);),
+        None if json => quote!(::honig::checked_deserialize!(#n, #base, buffered);),
+        None => quote!(::honig::checked_deserialize!(#n, #base);),
     }
 }
 
@@ -214,15 +226,7 @@ pub(super) fn checked_type(
             });
             let checks = if added { quote!(if !matches!(value, #base::Other(_)) { #checks }) } else { checks };
             let eq = (!has_float(space, &Ty::Named(id))).then(|| quote!(Eq,));
-            // The base decodes the text of its library formats checked, as a field of it would. Otherwise JSON text is
-            // parsed once when the checks use it as JSON.
-            let de = match holds(space, &c.base) {
-                Some(h) => quote!(::honig::checked_deserialize!(#n, #base, read #h);),
-                None if json.get() => {
-                    quote!(::honig::checked_deserialize!(#n, #base, once);)
-                }
-                None => quote!(::honig::checked_deserialize!(#n, #base);),
-            };
+            let de = decoding(space, &n, &base, &c.base, json.get());
             (checks, quote!(PartialEq, #eq), Some(de))
         }
     };
@@ -263,7 +267,7 @@ pub(super) fn checked_type(
 
 /// Returns the impls of the checked type `n` over `base`, neither text nor a number, and `From` of each branch of `c`
 /// that converts into it without its check ([`unchecked_branches`]).
-fn other_impls(space: &Space<'_>, c: &Checked, n: &proc_macro2::Ident, base: &TokenStream) -> TokenStream {
+fn other_impls(space: &Space<'_>, c: &Checked, n: &Ident, base: &TokenStream) -> TokenStream {
     let conversions = unchecked_branches(space, c).into_iter().map(|(variant, branch)| {
         quote! {
             impl From<#branch> for #n {
@@ -280,7 +284,7 @@ fn other_impls(space: &Space<'_>, c: &Checked, n: &proc_macro2::Ident, base: &To
 /// holds when the union's only keyword is the `oneOf` of its branches, beside `type: object`, and every other branch
 /// requires a property that the branch's struct has no field for and no map of other properties to carry: its value
 /// then matches its own branch alone.
-fn unchecked_branches(space: &Space<'_>, c: &Checked) -> Vec<(proc_macro2::Ident, TokenStream)> {
+fn unchecked_branches(space: &Space<'_>, c: &Checked) -> Vec<(Ident, TokenStream)> {
     let types = space.types;
     let Ty::Named(inner) = &c.base else { return vec![] };
     let Kind::Union(union) = &types.get(*inner).kind else { return vec![] };
@@ -331,12 +335,7 @@ fn unchecked_branches(space: &Space<'_>, c: &Checked) -> Vec<(proc_macro2::Ident
 
 /// Returns `TryFrom` and `Deserialize` of the checked text `n` through `checked_text!`: `first` checks for it, or else
 /// its own `check_text` runs `checks`.
-fn checked_text(
-    n: &proc_macro2::Ident,
-    base: &TokenStream,
-    first: Option<proc_macro2::Ident>,
-    checks: &TokenStream,
-) -> TokenStream {
+fn checked_text(n: &Ident, base: &TokenStream, first: Option<Ident>, checks: &TokenStream) -> TokenStream {
     let own = first.is_none().then(|| {
         quote! {
             impl #n {
@@ -363,7 +362,7 @@ fn text_checks(space: &Space<'_>, c: &Checked, path: &TokenStream) -> Option<Tok
 /// Returns `TryFrom<base>` of the checked type `n`: it runs `subschemas` and `checks` on the value. Checks that look
 /// into the value as JSON use one buffer of it, written out once.
 fn checked_try_from(
-    n: &proc_macro2::Ident,
+    n: &Ident,
     base: &TokenStream,
     subschemas: Option<&TokenStream>,
     checks: &TokenStream,

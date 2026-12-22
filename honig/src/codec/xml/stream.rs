@@ -330,7 +330,7 @@ impl<'de> Deserializer<'de> for Element<'_, '_> {
     fn deserialize_newtype_struct<V: Visitor<'de>>(self, name: &'static str, v: V) -> Result<V::Value> {
         match self.role {
             Role::Text { object } => XmlDe(self.leaf(object)?).deserialize_newtype_struct(name, v),
-            Role::Shaped(_) | Role::Wrapper(_) => v.visit_newtype_struct(self),
+            Role::Shaped(_) | Role::Wrapper(_) => crate::convert::newtype(self, name, v),
         }
     }
 
