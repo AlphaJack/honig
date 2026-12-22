@@ -65,6 +65,7 @@ pub enum Operation {
     TraceProduct,
     LookupOrders,
     SelectOrders,
+    FilterOrders,
     Search,
     SearchJars,
     ExportOrders,
@@ -4957,6 +4958,197 @@ pub mod select_orders {
                 path: from_param(
                     decode_querystring(raw_query, "/query/path", QueryMedia::AsIs)?,
                     "/query/path",
+                )?,
+            })
+        }
+    }
+    impl EncodeResponse for Response {
+        fn encode_response(
+            self,
+            _: usize,
+        ) -> Result<::honig::Response, ::honig::ClientError> {
+            let Self::NoContent = &self;
+            Ok(new_response(http::StatusCode::NO_CONTENT))
+        }
+    }
+}
+pub mod filter_orders {
+    use ::honig::__private::{
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
+        QueryMedia, apply_auth, decode_querystring, encode_querystring, from_json_param,
+        new_request, new_response, response_parts, to_value, unexpected_status,
+    };
+    use ::honig::http;
+    use super::super::types;
+    pub const NAME: &str = "filter_orders";
+    pub const METHOD: &str = "GET";
+    pub const PATH: &str = "/orders/filter";
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct Params {
+        pub filter: types::FilterOrdersFilter,
+    }
+    pub mod builders {
+        use ::honig::__private::set_value;
+        use super::types;
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<Filter = ::honig::Unset> {
+            filter: Option<types::FilterOrdersFilter>,
+            __state: ::core::marker::PhantomData<(Filter,)>,
+        }
+        impl Params {
+            pub const fn new() -> Self {
+                Self {
+                    filter: None,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Default for Params {
+            fn default() -> Self {
+                Self::new()
+            }
+        }
+        impl super::Params {
+            pub fn builder() -> Params {
+                Params::new()
+            }
+        }
+        impl<Filter> Params<Filter> {
+            fn with_state<FilterNext>(self) -> Params<FilterNext> {
+                Params {
+                    filter: self.filter,
+                    __state: ::core::marker::PhantomData,
+                }
+            }
+        }
+        impl Params<::honig::Unset> {
+            pub fn filter(
+                mut self,
+                value: impl Into<types::FilterOrdersFilter>,
+            ) -> Params<::honig::Set<types::FilterOrdersFilter>> {
+                self.filter = Some(value.into());
+                self.with_state()
+            }
+        }
+        impl Params<::honig::Set<types::FilterOrdersFilter>> {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    filter: set_value(self.filter),
+                }
+            }
+        }
+    }
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// Filtered.
+        NoContent,
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::NoContent => f.write_str("status 204 (NoContent)"),
+            }
+        }
+    }
+    impl std::error::Error for Response {}
+    pub type ErrorResponse = std::convert::Infallible;
+    impl Response {
+        #[must_use]
+        pub fn into_result(self) -> Result<(), ErrorResponse> {
+            match self {
+                Self::NoContent => Ok(()),
+            }
+        }
+    }
+    pub enum Security<A: super::Schemes> {
+        Anonymous,
+        Bearer(A::Bearer),
+        ApiKeyAndOauth2 { api_key: A::ApiKey, oauth2: A::Oauth2 },
+    }
+    impl<A: super::Schemes> Clone for Security<A> {
+        fn clone(&self) -> Self {
+            match self {
+                Self::Anonymous => Self::Anonymous,
+                Self::Bearer(v0) => Self::Bearer(v0.clone()),
+                Self::ApiKeyAndOauth2 { api_key, oauth2 } => {
+                    Self::ApiKeyAndOauth2 {
+                        api_key: api_key.clone(),
+                        oauth2: oauth2.clone(),
+                    }
+                }
+            }
+        }
+    }
+    impl<A: super::Schemes> std::fmt::Debug for Security<A> {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.write_str(
+                match self {
+                    Self::Anonymous => "Anonymous",
+                    Self::Bearer(..) => "Bearer",
+                    Self::ApiKeyAndOauth2 { .. } => "ApiKeyAndOauth2",
+                },
+            )
+        }
+    }
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
+    ::honig::built_arg!(types::FilterOrdersFilter);
+    pub fn encode_request<'p>(
+        base_url: &str,
+        p: impl IntoArg<'p, Params>,
+        credentials: &impl ClientCredentials,
+    ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
+        let p = IntoArg::into_arg(p);
+        let mut path = String::from(base_url);
+        path.push_str("/orders/filter");
+        let mut query: Vec<String> = Vec::new();
+        encode_querystring(&mut query, &to_value(&p.filter)?, QueryMedia::Json);
+        let mut req = new_request("GET", path, query)?;
+        apply_auth(
+            &mut req,
+            credentials.values(),
+            super::SECURITY_0,
+            credentials.with(),
+        )?;
+        Ok(req.map(|body| body.into_parts().0))
+    }
+    pub fn decode_response(
+        resp: http::Response<::honig::Bytes>,
+    ) -> Result<Response, ::honig::ClientError> {
+        let (head, body, _) = response_parts(resp);
+        if head.status == http::StatusCode::NO_CONTENT {
+            Ok(Response::NoContent)
+        } else {
+            unexpected_status(head, body)
+        }
+    }
+    #[must_use]
+    pub fn security<A: super::Schemes>(
+        passed: Option<::honig::SecurityRequirement<super::SchemeValue<A>>>,
+    ) -> Option<Security<A>> {
+        let Some(passed) = passed else { return Some(Security::Anonymous) };
+        let mut values = passed.values.into_iter();
+        match passed.alternative {
+            1 => Some(Security::Bearer(values.next()?.bearer()?)),
+            2 => {
+                Some(Security::ApiKeyAndOauth2 {
+                    api_key: values.next()?.api_key()?,
+                    oauth2: values.next()?.oauth2()?,
+                })
+            }
+            _ => None,
+        }
+    }
+    impl DecodeRequest for Params {
+        fn decode_request(
+            incoming: DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let DecoderInput { raw_query, .. } = incoming;
+            Ok(Self {
+                filter: from_json_param(
+                    decode_querystring(raw_query, "/query/filter", QueryMedia::Json)?,
+                    "/query/filter",
                 )?,
             })
         }

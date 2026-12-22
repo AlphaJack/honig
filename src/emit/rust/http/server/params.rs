@@ -248,11 +248,12 @@ pub(crate) fn server_params(
             return quote!(#n: #decode #checked?,);
         }
         let raw = spread_object(space, op, p, param_source(p, &vars, &s, &shape, &explode, &wire, &at, &body_expr));
-        let from = if p.content == Some(MediaKind::Json) && p.location != Location::QueryString {
-            quote!(::honig::__private::from_json_param)
-        } else {
-            quote!(::honig::__private::from_param)
-        };
+        // A query string of any structured media type travels as JSON (`query_media`).
+        let json = p.content == Some(MediaKind::Json)
+            || p.location == Location::QueryString
+                && !matches!(p.content, Some(MediaKind::Form | MediaKind::Text | MediaKind::Bytes));
+        let from =
+            if json { quote!(::honig::__private::from_json_param) } else { quote!(::honig::__private::from_param) };
         let n = snake_ident(&p.name);
         // An absent parameter with a `default` decodes as that default. One that allocates is built only then.
         let raw = match &p.default {

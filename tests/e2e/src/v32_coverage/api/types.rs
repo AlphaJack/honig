@@ -9019,6 +9019,30 @@ impl PutProductOk {
 ::honig::object! {
     #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct FilterOrdersFilter {
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "not_null"
+        )]
+        pub status: Option<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "not_null"
+        )]
+        pub lines: Option<Vec<i64>>,
+    }
+}
+impl FilterOrdersFilter {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self { status: None, lines: None }
+    }
+}
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
+    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct SearchQ {
         #[serde(
             default,
@@ -77029,6 +77053,49 @@ pub mod builders {
                 bundle_of: self
                     .bundle_of
                     .map_or(::honig::Nullable::Absent, ::honig::Nullable::Value),
+            }
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct FilterOrdersFilter {
+        status: Option<String>,
+        lines: Option<Vec<i64>>,
+        __state: ::core::marker::PhantomData<()>,
+    }
+    impl FilterOrdersFilter {
+        pub const fn new() -> Self {
+            Self {
+                status: None,
+                lines: None,
+                __state: ::core::marker::PhantomData,
+            }
+        }
+    }
+    impl Default for FilterOrdersFilter {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+    impl super::FilterOrdersFilter {
+        pub fn builder() -> FilterOrdersFilter {
+            FilterOrdersFilter::new()
+        }
+    }
+    impl FilterOrdersFilter {
+        pub fn status(mut self, value: impl Into<String>) -> Self {
+            self.status = Some(value.into());
+            self
+        }
+        pub fn lines(mut self, value: impl Into<Vec<i64>>) -> Self {
+            self.lines = Some(value.into());
+            self
+        }
+        #[must_use]
+        pub fn build(self) -> super::FilterOrdersFilter {
+            super::FilterOrdersFilter {
+                status: self.status,
+                lines: self.lines,
             }
         }
     }

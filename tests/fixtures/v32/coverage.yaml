@@ -229,6 +229,19 @@ paths:
         - {name: path, in: querystring, content: {application/jsonpath: {schema: {type: string}}}}
       responses:
         "204": {description: Selected.}
+  # A JSON query string: its values are JSON, percent-encoded whole.
+  /orders/filter:
+    get:
+      operationId: filterOrders
+      parameters:
+        - name: filter
+          in: querystring
+          required: true
+          content:
+            application/json:
+              schema: {type: object, properties: {status: {type: string}, lines: {type: array, items: {type: integer}}}}
+      responses:
+        "204": {description: Filtered.}
   /search:
     get:
       operationId: search

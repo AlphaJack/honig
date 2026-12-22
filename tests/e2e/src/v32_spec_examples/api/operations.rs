@@ -619,7 +619,7 @@ pub mod querystring_form {
 pub mod querystring_json {
     use ::honig::__private::{
         ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
-        QueryMedia, apply_auth, decode_querystring, encode_querystring, from_param,
+        QueryMedia, apply_auth, decode_querystring, encode_querystring, from_json_param,
         new_request, new_response, response_parts, to_value, unexpected_status,
     };
     use ::honig::http;
@@ -734,7 +734,7 @@ pub mod querystring_json {
         ) -> Result<Self, ::honig::Rejection> {
             let DecoderInput { raw_query, .. } = incoming;
             Ok(Self {
-                json: from_param(
+                json: from_json_param(
                     decode_querystring(raw_query, "/query/json", QueryMedia::Json)?,
                     "/query/json",
                 )?,

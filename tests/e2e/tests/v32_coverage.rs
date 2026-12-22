@@ -356,6 +356,14 @@ impl api::Api for Products {
         Ok(ops::select_orders::Response::NoContent)
     }
 
+    async fn filter_orders(
+        &self,
+        req: ops::filter_orders::Request<Self>,
+    ) -> Result<ops::filter_orders::Response, api::ApiError> {
+        self.keep(&req.params);
+        Ok(ops::filter_orders::Response::NoContent)
+    }
+
     async fn get_product(
         &self,
         req: ops::get_product::Request<Self>,
@@ -795,6 +803,22 @@ async fn a_query_string_of_another_media_type_arrives_as_sent() {
     let got = served(&products).select_orders(sent.clone()).await;
     assert_eq!(got.ok(), Some(ops::select_orders::Response::NoContent));
     assert_eq!(products.last(), Some(sent));
+}
+
+/// A JSON query string decodes as a JSON body does: a string is no integer, and one value is no list.
+#[tokio::test]
+async fn a_json_query_string_decodes_as_json() {
+    let products = Arc::new(Products::default());
+    let filter = types::FilterOrdersFilter::builder().status("open & paid").lines(vec![1, 2]).build();
+    let sent = ops::filter_orders::Params::builder().filter(filter).build();
+    let got = served(&products).filter_orders(sent.clone()).await;
+    assert_eq!(got.ok(), Some(ops::filter_orders::Response::NoContent));
+    assert_eq!(products.last(), Some(sent));
+    let service = api::Server::new(Arc::clone(&products)).into_service();
+    for filter in ["%7B%22lines%22:%5B%221%22%5D%7D", "%7B%22lines%22:1%7D", "%7B"] {
+        let req = new_request("GET", "/orders/filter".to_owned(), vec![filter.to_owned()]).unwrap();
+        assert_eq!(service.handle(req).await.status(), StatusCode::BAD_REQUEST, "{filter}");
+    }
 }
 
 /// A declared `HEAD` operation answers for itself: its empty body says nothing of the `GET`, so it sends no
