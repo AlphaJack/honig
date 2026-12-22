@@ -1,8 +1,8 @@
-//! How many allocations encoding a list parameter takes. A global allocator counts them. So the number is exact and
+//! How many allocations encoding a list parameter or a text body takes. A global allocator counts them. So the number is exact and
 //! the same on every machine. It is its own test binary because the allocator is process-wide.
 
 use bench_support::counting::{self, Counting};
-use honig::__private::{Serialization, Style, encode_path, encode_query};
+use honig::__private::{Serialization, Style, encode_path, encode_query, text_encode_as};
 
 #[global_allocator]
 static ALLOC: Counting = Counting;
@@ -26,4 +26,10 @@ fn a_list_is_written_into_one_string() {
     println!("8 items: path {path} allocations, query {query}");
     // The `Value` of the list with a string per item, then the text, which grows a few times.
     assert!(path <= 13 && query <= 15, "8 items: path {path} allocations, query {query}");
+}
+
+#[test]
+fn a_text_body_is_copied_once() {
+    let text = allocations(|| drop(text_encode_as("gold").unwrap()));
+    assert_eq!(text, 1);
 }
