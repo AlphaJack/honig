@@ -866,6 +866,27 @@ mod tests {
         }
     }
 
+    #[cfg(feature = "base64")]
+    #[test]
+    fn multipart_without_parts_is_empty() {
+        for text in ["--b--", "--b--\r\n", "preamble\r\n--b--\r\nepilogue"] {
+            let items = read(ItemStream::<i32>::multipart(Some(200), body(text), "multipart/mixed; boundary=b"));
+            assert!(items.is_empty(), "{text:?}: {items:?}");
+        }
+    }
+
+    /// A part without a delimiter after it may be cut short: it is no item.
+    #[cfg(feature = "base64")]
+    #[test]
+    fn multipart_that_breaks_off_ends_after_one_error() {
+        for text in ["", "--b\r\n\r\n1", "--b\r\n\r\n1\r\n--b\r\n", "--b\r\n\r\n1\r\n--b\r\n\r\n2"] {
+            let items = read(ItemStream::<i32>::multipart(Some(200), body(text), "multipart/mixed; boundary=b"));
+            let (last, whole) = items.split_last().unwrap();
+            assert!(matches!(last, Err(crate::ClientError::Decode { .. })), "{text:?}: {last:?}");
+            assert!(whole.iter().all(|item| matches!(item, Ok(1))), "{text:?}: {whole:?}");
+        }
+    }
+
     /// Parts that arrive a byte at a time, after delimiter lines with transport padding (RFC 2046 section 5.1.1),
     /// decode as the whole body does.
     #[cfg(feature = "base64")]
