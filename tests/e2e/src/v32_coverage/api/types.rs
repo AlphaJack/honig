@@ -6447,6 +6447,39 @@ impl From<CalculationCountOrCount> for Calculation {
         Self(CalculationVariants::CountOrCount(branch))
     }
 }
+pub type Stamps = Vec<StampsItem>;
+pub type StampSheets = Vec<Vec<StampSheetsItemItem>>;
+pub type StampsByLot = std::collections::BTreeMap<String, StampsByLotValue>;
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct MergedStamps(pub(super) Vec<MergedStampsItem>);
+::honig::checked_deserialize!(MergedStamps, Vec < MergedStampsItem >);
+impl TryFrom<Vec<MergedStampsItem>> for MergedStamps {
+    type Error = ::honig::BuildError;
+    fn try_from(value: Vec<MergedStampsItem>) -> Result<Self, ::honig::BuildError> {
+        collect_violations(|out| {
+                let base = &InstanceLocation::Root;
+                for (index, v) in value.iter().enumerate() {
+                    let json = to_value(v).unwrap_or_default();
+                    let json = &Content::of(&json);
+                    if let Content::Str(text) = json {
+                        let text: &str = text;
+                        let n = text.chars().count();
+                        check_len(
+                            out,
+                            &InstanceLocation::Index(base, index),
+                            n,
+                            None,
+                            Some(4),
+                            Counted::Characters,
+                        );
+                    }
+                }
+            })
+            .map(|()| Self(value))
+    }
+}
+::honig::checked_impls!(MergedStamps, Vec < MergedStampsItem >);
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct Fulfillment(pub(super) FulfillmentVariants);
@@ -8818,6 +8851,77 @@ pub enum CalculationMaxOrMinOperator {
     Min,
 }
 ::honig::str_enum_impls!(CalculationMaxOrMinOperator { Max => "max", Min => "min" });
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct StampsItem(pub(super) ::honig::Binary);
+::honig::checked_deserialize!(StampsItem, ::honig::Binary, buffered);
+impl StampsItem {
+    fn checked(
+        value: ::honig::Binary,
+        json: &Content<'_>,
+    ) -> Result<Self, ::honig::BuildError> {
+        collect_violations(|out| {
+                if let Content::Str(text) = json {
+                    let text: &str = text;
+                    let n = text.chars().count();
+                    check_len(
+                        out,
+                        &InstanceLocation::Root,
+                        n,
+                        None,
+                        Some(4),
+                        Counted::Characters,
+                    );
+                }
+            })
+            .map(|()| Self(value))
+    }
+}
+::honig::checked_json!(StampsItem, ::honig::Binary);
+::honig::checked_impls!(StampsItem, ::honig::Binary);
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct StampSheetsItemItem(pub(super) ::honig::Binary);
+::honig::checked_deserialize!(StampSheetsItemItem, ::honig::Binary, buffered);
+impl StampSheetsItemItem {
+    fn checked(
+        value: ::honig::Binary,
+        json: &Content<'_>,
+    ) -> Result<Self, ::honig::BuildError> {
+        collect_violations(|out| {
+                if let Content::Str(text) = json {
+                    let text: &str = text;
+                    check_pattern(
+                        out,
+                        &InstanceLocation::Root,
+                        {
+                            static RE: Pattern = Pattern::new("^Y");
+                            &RE
+                        },
+                        text,
+                    );
+                }
+            })
+            .map(|()| Self(value))
+    }
+}
+::honig::checked_json!(StampSheetsItemItem, ::honig::Binary);
+::honig::checked_impls!(StampSheetsItemItem, ::honig::Binary);
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct StampsByLotValue(pub(super) ::honig::Binary);
+::honig::checked_deserialize!(StampsByLotValue, ::honig::Binary, buffered);
+impl StampsByLotValue {
+    fn checked(
+        value: ::honig::Binary,
+        json: &Content<'_>,
+    ) -> Result<Self, ::honig::BuildError> {
+        StampsItem::checked(value, json).map(|v| Self(v.0))
+    }
+}
+::honig::checked_json!(StampsByLotValue, ::honig::Binary);
+::honig::checked_impls!(StampsByLotValue, ::honig::Binary);
+pub type MergedStampsItem = ::honig::Binary;
 ::honig::object! {
     #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]

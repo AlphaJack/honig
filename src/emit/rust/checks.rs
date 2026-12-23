@@ -393,14 +393,14 @@ pub(super) fn checks(
             | Kind::Pending => TokenStream::new(),
         },
         Ty::Leaf(Leaf::Any) => any_checks(c, value, path, false),
-        Ty::Leaf(Leaf::Binary) => binary_checks(c, path, whole),
+        Ty::Leaf(Leaf::Binary) => binary_checks(c, value, path, whole),
         Ty::Leaf(_) | Ty::Tuple(_) => TokenStream::new(),
     }
 }
 
 /// Returns the checks of base64 bytes: they keep no text, so their length and pattern run on the JSON string that they
-/// decode from.
-fn binary_checks(c: &Constraints, path: &TokenStream, whole: Whole<'_>) -> TokenStream {
+/// decode from, or on the one that they write inside a list.
+fn binary_checks(c: &Constraints, value: &TokenStream, path: &TokenStream, whole: Whole<'_>) -> TokenStream {
     let text = Constraints {
         min_length: c.min_length,
         max_length: c.max_length,
@@ -410,10 +410,8 @@ fn binary_checks(c: &Constraints, path: &TokenStream, whole: Whole<'_>) -> Token
     if text == Constraints::default() {
         return TokenStream::new();
     }
-    if let Some(reads) = whole {
-        reads.set(true);
-    }
-    any_checks(&text, &quote!(json), path, true)
+    let (own, checks) = (own_buffer(value, whole), any_checks(&text, &quote!(json), path, true));
+    quote!(#own #checks)
 }
 
 /// Returns the checks of `c` on `json`, a `&serde_json::Value`, at the root.

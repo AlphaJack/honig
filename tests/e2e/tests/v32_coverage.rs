@@ -1211,6 +1211,26 @@ fn a_list_of_checked_items_still_refuses_a_bad_item() {
     assert!(serde_json::from_value::<types::Shelves>(json!([[{"sku": "acacia"}], [{}]])).is_err());
 }
 
+/// The length and pattern of base64 text hold in a list and in a map: on decoding and on building.
+#[test]
+fn base64_text_in_a_list_or_a_map_is_checked() {
+    fn decodes<T: serde::de::DeserializeOwned>(value: serde_json::Value) -> bool {
+        serde_json::from_value::<T>(value).is_ok()
+    }
+    let (abc, abcd, zzz) = ("YWJj", "YWJjZA==", "enp6");
+    assert!(decodes::<types::Stamps>(json!([abc])) && !decodes::<types::Stamps>(json!([abc, abcd])));
+    assert!(decodes::<types::StampSheets>(json!([[abc]])) && !decodes::<types::StampSheets>(json!([[abc], [zzz]])));
+    assert!(decodes::<types::StampsByLot>(json!({"a": abc})) && !decodes::<types::StampsByLot>(json!({"a": abcd})));
+    assert!(decodes::<types::MergedStamps>(json!([abc])) && !decodes::<types::MergedStamps>(json!([abc, abcd])));
+    let bytes = |text: &str| api::Binary::from(text.as_bytes().to_vec());
+    assert!(types::StampsItem::try_from(bytes("abc")).is_ok());
+    assert!(types::StampsItem::try_from(bytes("abcd")).is_err());
+    assert!(types::StampSheetsItemItem::try_from(bytes("zzz")).is_err());
+    assert!(types::StampsByLotValue::try_from(bytes("abcd")).is_err());
+    assert!(types::MergedStamps::try_from(vec![bytes("abc")]).is_ok());
+    assert!(types::MergedStamps::try_from(vec![bytes("abc"), bytes("abcd")]).is_err());
+}
+
 /// An `anyOf` whose object branches one value can match together decodes every branch that accepts the value, and
 /// encodes back every property of each.
 #[test]
