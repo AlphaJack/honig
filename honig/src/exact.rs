@@ -5,7 +5,7 @@
 use std::cmp::Ordering;
 
 /// The base of decimal text.
-const DECIMAL_BASE: u128 = 10;
+pub const DECIMAL_BASE: u128 = 10;
 /// [`DECIMAL_BASE`] as a digit is stored.
 const DIGIT_BASE: u8 = 10;
 

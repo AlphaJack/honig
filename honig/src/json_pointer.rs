@@ -1,5 +1,18 @@
 //! `json-pointer` (RFC 6901) and `relative-json-pointer` (draft-bhutton-relative-json-pointer-00).
 
+use std::borrow::Cow;
+
+/// Returns the reference token of `name`: `~` and `/` as `~0` and `~1`.
+pub(crate) fn escape_token(name: &str) -> String {
+    name.replace('~', "~0").replace('/', "~1")
+}
+
+/// Returns a reference token with its `~1` and `~0` unescaped.
+#[must_use]
+pub fn unescape_token(token: &str) -> Cow<'_, str> {
+    if token.contains('~') { token.replace("~1", "/").replace("~0", "~").into() } else { token.into() }
+}
+
 /// Is `text` empty or `/` and reference tokens in which every `~` is `~0` or `~1`?
 pub(crate) fn is_json_pointer(text: &str) -> bool {
     let bytes = text.as_bytes();
@@ -31,7 +44,8 @@ fn leading_digits(text: &str) -> (&str, &str) {
 }
 
 /// Returns `0` or digits without a leading zero.
-pub(crate) fn non_negative(digits: &str) -> bool {
+#[must_use]
+pub fn non_negative(digits: &str) -> bool {
     digits == "0" || (!digits.is_empty() && !digits.starts_with('0'))
 }
 

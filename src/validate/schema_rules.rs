@@ -1,6 +1,6 @@
 //! Rules for a schema that cannot be what its author meant.
 
-use honig::__private::{RegexError, plain_regex, unicode_regex};
+use honig::__private::{RegexError, is_digits, plain_regex, unicode_regex};
 use serde_json::Value;
 
 use crate::json::{Fields, Keyword, Pointer};
@@ -116,7 +116,7 @@ fn differs(pattern: &str) -> Option<String> {
                 let part = rest.find('}').and_then(|end| rest.get(..=end)).unwrap_or("{");
                 let bounds = part.trim_start_matches('{').trim_end_matches('}');
                 let (min, max) = bounds.split_once(',').unwrap_or((bounds, ""));
-                if !(crate::text::is_digits(min) && (max.is_empty() || crate::text::is_digits(max))) {
+                if !(is_digits(min) && (max.is_empty() || is_digits(max))) {
                     return Some(format!("`{part}` is no quantifier, and without it `{part}` is literal text"));
                 }
             }

@@ -10,7 +10,7 @@ use std::time::Duration;
 use bytes::{Bytes, BytesMut};
 use futures_util::StreamExt;
 
-use super::decoder::{Decoder, Event, Role, Violation};
+use super::decoder::{Decoder, Event, Violation};
 use super::frame::{MASK_LEN, Opcode, encode, encoded_len};
 use super::{CloseCode, CloseFrame};
 #[cfg(feature = "server")]
@@ -18,6 +18,7 @@ use crate::MaybeSend;
 use crate::source::BodySource;
 #[cfg(feature = "server")]
 use crate::source::drive;
+use crate::transport::Role;
 use crate::waker::register;
 use crate::{BoxFuture, ByteStream, ClientError};
 

@@ -5,6 +5,7 @@
 //! channel keeps its servers, its bindings and its messages by direction, whatever its protocol: the module of a
 //! protocol (`ws`) decides what it generates.
 
+use honig::__private::{json_type, media_essence};
 use honig::http::StatusCode;
 use serde_json::{Map, Value, json};
 
@@ -565,7 +566,7 @@ enum Format {
 
 /// Returns the format `format` names, whatever its `+json` or `+yaml` suffix and its parameters.
 fn format_of(format: &str) -> Option<Format> {
-    let essence = format.split(';').next().unwrap_or(format).trim().to_ascii_lowercase();
+    let essence = media_essence(format).to_ascii_lowercase();
     let essence = essence.strip_suffix("+json").or_else(|| essence.strip_suffix("+yaml")).unwrap_or(&essence);
     match essence {
         "application/vnd.aai.asyncapi" | "application/schema" => Some(Format::JsonSchema),
@@ -624,8 +625,8 @@ fn schema_name(key: &str) -> String {
 /// Returns how a payload of the media type `media` is encoded. The payload of a `text/event-stream` message is the
 /// JSON `data` of one event.
 fn kind_of(media: &str) -> Kind {
-    let essence = media.split(';').next().unwrap_or(media).trim().to_ascii_lowercase();
-    if essence == "application/json" || essence.ends_with("+json") || essence == "text/event-stream" {
+    let essence = media_essence(media).to_ascii_lowercase();
+    if json_type(&essence) || essence == "text/event-stream" {
         Kind::Json
     } else if essence.starts_with("text/") {
         Kind::Text

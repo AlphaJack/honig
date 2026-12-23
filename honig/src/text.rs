@@ -113,6 +113,12 @@ pub const fn char_count(s: &str) -> usize {
     n
 }
 
+/// Returns whether `text` is one or more ASCII digits.
+#[must_use]
+pub fn is_digits(text: &str) -> bool {
+    !text.is_empty() && text.bytes().all(|b| b.is_ascii_digit())
+}
+
 /// Returns a body as text.
 ///
 /// # Errors

@@ -3,7 +3,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use honig::__private::pct_decode;
+use honig::__private::{is_digits, non_negative, pct_decode, unescape_token as unescaped};
 use serde_json::{Map, Value};
 
 mod keyword;
@@ -209,7 +209,7 @@ fn push_token(out: &mut String, token: &str) {
 
 /// Unescapes one reference token per RFC 6901.
 pub(crate) fn unescape_token(token: &str) -> String {
-    token.replace("~1", "/").replace("~0", "~")
+    unescaped(token).into_owned()
 }
 
 /// Returns the text of `pointer` with each token percent-decoded and escaped once: two texts of one pointer are equal.
@@ -277,9 +277,10 @@ pub(crate) fn pointer<'a>(root: &'a Value, ptr: &Pointer) -> Option<&'a Value> {
     let ptr = ptr.0.strip_prefix('/')?;
     let mut cur = root;
     for raw in ptr.split('/') {
-        let token = unescape_token(&percent_decode(raw));
+        let decoded = percent_decode(raw);
+        let token = unescaped(&decoded);
         cur = match cur {
-            Value::Object(m) => m.get(&token)?,
+            Value::Object(m) => m.get(token.as_ref())?,
             Value::Array(a) => {
                 let index = array_index(&token)?;
                 a.get(index)?
@@ -292,8 +293,7 @@ pub(crate) fn pointer<'a>(root: &'a Value, ptr: &Pointer) -> Option<&'a Value> {
 
 /// Returns an RFC 6901 array index: `0` or digits without a leading zero. `parse` alone would accept `+1` and `01`.
 fn array_index(token: &str) -> Option<usize> {
-    let digits = !token.is_empty() && token.bytes().all(|b| b.is_ascii_digit());
-    (digits && (token == "0" || !token.starts_with('0'))).then(|| token.parse().ok()).flatten()
+    (is_digits(token) && non_negative(token)).then(|| token.parse().ok()).flatten()
 }
 
 /// Percent-decodes `%XX` escapes of a URI fragment (`#/paths/~1a%7Bb%7D`) as Honig decodes paths and queries. A

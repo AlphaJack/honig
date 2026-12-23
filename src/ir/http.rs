@@ -2,6 +2,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+pub(crate) use honig::__private::Style;
 use honig::http::{Method, StatusCode};
 use serde_json::Value;
 
@@ -64,29 +65,6 @@ impl Location {
     pub(crate) fn same_name(self, a: &str, b: &str) -> bool {
         if self == Self::Header { a.eq_ignore_ascii_case(b) } else { a == b }
     }
-}
-
-/// Parameter encoding style.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Style {
-    /// `simple`: `a,b`.
-    Simple,
-    /// `label`: `.a.b`.
-    Label,
-    /// `matrix`: `;id=a`.
-    Matrix,
-    /// `form`: `id=a,b` or `id=a&id=b`.
-    Form,
-    /// `spaceDelimited`: `id=a%20b`.
-    SpaceDelimited,
-    /// `pipeDelimited`: `id=a|b`.
-    PipeDelimited,
-    /// `deepObject`: `id[key]=value`.
-    DeepObject,
-    /// `cookie` (3.2): RFC 6265 with no percent-encoding.
-    Cookie,
-    /// Swagger 2.0 `collectionFormat: tsv` (kept as `x-collection-format`): `id=a%09b`.
-    TabDelimited,
 }
 
 /// One parameter of an operation.

@@ -110,11 +110,6 @@ pub(crate) fn is_day(year: i64, month: i64, day: i64) -> bool {
     days_in_month(year, month).is_some_and(|days| (1..=days).contains(&day))
 }
 
-/// Returns whether `text` is one or more ASCII digits.
-pub(crate) fn is_digits(text: &str) -> bool {
-    !text.is_empty() && text.bytes().all(|b| b.is_ascii_digit())
-}
-
 /// Days in `month` of `year` (proleptic Gregorian). `None` for a month outside 1 to 12.
 pub(crate) fn days_in_month(year: i64, month: i64) -> Option<i64> {
     if !(1..=YEAR_MONTHS).contains(&month) {

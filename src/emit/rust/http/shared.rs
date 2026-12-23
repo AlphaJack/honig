@@ -145,18 +145,7 @@ pub(crate) fn style(p: &Param) -> TokenStream {
 
 /// Returns Honig's `Style` variant for a parameter style.
 pub(crate) fn style_variant(style: Style) -> TokenStream {
-    let name = match style {
-        Style::Simple => "Simple",
-        Style::Label => "Label",
-        Style::Matrix => "Matrix",
-        Style::Form => "Form",
-        Style::SpaceDelimited => "SpaceDelimited",
-        Style::PipeDelimited => "PipeDelimited",
-        Style::DeepObject => "DeepObject",
-        Style::Cookie => "Cookie",
-        Style::TabDelimited => "TabDelimited",
-    };
-    let s = ident(name);
+    let s = ident(&format!("{style:?}"));
     quote!(::honig::__private::Style::#s)
 }
 

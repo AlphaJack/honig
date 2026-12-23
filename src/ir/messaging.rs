@@ -1,6 +1,7 @@
 //! The channels of AsyncAPI descriptions and the WebSocket connections they open, whatever the version they are
 //! written in.
 
+pub(crate) use honig::__private::Role;
 use honig::http::StatusCode;
 use serde_json::{Map, Value};
 
@@ -203,16 +204,6 @@ pub(crate) struct Reply {
     pub answers: Vec<String>,
     /// The application sends the request and its peer answers. Else the peer asks.
     pub asks: bool,
-}
-
-/// The side of a WebSocket connection an application is. `send` and `receive` are the application's.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub(crate) enum Role {
-    /// It accepts connections.
-    #[default]
-    Server,
-    /// It opens them.
-    Client,
 }
 
 /// A WebSocket connection: the channels at one address.

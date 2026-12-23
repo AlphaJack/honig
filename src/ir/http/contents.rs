@@ -2,6 +2,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use honig::__private::media_essence;
 use serde_json::Value;
 
 use super::encoding::{positional_encoding, property_encoding};
@@ -283,7 +284,7 @@ fn mixed_ty(b: &mut Builder<'_>, media_obj: &Value, mptr: &Pointer, hint: &Name)
 }
 
 fn media_variant(media: &str) -> String {
-    let m = media.split(';').next().unwrap_or(media);
+    let m = media_essence(media);
     match m {
         "*/*" => "Any".into(),
         _ => m.rsplit('/').next().unwrap_or(m).replace(['+', '.', '-', '*'], " "),

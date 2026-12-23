@@ -259,7 +259,7 @@ fn decode_deep(pairs: &Query<'_>, name: &str, at: &str) -> Result<Option<Value>,
             let mut pointer = at.to_owned();
             for k in keys.iter().take(depth) {
                 pointer.push('/');
-                pointer.push_str(&k.replace('~', "~0").replace('/', "~1"));
+                pointer.push_str(&crate::json_pointer::escape_token(k));
             }
             Rejection::invalid(pointer, "is both a value and an object")
         })?;

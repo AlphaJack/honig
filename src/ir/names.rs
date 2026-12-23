@@ -3,6 +3,8 @@
 
 use std::collections::BTreeSet;
 
+use honig::__private::is_digits;
+
 /// A name as words of identifier characters, which may be any script's. It never starts with a character that cannot
 /// start an identifier, and its words contain no `_`. So every target can spell it as an identifier. Each word is lowercase but the first one of a name that starts with one capital before
 /// a capitalized word (`ETag`, `OAuth2`, `IPv4`): that word is `eTag`, one word in snake case and two capitals in
@@ -77,7 +79,7 @@ impl Name {
     /// Returns whether this is `generic` followed by a number (`variant3`).
     #[must_use]
     pub(crate) fn is_numbered(&self, generic: &str) -> bool {
-        matches!(self.0.as_slice(), [w] if w.strip_prefix(generic).is_some_and(crate::text::is_digits))
+        matches!(self.0.as_slice(), [w] if w.strip_prefix(generic).is_some_and(is_digits))
     }
 
     /// Returns whether this name is `word` alone.

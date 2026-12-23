@@ -7,8 +7,9 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use super::capture::{self, member};
-use super::pointer::{pointer, unescape};
+use super::pointer::pointer;
 use super::{CloseCode, CloseFrame, Message};
+use crate::json_pointer::unescape_token;
 use crate::value::member::WithMember;
 
 /// Decodes a JSON message and returns it with its correlation ID: the value at the first pointer of `at` that it has.
@@ -43,7 +44,7 @@ pub fn encode_correlated<T: Serialize>(reply: &T, at: &str, id: Option<Value>) -
     let internal = |e: &dyn std::fmt::Display| CloseFrame::new(CloseCode::INTERNAL_ERROR, e.to_string());
     let text = match (id, member(at)) {
         (Some(id), Some(name)) => {
-            crate::value::json::to_string(&WithMember { value: reply, name: &unescape(name), member: &id })
+            crate::value::json::to_string(&WithMember { value: reply, name: &unescape_token(name), member: &id })
         }
         (Some(id), None) => {
             let mut value = crate::value::json::to_value(reply, false).map_err(|e| internal(&e))?;
@@ -101,7 +102,7 @@ fn set(value: &mut Value, at: &str, id: Value) {
     }
     let Some((parent, key)) = at.rsplit_once('/') else { return };
     if let Some(Value::Object(object)) = value.pointer_mut(parent) {
-        object.insert(unescape(key).into_owned(), id);
+        object.insert(unescape_token(key).into_owned(), id);
     }
 }
 

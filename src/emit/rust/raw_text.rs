@@ -1,6 +1,8 @@
 //! String literals as raw strings. `proc_macro2` writes every string literal with escapes, so a JSON example reads as
 //! `"{\"id\":7}"`. A raw string, `r#"{"id":7}"#`, reads as the text itself.
 
+use honig::__private::HEX;
+
 /// Returns `code` with each string or byte string literal whose text has a `"` or `\` and no control character written
 /// as a raw one, with as few `#` as its text needs. Comments, characters, C strings and raw strings stay as they are.
 pub(crate) fn raw_strings(code: &str) -> String {
@@ -35,9 +37,6 @@ pub(crate) fn raw_strings(code: &str) -> String {
     out.push_str(rest);
     out
 }
-
-/// The base of the digits of a `\u{..}` escape.
-const HEX: u32 = 16;
 
 /// The length of the escaped literal at the start of `from`, its quotes included.
 fn quoted(from: &str) -> usize {
