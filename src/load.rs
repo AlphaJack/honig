@@ -180,7 +180,7 @@ fn apply_overlay(_: &mut Value, _: &Value, file: &Path, diags: &mut Diagnostics)
 /// Validates a document as written. This uses its own `OpenAPI` version and
 /// pointers into it. It does not report what an upgrade would translate.
 ///
-/// Swagger 2.0 documents are checked against the 2.0 rules (`validate::v20`).
+/// Swagger 2.0 documents are checked against the 2.0 rules (`validate::v20`) and then as `generate` checks them.
 pub(crate) fn validate_path(path: &Path, read: resolve::Read<'_>) -> Diagnostics {
     let mut diagnostics = validated(path, read);
     place(&mut diagnostics, &[&path.to_path_buf()], true, read);
@@ -201,6 +201,12 @@ fn validated(path: &Path, read: resolve::Read<'_>) -> Diagnostics {
     let Some(version) = upgrade::detect(&original, &mut diagnostics) else { return diagnostics };
     if version == crate::version::Version::V20 {
         validate::v20::validate(&original, &mut diagnostics);
+        // What else stops `generate`: the rules that the upgraded document is checked by.
+        let mut loaded = process(original, base, Diagnostics::default(), Messaging::default());
+        loaded.messaging.locate(&mut loaded.diagnostics);
+        for d in loaded.diagnostics.0.into_iter().filter(|d| d.level == crate::diag::Level::Error) {
+            push_new_error(&mut diagnostics, d);
+        }
         return diagnostics;
     }
     let bundled = resolve::bundle_with(original, base, &mut diagnostics);
@@ -217,13 +223,13 @@ fn validated(path: &Path, read: resolve::Read<'_>) -> Diagnostics {
     crate::in_place::cut(&mut value, &mut diagnostics);
     match spec::from_value(value.clone()) {
         Ok(model) => validate::v32::validate_as(&model, &Doc::new(value), version, &mut diagnostics),
-        Err(d) => push_decode_error(&mut diagnostics, d),
+        Err(d) => push_new_error(&mut diagnostics, d),
     }
     diagnostics
 }
 
-/// Records the error that stopped the decoding of the model, unless an earlier step reported an error at its place.
-fn push_decode_error(diagnostics: &mut Diagnostics, d: crate::diag::Diagnostic) {
+/// Records an error of a later step, unless an earlier step reported an error at its place.
+fn push_new_error(diagnostics: &mut Diagnostics, d: crate::diag::Diagnostic) {
     let level = crate::diag::Level::Error;
     if !diagnostics.iter().any(|e| e.level == level && e.pointer == d.pointer) {
         diagnostics.push(d);
@@ -246,7 +252,7 @@ fn process(value: Value, base: resolve::Base<'_>, mut diagnostics: Diagnostics, 
     let model = match spec::from_value(value.clone()) {
         Ok(m) => m,
         Err(d) => {
-            push_decode_error(&mut diagnostics, d);
+            push_new_error(&mut diagnostics, d);
             return Loaded { value: Some(value), model: None, diagnostics, externals, source, messaging };
         }
     };
