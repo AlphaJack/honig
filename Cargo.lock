@@ -417,6 +417,7 @@ dependencies = [
  "proc-macro2",
  "proptest",
  "quote",
+ "regex",
  "rustls",
  "rustls-graviola",
  "serde",

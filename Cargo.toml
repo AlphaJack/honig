@@ -17,7 +17,7 @@ default = ["remote-refs", "overlays"]
 # Fetch `http(s)://` refs at generation time on x86_64 and aarch64. Without it `cargo install --no-default-features` builds no HTTPS client.
 remote-refs = ["dep:ureq", "dep:rustls", "dep:rustls-graviola"]
 # Apply `overlays`. Their JSONPath engine brings a second `syn`.
-overlays = ["dep:serde_json_path"]
+overlays = ["dep:regex", "dep:serde_json_path"]
 # `Generated::scaffold`.
 scaffold = []
 
@@ -62,6 +62,8 @@ quote = { version = "1", default-features = false }
 serde-saphyr = { version = "3", default-features = false, features = ["deserialize"] }
 toml_edit = "0.25"
 serde_json_path = { version = "0.7", optional = true }
+# The engine of `match` and `search` in `serde_json_path`, which hides an invalid regex.
+regex = { version = "1", optional = true }
 clap = { version = "4", features = ["derive"] }
 # Diagnostics with their line of the source.
 annotate-snippets = "0.12"

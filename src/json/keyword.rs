@@ -11,9 +11,6 @@ macro_rules! names {
         }
 
         impl $name {
-            /// Every variant, in declaration order.
-            pub(crate) const ALL: &[Self] = &[$(Self::$variant,)*];
-
             /// Returns the name in the document.
             pub(crate) const fn as_str(self) -> &'static str {
                 match self {
@@ -23,7 +20,10 @@ macro_rules! names {
 
             /// Returns the variant whose name is `name`.
             pub(crate) fn of(name: &str) -> Option<Self> {
-                Self::ALL.iter().copied().find(|v| v.as_str() == name)
+                match name {
+                    $($text => Some(Self::$variant),)*
+                    _ => None,
+                }
             }
         }
 
@@ -33,12 +33,17 @@ macro_rules! names {
             }
         }
 
-        impl MemberName for $name {}
+        impl MemberName for $name {
+            const ALL: &[Self] = &[$(Self::$variant,)*];
+        }
     };
 }
 
 /// The name of a member of a JSON object in the description: a schema [`Keyword`] or an OpenAPI [`Member`].
-pub(crate) trait MemberName: AsRef<str> + Copy {}
+pub(crate) trait MemberName: AsRef<str> + Copy + 'static {
+    /// Every variant, in declaration order.
+    const ALL: &[Self];
+}
 
 names! {
     /// A keyword of a schema, by its name in the document.
@@ -379,7 +384,7 @@ impl Keyword {
 
 #[cfg(test)]
 mod tests {
-    use super::{Category, Keyword};
+    use super::{Category, Keyword, MemberName as _};
 
     #[test]
     fn each_category_lists_its_keywords_in_declaration_order() {
