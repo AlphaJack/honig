@@ -94,13 +94,16 @@ const CODE_INDENT: usize = 4;
 const FENCE: usize = 3;
 const MAX_LIST_DIGITS: usize = 9;
 
+/// Returns the marker of the fence that the line `t` opens or closes. A line whose text has another backtick after the
+/// marker is inline code and no fence (`CommonMark`).
 fn fence_marker(t: &str) -> Option<String> {
     let first = t.chars().next()?;
     if first != '`' && first != '~' {
         return None;
     }
     let n = t.chars().take_while(|c| *c == first).count();
-    (n >= FENCE).then(|| first.to_string().repeat(n))
+    let inline = first == '`' && t.trim_start_matches(first).contains(first);
+    (n >= FENCE && !inline).then(|| first.to_string().repeat(n))
 }
 
 /// Returns the length of a list marker with its trailing space (`- ` or `12. `).
@@ -343,8 +346,8 @@ mod tests {
         }
     }
 
-    /// Each list marker indents its lazy continuation by its own width. A nested quote is no glued `>`, and an odd
-    /// backtick is a quote.
+    /// Each list marker indents its lazy continuation by its own width. A nested quote is no glued `>`, an odd
+    /// backtick is a quote, and inline code in three backticks opens no fence.
     #[test]
     fn lists_quotes_and_backticks_read_as_written() {
         let cases = [
@@ -353,6 +356,7 @@ mod tests {
             ("1. item\ncontinued", "1. item\n   continued"),
             (">> nested", ">> nested"),
             ("a `b", "a 'b"),
+            ("- item\n``` key: [KEY] ```\n\n```\n[x]\n```", "- item\n  ``` key: [KEY] ```\n\n```text\n[x]\n```"),
         ];
         for (prose, doc) in cases {
             assert_eq!(rustdoc(prose), doc, "{prose}");
