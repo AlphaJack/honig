@@ -742,12 +742,49 @@ impl WarehouseInventoryReservationCancellationConfirmationSummary {
             deserialize_with = "not_null"
         )]
         pub retry: Option<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "not_null"
+        )]
+        pub code: Option<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "not_null"
+        )]
+        pub title: Option<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "not_null"
+        )]
+        pub detail: Option<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "not_null"
+        )]
+        pub warehouse: Option<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "not_null"
+        )]
+        pub contact: Option<String>,
     }
 }
 impl WarehouseInventoryReservationCancellationServiceTemporarilyUnavailableProblem {
     #[must_use]
     pub const fn new() -> Self {
-        Self { retry: None }
+        Self {
+            retry: None,
+            code: None,
+            title: None,
+            detail: None,
+            warehouse: None,
+            contact: None,
+        }
     }
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -15108,6 +15145,51 @@ pub mod builders {
             >::into(self)
                 .retry(value)
         }
+        pub fn code(
+            self,
+            value: impl Into<String>,
+        ) -> super::optional::WarehouseInventoryReservationCancellationServiceTemporarilyUnavailableProblem {
+            Into::<
+                super::optional::WarehouseInventoryReservationCancellationServiceTemporarilyUnavailableProblem,
+            >::into(self)
+                .code(value)
+        }
+        pub fn title(
+            self,
+            value: impl Into<String>,
+        ) -> super::optional::WarehouseInventoryReservationCancellationServiceTemporarilyUnavailableProblem {
+            Into::<
+                super::optional::WarehouseInventoryReservationCancellationServiceTemporarilyUnavailableProblem,
+            >::into(self)
+                .title(value)
+        }
+        pub fn detail(
+            self,
+            value: impl Into<String>,
+        ) -> super::optional::WarehouseInventoryReservationCancellationServiceTemporarilyUnavailableProblem {
+            Into::<
+                super::optional::WarehouseInventoryReservationCancellationServiceTemporarilyUnavailableProblem,
+            >::into(self)
+                .detail(value)
+        }
+        pub fn warehouse(
+            self,
+            value: impl Into<String>,
+        ) -> super::optional::WarehouseInventoryReservationCancellationServiceTemporarilyUnavailableProblem {
+            Into::<
+                super::optional::WarehouseInventoryReservationCancellationServiceTemporarilyUnavailableProblem,
+            >::into(self)
+                .warehouse(value)
+        }
+        pub fn contact(
+            self,
+            value: impl Into<String>,
+        ) -> super::optional::WarehouseInventoryReservationCancellationServiceTemporarilyUnavailableProblem {
+            Into::<
+                super::optional::WarehouseInventoryReservationCancellationServiceTemporarilyUnavailableProblem,
+            >::into(self)
+                .contact(value)
+        }
         #[must_use]
         pub fn build(
             self,
@@ -15127,6 +15209,11 @@ pub mod builders {
         ) -> Self {
             Self(super::WarehouseInventoryReservationCancellationServiceTemporarilyUnavailableProblem {
                 retry: None,
+                code: None,
+                title: None,
+                detail: None,
+                warehouse: None,
+                contact: None,
             })
         }
     }
@@ -21154,6 +21241,26 @@ pub mod optional {
     impl WarehouseInventoryReservationCancellationServiceTemporarilyUnavailableProblem {
         pub fn retry(mut self, value: impl Into<String>) -> Self {
             self.0.retry = Some(value.into());
+            self
+        }
+        pub fn code(mut self, value: impl Into<String>) -> Self {
+            self.0.code = Some(value.into());
+            self
+        }
+        pub fn title(mut self, value: impl Into<String>) -> Self {
+            self.0.title = Some(value.into());
+            self
+        }
+        pub fn detail(mut self, value: impl Into<String>) -> Self {
+            self.0.detail = Some(value.into());
+            self
+        }
+        pub fn warehouse(mut self, value: impl Into<String>) -> Self {
+            self.0.warehouse = Some(value.into());
+            self
+        }
+        pub fn contact(mut self, value: impl Into<String>) -> Self {
+            self.0.contact = Some(value.into());
             self
         }
         #[must_use]

@@ -6,6 +6,10 @@
     reason = "generated from the OpenAPI description, which may leave items undescribed or deprecate them"
 )]
 #![allow(
+    clippy::result_large_err,
+    reason = "`ErrorResponse` is as large as the description's error bodies"
+)]
+#![allow(
     clippy::too_many_lines,
     reason = "as long as the description's schemas and operations"
 )]
