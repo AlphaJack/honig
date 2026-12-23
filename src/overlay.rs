@@ -36,6 +36,7 @@ enum ActionError {
     InvalidRef,
     NoReusable(String),
     InvalidPath { path: String, reason: String },
+    InvalidRegex { regex: String, reason: String },
     UpdateAndCopy,
     CopyNotPath,
     CopyCount(usize),
@@ -60,6 +61,7 @@ impl fmt::Display for ActionError {
             Self::InvalidRef => write!(f, "`$ref` refers to a reusable action as `#/components/actions/<name>`"),
             Self::NoReusable(name) => write!(f, "no reusable action `{name}`"),
             Self::InvalidPath { path, reason } => write!(f, "`{path}` is not an RFC 9535 JSONPath: {reason}"),
+            Self::InvalidRegex { regex, reason } => write!(f, "`{regex}` is not a valid regex: {reason}"),
             Self::UpdateAndCopy => write!(f, "an action has `update` or `copy`, not both"),
             Self::CopyNotPath => write!(f, "`copy` is a JSONPath"),
             Self::CopyCount(n) => write!(f, "`copy` selects {n} nodes, not one"),
@@ -287,6 +289,9 @@ fn resolved(overlay: &Value, action: &Value) -> Result<Map<String, Value>, Actio
 fn select(doc: &Value, path: &str) -> Result<Vec<Vec<Step>>, ActionError> {
     let query =
         JsonPath::parse(path).map_err(|e| ActionError::InvalidPath { path: path.to_owned(), reason: e.to_string() })?;
+    if let Some((regex, reason)) = regexes(path).into_iter().find_map(|r| regex_error(&r).map(|e| (r, e))) {
+        return Err(ActionError::InvalidRegex { regex, reason });
+    }
     Ok(query
         .query_located(doc)
         .locations()
@@ -299,6 +304,38 @@ fn select(doc: &Value, path: &str) -> Result<Vec<Vec<Step>>, ActionError> {
                 .collect()
         })
         .collect())
+}
+
+/// Returns the regexes written in the valid `JSONPath` `path`. Only `match` and `search` have a second argument: a
+/// string between `,` and `)` is one.
+fn regexes(path: &str) -> Vec<String> {
+    let mut found = vec![];
+    let mut rest = path;
+    while let Some((before, string)) = rest.find(['\'', '"']).map(|i| rest.split_at(i)) {
+        let quote = if string.starts_with('"') { '"' } else { '\'' };
+        let mut escaped = false;
+        let closes = |c| {
+            let closes = !escaped && c == quote;
+            escaped = !escaped && c == '\\';
+            closes
+        };
+        let Some((text, after)) = string.split_once(quote).and_then(|(_, s)| s.split_once(closes)) else { break };
+        if before.trim_end().ends_with(',') && after.trim_start().starts_with(')') {
+            // The escapes are those of JSON, except for the quotes.
+            let json = if quote == '\'' { text.replace("\\'", "'").replace('"', "\\\"") } else { text.to_owned() };
+            found.extend(serde_json::from_str::<String>(&format!("\"{json}\"")));
+        }
+        rest = after;
+    }
+    found
+}
+
+/// Returns why `match` and `search` cannot compile `regex`. They answer "no match" then, which `!` turns into a match
+/// of every node.
+fn regex_error(regex: &str) -> Option<String> {
+    let error = regex::Regex::new(&format!("(?R)({regex})")).err()?.to_string();
+    // A syntax error also draws the regex. Its reason comes last.
+    Some(error.rsplit("error: ").next().unwrap_or(&error).to_owned())
 }
 
 fn node<'d>(doc: &'d Value, path: &[Step]) -> Option<&'d Value> {

@@ -81,6 +81,37 @@ fn a_target_that_selects_nothing_is_warned() {
     assert_eq!(hit["paths"]["/items"]["get"]["parameters"][0]["name"], "month");
 }
 
+/// RFC 9535 counts an invalid regex as no match: `!match(..)` would select every node and `remove` them all.
+#[test]
+fn an_invalid_regex_in_a_target_fails_and_changes_nothing() {
+    let doc = json!({"tags": [{"name": "internal-1"}, {"name": "it's (new)"}, {"name": "orders"}]});
+    let run = |action: Value| {
+        let mut changed = doc.clone();
+        let overlay = json!({"overlay": "1.2.0", "info": {"title": "t", "version": "1"}, "actions": [action]});
+        let d = apply(&mut changed, &overlay);
+        (changed, d.iter().map(|x| format!("{:?} {}: {}", x.level, x.location(), x.message)).collect::<Vec<_>>())
+    };
+    let error = "Error overlay.yaml#/actions/0: `internal(.*` is not a valid regex: unclosed group";
+    for target in [
+        "$.tags[?!match(@.name, 'internal(.*')]",
+        "$.tags[?!search( @.name , \"internal(.*\" )]",
+        "$.tags[?@['name'] == 'x, )' || !match('orders', 'internal(.*')]",
+    ] {
+        assert_eq!(run(json!({"target": target, "remove": true})), (doc.clone(), vec![error.to_owned()]), "{target}");
+    }
+    let copy = json!({"target": "$.tags[0]", "copy": "$.tags[?search(@.name, 'internal(.*')]"});
+    assert_eq!(run(copy), (doc.clone(), vec![error.to_owned()]));
+
+    // A `(` in a string that is no regex, and the escapes of both kinds of string.
+    for (target, left) in [
+        ("$.tags[?@.name == 'it\\'s (new)']", json!([{"name": "internal-1"}, {"name": "orders"}])),
+        (r"$.tags[?match(@.name, 'it\'s \\(new\\)')]", json!([{"name": "internal-1"}, {"name": "orders"}])),
+        (r#"$.tags[?search(@.name, "\\d|\"")]"#, json!([{"name": "it's (new)"}, {"name": "orders"}])),
+    ] {
+        assert_eq!(run(json!({"target": target, "remove": true})), (json!({"tags": left}), vec![]), "{target}");
+    }
+}
+
 /// The MUSTs of the Overlay Object: at least one action, `info.title` and `info.version`. Also no `target` inside the
 /// `fields` of a reusable action (the reference gives it).
 #[test]
