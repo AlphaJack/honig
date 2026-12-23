@@ -78,6 +78,8 @@ pub enum Operation {
     Match,
     GetStock,
     PrintLabel,
+    SaveCardOptions,
+    SetCardLimit,
     GetReport,
     GetCatalog,
     GetCatalogParams,
@@ -7184,6 +7186,324 @@ pub mod print_label {
                 }
                 r
             })
+        }
+    }
+}
+pub mod save_card_options {
+    use ::honig::__private::{
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Incoming,
+        IntoArg, Message, apply_auth, check_media, json_decode, json_encode_unchecked,
+        new_request, new_response, response_parts, unexpected_status,
+    };
+    use ::honig::http;
+    use super::super::types;
+    pub const NAME: &str = "save_card_options";
+    pub const METHOD: &str = "PUT";
+    pub const PATH: &str = "/card-options";
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct Params {
+        pub body: types::CardOptions,
+    }
+    impl Params {
+        #[must_use]
+        pub const fn new(body: types::CardOptions) -> Self {
+            Self { body }
+        }
+    }
+    pub mod builders {
+        use super::types;
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<Body: Into<types::CardOptions>> {
+            pub body: Body,
+        }
+        impl<Body: Into<types::CardOptions>> Params<Body> {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    body: self.body.into(),
+                }
+            }
+        }
+    }
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// Saved.
+        NoContent,
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::NoContent => f.write_str("status 204 (NoContent)"),
+            }
+        }
+    }
+    impl std::error::Error for Response {}
+    pub type ErrorResponse = std::convert::Infallible;
+    impl Response {
+        #[must_use]
+        pub fn into_result(self) -> Result<(), ErrorResponse> {
+            match self {
+                Self::NoContent => Ok(()),
+            }
+        }
+    }
+    pub enum Security<A: super::Schemes> {
+        Anonymous,
+        Bearer(A::Bearer),
+        ApiKeyAndOauth2 { api_key: A::ApiKey, oauth2: A::Oauth2 },
+    }
+    impl<A: super::Schemes> Clone for Security<A> {
+        fn clone(&self) -> Self {
+            match self {
+                Self::Anonymous => Self::Anonymous,
+                Self::Bearer(v0) => Self::Bearer(v0.clone()),
+                Self::ApiKeyAndOauth2 { api_key, oauth2 } => {
+                    Self::ApiKeyAndOauth2 {
+                        api_key: api_key.clone(),
+                        oauth2: oauth2.clone(),
+                    }
+                }
+            }
+        }
+    }
+    impl<A: super::Schemes> std::fmt::Debug for Security<A> {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.write_str(
+                match self {
+                    Self::Anonymous => "Anonymous",
+                    Self::Bearer(..) => "Bearer",
+                    Self::ApiKeyAndOauth2 { .. } => "ApiKeyAndOauth2",
+                },
+            )
+        }
+    }
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
+    ::honig::value_arg!(types::CardOptions;);
+    ::honig::built_arg!(Body: types::CardOptions);
+    pub fn encode_request<'p>(
+        base_url: &str,
+        p: impl IntoArg<'p, Params>,
+        credentials: &impl ClientCredentials,
+    ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
+        let p = IntoArg::into_arg(p);
+        let mut path = String::from(base_url);
+        path.push_str("/card-options");
+        let query = Vec::new();
+        let mut req = new_request("PUT", path, query)?;
+        Message::set_body(&mut req, "application/json", json_encode_unchecked(&p.body)?);
+        apply_auth(
+            &mut req,
+            credentials.values(),
+            super::SECURITY_0,
+            credentials.with(),
+        )?;
+        Ok(req.map(|body| body.into_parts().0))
+    }
+    pub fn decode_response(
+        resp: http::Response<::honig::Bytes>,
+    ) -> Result<Response, ::honig::ClientError> {
+        let (head, body, _) = response_parts(resp);
+        if head.status == http::StatusCode::NO_CONTENT {
+            Ok(Response::NoContent)
+        } else {
+            unexpected_status(head, body)
+        }
+    }
+    #[must_use]
+    pub fn security<A: super::Schemes>(
+        passed: Option<::honig::SecurityRequirement<super::SchemeValue<A>>>,
+    ) -> Option<Security<A>> {
+        let Some(passed) = passed else { return Some(Security::Anonymous) };
+        let mut values = passed.values.into_iter();
+        match passed.alternative {
+            1 => Some(Security::Bearer(values.next()?.bearer()?)),
+            2 => {
+                Some(Security::ApiKeyAndOauth2 {
+                    api_key: values.next()?.api_key()?,
+                    oauth2: values.next()?.oauth2()?,
+                })
+            }
+            _ => None,
+        }
+    }
+    impl DecodeRequest for Params {
+        fn decode_request(
+            incoming: DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let DecoderInput { request: req, body, .. } = incoming;
+            check_media(Message::content_type(req), &["application/json"])?;
+            Ok(Self {
+                body: json_decode(Incoming, &body)?,
+            })
+        }
+    }
+    impl EncodeResponse for Response {
+        fn encode_response(
+            self,
+            _: usize,
+        ) -> Result<::honig::Response, ::honig::ClientError> {
+            let Self::NoContent = &self;
+            Ok(new_response(http::StatusCode::NO_CONTENT))
+        }
+    }
+}
+pub mod set_card_limit {
+    use ::honig::__private::{
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Incoming,
+        IntoArg, Message, apply_auth, check_media, json_decode, json_encode, new_request,
+        new_response, response_parts, unexpected_status,
+    };
+    use ::honig::http;
+    use super::super::types;
+    pub const NAME: &str = "set_card_limit";
+    pub const METHOD: &str = "PATCH";
+    pub const PATH: &str = "/card-options";
+    #[derive(Debug, Clone, PartialEq)]
+    pub struct Params {
+        pub body: types::CardLimit,
+    }
+    impl Params {
+        #[must_use]
+        pub const fn new(body: types::CardLimit) -> Self {
+            Self { body }
+        }
+    }
+    pub mod builders {
+        use super::types;
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<Body: Into<types::CardLimit>> {
+            pub body: Body,
+        }
+        impl<Body: Into<types::CardLimit>> Params<Body> {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    body: self.body.into(),
+                }
+            }
+        }
+    }
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// Set.
+        NoContent,
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::NoContent => f.write_str("status 204 (NoContent)"),
+            }
+        }
+    }
+    impl std::error::Error for Response {}
+    pub type ErrorResponse = std::convert::Infallible;
+    impl Response {
+        #[must_use]
+        pub fn into_result(self) -> Result<(), ErrorResponse> {
+            match self {
+                Self::NoContent => Ok(()),
+            }
+        }
+    }
+    pub enum Security<A: super::Schemes> {
+        Anonymous,
+        Bearer(A::Bearer),
+        ApiKeyAndOauth2 { api_key: A::ApiKey, oauth2: A::Oauth2 },
+    }
+    impl<A: super::Schemes> Clone for Security<A> {
+        fn clone(&self) -> Self {
+            match self {
+                Self::Anonymous => Self::Anonymous,
+                Self::Bearer(v0) => Self::Bearer(v0.clone()),
+                Self::ApiKeyAndOauth2 { api_key, oauth2 } => {
+                    Self::ApiKeyAndOauth2 {
+                        api_key: api_key.clone(),
+                        oauth2: oauth2.clone(),
+                    }
+                }
+            }
+        }
+    }
+    impl<A: super::Schemes> std::fmt::Debug for Security<A> {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.write_str(
+                match self {
+                    Self::Anonymous => "Anonymous",
+                    Self::Bearer(..) => "Bearer",
+                    Self::ApiKeyAndOauth2 { .. } => "ApiKeyAndOauth2",
+                },
+            )
+        }
+    }
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
+    ::honig::value_arg!(types::CardLimit;);
+    ::honig::built_arg!(Body: types::CardLimit);
+    pub fn encode_request<'p>(
+        base_url: &str,
+        p: impl IntoArg<'p, Params>,
+        credentials: &impl ClientCredentials,
+    ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
+        let p = IntoArg::into_arg(p);
+        let mut path = String::from(base_url);
+        path.push_str("/card-options");
+        let query = Vec::new();
+        let mut req = new_request("PATCH", path, query)?;
+        Message::set_body(&mut req, "application/json", json_encode(&p.body)?);
+        apply_auth(
+            &mut req,
+            credentials.values(),
+            super::SECURITY_0,
+            credentials.with(),
+        )?;
+        Ok(req.map(|body| body.into_parts().0))
+    }
+    pub fn decode_response(
+        resp: http::Response<::honig::Bytes>,
+    ) -> Result<Response, ::honig::ClientError> {
+        let (head, body, _) = response_parts(resp);
+        if head.status == http::StatusCode::NO_CONTENT {
+            Ok(Response::NoContent)
+        } else {
+            unexpected_status(head, body)
+        }
+    }
+    #[must_use]
+    pub fn security<A: super::Schemes>(
+        passed: Option<::honig::SecurityRequirement<super::SchemeValue<A>>>,
+    ) -> Option<Security<A>> {
+        let Some(passed) = passed else { return Some(Security::Anonymous) };
+        let mut values = passed.values.into_iter();
+        match passed.alternative {
+            1 => Some(Security::Bearer(values.next()?.bearer()?)),
+            2 => {
+                Some(Security::ApiKeyAndOauth2 {
+                    api_key: values.next()?.api_key()?,
+                    oauth2: values.next()?.oauth2()?,
+                })
+            }
+            _ => None,
+        }
+    }
+    impl DecodeRequest for Params {
+        fn decode_request(
+            incoming: DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let DecoderInput { request: req, body, .. } = incoming;
+            check_media(Message::content_type(req), &["application/json"])?;
+            Ok(Self {
+                body: json_decode(Incoming, &body)?,
+            })
+        }
+    }
+    impl EncodeResponse for Response {
+        fn encode_response(
+            self,
+            _: usize,
+        ) -> Result<::honig::Response, ::honig::ClientError> {
+            let Self::NoContent = &self;
+            Ok(new_response(http::StatusCode::NO_CONTENT))
         }
     }
 }

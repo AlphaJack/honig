@@ -1169,6 +1169,40 @@ impl Client {
             )
             .await
     }
+    pub async fn save_card_options(
+        &self,
+        p: impl IntoArg<'_, ops::save_card_options::Params>,
+    ) -> Result<ops::save_card_options::Response, ::honig::ClientError> {
+        let encode = |credentials: &Credentials| ops::save_card_options::encode_request(
+            &self.base_url,
+            p,
+            credentials,
+        );
+        self.call(
+                ops::SECURITY_0,
+                ops::Operation::SaveCardOptions,
+                encode,
+                ops::save_card_options::decode_response,
+            )
+            .await
+    }
+    pub async fn set_card_limit(
+        &self,
+        p: impl IntoArg<'_, ops::set_card_limit::Params>,
+    ) -> Result<ops::set_card_limit::Response, ::honig::ClientError> {
+        let encode = |credentials: &Credentials| ops::set_card_limit::encode_request(
+            &self.base_url,
+            p,
+            credentials,
+        );
+        self.call(
+                ops::SECURITY_0,
+                ops::Operation::SetCardLimit,
+                encode,
+                ops::set_card_limit::decode_response,
+            )
+            .await
+    }
     pub async fn get_report(
         &self,
         p: impl IntoArg<'_, ops::get_report::Params>,

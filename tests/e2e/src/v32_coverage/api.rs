@@ -10,6 +10,10 @@
 //! See also: Docs (<https://example.com/docs>)
 #![cfg_attr(rustfmt, rustfmt::skip)]
 #![allow(
+    clippy::derive_partial_eq_without_eq,
+    reason = "a type of yours (`x-rust-type`) may not implement `Eq`, so a type that contains one derives no `Eq`"
+)]
+#![allow(
     clippy::enum_variant_names,
     reason = "variants spell the description's values, which may share a word"
 )]
