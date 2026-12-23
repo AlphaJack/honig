@@ -398,6 +398,16 @@ paths:
       parameters: [{name: id, in: path, required: true, schema: {type: integer}}]
       responses:
         "200": {description: The invoice., content: {PDF: {schema: {type: string}}, application/json: {schema: {type: string}}}}
+  # A header parameter of the name of the API key: the request carries it once.
+  /tills/{id}:
+    get:
+      operationId: openTill
+      security: [{api_key: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer}}
+        - {name: X-Key, in: header, schema: {type: string}}
+      responses:
+        "200": {description: The verified key and the parameter., content: {application/json: {schema: {type: array, items: {type: string}}}}}
   # A large report in two media types: the variant is boxed, and the server encodes the body through the box.
   /reports/{id}:
     get:

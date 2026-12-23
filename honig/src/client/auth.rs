@@ -9,7 +9,7 @@ use crate::auth::{KeyIn, Requirement, Scheme};
 #[cfg(feature = "base64")]
 use crate::base64::base64;
 use crate::transport::{BoxFuture, MaybeSend, MaybeSync};
-use crate::{ClientError, Request, message::Message, params::percent_encode};
+use crate::{ClientError, Request, message::Message, params::cookie_pairs, params::percent_encode};
 
 /// Credentials by scheme name. Basic credentials are `user:password`. `None`: a cookie that the browser or a cookie
 /// store sends itself. `Op` is the generated enum of the operations that the client sends.
@@ -185,7 +185,21 @@ impl<C: ClientCredentials + Clone> ClientCredentials for Cow<'_, C> {
     }
 }
 
-/// Applies the first requirement whose schemes all have credentials.
+/// Does `req` carry a parameter called `name` in `place`?
+fn carries(req: &Request, place: KeyIn, name: &str) -> bool {
+    match place {
+        KeyIn::Header => req.headers().contains_key(name),
+        KeyIn::Query => req.uri().query().is_some_and(|q| form_urlencoded::parse(q.as_bytes()).any(|(k, _)| k == name)),
+        KeyIn::Cookie => req
+            .headers()
+            .get(http::header::COOKIE)
+            .and_then(|v| v.to_str().ok())
+            .is_some_and(|v| cookie_pairs(v).any(|(k, _)| k == name)),
+    }
+}
+
+/// Applies the first requirement whose schemes all have credentials. An API key that the request carries already, as a
+/// parameter of the operation, keeps that value and is sent once.
 ///
 /// An empty requirement (`{}`) means that credentials are optional. It sends none. So it is the last resort and the
 /// credentials that you configured are sent.
@@ -218,6 +232,7 @@ pub fn apply_auth<Op>(
             }
         };
         match s {
+            Scheme::ApiKey(_, place, p) if carries(req, *place, p) => {}
             Scheme::ApiKey(_, KeyIn::Header, p) => req.set_header(p, c.to_owned())?,
             Scheme::ApiKey(_, KeyIn::Query, p) => {
                 // Only the path and query change: the scheme and authority are not written and parsed again.
@@ -261,6 +276,33 @@ mod tests {
         let with_query = target("https://shop.example/v1/products", vec!["limit=20".to_owned()]);
         assert_eq!(with_query, "https://shop.example/v1/products?limit=20&api%20key=a%26b");
         assert_eq!(target("/v1/products", vec![]), "/v1/products?api%20key=a%26b");
+    }
+
+    /// A key that is also a parameter of the operation is sent once, with the value of the parameter. An operation
+    /// without a value for that parameter sends the credential.
+    #[test]
+    fn a_key_that_a_parameter_carries_is_sent_once() {
+        let creds = Credentials::<()>::from([("key".to_owned(), Some(Credential::from("credential")))]);
+        let sent = |place: KeyIn, parameter: bool| {
+            let query =
+                if parameter && place == KeyIn::Query { vec!["shop%20key=parameter".to_owned()] } else { vec![] };
+            let mut req = crate::__private::new_request("GET", "/a".to_owned(), query).unwrap();
+            let name = if place == KeyIn::Query { "shop key" } else { "Shop-Key" };
+            match place {
+                KeyIn::Header if parameter => req.set_header("shop-key", "parameter".to_owned()).unwrap(),
+                KeyIn::Cookie if parameter => add_cookie(&mut req, "Shop-Key=parameter").unwrap(),
+                KeyIn::Header | KeyIn::Query | KeyIn::Cookie => {}
+            }
+            apply_auth(&mut req, &creds, &[&[(Scheme::ApiKey("key", place, name), &[])]], &[]).unwrap();
+            let lines = req.headers().values().map(|v| v.to_str().unwrap().to_owned());
+            req.uri().query().map(str::to_owned).into_iter().chain(lines).collect::<Vec<_>>()
+        };
+        assert_eq!(sent(KeyIn::Header, true), ["parameter"]);
+        assert_eq!(sent(KeyIn::Header, false), ["credential"]);
+        assert_eq!(sent(KeyIn::Query, true), ["shop%20key=parameter"]);
+        assert_eq!(sent(KeyIn::Query, false), ["shop%20key=credential"]);
+        assert_eq!(sent(KeyIn::Cookie, true), ["Shop-Key=parameter"]);
+        assert_eq!(sent(KeyIn::Cookie, false), ["Shop-Key=credential"]);
     }
 
     /// An operation that needs credentials fails before it is sent when the client has none for any alternative. One

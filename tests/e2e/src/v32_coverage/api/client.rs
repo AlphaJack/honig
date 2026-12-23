@@ -1271,6 +1271,23 @@ impl Client {
             )
             .await
     }
+    pub async fn open_till(
+        &self,
+        p: impl IntoArg<'_, ops::open_till::Params>,
+    ) -> Result<ops::open_till::Response, ::honig::ClientError> {
+        let encode = |credentials: &Credentials| ops::open_till::encode_request(
+            &self.base_url,
+            p,
+            credentials,
+        );
+        self.call(
+                ops::SECURITY_2,
+                ops::Operation::OpenTill,
+                encode,
+                ops::open_till::decode_response,
+            )
+            .await
+    }
     pub async fn get_report(
         &self,
         p: impl IntoArg<'_, ops::get_report::Params>,
