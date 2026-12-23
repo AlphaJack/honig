@@ -5,7 +5,7 @@ use quote::{format_ident, quote};
 
 use crate::emit::rust::http::codec::{body_bytes, encode_body, encode_contents};
 use crate::emit::rust::http::shared::{Boxing, VariantShape};
-use crate::emit::rust::http::shared::{collapses, num, produces, send_media, status_code, status_value, variant_shape};
+use crate::emit::rust::http::shared::{collapses, num, send_media, status_code, status_value, variant_shape};
 use crate::emit::rust::names::pascal_with;
 use crate::emit::rust::space::Space;
 use crate::emit::rust::syntax::{ident, lit};
@@ -32,7 +32,7 @@ pub(crate) fn carries_data(op: &Operation) -> bool {
 /// Does the encoder receive the media type `Accept` chose? When a response carries one type in several media types,
 /// and `Accept` can choose another than its first: one that the success offers too.
 pub(crate) fn encodes_by_media(space: &Space<'_>, op: &Operation) -> bool {
-    let produces = produces(op);
+    let produces = op.produces();
     op.responses
         .iter()
         .any(|r| collapses(space, r) && r.contents.iter().skip(1).any(|c| produces.iter().any(|(m, _)| *m == c.media)))
@@ -42,7 +42,7 @@ pub(crate) fn encodes_by_media(space: &Space<'_>, op: &Operation) -> bool {
 pub(crate) fn server_encode(space: &Space<'_>, op: &Operation, op_mod: &TokenStream, bx: &Boxing) -> TokenStream {
     let fn_name = format_ident!("encode_response");
     let carries = carries_data(op);
-    let produces = produces(op);
+    let produces = op.produces();
     let mut arms: Vec<(TokenStream, TokenStream)> = vec![];
     for (i, r) in op.responses.iter().enumerate() {
         let variant = pascal_ident(&r.variant);

@@ -26,7 +26,7 @@ mod params;
 mod responses;
 pub(crate) mod servers;
 use contents::contents;
-use params::{params, part_headers};
+use params::{name_params, params, part_headers};
 use responses::{responses, status_name};
 
 /// Parameter location.
@@ -191,6 +191,11 @@ impl Content {
     /// they arrive.
     pub(crate) fn streams(&self) -> bool {
         self.kind.is_sequence() && matches!(self.ty, Ty::Vec(_))
+    }
+
+    /// Is it a multipart body some of whose parts list several media types (`contentType: "image/png, image/jpeg"`)?
+    pub(crate) fn lists_part_types(&self) -> bool {
+        self.kind.is_multipart() && self.encoding.iter().any(|(_, ct)| ct.contains(','))
     }
 }
 
@@ -365,6 +370,28 @@ impl Operation {
     /// Returns every media type of its request body and responses.
     pub(crate) fn contents(&self) -> impl Iterator<Item = &Content> {
         self.body.iter().flat_map(|b| &b.contents).chain(self.responses.iter().flat_map(|r| &r.contents))
+    }
+
+    /// Returns the media types of the success responses in the order of the description as (media type, variant name).
+    /// `Accept` chooses among them.
+    pub(crate) fn produces(&self) -> Vec<(&str, &Name)> {
+        let mut out: Vec<(&str, &Name)> = vec![];
+        for c in self.responses.iter().filter(|r| r.is_success()).flat_map(|r| &r.contents) {
+            if !out.iter().any(|(m, _)| *m == c.media) {
+                out.push((&c.media, &c.variant));
+            }
+        }
+        out
+    }
+
+    /// Does `Params` carry the response media type (`media_type`)? Only with two or more to choose from.
+    pub(crate) fn chooses_media(&self) -> bool {
+        self.produces().len() > 1
+    }
+
+    /// Does `Params` carry `part_types`: a request body that [`lists_part_types`](Content::lists_part_types)?
+    pub(crate) fn chooses_part_types(&self) -> bool {
+        self.body.as_ref().is_some_and(|b| b.contents.iter().any(Content::lists_part_types))
     }
 }
 
@@ -715,7 +742,7 @@ fn operation(b: &mut Builder<'_>, site: &Site<'_>, security: Option<&Value>, sch
     let prefix = site.name.clone();
     let op = site.op;
     let mut params = params(b, site, &prefix);
-    let parts = part_headers(b, site, &prefix, &params);
+    let parts = part_headers(b, site, &prefix);
     params.extend(parts);
     let mut servers: Vec<crate::ir::Server> = op
         .keyword(Member::Servers)
@@ -726,7 +753,7 @@ fn operation(b: &mut Builder<'_>, site: &Site<'_>, security: Option<&Value>, sch
     if servers.len() > 1 {
         servers::name_servers(b, &mut servers, &join(site.op_ptr, Member::Servers.as_str()));
     }
-    Operation {
+    let mut operation = Operation {
         name: site.name.clone(),
         method: site.method.clone(),
         path: site.path.to_owned(),
@@ -751,7 +778,9 @@ fn operation(b: &mut Builder<'_>, site: &Site<'_>, security: Option<&Value>, sch
         tags: json::array(op, Member::Tags).filter_map(Value::as_str).map(String::from).collect(),
         servers,
         pointer: site.op_ptr.to_owned(),
-    }
+    };
+    name_params(&mut operation);
+    operation
 }
 
 fn body(b: &mut Builder<'_>, site: &Site<'_>, prefix: &Name) -> Option<Body> {

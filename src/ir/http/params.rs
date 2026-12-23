@@ -1,11 +1,9 @@
 //! The parameters of an operation: path-level and operation-level ones merged, with their styles.
 
-use std::collections::BTreeSet;
-
 use serde_json::Value;
 
 use super::examples::{examples_of, serialized_of};
-use super::{Location, Param, Site, Style};
+use super::{Location, Operation, Param, Site, Style};
 use crate::ir::media::MediaKind;
 use crate::ir::names::{Name, reserved, unique_sorted};
 use crate::ir::refs::resolve_value;
@@ -96,7 +94,6 @@ pub(super) fn params(b: &mut Builder<'_>, site: &Site<'_>, prefix: &Name) -> Vec
             }
         }
     }
-    let mut taken = reserved(&["body"]);
     let mut out = vec![];
     for (p, pptr) in raw {
         let wire = p.keyword(Member::Name).and_then(Value::as_str).unwrap_or("param").to_owned();
@@ -143,19 +140,23 @@ pub(super) fn params(b: &mut Builder<'_>, site: &Site<'_>, prefix: &Name) -> Vec
             serialized: serialized_of(b, &p, &pptr),
         });
     }
-    let names = unique_sorted(
-        out.iter().map(|x| (x.name.clone(), (x.wire.len(), x.wire.clone(), x.location))).collect(),
-        &mut taken,
-    );
-    for (x, n) in out.iter_mut().zip(names) {
-        x.name = n;
-    }
     out
+}
+
+/// Gives each parameter of `op` a name that no other field of its `Params` has.
+pub(super) fn name_params(op: &mut Operation) {
+    let fields = [(true, "body"), (op.chooses_media(), "media_type"), (op.chooses_part_types(), "part_types")];
+    let mut taken = reserved(&fields.into_iter().filter_map(|(has, name)| has.then_some(name)).collect::<Vec<_>>());
+    let wire = |p: &Param| (p.part.clone(), p.wire.len(), p.wire.clone(), p.location);
+    let names = unique_sorted(op.params.iter().map(|p| (p.name.clone(), wire(p))).collect(), &mut taken);
+    for (p, name) in op.params.iter_mut().zip(names) {
+        p.name = name;
+    }
 }
 
 /// Returns `encoding.<property>.headers` of a `multipart/form-data` request body.
 /// There is one parameter per header. The part of that property carries it.
-pub(super) fn part_headers(b: &mut Builder<'_>, site: &Site<'_>, prefix: &Name, params: &[Param]) -> Vec<Param> {
+pub(super) fn part_headers(b: &mut Builder<'_>, site: &Site<'_>, prefix: &Name) -> Vec<Param> {
     let mut out = vec![];
     let Some((rb, rbptr)) = site
         .op
@@ -172,7 +173,6 @@ pub(super) fn part_headers(b: &mut Builder<'_>, site: &Site<'_>, prefix: &Name, 
         return out;
     };
     let Some(Value::Object(encoding)) = m.keyword(Member::Encoding) else { return out };
-    let mut taken: BTreeSet<String> = params.iter().map(|p| p.name.key()).chain([Name::new("body").key()]).collect();
     for (prop, e) in encoding {
         let Some(Value::Object(hs)) = e.keyword(Member::Headers) else { continue };
         let eptr = join(&join(&mptr, Member::Encoding.as_str()), prop);
@@ -210,13 +210,6 @@ pub(super) fn part_headers(b: &mut Builder<'_>, site: &Site<'_>, prefix: &Name, 
                 serialized: serialized_of(b, &h, &hptr),
             });
         }
-    }
-    let names = unique_sorted(
-        out.iter().map(|x| (x.name.clone(), (x.part.clone(), x.wire.len(), x.wire.clone()))).collect(),
-        &mut taken,
-    );
-    for (x, n) in out.iter_mut().zip(names) {
-        x.name = n;
     }
     out
 }

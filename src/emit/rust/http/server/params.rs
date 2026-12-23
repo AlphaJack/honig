@@ -57,7 +57,7 @@ pub(crate) fn taken_media(op: &Operation) -> Option<Vec<(&str, bool)>> {
 
 /// Whether `op` has nothing to decode from the request: no parameter, no body and one media type to answer in.
 pub(crate) fn takes_nothing(op: &Operation) -> bool {
-    op.params.is_empty() && op.body.is_none() && !crate::emit::rust::http::shared::chooses_media(op)
+    op.params.is_empty() && op.body.is_none() && !op.chooses_media()
 }
 
 pub(crate) fn param_inputs(op: &Operation) -> ParamInputs {
@@ -227,7 +227,7 @@ pub(crate) fn server_params(
         (inputs.query, quote!(query)),
         (inputs.body, quote!(body)),
         (inputs.take, quote!(stream)),
-        (crate::emit::rust::http::shared::chooses_media(op), quote!(media)),
+        (op.chooses_media(), quote!(media)),
     ]
     .into_iter()
     .filter_map(|(used, field)| used.then_some(field))
@@ -295,8 +295,7 @@ pub(crate) fn server_params(
     // Which listed type each part went out as is the client's choice; the parts carry their own `Content-Type`.
     let part_types = crate::emit::rust::http::shared::part_types_init(op);
     // The media type that `Accept` chose by its index in the `produces` of the operation. Same list and same order.
-    let media = crate::emit::rust::http::shared::chooses_media(op)
-        .then(|| quote!(media_type: #m::MediaType::from_index(media),));
+    let media = op.chooses_media().then(|| quote!(media_type: #m::MediaType::from_index(media),));
     let value = quote!(Self { #(#fields)* #body #part_types #media });
     decoder(&f, m, &read, media_check.as_ref(), &value)
 }

@@ -13,7 +13,6 @@ use crate::emit::rust::syntax::{pascal_ident, snake_ident};
 use crate::ir::Api;
 use crate::ir::http::{Content, Location, OpKind, Operation, Param, Resp, Status, Style};
 use crate::ir::media::MediaKind;
-use crate::ir::names::Name;
 use crate::ir::types::{JsonKind, Kind, Leaf, Ty};
 
 /// Operations per router dispatch function (keeps each under `too_many_lines`).
@@ -405,54 +404,27 @@ fn server_variables(server: &crate::ir::Server) -> TokenStream {
     quote!(&[#(#v),*])
 }
 
-/// Returns a multipart body some of whose parts list several media types (`contentType: "image/png, image/jpeg"`).
-pub(crate) fn lists_part_types(c: &Content) -> bool {
-    c.kind.is_multipart() && c.encoding.iter().any(|(_, ct)| ct.contains(','))
-}
-
-/// Returns whether the operation's `Params` carry `part_types`: a request body that [`lists_part_types`].
-pub(crate) fn chooses_part_types(op: &Operation) -> bool {
-    op.body.as_ref().is_some_and(|b| b.contents.iter().any(lists_part_types))
-}
-
-/// Returns the `part_types` field of `Params` where [`chooses_part_types`].
+/// Returns the `part_types` field of `Params` where [`Operation::chooses_part_types`].
 pub(crate) fn part_types_field(op: &Operation) -> Option<TokenStream> {
-    chooses_part_types(op).then(|| {
+    op.chooses_part_types().then(|| {
         quote! {
             pub part_types: ::honig::PartTypes,
         }
     })
 }
 
-/// Returns `part_types: ::honig::PartTypes::new(),` where [`chooses_part_types`]. No choice, so every part goes as its
+/// Returns `part_types: ::honig::PartTypes::new(),` where [`Operation::chooses_part_types`]. No choice, so every part goes as its
 /// first listed type.
 pub(crate) fn part_types_init(op: &Operation) -> Option<TokenStream> {
-    chooses_part_types(op).then(|| quote!(part_types: ::honig::PartTypes::new(),))
+    op.chooses_part_types().then(|| quote!(part_types: ::honig::PartTypes::new(),))
 }
 
-/// Returns the media types of the success responses of an operation in the order of the description as (media type,
-/// variant name). `Accept` chooses among them.
-pub(crate) fn produces(op: &Operation) -> Vec<(&str, &Name)> {
-    let mut out: Vec<(&str, &Name)> = vec![];
-    for c in op.responses.iter().filter(|r| r.is_success()).flat_map(|r| &r.contents) {
-        if !out.iter().any(|(m, _)| *m == c.media) {
-            out.push((&c.media, &c.variant));
-        }
-    }
-    out
-}
-
-/// Does `Params` carry the response media type? Only with two or more to choose from.
-pub(crate) fn chooses_media(op: &Operation) -> bool {
-    produces(op).len() > 1
-}
-
-/// Returns `MediaType`: one variant per media type of the success responses where [`chooses_media`].
+/// Returns `MediaType`: one variant per media type of the success responses where [`Operation::chooses_media`].
 pub(crate) fn media_enum(op: &Operation) -> Option<TokenStream> {
-    if !chooses_media(op) {
+    if !op.chooses_media() {
         return None;
     }
-    let media = produces(op);
+    let media = op.produces();
     let n = num(media.len());
     let variants: Vec<proc_macro2::Ident> = media.iter().map(|(_, v)| pascal_ident(v)).collect();
     let names = media.iter().map(|(m, _)| lit(m));
@@ -485,18 +457,18 @@ pub(crate) fn media_enum(op: &Operation) -> Option<TokenStream> {
     })
 }
 
-/// Returns `media_type` where [`chooses_media`]. The response media type that the server answers in.
+/// Returns `media_type` where [`Operation::chooses_media`]. The response media type that the server answers in.
 pub(crate) fn media_field(op: &Operation) -> Option<TokenStream> {
-    chooses_media(op).then(|| {
+    op.chooses_media().then(|| {
         quote! {
             pub media_type: MediaType,
         }
     })
 }
 
-/// Returns `media_type: MediaType::ALL[0],` where [`chooses_media`].
+/// Returns `media_type: MediaType::ALL[0],` where [`Operation::chooses_media`].
 pub(crate) fn media_init(op: &Operation) -> Option<TokenStream> {
-    chooses_media(op).then(|| quote!(media_type: MediaType::ALL[0],))
+    op.chooses_media().then(|| quote!(media_type: MediaType::ALL[0],))
 }
 
 /// Returns `#[deprecated]` on what a deprecated security scheme generates.

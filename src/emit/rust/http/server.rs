@@ -550,7 +550,7 @@ pub(crate) fn server_op(api: &Api, sec: &Securities, op: &Operation) -> TokenStr
         quote!(takes_body: &[#(#media),*],)
     });
     let info = op_static(op);
-    let produces = crate::emit::rust::http::shared::produces(op).into_iter().map(|(m, _)| lit(m));
+    let produces = op.produces().into_iter().map(|(m, _)| lit(m));
     let ranges = serves_ranges(op);
     let arrived = if op.security.is_empty() {
         quote!(::honig::__private::Arrived::new(routed, call).anonymous())

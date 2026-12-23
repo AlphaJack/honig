@@ -4,7 +4,7 @@ use honig::__private::media_matches;
 use proc_macro2::{Literal, TokenStream};
 use quote::{format_ident, quote};
 
-use super::shared::{blob, enc, lists_part_types, send_media, style_variant, wrap};
+use super::shared::{blob, enc, send_media, style_variant, wrap};
 use crate::emit::rust::space::Space;
 use crate::emit::rust::syntax::pascal_ident;
 use crate::emit::rust::syntax::{has_float, holds, ident, lit, ty};
@@ -39,7 +39,7 @@ pub(crate) fn framing(kind: MediaKind) -> TokenStream {
 /// types gets the choice of the caller from `p.part_types`. Only the client encodes requests with
 /// `p` in scope. Everything else sends the first listed type of each part.
 fn part_types(c: &Content) -> TokenStream {
-    if !c.response && lists_part_types(c) {
+    if !c.response && c.lists_part_types() {
         return chosen_types(c);
     }
     let types = encoding_types(c);

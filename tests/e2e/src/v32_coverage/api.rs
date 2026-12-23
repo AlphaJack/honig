@@ -51,9 +51,10 @@
 pub use ::honig::{
     ApiError, AuthMetadata, Binary, Blob, Body, BoxFuture, BuildError, Bytes,
     ClientError, Credential, Decimal, DeviceCode, ErrorBody, Exchange, Framing, Granted,
-    HandlerRequest, ItemStream, Items, Keyword, Nullable, OAuthClient, Operation, Pkce,
-    Presents, Refreshing, Rejection, Request, Response, SecurityRequirement, ServerUrl,
-    Streamed, Token, Transport, Undeclared, UuidStr, http, send, url,
+    HandlerRequest, ItemStream, Items, Keyword, Nullable, OAuthClient, Operation,
+    PartTypes, Pkce, Presents, Refreshing, Rejection, Request, Response,
+    SecurityRequirement, ServerUrl, Streamed, Token, Transport, Undeclared, UuidStr,
+    http, send, url,
 };
 pub mod types;
 pub mod operations;

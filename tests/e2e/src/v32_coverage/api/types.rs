@@ -9418,6 +9418,19 @@ impl ListBetaOrdersChannel {
 ::honig::const_impls!(ListBetaOrdersChannel, VALUE);
 ::honig::object! {
     #[impls(Serialize, Deserialize)]
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct PrintLabelBody {
+        pub logo: ::honig::Binary,
+    }
+}
+impl PrintLabelBody {
+    #[must_use]
+    pub fn new(logo: impl Into<::honig::Binary>) -> Self {
+        Self { logo: logo.into() }
+    }
+}
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct GetReportOk {
         #[serde(
@@ -19430,6 +19443,19 @@ pub mod builders {
                 id: None,
                 retry: None,
             })
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct PrintLabelBody<Logo: Into<::honig::Binary>> {
+        pub logo: Logo,
+    }
+    impl<Logo: Into<::honig::Binary>> PrintLabelBody<Logo> {
+        #[must_use]
+        pub fn build(self) -> super::PrintLabelBody {
+            super::PrintLabelBody {
+                logo: self.logo.into(),
+            }
         }
     }
     #[derive(Debug)]

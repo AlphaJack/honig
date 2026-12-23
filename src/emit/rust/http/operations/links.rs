@@ -6,8 +6,8 @@ use std::collections::BTreeSet;
 use proc_macro2::TokenStream;
 use quote::{format_ident, quote};
 
+use super::super::shared::part_types_init;
 use super::super::shared::{body_ty, param_init};
-use super::super::shared::{chooses_media, part_types_init};
 use crate::emit::rust::names::snake;
 use crate::emit::rust::space::Space;
 use crate::emit::rust::syntax::snake_ident;
@@ -368,7 +368,7 @@ fn link_fn(
         }
     }
     inits.extend(part_types_init(target));
-    if chooses_media(target) {
+    if target.chooses_media() {
         inits.push(quote!(media_type: super::super::#tm::MediaType::ALL[0],));
     }
     let (params, json) = link_inputs(space, body, &reads, &mut uses_types);
