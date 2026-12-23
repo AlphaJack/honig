@@ -18,15 +18,9 @@ pub(crate) fn read<'de, R>(
     if whole { d.end().map(|()| v) } else { Ok(v) }
 }
 
-/// Returns `v` as JSON text.
-pub(crate) fn to_string<T: Serialize + ?Sized>(v: &T) -> Result<String, String> {
-    let rules = crate::value::finite::Rules { finite: false, raw: crate::value::newtype::SONIC_RAW_VALUE };
-    sonic_rs::to_string(&crate::value::finite::With(v, rules)).map_err(|e| e.to_string())
-}
-
-pub(crate) fn to_writer<T: Serialize + ?Sized>(out: &mut Vec<u8>, v: &T, finite: bool) -> Result<(), String> {
-    let rules = crate::value::finite::Rules { finite, raw: crate::value::newtype::SONIC_RAW_VALUE };
-    sonic_rs::to_writer(out, &crate::value::finite::With(v, rules)).map_err(|e| e.to_string())
+#[inline]
+pub(crate) fn write_scalar<T: Serialize + ?Sized>(out: &mut Vec<u8>, v: &T) -> Result<(), EngineError> {
+    sonic_rs::to_writer(out, v)
 }
 
 #[cfg(test)]

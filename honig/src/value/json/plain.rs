@@ -18,16 +18,7 @@ pub(crate) fn read<'de, R>(
     if whole { d.end().map(|()| v) } else { Ok(v) }
 }
 
-/// Returns `v` as JSON text.
-pub(crate) fn to_string<T: Serialize + ?Sized>(v: &T) -> Result<String, String> {
-    serde_json::to_string(v).map_err(|e| e.to_string())
-}
-
-pub(crate) fn to_writer<T: Serialize + ?Sized>(out: &mut Vec<u8>, v: &T, finite: bool) -> Result<(), String> {
-    let written = if finite {
-        serde_json::to_writer(out, &crate::value::finite::Finite(v))
-    } else {
-        serde_json::to_writer(out, v)
-    };
-    written.map_err(|e| e.to_string())
+#[inline]
+pub(crate) fn write_scalar<T: Serialize + ?Sized>(out: &mut Vec<u8>, v: &T) -> Result<(), EngineError> {
+    serde_json::to_writer(out, v)
 }
