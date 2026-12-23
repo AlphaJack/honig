@@ -66,15 +66,23 @@ fn media_variants(content: &serde_json::Map<String, Value>) -> BTreeMap<&str, Na
     content.keys().map(String::as_str).zip(names).collect()
 }
 
+/// Returns the Media Type Object of `media` in the `content` at `ptr`, with its pointer, through its `$ref`. An empty key
+/// is no media type: `None`, with a warning.
+fn media_object(b: &mut Builder<'_>, media: &str, object: &Value, ptr: &Pointer) -> Option<(Value, Pointer)> {
+    let at = join(&join(ptr, Member::Content.as_str()), media);
+    if media.is_empty() {
+        b.diags.warning(at, "left out: its key is empty, not a media type. Write one, such as `application/json`");
+        return None;
+    }
+    resolve_value(b, object, &at)
+}
+
 pub(super) fn contents(b: &mut Builder<'_>, holder: &Value, ptr: &Pointer, hint: &Name) -> Vec<Content> {
     let Some(Value::Object(content)) = holder.keyword(Member::Content) else { return vec![] };
     let mut out = vec![];
     let variants = media_variants(content);
     for (media, media_obj) in content {
-        let Some((media_obj, mptr)) = resolve_value(b, media_obj, &join(&join(ptr, Member::Content.as_str()), media))
-        else {
-            continue;
-        };
+        let Some((media_obj, mptr)) = media_object(b, media, media_obj, ptr) else { continue };
         let item_schema = media_obj.keyword(Member::ItemSchema);
         let schema = media_obj.keyword(Member::Schema);
         let mut kind = sequence_kind(b, MediaKind::of(media), item_schema.is_some(), &mptr, media);
