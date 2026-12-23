@@ -261,10 +261,7 @@ macro_rules! number_leaf {
         fn $method<V: Visitor<'de>>(self, v: V) -> Result<V::Value> {
             match self.role {
                 Role::Text { object } => match self.leaf_text(object)? {
-                    Ok(text) => match crate::convert::number::<$ty>(&text, $ok) {
-                        Some(n) => v.$visit(n),
-                        None => Err(crate::convert::not_a_number($format)),
-                    },
+                    Ok(text) => v.$visit(crate::convert::number::<$ty>(&text, $format, $ok)?),
                     Err(value) => XmlDe(value).$method(v),
                 },
                 Role::Shaped(_) | Role::Wrapper(_) => Err(give_up()),
@@ -281,10 +278,7 @@ impl<'de> Deserializer<'de> for Element<'_, '_> {
     fn deserialize_bool<V: Visitor<'de>>(self, v: V) -> Result<V::Value> {
         match self.role {
             Role::Text { object } => match self.leaf_text(object)? {
-                Ok(text) => match crate::convert::boolean(&text) {
-                    Some(b) => v.visit_bool(b),
-                    None => Err(crate::convert::not_a_boolean()),
-                },
+                Ok(text) => v.visit_bool(crate::convert::boolean(&text)?),
                 Err(value) => XmlDe(value).deserialize_bool(v),
             },
             Role::Shaped(_) | Role::Wrapper(_) => Err(give_up()),

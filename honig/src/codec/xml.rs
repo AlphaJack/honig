@@ -1,10 +1,13 @@
-//! XML bodies shaped by the `xml` objects of the schemas: decoded into their types.
+//! XML bodies shaped by the `xml` objects of the schemas: encoded from their types and decoded into them.
 
 use std::borrow::Cow;
 
 use serde::de::value::{StrDeserializer, StringDeserializer};
 use serde::de::{DeserializeOwned, DeserializeSeed, Deserializer, MapAccess, SeqAccess, Visitor};
 
+use serde::Serialize;
+
+use crate::ClientError;
 use crate::convert::Convert;
 use crate::convert::ConvertError;
 use crate::text::{DecodeError, DecodeSide};
@@ -12,6 +15,7 @@ use crate::text::{DecodeError, DecodeSide};
 mod stream;
 pub(crate) mod tree;
 
+use tree::encode::EncodeError;
 use tree::{Role, Root, Xml, XmlNode, XmlShape, parse};
 
 /// Decodes an XML body: a response with its status, or a request.
@@ -30,6 +34,24 @@ pub fn xml_decode_root<T: DeserializeOwned, S: DecodeSide>(
     root: &'static XmlNode,
 ) -> Result<T, S::Error> {
     decode_as::<Root<T>>(body, root).map(|r| r.value).map_err(|e| side.fail(e))
+}
+
+/// Encodes an XML body. `null` is written as `xsi:nil="true"`.
+/// Errors: the value does not encode.
+pub fn xml_encode<T: Serialize + XmlShape>(v: &T) -> Result<Vec<u8>, ClientError> {
+    Ok(tree::encode::body(v, T::xml())?.into_bytes())
+}
+
+/// Encodes an XML body that is a list or a value, with the `root` of [`xml_decode_root`].
+/// Errors: the value does not encode.
+pub fn xml_encode_root<T: Serialize + ?Sized>(v: &T, root: &'static XmlNode) -> Result<Vec<u8>, ClientError> {
+    Ok(tree::encode::body(&Root { value: v }, root)?.into_bytes())
+}
+
+impl From<EncodeError> for ClientError {
+    fn from(e: EncodeError) -> Self {
+        Self::Encode(e.to_string())
+    }
 }
 
 /// Decodes an XML body whose root element has the shape `node`.
