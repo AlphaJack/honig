@@ -1113,6 +1113,57 @@ impl Client {
             )
             .await
     }
+    pub async fn move_stream2(
+        &self,
+        p: impl IntoArg<'_, ops::move_stream2::Params>,
+    ) -> Result<ops::move_stream2::Response, ::honig::ClientError> {
+        let encode = |credentials: &Credentials| ops::move_stream2::encode_request(
+            &self.base_url,
+            p,
+            credentials,
+        );
+        self.call(
+                ops::SECURITY_0,
+                ops::Operation::MoveStream2,
+                encode,
+                ops::move_stream2::decode_response,
+            )
+            .await
+    }
+    pub async fn dispatch3(
+        &self,
+        p: impl IntoArg<'_, ops::dispatch3::Params>,
+    ) -> Result<ops::dispatch3::Response, ::honig::ClientError> {
+        let encode = |credentials: &Credentials| ops::dispatch3::encode_request(
+            &self.base_url,
+            p,
+            credentials,
+        );
+        self.call(
+                ops::SECURITY_0,
+                ops::Operation::Dispatch3,
+                encode,
+                ops::dispatch3::decode_response,
+            )
+            .await
+    }
+    pub async fn new2(
+        &self,
+        p: impl IntoArg<'_, ops::new2::Params>,
+    ) -> Result<ops::new2::Response, ::honig::ClientError> {
+        let encode = |credentials: &Credentials| ops::new2::encode_request(
+            &self.base_url,
+            p,
+            credentials,
+        );
+        self.call(
+                ops::SECURITY_0,
+                ops::Operation::New2,
+                encode,
+                ops::new2::decode_response,
+            )
+            .await
+    }
     pub async fn move_(
         &self,
         p: impl IntoArg<'_, ops::move_::Params>,
@@ -1933,6 +1984,36 @@ impl WebhookClient {
     ) -> Self {
         self.credentials.insert("oauth2".to_owned(), Some(value.into()));
         self
+    }
+    pub async fn serve2(
+        &self,
+        url: &str,
+    ) -> Result<ops::serve2::Response, ::honig::ClientError> {
+        let path = url.to_owned();
+        let query = Vec::new();
+        let mut req = new_request("POST", path, query)?;
+        let credentials = resolve_auth(
+                &self.credentials,
+                ops::SECURITY_0,
+                Self::WITH,
+                ops::WebhookOperation::Serve2,
+            )
+            .await?;
+        apply_auth(&mut req, &credentials, ops::SECURITY_0, Self::WITH)?;
+        propagate_trace(&mut req);
+        let resp = ::honig::send(&self.transport, req, self.max_body_bytes).await?;
+        limited(
+                self.max_pattern_time,
+                async {
+                    let (head, body, _) = response_parts(resp);
+                    if head.status == ::honig::http::StatusCode::NO_CONTENT {
+                        Ok(ops::serve2::Response::NoContent)
+                    } else {
+                        unexpected_status(head, body)
+                    }
+                },
+            )
+            .await
     }
     pub async fn new_product(
         &self,

@@ -593,6 +593,24 @@ impl api::Api for Products {
         Ok(ops::move_::Response::Ok(label.into()))
     }
 
+    async fn new2(&self, req: ops::new2::Request<Self>) -> Result<ops::new2::Response, api::ApiError> {
+        self.keep(&req.params);
+        Ok(ops::new2::Response::NoContent)
+    }
+
+    async fn dispatch3(&self, req: ops::dispatch3::Request<Self>) -> Result<ops::dispatch3::Response, api::ApiError> {
+        self.keep(&req.params);
+        Ok(ops::dispatch3::Response::NoContent)
+    }
+
+    async fn move_stream2(
+        &self,
+        req: ops::move_stream2::Request<Self>,
+    ) -> Result<ops::move_stream2::Response, api::ApiError> {
+        self.keep(&req.params);
+        Ok(ops::move_stream2::Response::NoContent)
+    }
+
     async fn match_(&self, req: ops::match_::Request<Self>) -> Result<ops::match_::Response, api::ApiError> {
         self.keep(&req.params);
         Ok(ops::match_::Response::Ok(types::Listing::new()))
@@ -816,6 +834,19 @@ async fn each_operation_on_the_stock_decodes_its_request() {
     let sent = ops::unarchive::builders::Params { sku: "JAM" }.build();
     assert_eq!(client.unarchive(sent.clone()).await.ok(), Some(ops::unarchive::Response::NoContent));
     assert_eq!(products.last(), Some(sent));
+}
+
+/// An operation called like a method of the client or a function of the server gets a number and is served.
+#[tokio::test]
+async fn an_operation_called_like_an_own_method_is_served() {
+    let products = Arc::new(Products::default());
+    let client = served(&products);
+    assert_eq!(client.new2(1).await.ok(), Some(ops::new2::Response::NoContent));
+    assert_eq!(products.last(), Some(ops::new2::Params::new(1)));
+    assert_eq!(client.dispatch3(2).await.ok(), Some(ops::dispatch3::Response::NoContent));
+    assert_eq!(products.last(), Some(ops::dispatch3::Params::new(2)));
+    assert_eq!(client.move_stream2(3).await.ok(), Some(ops::move_stream2::Response::NoContent));
+    assert_eq!(products.last(), Some(ops::move_stream2::Params::new(3)));
 }
 
 /// The first order placed on the web: the orders before it were placed in a store.

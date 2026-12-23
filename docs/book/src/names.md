@@ -11,6 +11,7 @@ A name splits into words at each character that is not a letter or a digit, and 
 | In the description | Rust name | Example |
 |---|---|---|
 | An `operationId` | The method of the `Api` and of the `Client`, and a module of `ops`, in snake case | `getProduct` is `get_product` and `ops::get_product` |
+| An `operationId` that is a method of the client or a function of the server | Its name with a number | `new` is `new2` and `ops::new2` |
 | The parameters and the body of an operation | `Params` in its module | `ops::get_product::Params` |
 | The responses of an operation | `Response` in its module | `ops::get_product::Response` |
 | A response status | A variant: the reason phrase of the status | `404` is `NotFound`, `410` is `Gone` |

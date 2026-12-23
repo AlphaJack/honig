@@ -229,6 +229,13 @@ fn kept(api: &Api, opts: &super::Options) -> Option<Api> {
     Some(api)
 }
 
+/// Numbers the operations that are called like an item that the module declares itself.
+pub(crate) fn number_operations(api: &mut Api, opts: &super::Options) {
+    let emitted = kept(api, opts);
+    let own = http::own_names(emitted.as_ref().unwrap_or(api), opts);
+    http::number_operations(api, &own);
+}
+
 /// Returns the pointers that the operations of a module filtered by `operations` reach: each operation, the parameters
 /// of its path item and every `$ref` they follow. `None` without a list.
 pub(crate) fn kept_pointers(root: &serde_json::Value, api: &Api, opts: &super::Options) -> Option<Vec<Pointer>> {
