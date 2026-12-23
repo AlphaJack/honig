@@ -430,6 +430,29 @@ paths:
       parameters: [{name: id, in: path, required: true, schema: {type: string}}]
       responses:
         "200": {$ref: '#/components/responses/Scale'}
+  # A body of three binary parts beside a text: the parts are boxed.
+  /damages:
+    post:
+      operationId: reportDamage
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [front, side, back]
+              properties: {front: {type: string, format: binary}, side: {type: string, format: binary}, back: {type: string, format: binary}}
+          text/plain: {schema: {type: string}}
+      responses: {"204": {description: Reported.}}
+  # A success and a failure are both large: beside the small failure, `ErrorResponse` boxes the large one.
+  /returns/{id}:
+    get:
+      operationId: getReturn
+      parameters: [{name: id, in: path, required: true, schema: {type: integer}}]
+      responses:
+        "200": {description: Where to send it., content: {application/json: {schema: {$ref: '#/components/schemas/ReturnAddress'}}}}
+        "404": {description: No such return., content: {text/plain: {schema: {type: string}}}}
+        "409": {description: Sent already., content: {application/json: {schema: {$ref: '#/components/schemas/ReturnAddress'}}}}
   # A large report in two media types: the variant is boxed, and the server encodes the body through the box.
   /reports/{id}:
     get:
@@ -1459,6 +1482,28 @@ components:
         d: {type: boolean}
         e: {type: array, items: {type: string}}
         foo: {type: array, items: {type: integer}}
+    # A union whose own large variant is boxed is small, so the large object beside it is boxed too.
+    ReturnSlip:
+      oneOf: [{$ref: '#/components/schemas/ReturnAddress'}, {$ref: '#/components/schemas/ReturnPoint'}]
+    ReturnAddress:
+      type: object
+      required: [addressee, company, street, house, floor, door, postcode, city, country]
+      properties: {addressee: {type: string}, company: {type: string}, street: {type: string}, house: {type: string}, floor: {type: string}, door: {type: string}, postcode: {type: string}, city: {type: string}, country: {type: string}}
+    # One large variant beside `Other`, which stores any other value.
+    ReturnCourier:
+      oneOf: [{$ref: '#/components/schemas/ReturnAddress'}, {$ref: '#/components/schemas/ReturnNote'}]
+    ReturnNote:
+      anyOf:
+        - type: object
+          required: [author, text, desk, shop, aisle, shelf, phone, mail, day]
+          properties: {author: {type: string}, text: {type: string}, desk: {type: string}, shop: {type: string}, aisle: {type: string}, shelf: {type: string}, phone: {type: string}, mail: {type: string}, day: {type: string}}
+        - {}
+    ReturnPoint:
+      oneOf:
+        - type: string
+        - type: object
+          required: [shop, aisle, shelf, desk, clerk, phone, mail, opens, closes]
+          properties: {shop: {type: string}, aisle: {type: string}, shelf: {type: string}, desk: {type: string}, clerk: {type: string}, phone: {type: string}, mail: {type: string}, opens: {type: string}, closes: {type: string}}
   responses:
     Scale:
       description: A scale.

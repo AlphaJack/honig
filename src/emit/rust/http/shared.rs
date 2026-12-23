@@ -6,9 +6,8 @@ use proc_macro2::{Literal, TokenStream};
 use quote::{format_ident, quote};
 
 use crate::emit::rust::names::{pascal_with, snake, snake_with};
-use crate::emit::rust::space::Space;
-use crate::emit::rust::space::WORD;
-use crate::emit::rust::syntax::{box_plan, has_float, ident, lit, ty};
+use crate::emit::rust::space::{BLOB, Space, WORD, box_plan};
+use crate::emit::rust::syntax::{has_float, ident, lit, ty};
 use crate::emit::rust::syntax::{pascal_ident, snake_ident};
 use crate::ir::Api;
 use crate::ir::http::{Content, Location, OpKind, Operation, Param, Resp, Status, Style};
@@ -239,12 +238,17 @@ pub(crate) struct Boxing {
     pub(crate) resp_enums: Vec<Vec<bool>>,
 }
 
+/// Returns the rough size of the Rust type of one content ([`content_ty`]).
+fn content_size(space: &Space<'_>, c: &Content) -> usize {
+    if blob(c) { BLOB } else { space.approx_size(&c.ty) }
+}
+
 pub(crate) fn content_plan(space: &Space<'_>, contents: &[Content]) -> Vec<bool> {
     box_plan(
         &contents
             .iter()
             .map(|c| {
-                let s = space.approx_size(&c.ty);
+                let s = content_size(space, c);
                 (s, Some(s))
             })
             .collect::<Vec<_>>(),
@@ -253,9 +257,9 @@ pub(crate) fn content_plan(space: &Space<'_>, contents: &[Content]) -> Vec<bool>
 
 pub(crate) fn body_size(space: &Space<'_>, contents: &[Content], plan: &[bool]) -> usize {
     if let [c] = contents {
-        return space.approx_size(&c.ty);
+        return content_size(space, c);
     }
-    contents.iter().zip(plan).map(|(c, b)| if *b { WORD } else { space.approx_size(&c.ty) }).max().unwrap_or(0) + WORD
+    contents.iter().zip(plan).map(|(c, b)| if *b { WORD } else { content_size(space, c) }).max().unwrap_or(0) + WORD
 }
 
 pub(crate) fn boxing(space: &Space<'_>, op: &Operation) -> Boxing {
@@ -272,7 +276,22 @@ pub(crate) fn boxing(space: &Space<'_>, op: &Operation) -> Boxing {
             (body + headers + status, (!r.contents.is_empty()).then_some(body))
         })
         .collect();
-    Boxing { resp: box_plan(&sizes), body_enum, resp_enums }
+    let failures: Vec<bool> = op.responses.iter().map(|r| !r.is_success()).collect();
+    Boxing { resp: response_plan(&sizes, &failures), body_enum, resp_enums }
+}
+
+/// Returns which responses of `sizes` box their body. `ErrorResponse` contains only the `failures` and `Response` every
+/// response, so the failures are planned alone first.
+fn response_plan(sizes: &[(usize, Option<usize>)], failures: &[bool]) -> Vec<bool> {
+    let failed: Vec<_> = sizes.iter().zip(failures).filter(|(_, f)| **f).map(|(s, _)| *s).collect();
+    let mut plan = box_plan(&failed).into_iter();
+    let first: Vec<bool> = failures.iter().map(|f| *f && plan.next() == Some(true)).collect();
+    let left: Vec<_> = sizes
+        .iter()
+        .zip(&first)
+        .map(|((size, body), boxed)| if *boxed { (size - body.unwrap_or(0) + WORD, None) } else { (*size, *body) })
+        .collect();
+    first.iter().zip(box_plan(&left)).map(|(a, b)| *a || b).collect()
 }
 
 /// Is `c` a binary body typed `::honig::Blob`? It is in memory, streamed out or (for a request) still arriving.

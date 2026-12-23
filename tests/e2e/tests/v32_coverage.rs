@@ -490,6 +490,21 @@ impl api::Api for Products {
         Ok(ops::add_order_note::Response::NoContent)
     }
 
+    async fn get_return(
+        &self,
+        req: ops::get_return::Request<Self>,
+    ) -> Result<ops::get_return::Response, api::ApiError> {
+        Ok(ops::get_return::Response::NotFound(format!("return {}", req.params.id)))
+    }
+
+    async fn report_damage(
+        &self,
+        req: ops::report_damage::Request<Self>,
+    ) -> Result<ops::report_damage::Response, api::ApiError> {
+        self.keep(&req.params);
+        Ok(ops::report_damage::Response::NoContent)
+    }
+
     async fn replace_order_lines(
         &self,
         req: ops::replace_order_lines::Request<Self>,
@@ -772,6 +787,25 @@ async fn a_parameter_called_like_a_field_of_params_gets_a_number() {
         .part_types2("logo");
     let label = served(&products).print_label(sent.clone()).await;
     assert_eq!(label.ok(), Some(ops::print_label::Response::Ok("Acacia".to_owned())));
+    assert_eq!(products.last(), Some(sent));
+}
+
+/// A variant is boxed by the size of its Rust type: binary parts are large, and a union that boxes its own large
+/// variant is small. `ErrorResponse` compares only the failures. An enum without the `Box` is no
+/// smaller than the variant.
+#[tokio::test]
+async fn an_enum_boxes_a_variant_by_its_size_in_memory() {
+    let address = size_of::<types::ReturnAddress>();
+    assert!(size_of::<ops::report_damage::Body>() < size_of::<types::ReportDamageBody>());
+    assert!(size_of::<types::ReturnSlip>() < address);
+    assert!(size_of::<types::ReturnCourier>() < address);
+    assert!(size_of::<ops::get_return::ErrorResponse>() < address);
+    let products = Arc::new(Products::default());
+    let sent = ops::report_damage::Params::new(ops::report_damage::Body::Plain("A dent".to_owned()));
+    let got = served(&products).report_damage(sent.clone()).await;
+    assert_eq!(got.ok(), Some(ops::report_damage::Response::NoContent));
+    let missing = served(&products).get_return(ops::get_return::Params::new(7)).await;
+    assert_eq!(missing.ok(), Some(ops::get_return::Response::NotFound("return 7".to_owned())));
     assert_eq!(products.last(), Some(sent));
 }
 

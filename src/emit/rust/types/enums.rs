@@ -7,7 +7,7 @@ use super::super::syntax::{doc_opt, has_float, holds, ident, lit, ty};
 
 use super::defaults::field_default;
 use crate::emit::rust::names::pascal;
-use crate::emit::rust::space::Space;
+use crate::emit::rust::space::{Space, has_other, reads_added};
 use crate::emit::rust::syntax::{pascal_ident, snake_ident, type_ident, union_arms};
 use crate::ir::types::{EnumValue, Field, JsonKind, Kind, Leaf, Ty, TypeDef, Union, UnionMode};
 
@@ -100,18 +100,6 @@ pub(super) fn open_str_enum(items: &mut Vec<TokenStream>, doc: &TokenStream, def
             }
         }
     });
-}
-
-/// Does the union have an `Other` variant? Only one that the schema leaves open does: a branch accepts any value
-/// (`open`), or a kind that no variant covers is valid (`rest`).
-pub(super) const fn has_other(u: &Union) -> bool {
-    u.open || u.rest
-}
-
-/// Does `Other` contain a member that the server added? Only the response type of a lenient client's tagged union does:
-/// its tag matches no variant. A union with a default variant decodes an unknown tag as that variant already.
-pub(super) const fn reads_added(def: &TypeDef, u: &Union) -> bool {
-    def.lenient && matches!(u.mode, UnionMode::Tagged { default: None, .. })
 }
 
 /// Returns the value that no variant of the union accepts: `Other` stores it when the union has one. Else decoding

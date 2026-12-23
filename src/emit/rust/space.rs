@@ -4,7 +4,9 @@ use std::collections::BTreeMap;
 
 use crate::ir::TypeSpace;
 use crate::ir::names::shortest_first;
-use crate::ir::types::{Int, JsonKind, Kind, Leaf, Ty, TypeId, all_refs, def_types, on_cycle};
+use crate::ir::types::{
+    Format, Int, JsonKind, Kind, Leaf, Struct, Ty, TypeDef, TypeId, Union, UnionMode, all_refs, def_types, on_cycle,
+};
 use crate::settings::FormatLibs;
 
 use super::sides::Sides;
@@ -38,7 +40,7 @@ pub(crate) struct Space<'a> {
 /// The checked type that checks for each other one of the same base and keywords: see [`Space::checked_first`]. It is
 /// picked from its set as an inline alias is. Keywords contain floats and so no hash: their text is the key.
 fn checked_firsts(types: &TypeSpace) -> Vec<Option<TypeId>> {
-    let key = |def: &crate::ir::types::TypeDef| {
+    let key = |def: &TypeDef| {
         let Kind::Checked(c) = &def.kind else { return None };
         Some(format!("{:?}|{:?}", c.base, c.constraints))
     };
@@ -49,7 +51,7 @@ fn checked_firsts(types: &TypeSpace) -> Vec<Option<TypeId>> {
             *first = std::cmp::min_by_key(*first, id, |&j| shortest_first(&types.get(j).name.key()));
         }
     }
-    let first = |(id, def): (TypeId, &crate::ir::types::TypeDef)| kept.get(&key(def)?).copied().filter(|&f| f != id);
+    let first = |(id, def): (TypeId, &TypeDef)| kept.get(&key(def)?).copied().filter(|&f| f != id);
     types.iter().map(first).collect()
 }
 
@@ -73,7 +75,7 @@ impl<'a> Space<'a> {
             floats,
             texts,
             kinds: types.kinds(),
-            sizes: def_sizes(types),
+            sizes: def_sizes(types, libs),
             cyclic: on_cycle(&types.defs),
             checked_firsts: checked_firsts(types),
             sides: vec![Sides::BOTH; types.defs.len()],
@@ -145,7 +147,7 @@ impl<'a> Space<'a> {
     /// Returns the rough in-memory size in bytes of `ty` on a 64-bit target. It decides which enum variants to box
     /// (`clippy::large_enum_variant`).
     pub(crate) fn approx_size(&self, ty: &Ty) -> usize {
-        size_in(ty, &mut |id| self.sizes.get(id.index()).copied().unwrap_or(WORD))
+        size_in(ty, self.libs, &mut |id| self.sizes.get(id.index()).copied().unwrap_or(WORD))
     }
 
     /// Does `ty` contain a float anywhere (and so cannot derive `Eq`)? Your own type (`x-rust-type`) counts as one:
@@ -183,7 +185,7 @@ fn reaches(ty: &Ty, here: fn(&Ty) -> bool, marks: &[bool]) -> bool {
 /// Returns for every definition whether it or a definition that it reaches is `own`: first those that are and then
 /// whatever refers to them. Each definition is visited once. Asking each definition alone walks all that it reaches.
 /// That is O(n^2) on long `$ref` chains, and a union of n branches that each reach the ones before asks n times.
-fn reaching(space: &TypeSpace, own: impl Fn(&crate::ir::types::TypeDef) -> bool) -> Vec<bool> {
+fn reaching(space: &TypeSpace, own: impl Fn(&TypeDef) -> bool) -> Vec<bool> {
     let mut found = vec![false; space.defs.len()];
     let mut referrers: Vec<Vec<usize>> = vec![vec![]; space.defs.len()];
     let mut pending = vec![];
@@ -222,10 +224,17 @@ fn decimal_here(ty: &Ty) -> bool {
     matches!(ty, Ty::Leaf(Leaf::Decimal | Leaf::Decimal128)) || ty.children().iter().any(decimal_here)
 }
 
+// Sizes on a 64-bit target, written out so that the generated code is the same on every host.
 /// The size of a pointer, and of a variant that is boxed.
 pub(crate) const WORD: usize = 8;
 const COLLECTION: usize = 24;
 const JSON_VALUE: usize = 32;
+/// A `honig::Binary`, a `honig::Blob` and a `url::Url`.
+const BINARY: usize = 80;
+pub(crate) const BLOB: usize = 56;
+const URL: usize = 88;
+/// The tag of an enum without values.
+const TAG: usize = 1;
 /// The largest size a definition counts as: in a chain where each struct contains the two before it, the sizes would
 /// overflow.
 const MAX_SIZE: usize = 1 << 20;
@@ -241,44 +250,117 @@ enum Size {
 
 /// Returns [`Space::approx_size`] of every definition of `types`, each found once, for the reason that
 /// [`TypeSpace::kinds`] gives.
-fn def_sizes(types: &TypeSpace) -> Vec<usize> {
-    fn named(types: &TypeSpace, found: &mut [Size], i: usize) -> usize {
+fn def_sizes(types: &TypeSpace, libs: &FormatLibs) -> Vec<usize> {
+    fn named(types: &TypeSpace, libs: &FormatLibs, found: &mut [Size], i: usize) -> usize {
         match found[i] {
             Size::Found(size) => return size,
             Size::Finding => return WORD,
             Size::Unknown => {}
         }
         found[i] = Size::Finding;
-        let size = def_size(&types.defs[i].kind, &mut |id| named(types, found, id.index())).min(MAX_SIZE);
+        let size = def_size(&types.defs[i], libs, &mut |id| named(types, libs, found, id.index())).min(MAX_SIZE);
         found[i] = Size::Found(size);
         size
     }
     let mut found = vec![Size::Unknown; types.defs.len()];
-    (0..types.defs.len()).map(|i| named(types, &mut found, i)).collect()
+    (0..types.defs.len()).map(|i| named(types, libs, &mut found, i)).collect()
 }
 
-/// Returns the size of a definition of kind `kind`, with the sizes of the definitions it refers to from `named`.
-fn def_size(kind: &Kind, named: &mut dyn FnMut(TypeId) -> usize) -> usize {
-    match kind {
-        Kind::Struct(s) => {
-            s.fields
-                .iter()
-                .map(|f| if f.required { size_in(&f.ty, named) } else { option_size(&f.ty, named) })
-                .sum::<usize>()
-                + if s.additional.is_some() { COLLECTION } else { 0 }
-                + COLLECTION * s.patterns.len()
+/// How much larger than the next the largest enum variant may be before it is boxed (`clippy::large_enum_variant`
+/// warns past 200).
+const BOX_MARGIN: usize = 128;
+
+/// Returns which variants to box so that the largest variant is no more than about
+/// 128 bytes above the next one. `sizes` contains (unboxed size, boxable part size).
+pub(crate) fn box_plan(sizes: &[(usize, Option<usize>)]) -> Vec<bool> {
+    let mut boxed = vec![false; sizes.len()];
+    if sizes.len() < 2 {
+        return boxed;
+    }
+    loop {
+        let eff: Vec<usize> =
+            sizes.iter().zip(&boxed).map(|((s, part), b)| if *b { s - part.unwrap_or(0) + WORD } else { *s }).collect();
+        let Some((max_i, max)) = eff.iter().copied().enumerate().max_by_key(|(_, s)| *s) else { return boxed };
+        let second = eff.iter().enumerate().filter(|(i, _)| *i != max_i).map(|(_, s)| *s).max().unwrap_or(0);
+        if max < second + BOX_MARGIN || boxed[max_i] || sizes[max_i].1.is_none_or(|p| p <= WORD) {
+            return boxed;
         }
-        Kind::StrEnum(_) | Kind::IntEnum(_) => COLLECTION,
+        boxed[max_i] = true;
+    }
+}
+
+/// Does the union have an `Other` variant? Only one that the schema leaves open does: a branch accepts any value
+/// (`open`), or a kind that no variant covers is valid (`rest`).
+pub(crate) const fn has_other(u: &Union) -> bool {
+    u.open || u.rest
+}
+
+/// Does `Other` contain a member that the server added? Only the response type of a lenient client's tagged union does:
+/// its tag matches no variant. A union with a default variant decodes an unknown tag as that variant already.
+pub(crate) const fn reads_added(def: &TypeDef, u: &Union) -> bool {
+    def.lenient && matches!(u.mode, UnionMode::Tagged { default: None, .. })
+}
+
+/// Returns the size of each variant of the union `u` of `def`, `Other` included, for [`box_plan`].
+pub(crate) fn variant_sizes(
+    def: &TypeDef,
+    u: &Union,
+    size: &mut dyn FnMut(&Ty) -> usize,
+) -> Vec<(usize, Option<usize>)> {
+    let mut sizes: Vec<_> = u
+        .variants
+        .iter()
+        .map(|v| {
+            let size = size(&v.ty);
+            (size, (!matches!(v.ty, Ty::Indirect(_))).then_some(size))
+        })
+        .collect();
+    if u.mode != UnionMode::Every && (has_other(u) || reads_added(def, u)) {
+        sizes.push((JSON_VALUE, None));
+    }
+    sizes
+}
+
+/// Returns the size of the struct `s`: its fields and the maps of the names that it does not declare.
+fn struct_size(s: &Struct, libs: &FormatLibs, named: &mut dyn FnMut(TypeId) -> usize) -> usize {
+    s.fields
+        .iter()
+        .map(|f| if f.required { size_in(&f.ty, libs, named) } else { option_size(&f.ty, libs, named) })
+        .sum::<usize>()
+        + if s.additional.is_some() { COLLECTION } else { 0 }
+        + COLLECTION * s.patterns.len()
+}
+
+/// Returns the size of the definition `def`, with the sizes of the definitions it refers to from `named`.
+fn def_size(def: &TypeDef, libs: &FormatLibs, named: &mut dyn FnMut(TypeId) -> usize) -> usize {
+    match &def.kind {
+        Kind::Struct(s) => struct_size(s, libs, named),
+        // A lenient enum has `Other` with the value.
+        Kind::StrEnum(_) | Kind::IntEnum(_) => {
+            if def.lenient {
+                COLLECTION
+            } else {
+                TAG
+            }
+        }
         // A checked type wraps its base.
-        Kind::Checked(c) => size_in(&c.base, named),
+        Kind::Checked(c) => size_in(&c.base, libs, named),
         Kind::Const(_) => 0,
-        Kind::Union(u) => u.variants.iter().map(|v| size_in(&v.ty, named)).max().unwrap_or(0).max(JSON_VALUE) + WORD,
-        Kind::Alias(t) | Kind::Newtype(t) | Kind::JsonText(t) => size_in(t, named),
+        Kind::Union(u) => {
+            let sizes = variant_sizes(def, u, &mut |t| size_in(t, libs, named));
+            // Every branch at once is a struct of them.
+            if u.mode == UnionMode::Every {
+                return sizes.iter().map(|(size, _)| size).sum();
+            }
+            let stored = sizes.iter().zip(box_plan(&sizes)).map(|((size, _), boxed)| if boxed { WORD } else { *size });
+            stored.max().unwrap_or(0) + WORD
+        }
+        Kind::Alias(t) | Kind::Newtype(t) | Kind::JsonText(t) => size_in(t, libs, named),
         Kind::Pending => WORD,
     }
 }
 
-fn size_in(ty: &Ty, named: &mut dyn FnMut(TypeId) -> usize) -> usize {
+fn size_in(ty: &Ty, libs: &FormatLibs, named: &mut dyn FnMut(TypeId) -> usize) -> usize {
     match ty {
         Ty::Leaf(Leaf::Unit) => 0,
         Ty::Leaf(Leaf::Bool | Leaf::Int(Int::I8 | Int::U8)) => size_of::<u8>(),
@@ -286,23 +368,33 @@ fn size_in(ty: &Ty, named: &mut dyn FnMut(TypeId) -> usize) -> usize {
         Ty::Leaf(Leaf::Int(Int::I32 | Int::U32) | Leaf::F32) => size_of::<u32>(),
         Ty::Leaf(Leaf::Int(Int::I64 | Int::U64) | Leaf::F64) => size_of::<u64>(),
         Ty::Indirect(_) => WORD,
-        Ty::Leaf(Leaf::String | Leaf::Bytes | Leaf::Binary | Leaf::Format(_) | Leaf::Decimal | Leaf::Decimal128)
+        Ty::Leaf(Leaf::Binary) => BINARY,
+        Ty::Leaf(Leaf::Format(Format::Uri)) if libs.url => URL,
+        Ty::Leaf(Leaf::String | Leaf::Bytes | Leaf::Format(_) | Leaf::Decimal | Leaf::Decimal128)
         | Ty::Vec(_)
         | Ty::Map(_) => COLLECTION,
         Ty::Leaf(Leaf::Any) => JSON_VALUE,
-        Ty::Option(t) => option_size(t, named),
-        Ty::Tuple(ts) => ts.iter().map(|t| size_in(t, named)).sum(),
-        Ty::Array(t, n) => n * size_in(t, named),
+        Ty::Option(t) => option_size(t, libs, named),
+        Ty::Tuple(ts) => ts.iter().map(|t| size_in(t, libs, named)).sum(),
+        Ty::Array(t, n) => n * size_in(t, libs, named),
         Ty::Named(id) => named(*id),
     }
 }
 
-fn option_size(t: &Ty, named: &mut dyn FnMut(TypeId) -> usize) -> usize {
-    let inner = size_in(t, named);
+fn option_size(t: &Ty, libs: &FormatLibs, named: &mut dyn FnMut(TypeId) -> usize) -> usize {
+    let inner = size_in(t, libs, named);
     if matches!(
         t,
-        Ty::Leaf(Leaf::String | Leaf::Bytes | Leaf::Binary | Leaf::Format(_))
-            | Ty::Vec(_)
+        Ty::Leaf(
+            Leaf::Bool
+                | Leaf::String
+                | Leaf::Bytes
+                | Leaf::Binary
+                | Leaf::Format(_)
+                | Leaf::Decimal
+                | Leaf::Decimal128
+                | Leaf::Any
+        ) | Ty::Vec(_)
             | Ty::Map(_)
             | Ty::Indirect(_)
             | Ty::Named(_)
@@ -315,15 +407,36 @@ fn option_size(t: &Ty, named: &mut dyn FnMut(TypeId) -> usize) -> usize {
 
 #[cfg(test)]
 mod tests {
-    use super::{COLLECTION, def_size, size_in};
-    use crate::ir::types::{Constraints, Int, Kind, Leaf, Struct, Ty};
+    use super::{BINARY, COLLECTION, URL, WORD, box_plan, size_in, struct_size};
+    use crate::ir::types::{Constraints, Format, Int, Leaf, Struct, Ty};
+    use crate::settings::FormatLibs;
 
-    /// An array is its length times its item, and a struct adds a map per pattern of its property names.
+    /// An array is its length times its item, a struct adds a map per pattern of its property names, and the types of
+    /// binary data and of the `url` library are larger than a `String`.
     #[test]
     fn sizes_add_up_their_parts() {
-        let int = Ty::Leaf(Leaf::Int(Int::I32));
-        assert_eq!(size_in(&Ty::Array(Box::new(int.clone()), 3), &mut |_| 0), 12);
+        let (int, mut libs) = (Ty::Leaf(Leaf::Int(Int::I32)), FormatLibs::default());
+        let size = |t: &Ty, libs: &FormatLibs| size_in(t, libs, &mut |_| 0);
+        assert_eq!(size(&Ty::Array(Box::new(int.clone()), 3), &libs), 12);
+        assert_eq!(size(&Ty::Option(Box::new(Ty::Leaf(Leaf::Binary))), &libs), BINARY);
+        let uri = Ty::Leaf(Leaf::Format(Format::Uri));
+        assert_eq!(size(&uri, &libs), COLLECTION);
+        libs.url = true;
+        assert_eq!(size(&uri, &libs), URL);
         let patterns = vec![("^x-".to_owned(), int, Constraints::default())];
-        assert_eq!(def_size(&Kind::Struct(Struct { patterns, ..Struct::default() }), &mut |_| 0), COLLECTION);
+        assert_eq!(struct_size(&Struct { patterns, ..Struct::default() }, &libs, &mut |_| 0), COLLECTION);
+    }
+
+    /// The largest variant is boxed while it stays 128 bytes or more above the next one and has a part to box.
+    #[test]
+    fn only_a_variant_far_above_the_next_is_boxed() {
+        assert_eq!(box_plan(&[(400, Some(380)), (40, None)]), [true, false]);
+        assert_eq!(box_plan(&[(160, Some(150)), (40, None)]), [false, false], "less than 128 bytes above");
+        assert_eq!(box_plan(&[(168, Some(160)), (40, None)]), [true, false], "exactly 128 bytes above");
+        assert_eq!(box_plan(&[(400, None), (40, Some(32))]), [false, false], "nothing to box");
+        assert_eq!(box_plan(&[(400, Some(WORD)), (40, None)]), [false, false], "boxing a word saves nothing");
+        assert_eq!(box_plan(&[(400, Some(380))]), [false], "one variant");
+        let both = box_plan(&[(600, Some(580)), (400, Some(380)), (40, None)]);
+        assert_eq!(both, [true, true, false], "the next largest is boxed in turn");
     }
 }

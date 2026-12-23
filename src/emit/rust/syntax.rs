@@ -6,7 +6,7 @@ use proc_macro2::{Ident, Literal, Span, TokenStream};
 use quote::{ToTokens as _, format_ident, quote};
 
 use crate::emit::rust::names::{pascal, pascal_with, snake, type_name};
-use crate::emit::rust::space::{Space, WORD};
+use crate::emit::rust::space::Space;
 use crate::ir::names::Name;
 use crate::ir::types::{Format, Int, Leaf, Ty, TypeId, Union};
 use crate::settings::FormatLibs;
@@ -391,31 +391,6 @@ pub(crate) fn has_float(space: &Space<'_>, ty: &Ty) -> bool {
     space.has_float(ty)
 }
 
-/// Sizes on a 64-bit target written out so that the generated code is the same on every host. That is a pointer or
-/// a word, a `String`, `Vec` or `BTreeMap` (three words) and a `serde_json::Value`.
-/// How much larger than the next the largest enum variant may be before it is boxed (`clippy::large_enum_variant`
-/// warns past 200).
-const BOX_MARGIN: usize = 128;
-
-/// Returns which variants to box so that the largest variant is no more than about
-/// 128 bytes above the next one. `sizes` contains (unboxed size, boxable part size).
-pub(crate) fn box_plan(sizes: &[(usize, Option<usize>)]) -> Vec<bool> {
-    let mut boxed = vec![false; sizes.len()];
-    if sizes.len() < 2 {
-        return boxed;
-    }
-    loop {
-        let eff: Vec<usize> =
-            sizes.iter().zip(&boxed).map(|((s, part), b)| if *b { s - part.unwrap_or(0) + WORD } else { *s }).collect();
-        let Some((max_i, max)) = eff.iter().copied().enumerate().max_by_key(|(_, s)| *s) else { return boxed };
-        let second = eff.iter().enumerate().filter(|(i, _)| *i != max_i).map(|(_, s)| *s).max().unwrap_or(0);
-        if max < second + BOX_MARGIN || boxed[max_i] || sizes[max_i].1.is_none_or(|p| p <= WORD) {
-            return boxed;
-        }
-        boxed[max_i] = true;
-    }
-}
-
 /// Returns a JSON value as an expression building it (no parsing at runtime).
 pub(crate) fn json_tokens(v: &serde_json::Value) -> TokenStream {
     match v {
@@ -588,7 +563,7 @@ pub(crate) fn nested_types_import(needed: bool) -> Option<TokenStream> {
 
 #[cfg(test)]
 mod tests {
-    use super::{WORD, box_plan, lit, validated_format};
+    use super::{lit, validated_format};
     use crate::ir::types::Format;
     use crate::settings::FormatLibs;
 
@@ -598,19 +573,6 @@ mod tests {
         let libs = FormatLibs { uuid: true, ..FormatLibs::default() };
         assert!(validated_format(&libs, Format::Uuid).is_some());
         assert!(validated_format(&libs, Format::DateTime).is_none());
-    }
-
-    /// The largest variant is boxed while it stays 128 bytes or more above the next one and has a part to box.
-    #[test]
-    fn only_a_variant_far_above_the_next_is_boxed() {
-        assert_eq!(box_plan(&[(400, Some(380)), (40, None)]), [true, false]);
-        assert_eq!(box_plan(&[(160, Some(150)), (40, None)]), [false, false], "less than 128 bytes above");
-        assert_eq!(box_plan(&[(168, Some(160)), (40, None)]), [true, false], "exactly 128 bytes above");
-        assert_eq!(box_plan(&[(400, None), (40, Some(32))]), [false, false], "nothing to box");
-        assert_eq!(box_plan(&[(400, Some(WORD)), (40, None)]), [false, false], "boxing a word saves nothing");
-        assert_eq!(box_plan(&[(400, Some(380))]), [false], "one variant");
-        let both = box_plan(&[(600, Some(580)), (400, Some(380)), (40, None)]);
-        assert_eq!(both, [true, true, false], "the next largest is boxed in turn");
     }
 
     #[test]

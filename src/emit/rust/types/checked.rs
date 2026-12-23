@@ -6,8 +6,7 @@ use proc_macro2::{Ident, TokenStream};
 use quote::quote;
 
 use super::defaults;
-use super::enums::reads_added;
-use crate::emit::rust::space::Space;
+use crate::emit::rust::space::{Space, reads_added};
 use crate::emit::rust::syntax::{has_float, holds, lit, pascal_ident, ty, type_ident};
 use crate::ir::types::{Branch, Checked, Constraints, Kind, Leaf, Presence, Struct, Ty, TypeDef, TypeId};
 
