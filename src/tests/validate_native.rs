@@ -212,6 +212,26 @@ fn a_valid_v20_document_is_clean() {
     assert_eq!(check(&doc), Vec::<String>::new());
 }
 
+/// `validate` reports the errors that stop `generate` for a 2.0 document, each once and at its place in the document as
+/// written.
+#[test]
+fn an_error_of_a_v20_document_after_its_upgrade_is_reported() {
+    let parameter = json!({"name": "id", "in": "path", "required": true, "type": "string"});
+    let doc = swagger(
+        &json!({"/orders/{id}/copies/{id}": {"get": {"parameters": [parameter], "responses": {"200": {"description": "ok",
+            "schema": {"type": "object", "properties": {"state": {"type": "string", "enum": [1]}}}}}}}}),
+        &json!({}),
+    );
+    let at = "/paths/~1orders~1{id}~1copies~1{id}";
+    let mut out = check(&doc);
+    out.sort();
+    let starts = [
+        format!("Error {at}/get/responses/200/schema/properties/state/enum"),
+        format!("Error {at}: path variable `id` appears twice"),
+    ];
+    assert!(out.len() == 2 && out.iter().zip(&starts).all(|(m, start)| m.starts_with(start)), "{out:#?}");
+}
+
 /// Each case breaks one Swagger 2.0 rule. It is reported as an error at its pointer.
 fn assert_rules(cases: Vec<(&str, Value, &str)>) {
     for (name, doc, want) in cases {
