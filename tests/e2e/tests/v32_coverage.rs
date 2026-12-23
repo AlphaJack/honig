@@ -575,6 +575,19 @@ impl api::Api for Products {
         Ok(ops::create_tasting::Response::Created(tasting))
     }
 
+    async fn from_template(
+        &self,
+        req: ops::from_template::Request<Self>,
+    ) -> Result<ops::from_template::Response, api::ApiError> {
+        self.keep(&req.params);
+        Ok(ops::from_template::Response::NoContent)
+    }
+
+    async fn iter(&self, req: ops::iter::Request<Self>) -> Result<ops::iter::Response, api::ApiError> {
+        self.keep(&req.params);
+        Ok(ops::iter::Response::NoContent)
+    }
+
     async fn move_(&self, req: ops::move_::Request<Self>) -> Result<ops::move_::Response, api::ApiError> {
         let label = format!("jar {}", req.params.id).into_bytes();
         Ok(ops::move_::Response::Ok(label.into()))
@@ -697,6 +710,10 @@ async fn each_operation_answers_from_its_request() {
     let report = client.get_report(5).await.map(ops::get_report::Response::into_result);
     let Ok(Ok(body)) = report else { panic!("the report: {report:?}") };
     assert_eq!(*body, ops::get_report::OkBody::Json(types::SalesReport::new("store 5")));
+    assert_eq!(client.from_template(6).await.ok(), Some(ops::from_template::Response::NoContent));
+    assert_eq!(products.last(), Some(ops::from_template::Params::new(6)));
+    assert_eq!(client.iter(6).await.ok(), Some(ops::iter::Response::NoContent));
+    assert_eq!(products.last(), Some(ops::iter::Params::new(6)));
     let label = client.move_("A1".to_owned()).await;
     let Ok(ops::move_::Response::Ok(label)) = label else { panic!("the label: {label:?}") };
     assert_eq!(label.collect().await.ok(), Some(b"jar A1".to_vec()));

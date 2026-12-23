@@ -31,12 +31,14 @@
     reason = "generated docs are the description's own prose, whose words are not Rust code"
 )]
 #![allow(
+    clippy::iter_not_returning_iterator,
     clippy::should_implement_trait,
     clippy::similar_names,
     clippy::struct_excessive_bools,
     clippy::struct_field_names,
     clippy::type_complexity,
-    reason = "the description decides its flags, its property names and how deep its maps and lists nest"
+    clippy::wrong_self_convention,
+    reason = "the description decides its flags, its property and operation names and how deep its maps and lists nest"
 )]
 #![allow(
     clippy::zero_sized_map_values,

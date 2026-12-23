@@ -329,6 +329,11 @@ paths:
       requestBody: {content: {application/json: {schema: {$ref: '#/components/schemas/Tasting'}}}}
       responses:
         "201": {description: Created., content: {application/json: {schema: {$ref: '#/components/schemas/Tasting'}}}}
+  # Clippy expects other arguments of a method `from_*` and an iterator from a method `iter`.
+  /templates/{id}/jars:
+    parameters: [{name: id, in: path, required: true, schema: {type: integer}}]
+    post: {operationId: fromTemplate, responses: {'204': {description: Created.}}}
+    get: {operationId: iter, responses: {'204': {description: Listed.}}}
   # Operations named after Rust keywords: their helpers are named before the escape (`move_stream`, `MATCH_OP`).
   /jars/{id}/move:
     post:
