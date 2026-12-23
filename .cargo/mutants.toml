@@ -117,6 +117,8 @@ exclude_re = [
   # `Ok(())` already, and a stop that no caller writes out.
   'honig/src/codec/xml/tree/encode\.rs:\d+:\d+: replace <impl SerializeSeq for Items<.*>::end -> Result with Ok\(Default',
   'honig/src/codec/xml/tree/encode\.rs:\d+:\d+: replace <impl fmt::Display for Stop>::fmt ',
+  # `quick_xml` escapes the text that is not scanned first: the scan only saves time.
+  'honig/src/codec/xml/tree/write\.rs:\d+:\d+: replace >= with < in escape$',
   # CDATA without a `\r` has nothing to normalize: the owned copy contains the same text.
   'honig/src/codec/xml/stream\.rs:\d+:\d+: replace match guard c\.contains\(.\\r.\) with true in ',
   # A shape of 128 fields or more: none is that big.

@@ -2,6 +2,8 @@
 
 use std::borrow::Cow;
 
+use memchr::memchr3;
+
 use super::{XmlField, XmlNode};
 
 /// The namespace of `xsi:nil`.
@@ -64,8 +66,16 @@ pub(super) fn namespace(node: &XmlNode) -> Option<String> {
     })
 }
 
-/// Returns text with `<`, `>`, `&`, `'` and `"` escaped.
+/// The shortest text that `memchr` compares 16 bytes at a time.
+const VECTOR: usize = 16;
+
+/// Returns text with `<`, `>`, `&`, `'`, `"` and `\r` escaped.
 pub(crate) fn escape(s: &str) -> Cow<'_, str> {
+    // `quick_xml` tests each byte alone. Most text has nothing to escape.
+    let text = s.as_bytes();
+    if text.len() >= VECTOR && memchr3(b'<', b'>', b'&', text).or_else(|| memchr3(b'\'', b'"', b'\r', text)).is_none() {
+        return Cow::Borrowed(s);
+    }
     quick_xml::escape::escape(s)
 }
 
@@ -125,4 +135,17 @@ pub(super) fn cdata_text(out: &mut String, text: &str) {
 
 pub(super) fn cdata_end(out: &mut String) {
     out.push_str("]]>");
+}
+
+#[cfg(test)]
+mod tests {
+    /// A character that `quick_xml` escapes is escaped at any place of a text, and no other one is.
+    #[test]
+    fn each_character_is_escaped_as_quick_xml_escapes_it() {
+        for c in ('\0'..='\u{ff}').chain(['\u{20ac}']) {
+            for text in [c.to_string(), format!("{c}{}", "a".repeat(40)), format!("{}{c}", "a".repeat(40))] {
+                assert_eq!(super::escape(&text), quick_xml::escape::escape(text.as_str()), "{c:?}");
+            }
+        }
+    }
 }
