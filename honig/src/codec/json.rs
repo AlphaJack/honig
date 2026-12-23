@@ -58,15 +58,35 @@ pub fn merge_branch<T: Serialize>(out: &mut serde_json::Map<String, Value>, part
     let Value::Object(fields) = crate::value::json::to_value(part, true).map_err(|e| e.to_string())? else {
         return Err("a branch of `anyOf` is not an object".to_owned());
     };
+    merge_objects(out, fields)
+}
+
+/// Adds `fields` to `out`. A branch stores only the members that it declares, so an object that both have, also one
+/// inside a list, merges member by member.
+fn merge_objects(
+    out: &mut serde_json::Map<String, Value>,
+    fields: serde_json::Map<String, Value>,
+) -> Result<(), String> {
     for (k, v) in fields {
-        match out.get(&k) {
-            Some(set) if *set != v => return Err(format!("two branches of `anyOf` give `{k}` different values")),
-            _ => {
+        match out.get_mut(&k) {
+            Some(set) => merge_values(&k, set, v)?,
+            None => {
                 out.insert(k, v);
             }
         }
     }
     Ok(())
+}
+
+fn merge_values(property: &str, set: &mut Value, v: Value) -> Result<(), String> {
+    match (&mut *set, v) {
+        (Value::Object(set), Value::Object(v)) => merge_objects(set, v),
+        (Value::Array(set), Value::Array(v)) if set.len() == v.len() => {
+            set.iter_mut().zip(v).try_for_each(|(set, v)| merge_values(property, set, v))
+        }
+        (set, v) if same_value(set, &v) => Ok(()),
+        _ => Err(format!("two branches of `anyOf` give `{property}` different values")),
+    }
 }
 
 /// Decodes a JSON body: a response with its status, or a request.

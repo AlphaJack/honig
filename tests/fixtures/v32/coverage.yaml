@@ -651,6 +651,18 @@ components:
       properties:
         capture_method: {type: string}
         setup_future_usage: {type: string}
+    # Each branch declares its own members of `size` and of a line, and stores no other.
+    Shipment: {anyOf: [{$ref: '#/components/schemas/ParcelShipment'}, {$ref: '#/components/schemas/PalletShipment'}]}
+    ParcelShipment:
+      type: object
+      properties:
+        size: {type: object, properties: {weight: {type: integer}, depth: {type: integer}}}
+        lines: {type: array, items: {type: object, properties: {sku: {type: string}}}}
+    PalletShipment:
+      type: object
+      properties:
+        size: {type: object, properties: {height: {type: integer}, depth: {type: number}}}
+        lines: {type: array, items: {type: object, properties: {quantity: {type: integer}}}}
     # ANCHOR: product
     Product:
       $id: https://example.com/schemas/product
