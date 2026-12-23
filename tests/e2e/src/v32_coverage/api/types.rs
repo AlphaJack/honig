@@ -7453,6 +7453,62 @@ impl From<BikeSlot> for DeliverySlot {
         Self::BikeSlot(branch)
     }
 }
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
+    #[derive(Debug, Clone, PartialEq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct Scale {
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "not_null"
+        )]
+        pub spare: Option<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "not_null"
+        )]
+        pub grams: Option<ScaleGrams>,
+    }
+}
+impl Scale {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self { spare: None, grams: None }
+    }
+}
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
+    #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+    pub struct ScaleGrades {
+        pub a: String,
+        pub b: i64,
+        pub c: f64,
+        pub d: bool,
+        pub e: Vec<String>,
+        pub foo: Vec<i64>,
+    }
+}
+impl ScaleGrades {
+    #[must_use]
+    pub fn new(
+        a: impl Into<String>,
+        b: impl Into<i64>,
+        c: impl Into<f64>,
+        d: bool,
+        e: Vec<String>,
+        foo: Vec<i64>,
+    ) -> Self {
+        Self {
+            a: a.into(),
+            b: b.into(),
+            c: c.into(),
+            d,
+            e,
+            foo,
+        }
+    }
+}
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]
 pub struct ProductCodesItem(pub(super) ::std::borrow::Cow<'static, str>);
@@ -10027,6 +10083,27 @@ impl StillageLabelsValue {
     }
 }
 ::honig::checked_str_impls!(StillageLabelsValue);
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd, serde::Serialize)]
+#[serde(transparent)]
+pub struct ScaleGrams(pub(super) f64);
+impl TryFrom<f64> for ScaleGrams {
+    type Error = ::honig::BuildError;
+    fn try_from(value: f64) -> Result<Self, ::honig::BuildError> {
+        collect_violations(|out| {
+                check_range(
+                    out,
+                    &InstanceLocation::Root,
+                    value,
+                    Bounds {
+                        max: Some(9_999_999.999_9),
+                        ..Bounds::NONE
+                    },
+                );
+            })
+            .map(|()| Self(value))
+    }
+}
+::honig::checked_num_impls!(ScaleGrams, f64);
 ::honig::object! {
     #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -19092,6 +19169,73 @@ pub mod builders {
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
+    pub struct Scale;
+    impl Scale {
+        pub fn spare(
+            self,
+            value: impl TryInto<String, Error: std::fmt::Display>,
+        ) -> super::optional::Scale {
+            Into::<super::optional::Scale>::into(self).spare(value)
+        }
+        pub fn grams(
+            self,
+            value: impl TryInto<types::ScaleGrams, Error: std::fmt::Display>,
+        ) -> super::optional::Scale {
+            Into::<super::optional::Scale>::into(self).grams(value)
+        }
+        pub fn build(self) -> Result<super::Scale, ::honig::BuildError> {
+            Into::<super::optional::Scale>::into(self).build()
+        }
+    }
+    impl From<Scale> for super::optional::Scale {
+        fn from(_: Scale) -> Self {
+            Self(
+                Builder::start(|| Ok(super::Scale {
+                    spare: None,
+                    grams: None,
+                })),
+            )
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct ScaleGrades<
+        A: Into<String>,
+        B: Into<i64>,
+        C: Into<f64>,
+        D: Into<bool>,
+        E: Into<Vec<String>>,
+        Foo: Into<Vec<i64>>,
+    > {
+        pub a: A,
+        pub b: B,
+        pub c: C,
+        pub d: D,
+        pub e: E,
+        pub foo: Foo,
+    }
+    impl<
+        A: Into<String>,
+        B: Into<i64>,
+        C: Into<f64>,
+        D: Into<bool>,
+        E: Into<Vec<String>>,
+        Foo: Into<Vec<i64>>,
+    > ScaleGrades<A, B, C, D, E, Foo> {
+        #[must_use]
+        pub fn build(self) -> super::ScaleGrades {
+            super::ScaleGrades {
+                a: self.a.into(),
+                b: self.b.into(),
+                c: self.c.into(),
+                d: self.d.into(),
+                e: self.e.into(),
+                foo: self.foo.into(),
+            }
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
     pub struct PriceRuleOtherwise<Price: Into<i64>> {
         pub price: Price,
     }
@@ -23975,6 +24119,26 @@ pub mod optional {
         #[must_use]
         pub fn build(self) -> super::BikeSlot {
             self.0
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct Scale(pub(super) Builder<super::Scale>);
+    impl Scale {
+        pub fn spare(
+            self,
+            value: impl TryInto<String, Error: std::fmt::Display>,
+        ) -> Self {
+            Self(self.0.set("spare", value, |built, value| built.spare = Some(value)))
+        }
+        pub fn grams(
+            self,
+            value: impl TryInto<types::ScaleGrams, Error: std::fmt::Display>,
+        ) -> Self {
+            Self(self.0.set("grams", value, |built, value| built.grams = Some(value)))
+        }
+        pub fn build(self) -> Result<super::Scale, ::honig::BuildError> {
+            self.0.build()
         }
     }
     #[derive(Debug)]

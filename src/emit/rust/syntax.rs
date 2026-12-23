@@ -514,7 +514,10 @@ pub(crate) fn file_allow(
             reason = "generated docs are the description's own prose, whose words are not Rust code"
         )]
         #![allow(
+            clippy::disallowed_names,
             clippy::iter_not_returning_iterator,
+            clippy::many_single_char_names,
+            clippy::module_inception,
             clippy::should_implement_trait,
             clippy::similar_names,
             clippy::struct_excessive_bools,
