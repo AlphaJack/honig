@@ -515,6 +515,11 @@ pub(crate) fn file_allow(
             reason = "the description decides its flags, its property and operation names and how deep its maps and lists nest"
         )]
         #![allow(
+            clippy::missing_const_for_fn,
+            clippy::unnecessary_wraps,
+            reason = "a function has one shape for every description, also in a private module"
+        )]
+        #![allow(
             clippy::zero_sized_map_values,
             reason = "a map whose values have only read-only properties sends `{}` for each key in a request"
         )]

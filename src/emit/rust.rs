@@ -553,11 +553,9 @@ fn root(api: &Api, opts: &super::Options, tests: bool) -> (TokenStream, TokenStr
     // The root re-exports the items of Honig that the generated signatures refer to (`trees`), so your code refers to
     // `api::ApiError` as it refers to `api::types`. A binary may refer to none of them there: rustc reports that as an
     // unused import.
-    // Clippy leaves the public functions of a library alone, and a binary keeps the same functions.
     let unused = opts.rust.binary.then(|| {
         quote! {
             #![allow(unused_imports, reason = "a binary may refer to the items of Honig by their path in `honig`, and the client or the server by its path")]
-            #![allow(clippy::unnecessary_wraps, clippy::missing_const_for_fn, reason = "a binary keeps the functions of a library")]
         }
     });
     // The `#![allow]`s of `syntax::file_allow`, each with its reason, apply to every file of the module.
