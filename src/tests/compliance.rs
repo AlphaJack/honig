@@ -783,6 +783,30 @@ fn a_limit_on_a_binary_body_is_a_warning_and_on_a_text_body_a_check() {
     }
 }
 
+/// Two 2.0 paths that differ only in the name of a variable are one route when they share no method. With a shared method
+/// they are an error, and so they are in every 3.x version.
+#[test]
+fn paths_of_swagger_2_that_differ_in_a_variable_are_one_route() {
+    let item = |method: &str, id: &str, name: &str| {
+        json!({method: {"operationId": id, "responses": {"204": {"description": "ok"}},
+            "parameters": [{"name": name, "in": "path", "required": true, "type": "string"}]}})
+    };
+    let orders = |second: &str| {
+        json!({"swagger": "2.0", "info": {"title": "t", "version": "1"}, "paths": {
+            "/orders/{id}": item("get", "getOrder", "id"),
+            "/orders/{number}": item(second, "changeOrder", "number")}})
+    };
+    let server = server_of(&orders("delete"));
+    let methods = server.split_once("static METHODS").and_then(|(_, rest)| rest.split_once("];")).expect("a table").0;
+    let methods: String = methods.split_whitespace().collect();
+    assert!(
+        methods.contains(r#"("GET",Operation::GetOrder),("DELETE",Operation::ChangeOrder)"#),
+        "one group for both methods: {methods}"
+    );
+    let error = common::generate(&orders("get"), &[], &Options::default()).expect_err("no request tells them apart");
+    assert!(format!("{error:?}").contains("are the same templated path"), "{error:?}");
+}
+
 /// A `text/plain` body with a string `format` takes the type that checks it. A schema of another type is not checked
 /// against the text: a warning says so.
 #[test]
