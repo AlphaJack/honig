@@ -108,8 +108,8 @@ impl SoldOutType {
 ::honig::const_impls!(SoldOutType, VALUE);
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum AlertVariants {
-    Restocked(Restocked),
-    SoldOut(SoldOut),
+    Restocked(Box<Restocked>),
+    SoldOut(Box<SoldOut>),
 }
 impl serde::Serialize for AlertVariants {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
@@ -131,17 +131,17 @@ impl<'de> serde::Deserialize<'de> for AlertVariants {
 }
 impl From<Restocked> for AlertVariants {
     fn from(branch: Restocked) -> Self {
-        Self::Restocked(branch)
+        Self::Restocked(Box::new(branch))
     }
 }
 impl From<SoldOut> for AlertVariants {
     fn from(branch: SoldOut) -> Self {
-        Self::SoldOut(branch)
+        Self::SoldOut(Box::new(branch))
     }
 }
 impl AlertVariants {
     #[must_use]
-    pub const fn product_id(&self) -> &str {
+    pub fn product_id(&self) -> &str {
         match self {
             Self::Restocked(branch) => branch.product_id.as_str(),
             Self::SoldOut(branch) => branch.product_id.as_str(),

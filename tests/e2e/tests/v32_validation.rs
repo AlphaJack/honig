@@ -223,7 +223,7 @@ impl api::Api for Customers {
             let body = types::Problem::new(types::ProblemCode::Taken, 409, "the name is taken");
             Err(api::ApiError::new(StatusCode::CONFLICT, &body))
         } else {
-            Ok(ops::create_customer::Response::Created(Box::new(req.params.body)))
+            Ok(ops::create_customer::Response::Created(req.params.body))
         }
     }
     async fn add_customer(
@@ -569,7 +569,7 @@ async fn pattern_properties_type_their_values() {
         serde_json::from_value(json!({"kind":"domestic","parcels":[{"fragile":true}],"scores":{"speed":3}})).unwrap();
     // `if kind == international then customs is required`: a domestic shipment is the `Else` variant.
     let types::ShipmentVariants::Else(s) = s.into_inner() else { panic!("a domestic shipment") };
-    let scores = s.as_ref().scores.as_ref().expect("present");
+    let scores = (*s).as_ref().scores.as_ref().expect("present");
     assert_eq!(scores.as_ref()["speed"], 3);
     let refused = shipment(&json!({"kind":"domestic","parcels":[{"fragile":true}],"scores":{"Speed":-1}})).await;
     assert_eq!(refused.status().as_u16(), 400, "key pattern and value minimum are both checked");
@@ -658,7 +658,7 @@ fn a_lone_if_then_types_its_requirement() {
     let s: types::Shipment =
         serde_json::from_value(json!({"kind": "international", "customs": "cn22", "parcels": [{"fragile": true}]}))
             .unwrap();
-    assert_matches!(s.as_ref(), types::ShipmentVariants::International(i) if i.as_ref().customs == "cn22");
+    assert_matches!(s.as_ref(), types::ShipmentVariants::International(i) if (**i).as_ref().customs == "cn22");
 }
 
 async fn create_customer(body: &serde_json::Value) -> api::Response {

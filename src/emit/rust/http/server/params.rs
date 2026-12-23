@@ -6,7 +6,6 @@ use quote::{format_ident, quote};
 use crate::emit::rust::http::codec::{Decode, Held};
 use crate::emit::rust::http::codec::{decode_contents, media_rank};
 use crate::emit::rust::http::paths::template;
-use crate::emit::rust::http::shared::Boxing;
 use crate::emit::rust::http::shared::{explode_of, num, query_media, shape, style};
 use crate::emit::rust::space::Space;
 use crate::emit::rust::syntax::snake_ident;
@@ -212,13 +211,7 @@ pub(crate) fn text_decode(
 }
 
 /// Decodes every parameter and the body into `Params`.
-pub(crate) fn server_params(
-    space: &Space<'_>,
-    op: &Operation,
-    m: &TokenStream,
-    inputs: &ParamInputs,
-    bx: &Boxing,
-) -> TokenStream {
+pub(crate) fn server_params(space: &Space<'_>, op: &Operation, m: &TokenStream, inputs: &ParamInputs) -> TokenStream {
     let f = format_ident!("decode_request");
     let read = [
         (inputs.req, quote!(request: req)),
@@ -278,7 +271,7 @@ pub(crate) fn server_params(
             held: if inputs.take { Held::Taken } else { Held::Moved },
             stream: Some(quote!(stream)),
         };
-        let e = decode_contents(space, &b.contents, &bx.body_enum, Some(&quote!(#m::Body)), &d);
+        let e = decode_contents(space, &b.contents, Some(&quote!(#m::Body)), &d);
         if b.required {
             quote!(body: #e,)
         } else {

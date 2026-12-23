@@ -18,7 +18,7 @@ use super::codec::encode_contents;
 use super::paths::value_expr;
 use super::security::Securities;
 use super::shared::{
-    Boxing, blob, boxing, is_path, op_path, operation_variant, ops_import, param_enc, query_media, spec_default,
+    blob, boxed_bodies, is_path, op_path, operation_variant, ops_import, param_enc, query_media, spec_default,
     types_import,
 };
 
@@ -359,7 +359,6 @@ fn params_arg(op: &Operation) -> Option<TokenStream> {
 /// into `req` after them.
 fn build_request(space: &Space<'_>, op: &Operation, in_ops: bool, signed: bool) -> (Option<TokenStream>, TokenStream) {
     let m = if in_ops { quote!(self) } else { op_path(op) };
-    let bx = boxing(space, op);
     let chooses = op.chooses_media();
     let (url_arg, path) = client_path(op, &m);
     let query_decl = if op.params.iter().any(|p| matches!(p.location, Location::Query | Location::QueryString)) {
@@ -376,7 +375,7 @@ fn build_request(space: &Space<'_>, op: &Operation, in_ops: bool, signed: bool) 
         Location::Path | Location::Header | Location::Cookie | Location::Part => None,
     });
     let method = lit(op.method.as_str());
-    let headers_and_body = client_headers_and_body(space, op, &m, &bx);
+    let headers_and_body = client_headers_and_body(space, op, &m);
     let accept = if chooses {
         // The success media type asked for, the other success media types at a lower weight and then the own media
         // types of the error responses. A server whose answer depends on the resource (a tile that is PNG or
@@ -453,7 +452,7 @@ pub(crate) fn client_codec(space: &Space<'_>, api: &Api, op: &Operation) -> Opti
     }
     let sec = Securities::new(api);
     let security = sec.within(api, op, &quote!(super));
-    let (m, bx) = (quote!(self), boxing(space, op));
+    let (m, bx) = (quote!(self), boxed_bodies(space, op));
     let server = server_arg(op, &m);
     let arg = (!op.params.is_empty() || op.body.is_some() || op.chooses_media())
         .then(|| quote!(p: impl ::honig::__private::IntoArg<'p, #m::Params>,));
@@ -492,7 +491,7 @@ pub(crate) fn client_op(space: &Space<'_>, api: &Api, sec: &Securities, op: &Ope
     let m = op_path(op);
     let response_ty = quote!(#m::Response);
     let name = snake_ident(&op.name);
-    let bx = boxing(space, op);
+    let bx = boxed_bodies(space, op);
     let doc = doc_opt(op.doc.as_deref());
     let deprecated = op.deprecated.then(|| quote!(#[deprecated]));
     let arg = params_arg(op);
@@ -644,7 +643,7 @@ fn take_params(op: &Operation) -> TokenStream {
 }
 
 /// Returns headers, cookies and the request body.
-pub(crate) fn client_headers_and_body(space: &Space<'_>, op: &Operation, m: &TokenStream, bx: &Boxing) -> TokenStream {
+pub(crate) fn client_headers_and_body(space: &Space<'_>, op: &Operation, m: &TokenStream) -> TokenStream {
     let headers = op.params.iter().filter(|p| p.location == Location::Header).map(|p| {
         let (v, e, wire) = (value_expr(p), param_enc(p), lit(&p.wire));
         quote!(if let Some(h) = ::honig::__private::encode_header(&#v, #e)? { ::honig::__private::Message::set_header(&mut req, #wire, h)?; })
@@ -679,17 +678,12 @@ pub(crate) fn client_headers_and_body(space: &Space<'_>, op: &Operation, m: &Tok
     let body = op.body.as_ref().map(|b| {
         let enum_path = quote!(#m::Body);
         let target = quote!(req);
-        let (plan, contents) = (&bx.body_enum, &b.contents);
+        let contents = &b.contents;
         match (b.required, borrowed) {
-            (true, true) => {
-                encode_contents(space, &target, &quote!(&p.body), contents, (&enum_path, plan), has_parts, true)
-            }
-            (true, false) => {
-                encode_contents(space, &target, &quote!(p.body), contents, (&enum_path, plan), has_parts, false)
-            }
+            (true, true) => encode_contents(space, &target, &quote!(&p.body), contents, &enum_path, has_parts, true),
+            (true, false) => encode_contents(space, &target, &quote!(p.body), contents, &enum_path, has_parts, false),
             (false, borrowed) => {
-                let enc =
-                    encode_contents(space, &target, &quote!(body), contents, (&enum_path, plan), has_parts, borrowed);
+                let enc = encode_contents(space, &target, &quote!(body), contents, &enum_path, has_parts, borrowed);
                 let opt = if borrowed { quote!(&p.body) } else { quote!(p.body) };
                 quote!(if let Some(body) = #opt { #enc })
             }

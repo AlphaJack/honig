@@ -5,6 +5,7 @@ use std::cell::Cell;
 use proc_macro2::{Ident, TokenStream};
 use quote::quote;
 
+use super::access::unboxed;
 use super::defaults;
 use crate::emit::rust::space::{Space, reads_added};
 use crate::emit::rust::syntax::{has_float, holds, lit, pascal_ident, ty, type_ident};
@@ -271,7 +272,7 @@ fn other_impls(space: &Space<'_>, c: &Checked, n: &Ident, base: &TokenStream) ->
         quote! {
             impl From<#branch> for #n {
                 fn from(branch: #branch) -> Self {
-                    Self(#base::#variant(branch))
+                    Self(#base::#variant(Box::new(branch)))
                 }
             }
         }
@@ -283,7 +284,7 @@ fn other_impls(space: &Space<'_>, c: &Checked, n: &Ident, base: &TokenStream) ->
 /// holds when the union's only keyword is the `oneOf` of its branches, beside `type: object`, and every other branch
 /// requires a property that the branch's struct has no field for and no map of other properties to carry: its value
 /// then matches its own branch alone.
-fn unchecked_branches(space: &Space<'_>, c: &Checked) -> Vec<(Ident, TokenStream)> {
+fn unchecked_branches(space: &Space<'_>, c: &Checked) -> Vec<(Ident, Ident)> {
     let types = space.types;
     let Ty::Named(inner) = &c.base else { return vec![] };
     let Kind::Union(union) = &types.get(*inner).kind else { return vec![] };
@@ -321,13 +322,13 @@ fn unchecked_branches(space: &Space<'_>, c: &Checked) -> Vec<(Ident, TokenStream
         .variants
         .iter()
         .filter_map(|v| {
-            let Ty::Named(id) = &v.ty else { return None };
+            let Ty::Named(id) = unboxed(&v.ty) else { return None };
             let (_, own) = structs.iter().find(|(s, _)| s == id)?;
             structs
                 .iter()
                 .filter(|(s, _)| s != id)
                 .all(|(_, other)| excludes(own, other))
-                .then(|| (pascal_ident(&v.name), ty(space, &v.ty, false)))
+                .then(|| (pascal_ident(&v.name), type_ident(&types.get(*id).name)))
         })
         .collect()
 }

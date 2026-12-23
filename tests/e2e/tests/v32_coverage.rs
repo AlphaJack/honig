@@ -490,6 +490,12 @@ impl api::Api for Products {
         Ok(ops::add_order_note::Response::NoContent)
     }
 
+    async fn get_shelf_plan(
+        &self,
+        req: ops::get_shelf_plan::Request<Self>,
+    ) -> Result<ops::get_shelf_plan::Response, api::ApiError> {
+        Ok(ops::get_shelf_plan::Response::Ok(Box::new(shelf_plan(&format!("plan {}", req.params.id)))))
+    }
     async fn get_return(
         &self,
         req: ops::get_return::Request<Self>,
@@ -695,7 +701,7 @@ impl api::Api for Products {
                 types::builders::GetReportOk {}.self_link(format!("/reports/{id}")).build(),
             ),
         };
-        Ok(ops::get_report::Response::Ok(Box::new(body)))
+        Ok(ops::get_report::Response::Ok(body))
     }
 
     async fn get_catalog(
@@ -764,7 +770,7 @@ async fn each_operation_answers_from_its_request() {
     assert_eq!(products.last(), Some(copy));
     let report = client.get_report(5).await.map(ops::get_report::Response::into_result);
     let Ok(Ok(body)) = report else { panic!("the report: {report:?}") };
-    assert_eq!(*body, ops::get_report::OkBody::Json(types::SalesReport::new("store 5")));
+    assert_eq!(body, ops::get_report::OkBody::Json(types::SalesReport::new("store 5")));
     assert_eq!(client.from_template(6).await.ok(), Some(ops::from_template::Response::NoContent));
     assert_eq!(products.last(), Some(ops::from_template::Params::new(6)));
     assert_eq!(client.iter(6).await.ok(), Some(ops::iter::Response::NoContent));
@@ -790,17 +796,39 @@ async fn a_parameter_called_like_a_field_of_params_gets_a_number() {
     assert_eq!(products.last(), Some(sent));
 }
 
-/// A variant is boxed by the size of its Rust type: binary parts are large, and a union that boxes its own large
-/// variant is small. `ErrorResponse` compares only the failures. An enum without the `Box` is no
-/// smaller than the variant.
+/// Returns a plan whose slots each have the label `label`.
+fn shelf_plan(label: &str) -> types::ShelfPlan {
+    let slot = |shelf: usize, at: usize| types::builders::ShelfSlot { sku: format!("{shelf}-{at}"), label }.build();
+    types::ShelfPlan::new(std::array::from_fn::<_, 32, _>(|shelf| {
+        std::array::from_fn::<_, 30, _>(|at| slot(shelf, at))
+    }))
+}
+
+/// A union boxes each of its objects, large or small, and stores a union in place.
+#[test]
+fn a_union_boxes_each_of_its_objects() {
+    let pointer = size_of::<Box<types::ShelfPlan>>();
+    assert!(size_of::<types::ShelfPlanLink>() <= size_of::<String>() + pointer);
+    assert!(size_of::<types::ReturnSlip>() <= size_of::<types::ReturnPoint>() + pointer);
+    assert!(size_of::<types::ReturnCourier>() <= size_of::<types::ReturnNote>() + pointer);
+    let slot = types::builders::ShelfSlot { sku: "1-1", label: "Acacia" }.build();
+    let boxed: Box<types::ShelfSlot> = match slot.clone().into() {
+        types::ShelfPlanLink::ShelfSlot(boxed) => boxed,
+        other @ (types::ShelfPlanLink::ShelfPlan(_) | types::ShelfPlanLink::String(_)) => panic!("{other:?}"),
+    };
+    assert_eq!(*boxed, slot);
+}
+
+/// A response boxes a body only when it is so large that a copy of it on the stack matters. `report_damage` and
+/// `get_return` store theirs in place.
 #[tokio::test]
-async fn an_enum_boxes_a_variant_by_its_size_in_memory() {
-    let address = size_of::<types::ReturnAddress>();
-    assert!(size_of::<ops::report_damage::Body>() < size_of::<types::ReportDamageBody>());
-    assert!(size_of::<types::ReturnSlip>() < address);
-    assert!(size_of::<types::ReturnCourier>() < address);
-    assert!(size_of::<ops::get_return::ErrorResponse>() < address);
+async fn a_response_boxes_only_a_very_large_body() {
+    assert!(size_of::<ops::get_shelf_plan::Response>() < size_of::<types::ShelfPlan>() / 100);
+    assert!(size_of::<ops::get_return::ErrorResponse>() >= size_of::<types::ReturnAddress>());
+    assert!(size_of::<ops::report_damage::Body>() >= size_of::<types::ReportDamageBody>());
     let products = Arc::new(Products::default());
+    let plan = served(&products).get_shelf_plan(ops::get_shelf_plan::Params::new(7)).await;
+    assert_eq!(plan.ok(), Some(ops::get_shelf_plan::Response::Ok(Box::new(shelf_plan("plan 7")))));
     let sent = ops::report_damage::Params::new(ops::report_damage::Body::Plain("A dent".to_owned()));
     let got = served(&products).report_damage(sent.clone()).await;
     assert_eq!(got.ok(), Some(ops::report_damage::Response::NoContent));

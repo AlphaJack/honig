@@ -46,9 +46,9 @@ pub struct Socket {
 
 /// Every kind of connection.
 pub const SOCKETS: [Socket; 2] = [
-    Socket { name: "ws_connection", writes: 10, batch: 1, max_allocs: 1.15, max_time: 1.0 },
+    Socket { name: "ws_connection", writes: 10, batch: 1, max_allocs: 1.25, max_time: 1.0 },
     // With SIMD, `sonic-rs` decodes a 37-byte message slower than the baseline's `serde_json`.
-    Socket { name: "ws_pipelined", writes: 4, batch: 16, max_allocs: 1.55, max_time: 1.4 },
+    Socket { name: "ws_pipelined", writes: 4, batch: 16, max_allocs: 1.8, max_time: 1.4 },
 ];
 
 /// The size of one message, as the tables show it.

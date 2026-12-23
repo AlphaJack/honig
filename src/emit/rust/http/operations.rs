@@ -7,7 +7,7 @@ use quote::{format_ident, quote};
 
 use super::server::{operation_type, requirements_of, scheme_trait, variants};
 
-use super::shared::{body_ty, boxing, collapses, server_url};
+use super::shared::{body_ty, collapses, server_url};
 
 use crate::emit::rust::names::{off_prelude, snake};
 use crate::emit::rust::space::Space;
@@ -109,8 +109,7 @@ fn responses_mod(space: &Space<'_>, ops: &[Operation]) -> Option<TokenStream> {
     let mut uses_types = false;
     let mut shapes: Vec<(String, String)> = vec![];
     for op in ops {
-        let bx = boxing(space, op);
-        for (i, r) in op.responses.iter().enumerate() {
+        for r in &op.responses {
             let Some(shared) = r
                 .shared
                 .as_ref()
@@ -131,7 +130,7 @@ fn responses_mod(space: &Space<'_>, ops: &[Operation]) -> Option<TokenStream> {
             }
             shapes.push((key, shared.clone()));
             uses_types |= r.contents.iter().any(|c| mentions(&c.ty).0);
-            items.push(content_enum(space, &shared, &r.contents, &bx.resp_enums[i]));
+            items.push(content_enum(space, &shared, &r.contents));
         }
     }
     let types_import = crate::emit::rust::syntax::nested_types_import(uses_types);
@@ -205,7 +204,6 @@ pub(crate) fn operation_mod(
     opts: &crate::emit::Options,
 ) -> TokenStream {
     let (conveniences, serves, client) = (conveniences(opts), opts.server.is_some(), opts.client.is_some());
-    let bx = boxing(space, op);
     let codec = client.then(|| super::client::client_codec(space, api, op)).flatten();
     let server_codec = serves.then(|| super::server::server_codec(space, api, op));
     let consts = (conveniences || serves).then(|| op_consts(op));
@@ -213,9 +211,9 @@ pub(crate) fn operation_mod(
     if let Some(body) = &op.body
         && body.contents.len() > 1
     {
-        items.push(content_enum(space, "Body", &body.contents, &bx.body_enum));
+        items.push(content_enum(space, "Body", &body.contents));
     }
-    response_enum(&mut items, sets, space, op, &bx);
+    response_enum(&mut items, sets, space, op);
     items.extend(serves.then(|| super::server::security_enum(api, op)).flatten());
     items.extend(serves.then(|| super::server::request_alias(op)));
     // A client call accepts the one value of `Params::new` or a set builder.

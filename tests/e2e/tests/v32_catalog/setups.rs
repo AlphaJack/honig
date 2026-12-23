@@ -63,7 +63,7 @@ async fn claims_become_who_is_calling() {
 
 #[tokio::test]
 async fn the_roles_of_the_claims_are_the_scopes() {
-    let honey = types::Product::Jar(types::Jar::new(1, "Acacia honey".to_owned()));
+    let honey = types::Product::from(types::Jar::new(1, "Acacia honey".to_owned()));
     let create = |token: &str| {
         let req = http::Request::post("/api/internal/v1/products")
             .header("host", "localhost")

@@ -8,7 +8,7 @@ use quote::{format_ident, quote};
 
 use super::fields::{header_ty, typed_arg};
 use crate::emit::rust::http::shared::{
-    Boxing, VariantShape, boxed, collapses, content_ty, eq_derive, resp_body_ty, status_code, status_enum,
+    VariantShape, boxed, boxed_bodies, collapses, content_ty, eq_derive, resp_body_ty, status_code, status_enum,
     status_value, variant_codes, variant_shape,
 };
 use crate::emit::rust::names::{off_prelude, pascal_with};
@@ -73,14 +73,8 @@ impl<'a> StatusSets<'a> {
 }
 
 /// Emits the `Response` enum of one operation and its per-status content enums.
-pub(crate) fn response_enum(
-    items: &mut Vec<TokenStream>,
-    sets: &StatusSets<'_>,
-    space: &Space<'_>,
-    op: &Operation,
-    bx: &Boxing,
-) {
-    responses(items, space, op, bx);
+pub(crate) fn response_enum(items: &mut Vec<TokenStream>, sets: &StatusSets<'_>, space: &Space<'_>, op: &Operation) {
+    responses(items, space, op, &boxed_bodies(space, op));
     for r in op.responses.iter().filter(|r| status_code(r).is_none()) {
         let name = status_enum(r);
         let codes = variant_codes(op, r);
@@ -90,7 +84,7 @@ pub(crate) fn response_enum(
         }
         items.push(status_set(op, r, &name));
     }
-    for (i, r) in op.responses.iter().enumerate() {
+    for r in &op.responses {
         if r.contents.len() < 2 || collapses(space, r) {
             continue;
         }
@@ -101,13 +95,13 @@ pub(crate) fn response_enum(
             items.push(quote!(pub type #name = super::responses::#shared;));
             continue;
         }
-        items.push(content_enum(space, &name.to_string(), &r.contents, &bx.resp_enums[i]));
+        items.push(content_enum(space, &name.to_string(), &r.contents));
     }
 }
 
 /// Emits `Response` with its `Display`: with `ErrorResponse` and `into_result` when `op` declares a success and a
 /// failure, with `into_result` and an uninhabited `ErrorResponse` when it declares no failure.
-fn responses(items: &mut Vec<TokenStream>, space: &Space<'_>, op: &Operation, bx: &Boxing) {
+fn responses(items: &mut Vec<TokenStream>, space: &Space<'_>, op: &Operation, bx: &[bool]) {
     let eq = responses_eq(space, op.responses.iter());
     let variant = |numbered| response_variant(space, bx, numbered);
     let (successes, failures): (Vec<Numbered<'_>>, Vec<Numbered<'_>>) =
@@ -214,10 +208,10 @@ fn error_status<'r>(failures: impl Iterator<Item = &'r Resp>) -> TokenStream {
 }
 
 /// Returns the variant of response `r` with its doc.
-fn response_variant(space: &Space<'_>, bx: &Boxing, (i, r): Numbered<'_>) -> TokenStream {
+fn response_variant(space: &Space<'_>, bx: &[bool], (i, r): Numbered<'_>) -> TokenStream {
     let doc = doc_opt(with_media_doc(r.doc.clone(), &r.contents).as_deref());
     let v = pascal_ident(&r.variant);
-    let body = || boxed(bx.resp[i], resp_body_ty(space, r, &pascal_with(&r.variant, "Body")));
+    let body = || boxed(bx[i], resp_body_ty(space, r, &pascal_with(&r.variant, "Body")));
     match variant_shape(r) {
         VariantShape::Unit => quote!(#doc #v,),
         VariantShape::Tuple => {
@@ -283,7 +277,7 @@ fn status_set(op: &Operation, r: &Resp, name: &proc_macro2::Ident) -> TokenStrea
 /// the variant in order: the status of a range, the body, then each header, an optional one as an `Option`, so leaving
 /// one out is a `None` that the caller writes. A boxed body is boxed here. A variant with two values of one type, aliases
 /// followed, gets none: a reorder of its headers in the description would swap them ([`Space::distinct`]).
-fn constructors(space: &Space<'_>, op: &Operation, bx: &Boxing) -> Vec<TokenStream> {
+fn constructors(space: &Space<'_>, op: &Operation, bx: &[bool]) -> Vec<TokenStream> {
     (op.responses.iter().enumerate())
         .filter(|(_, r)| variant_shape(r) != VariantShape::Unit)
         .filter(|(_, r)| {
@@ -294,7 +288,7 @@ fn constructors(space: &Space<'_>, op: &Operation, bx: &Boxing) -> Vec<TokenStre
         .map(|(i, r)| {
             let (v, name) = (pascal_ident(&r.variant), snake_ident(&r.variant));
             let body_ty = resp_body_ty(space, r, &pascal_with(&r.variant, "Body"));
-            let body = if bx.resp[i] { quote!(Box::new(body)) } else { quote!(body) };
+            let body = if bx[i] { quote!(Box::new(body)) } else { quote!(body) };
             let has_body = !r.contents.is_empty();
             let status = status_code(r).is_none().then(|| status_enum(r));
             let mut args: Vec<TokenStream> = status.iter().map(|s| quote!(status: #s)).collect();
@@ -304,14 +298,14 @@ fn constructors(space: &Space<'_>, op: &Operation, bx: &Boxing) -> Vec<TokenStre
                 quote!(Self::#v(#body))
             } else {
                 let status = status.is_some().then(|| quote!(status,));
-                let body = has_body.then(|| if bx.resp[i] { quote!(body: #body,) } else { quote!(body,) });
+                let body = has_body.then(|| if bx[i] { quote!(body: #body,) } else { quote!(body,) });
                 let headers = r.headers.iter().map(|h| snake_ident(&h.name));
                 quote!(Self::#v { #status #body #(#headers,)* })
             };
             let many = crate::emit::rust::syntax::many_arguments(args.len());
             let deprecated = (r.headers.iter().any(|h| h.deprecated))
                 .then(|| quote!(#![allow(deprecated, reason = "the description deprecates a response header")]));
-            let constness = (!bx.resp[i]).then(|| quote!(const));
+            let constness = (!bx[i]).then(|| quote!(const));
             quote! {
                 #[must_use]
                 pub #constness fn #name(#(#args),*) -> Self {
@@ -356,12 +350,12 @@ fn into_result(
     space: &Space<'_>,
     successes: &[Numbered<'_>],
     failures: &[Numbered<'_>],
-    bx: &Boxing,
+    bx: &[bool],
 ) -> Option<(TokenStream, Option<TokenStream>)> {
     let infallible = failures.is_empty();
     let (success, arm, item) = match successes {
         [] => return None,
-        [(index, resp)] if status_code(resp).is_some() => one_success(space, resp, bx.resp[*index]),
+        [(index, resp)] if status_code(resp).is_some() => one_success(space, resp, bx[*index]),
         _ => {
             let patterns = or_pattern(&successes.iter().map(|(_, r)| any_of(r)).collect::<Vec<_>>());
             (quote!(Self), quote!(success @ #patterns => Ok(success),), None)
@@ -431,13 +425,13 @@ fn one_success(space: &Space<'_>, resp: &Resp, boxed_body: bool) -> (TokenStream
 
 /// Returns the enum `name` of a body or a response that has several media types: one variant per media type, boxed
 /// where `plan` says so.
-pub(crate) fn content_enum(space: &Space<'_>, name: &str, contents: &[Content], plan: &[bool]) -> TokenStream {
+pub(crate) fn content_enum(space: &Space<'_>, name: &str, contents: &[Content]) -> TokenStream {
     let tys: Vec<&Ty> = contents.iter().map(|c| &c.ty).collect();
     let eq = eq_derive(space, &tys);
     let n = ident(name);
-    let variants = contents.iter().zip(plan).map(|(c, b)| {
+    let variants = contents.iter().map(|c| {
         let d = doc_opt(c.doc.as_deref());
-        let (v, t) = (pascal_ident(&c.variant), boxed(*b, content_ty(space, c)));
+        let (v, t) = (pascal_ident(&c.variant), content_ty(space, c));
         quote!(#d #v(#t),)
     });
     quote! {

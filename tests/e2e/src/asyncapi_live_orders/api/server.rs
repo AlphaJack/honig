@@ -57,7 +57,7 @@ async fn orders_session<A: Api>(
                     "/requestId",
                     id,
                 );
-                match api.receive_subscribe(&mut connection, message).await {
+                match api.receive_subscribe(&mut connection, *message).await {
                     Ok(reply) => {
                         encode(reply).map(Some).map_err(::honig::websocket::Close::from)
                     }
@@ -65,7 +65,7 @@ async fn orders_session<A: Api>(
                 }
             }
             super::types::OrdersClientMessage::Track(message) => {
-                api.receive_track(&mut connection, message)
+                api.receive_track(&mut connection, *message)
                     .await
                     .map(|()| None)
                     .map_err(::honig::websocket::Close::from)

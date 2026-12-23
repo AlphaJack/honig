@@ -517,7 +517,7 @@ async fn recv_returns_no_reply() {
     let stray = prices.recv().await.unwrap();
     assert!(matches!(stray, Err(ClientError::Decode { .. })), "{stray:?}");
     match prices.recv().await.unwrap().unwrap() {
-        types::FeedServerMessage::Heartbeat(beat) => assert_eq!(beat, heartbeat()),
+        types::FeedServerMessage::Heartbeat(beat) => assert_eq!(*beat, heartbeat()),
         types::FeedServerMessage::StoreStatus(status) => panic!("{status:?}"),
     }
 }

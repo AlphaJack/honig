@@ -342,7 +342,7 @@ pub(crate) fn underivable<'a>(api: &Api, opts: &'a super::Options) -> Vec<&'a st
 pub(crate) fn trees(api: &Api, opts: &super::Options) -> Trees {
     let kept = kept(api, opts);
     let api = kept.as_ref().unwrap_or(api);
-    // A type that its aliases refer to gets the name they share, and the largest variant of a union a box. Both change
+    // A type that its aliases refer to gets the name they share, and each object in a union a box. Both change
     // before anything is emitted, so every file sees the same type.
     let (renamed, boxed) = {
         let space = Space::new(&api.types, &opts.rust.libs);

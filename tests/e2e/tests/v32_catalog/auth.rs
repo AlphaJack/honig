@@ -216,7 +216,7 @@ impl api::Api for Accounts {
 
 /// A product with this ID and name.
 fn product(id: i64, name: &str) -> types::Product {
-    types::Product::Jar(types::Jar::new(id, name.to_owned()))
+    types::Product::from(types::Jar::new(id, name.to_owned()))
 }
 
 /// Ann has acacia honey and Bob chestnut honey.

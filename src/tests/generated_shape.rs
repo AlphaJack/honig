@@ -1461,10 +1461,9 @@ fn a_body_of_your_own_type_is_left_to_it() {
 }
 
 /// A response of a union of unions: each layer contains the two before it, so 2^40 paths reach the bottom. Its size is
-/// found once per type and to the bottom: about 340 bytes for `U39` against about 100 for the struct of `201`, so `Ok`
-/// is boxed.
+/// found once per type.
 #[test]
-fn a_response_of_a_union_of_unions_is_sized_to_the_bottom() {
+fn a_response_of_a_union_of_unions_is_sized_once_per_type() {
     let mut schemas = serde_json::Map::new();
     schemas.insert("U0".into(), json!({"type": "object", "required": ["a"], "properties": {"a": {"type": "integer"}}}));
     schemas.insert("U1".into(), json!({"type": "object", "required": ["b"], "properties": {"b": {"type": "string"}}}));
@@ -1486,7 +1485,7 @@ fn a_response_of_a_union_of_unions_is_sized_to_the_bottom() {
         &json!({"schemas": schemas}),
     );
     let ops = common::generated(&doc, "operations.rs");
-    assert!(ops.contains("Ok(Box<types::U39>)"), "{ops}");
+    assert!(ops.contains("Ok(types::U39)"), "{ops}");
 }
 
 /// A `$ref` beside an extension (`x-patch-strategy`) is the referenced type: an extension asserts nothing.
@@ -1745,7 +1744,7 @@ fn an_any_of_with_a_branch_of_any_value_is_typed() {
     let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"Money": money, "Price": price}}));
     let types = common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
         .to_owned();
-    assert!(types.contains("Money(Money),\n    Other(serde_json::Value)"), "{types}");
+    assert!(types.contains("Money(Box<Money>),\n    Other(serde_json::Value)"), "{types}");
 }
 
 /// A `oneOf` whose discriminator picks one branch while two share a type counts the branches that the value decodes
@@ -2295,23 +2294,58 @@ fn a_list_of_checked_items_checks_them_once() {
     assert!(!tags.contains("for (index, v)"), "{tags}");
 }
 
-/// The largest variant of a union, far larger than the next, is boxed (`clippy::large_enum_variant`). `From` still
-/// takes the branch itself.
+/// A union boxes each object, however small, and each array of a fixed length that stores objects. Any other variant is
+/// in place. `From` still takes the branch itself.
 #[test]
-fn a_large_union_variant_is_boxed() {
-    let fields: serde_json::Map<String, serde_json::Value> =
-        (0..30).map(|i| (format!("field{i}"), json!({"type": "string"}))).collect();
-    let tender = json!({"oneOf": [{"type": "object", "properties": fields}, {"type": "string"}]});
-    let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"Tender": tender}}));
-    let files = common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files;
-    let types = common::squash(common::file(&files, "types.rs"));
-    assert!(types.contains("Object1(Box<TenderObject1>),String(String)"), "{types}");
-    assert!(
-        types.contains(
-            "implFrom<TenderObject1>forTender{fnfrom(branch:TenderObject1)->Self{Self::Object1(Box::new(branch))"
-        ),
-        "{types}"
-    );
+fn a_union_boxes_each_object() {
+    let voucher = json!({"type": "object", "properties": {"code": {"type": "string"}}});
+    let limited = json!({"type": "object", "properties": {"code": {"type": "string"}}, "minProperties": 1});
+    let fixed = |item: serde_json::Value| json!({"type": "array", "minItems": 2, "maxItems": 2, "items": item});
+    let pair = |first: serde_json::Value| json!({"type": "array", "minItems": 2, "maxItems": 2, "prefixItems": [first, {"type": "string"}], "items": false});
+    let text = json!({"type": "string"});
+    let boxed = |branch: &serde_json::Value| {
+        let tender = json!({"oneOf": [branch, {"type": "integer"}]});
+        let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": {"Tender": tender}}));
+        let files = common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files;
+        let types = common::squash(common::file(&files, "types.rs"));
+        let (_, tender) = types.split_once("pubenumTender").unwrap();
+        let (variants, impls) = tender.split_once('}').unwrap();
+        assert_eq!(variants.contains("(Box<"), impls.contains("(Box::new(branch))"), "{types}");
+        assert!(!impls.contains("(branch:Box<"), "{types}");
+        variants.contains("(Box<")
+    };
+    let objects = [voucher.clone(), limited, fixed(voucher.clone()), pair(voucher.clone())];
+    assert_eq!(objects.each_ref().map(boxed), [true; 4]);
+    let others = [text.clone(), json!({"type": "array", "items": voucher}), fixed(text.clone()), pair(text)];
+    assert_eq!(others.each_ref().map(boxed), [false; 4]);
+}
+
+/// A response stores a body of up to 32 KiB in place and boxes a larger one: a list of 32 lists of `width` texts of 24
+/// bytes each, beside a text.
+#[test]
+fn a_response_boxes_a_body_above_the_limit() {
+    let plan = |width: usize, more: usize| {
+        let row = json!({"type": "array", "minItems": width, "maxItems": width, "items": {"type": "string"}});
+        let mut properties = json!({"rows": {"type": "array", "minItems": 32, "maxItems": 32, "items": row}});
+        let mut required = vec!["rows".to_owned()];
+        for i in 0..more {
+            properties[format!("note{i}")] = json!({"type": "string"});
+            required.push(format!("note{i}"));
+        }
+        let schema = json!({"type": "object", "required": required, "properties": properties});
+        let doc = common::spec(
+            "3.2.0",
+            &json!({"/plan": {"get": {"operationId": "getPlan", "responses": {
+                "200": {"description": "Ok.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Plan"}}}},
+                "404": {"description": "None.", "content": {"text/plain": {"schema": {"type": "string"}}}},
+            }}}}),
+            &json!({"schemas": {"Plan": schema}}),
+        );
+        common::squash(&common::generated(&doc, "operations.rs"))
+    };
+    // 32 * 32 * 24 = 24576 bytes, and 341 more texts make 32760.
+    assert!(plan(32, 341).contains("Ok(types::Plan),"));
+    assert!(plan(32, 342).contains("Ok(Box<types::Plan>),"));
 }
 
 /// A property that is only `allOf: [$ref]` or a nullable `$ref`, with annotations, has the referenced type: no alias
@@ -2883,7 +2917,7 @@ fn union_variants_take_the_names_of_their_branches() {
     );
     let types = common::file(&common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files, "types.rs")
         .to_owned();
-    assert!(types.contains("pub enum LineVariants {\n    Product(Product)"), "{types}");
+    assert!(types.contains("pub enum LineVariants {\n    Product(Box<Product>)"), "{types}");
     assert!(types.contains("pub enum Skus {\n    Array(Vec<String>)"), "{types}");
     assert!(
         types.contains("    StringArray(ShelfStringArray),\n    ProductCandleArray(ShelfProductCandleArray)"),
@@ -2891,8 +2925,11 @@ fn union_variants_take_the_names_of_their_branches() {
     );
     assert!(types.contains("pub enum Size {\n    SOrMOrL(SizeSOrMOrL)"), "{types}");
     assert!(types.contains("pub enum Grade {\n    String1(GradeString1)"), "more than three values: {types}");
-    assert!(types.contains("pub enum Item {\n    Candle(ProductCandle),\n    Jar(ProductJar)"), "{types}");
-    assert!(types.contains("pub enum Pair {\n    ProductCandle(ProductCandle),\n    Object1(PairObject1)"), "{types}");
+    assert!(types.contains("pub enum Item {\n    Candle(Box<ProductCandle>),\n    Jar(Box<ProductJar>)"), "{types}");
+    assert!(
+        types.contains("pub enum Pair {\n    ProductCandle(Box<ProductCandle>),\n    Object1(Box<PairObject1>)"),
+        "{types}"
+    );
     assert!(
         types.contains("pub enum NoteVariants {\n    String(String),\n    Other(serde_json::Value),\n}"),
         "{types}"
@@ -3032,9 +3069,9 @@ fn a_union_returns_a_shared_copy_property_by_value() {
     let doc = common::spec("3.2.0", &json!({}), &json!({"schemas": schemas}));
     let code = common::generate(&doc, &[], &crate::emit::Options::default()).unwrap().files;
     let code = common::file(&code, "types.rs");
-    assert!(code.contains("pub const fn seats(&self) -> i64"), "{code}");
-    assert!(code.contains("pub const fn size(&self) -> Size"), "{code}");
-    assert!(code.contains("pub const fn cents(&self) -> Cents"), "{code}");
+    assert!(code.contains("pub fn seats(&self) -> i64"), "{code}");
+    assert!(code.contains("pub fn size(&self) -> Size"), "{code}");
+    assert!(code.contains("pub fn cents(&self) -> Cents"), "{code}");
 }
 
 /// A response type moves out of its request type when every shared field has one type, each property that only the

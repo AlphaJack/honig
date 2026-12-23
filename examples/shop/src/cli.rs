@@ -126,12 +126,12 @@ pub async fn run(
                     let mut jar = types::JarRequest::new(name);
                     jar.raw = raw.then_some(true);
                     jar.sku = sku;
-                    types::ProductRequest::Jar(jar)
+                    jar.into()
                 }
                 Kind::Course if sku.is_none() && !raw => {
                     let mut course = types::CourseRequest::new(name);
                     course.seats = seats.into();
-                    types::ProductRequest::Course(course)
+                    course.into()
                 }
                 Kind::Jar | Kind::Course => return Err("--sku and --raw describe a jar, --seats a course".into()),
             };

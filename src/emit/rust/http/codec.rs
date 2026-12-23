@@ -4,7 +4,7 @@ use honig::__private::media_matches;
 use proc_macro2::{Literal, TokenStream};
 use quote::{format_ident, quote};
 
-use super::shared::{blob, enc, send_media, style_variant, wrap};
+use super::shared::{blob, enc, send_media, style_variant};
 use crate::emit::rust::space::Space;
 use crate::emit::rust::syntax::pascal_ident;
 use crate::emit::rust::syntax::{has_float, holds, ident, lit, ty};
@@ -207,21 +207,16 @@ pub(crate) fn encode_contents(
     target: &TokenStream,
     e: &TokenStream,
     contents: &[Content],
-    (enum_path, plan): (&TokenStream, &[bool]),
+    enum_path: &TokenStream,
     parts: bool,
     borrowed: bool,
 ) -> TokenStream {
     if let [c] = contents {
         return encode_body(space, target, e, c, parts, borrowed);
     }
-    let arms = contents.iter().zip(plan).map(|(c, b)| {
+    let arms = contents.iter().map(|c| {
         let v = pascal_ident(&c.variant);
-        let inner = match (*b, borrowed) {
-            (true, true) => quote!(&**b),
-            (true, false) => quote!(*b),
-            (false, _) => quote!(b),
-        };
-        let stmts = encode_body(space, target, &inner, c, parts, borrowed);
+        let stmts = encode_body(space, target, &quote!(b), c, parts, borrowed);
         quote!(#enum_path::#v(b) => { #stmts })
     });
     quote!(match #e { #(#arms)* })
@@ -445,7 +440,6 @@ pub(crate) fn media_rank(media: &str) -> Generality {
 pub(crate) fn decode_contents(
     space: &Space<'_>,
     contents: &[Content],
-    plan: &[bool],
     enum_path: Option<&TokenStream>,
     d: &Decode,
 ) -> TokenStream {
@@ -462,20 +456,20 @@ pub(crate) fn decode_contents(
         let v = pascal_ident(&c.variant);
         enum_path.map_or_else(|| x.clone(), |p| quote!(#p::#v(#x)))
     };
-    let fallback = variant(&contents[0], wrap(plan[0], one(&contents[0])));
+    let fallback = variant(&contents[0], one(&contents[0]));
     let mut chain = quote!({ #fallback });
     // "For requests that match multiple keys, only the most specific key is
     // applicable" (3.2 `content`). `text/plain` is tried before `text/*`
     // whatever the document order. The chain is built inside out.
-    let mut order: Vec<(&Content, &bool)> = contents.iter().zip(plan).collect();
-    order.sort_by_key(|(c, _)| media_rank(&c.media));
+    let mut order: Vec<&Content> = contents.iter().collect();
+    order.sort_by_key(|c| media_rank(&c.media));
     // Media types that decode the same way share one condition. One that decodes as the fallback needs none, unless a
     // media type checked after it may match it too (`application/*` after `application/xml`).
     let fallback = fallback.to_string();
     let mut groups: Vec<(Vec<Literal>, TokenStream)> = vec![];
     let mut checked: Vec<&str> = vec![];
-    for (c, b) in order.into_iter().rev() {
-        let (m, x) = (lit(&c.media), variant(c, wrap(*b, one(c))));
+    for c in order.into_iter().rev() {
+        let (m, x) = (lit(&c.media), variant(c, one(c)));
         let overlaps = checked.iter().any(|a| media_matches(&c.media, a) || media_matches(a, &c.media));
         if x.to_string() == fallback && !overlaps {
             continue;

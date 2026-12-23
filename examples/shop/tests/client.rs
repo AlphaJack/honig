@@ -69,10 +69,10 @@ async fn serve(shop: Shop) -> std::io::Result<String> {
 async fn the_client_creates_and_reads_a_product_from_the_server() {
     let base_url = serve(Shop::default()).await.unwrap();
     let client = connect(&base_url).unwrap();
-    let course = types::ProductRequest::Course(types::CourseRequest::new("Beekeeping course"));
+    let course = types::ProductRequest::from(types::CourseRequest::new("Beekeeping course"));
     assert!(create_and_read(&client, course).await.unwrap().is_some());
-    let honey = types::ProductRequest::Jar(types::JarRequest::new("Acacia honey"));
-    let stored = types::Product::Jar(types::Jar::new(1, "Acacia honey"));
+    let honey = types::ProductRequest::from(types::JarRequest::new("Acacia honey"));
+    let stored = types::Product::from(types::Jar::new(1, "Acacia honey"));
     assert_eq!(create_and_read(&client, honey).await.unwrap(), Some(stored), "the second product has the ID 1");
 }
 
@@ -81,9 +81,9 @@ async fn the_client_creates_and_reads_a_product_from_the_server() {
 async fn the_csv_export_has_the_id_of_each_product() {
     let base_url = serve(Shop::default()).await.unwrap();
     let client = connect(&base_url).unwrap();
-    let jar = types::ProductRequest::Jar(types::JarRequest::new("Acacia \"raw\" honey"));
+    let jar = types::ProductRequest::from(types::JarRequest::new("Acacia \"raw\" honey"));
     create_and_read(&client, jar).await.unwrap();
-    let course = types::ProductRequest::Course(types::CourseRequest::new("Beekeeping, day 1"));
+    let course = types::ProductRequest::from(types::CourseRequest::new("Beekeeping, day 1"));
     create_and_read(&client, course).await.unwrap();
     let params = ops::export_products::Params::new().media_type(ops::export_products::MediaType::Csv);
     let csv = "id,kind,name\n0,jar,\"Acacia \"\"raw\"\" honey\"\n1,course,\"Beekeeping, day 1\"\n";
@@ -96,7 +96,7 @@ async fn the_csv_export_has_the_id_of_each_product() {
 async fn the_csv_export_keeps_a_formula_as_text() {
     let base_url = serve(Shop::default()).await.unwrap();
     let client = connect(&base_url).unwrap();
-    let formula = types::ProductRequest::Jar(types::JarRequest::new("=HYPERLINK(\"https://example.com\")"));
+    let formula = types::ProductRequest::from(types::JarRequest::new("=HYPERLINK(\"https://example.com\")"));
     create_and_read(&client, formula).await.unwrap();
     let params = ops::export_products::Params::new().media_type(ops::export_products::MediaType::Csv);
     let csv = "id,kind,name\n0,jar,\"'=HYPERLINK(\"\"https://example.com\"\")\"\n";
@@ -111,7 +111,7 @@ async fn the_client_follows_the_cursor_to_the_last_page() {
     let client = connect(&base_url).unwrap();
     let names = ["Acacia honey", "Chestnut honey", "Linden honey"];
     for name in names {
-        create_and_read(&client, types::ProductRequest::Jar(types::JarRequest::new(name))).await.unwrap();
+        create_and_read(&client, types::ProductRequest::from(types::JarRequest::new(name))).await.unwrap();
     }
     let first = client.list_products(ops::list_products::Params::new().limit(2.try_into().unwrap()));
     let ops::list_products::Response::Ok { body, x_next } = first.await.unwrap() else { panic!("no page") };
@@ -149,12 +149,12 @@ async fn the_server_refuses_an_empty_page() {
 async fn a_deleted_id_is_not_given_again() {
     let base_url = serve(Shop::default()).await.unwrap();
     let client = connect(&base_url).unwrap();
-    let jar = |name: &str| types::ProductRequest::Jar(types::JarRequest::new(name));
+    let jar = |name: &str| types::ProductRequest::from(types::JarRequest::new(name));
     create_and_read(&client, jar("Acacia honey")).await.unwrap();
     create_and_read(&client, jar("Chestnut honey")).await.unwrap();
     let deleted = client.delete_product(1).await.unwrap();
     assert!(matches!(deleted, ops::delete_product::Response::NoContent));
-    let stored = types::Product::Jar(types::Jar::new(2, "Linden honey"));
+    let stored = types::Product::from(types::Jar::new(2, "Linden honey"));
     assert_eq!(create_and_read(&client, jar("Linden honey")).await.unwrap(), Some(stored));
     let gone = client.get_product(1).await.unwrap();
     assert!(matches!(gone, ops::get_product::Response::NotFound(_)));
@@ -178,7 +178,7 @@ async fn a_wrong_token_is_refused() {
 async fn a_photo_comes_back_as_it_went_up() {
     let base_url = serve(Shop::default()).await.unwrap();
     let client = connect(&base_url).unwrap();
-    let honey = types::ProductRequest::Jar(types::JarRequest::new("Acacia honey"));
+    let honey = types::ProductRequest::from(types::JarRequest::new("Acacia honey"));
     client.create_product(honey).await.unwrap();
     let png = || api::Blob::from(vec![0x89, b'P', b'N', b'G']).with_media_type("image/png");
     let stored = client.put_product_photo(ops::put_product_photo::Params::new(0, png())).await.unwrap();
@@ -197,7 +197,7 @@ async fn a_photo_comes_back_as_it_went_up() {
 async fn a_service_reads_and_cannot_write() {
     let base_url = serve(Shop::default().with_service_token("service")).await.unwrap();
     let client = api::Client::new(base_url, ReqwestTransport::new()).unwrap().with_bearer("service");
-    let honey = types::ProductRequest::Jar(types::JarRequest::new("Acacia honey"));
+    let honey = types::ProductRequest::from(types::JarRequest::new("Acacia honey"));
     let refused = client.create_product(honey).await.unwrap();
     let ops::create_product::Response::Forbidden(error) = refused else { panic!("a service added a product") };
     assert_eq!(error, types::Error::new("the credentials lack some required scopes: `staff`"));

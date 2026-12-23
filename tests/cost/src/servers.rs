@@ -274,7 +274,7 @@ impl v32_validation::api::Api for Members {
         &self,
         req: v32_validation::api::operations::create_customer::Request,
     ) -> Result<v32_validation::api::operations::create_customer::Response, v32_validation::api::ApiError> {
-        Ok(v32_validation::api::operations::create_customer::Response::Created(Box::new(req.params.body)))
+        Ok(v32_validation::api::operations::create_customer::Response::Created(req.params.body))
     }
     async fn get_mode(
         &self,

@@ -11,8 +11,8 @@ use ::honig::__private::{
 };
 #[derive(Debug, Clone, PartialEq)]
 pub enum ReturnStatus {
-    Refunded(Refunded),
-    Exchanged(Exchanged),
+    Refunded(Box<Refunded>),
+    Exchanged(Box<Exchanged>),
 }
 impl serde::Serialize for ReturnStatus {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
@@ -44,17 +44,17 @@ impl<'de> serde::Deserialize<'de> for ReturnStatus {
 }
 impl From<Refunded> for ReturnStatus {
     fn from(branch: Refunded) -> Self {
-        Self::Refunded(branch)
+        Self::Refunded(Box::new(branch))
     }
 }
 impl From<Exchanged> for ReturnStatus {
     fn from(branch: Exchanged) -> Self {
-        Self::Exchanged(branch)
+        Self::Exchanged(Box::new(branch))
     }
 }
 impl ReturnStatus {
     #[must_use]
-    pub const fn records(&self) -> &[ReturnRecord] {
+    pub fn records(&self) -> &[ReturnRecord] {
         match self {
             Self::Refunded(branch) => branch.records.as_slice(),
             Self::Exchanged(branch) => branch.records.as_slice(),
@@ -194,8 +194,8 @@ impl From<Vec<serde_json::Value>> for Document {
 }
 #[derive(Debug, Clone, PartialEq)]
 pub enum Return {
-    Refund(ReturnRefund),
-    Exchange(ReturnExchange),
+    Refund(Box<ReturnRefund>),
+    Exchange(Box<ReturnExchange>),
 }
 impl serde::Serialize for Return {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
@@ -228,24 +228,24 @@ impl<'de> serde::Deserialize<'de> for Return {
             let mut matches = 0usize;
             let mut found: Option<Self> = None;
             if fit_1 {
-                match v.branch::<ReturnExchange>() {
+                match v.branch::<Box<ReturnExchange>>() {
                     Some(x) => {
                         matches += 1;
                         found.get_or_insert(Self::Exchange(x));
                     }
                     None => {
-                        first.get_or_insert(explain::<ReturnExchange>);
+                        first.get_or_insert(explain::<Box<ReturnExchange>>);
                     }
                 }
             }
             if fit_0 {
-                match v.branch::<ReturnRefund>() {
+                match v.branch::<Box<ReturnRefund>>() {
                     Some(x) => {
                         matches += 1;
                         found.get_or_insert(Self::Refund(x));
                     }
                     None => {
-                        first.get_or_insert(explain::<ReturnRefund>);
+                        first.get_or_insert(explain::<Box<ReturnRefund>>);
                     }
                 }
             }
@@ -276,17 +276,17 @@ impl<'de> serde::Deserialize<'de> for Return {
 }
 impl From<ReturnRefund> for Return {
     fn from(branch: ReturnRefund) -> Self {
-        Self::Refund(branch)
+        Self::Refund(Box::new(branch))
     }
 }
 impl From<ReturnExchange> for Return {
     fn from(branch: ReturnExchange) -> Self {
-        Self::Exchange(branch)
+        Self::Exchange(Box::new(branch))
     }
 }
 impl Return {
     #[must_use]
-    pub const fn records(&self) -> &[ReturnRecord] {
+    pub fn records(&self) -> &[ReturnRecord] {
         match self {
             Self::Refund(branch) => branch.records.as_slice(),
             Self::Exchange(branch) => branch.records.as_slice(),
@@ -295,8 +295,8 @@ impl Return {
 }
 #[derive(Debug, Clone, PartialEq)]
 pub enum Claim {
-    RefundClaim(RefundClaim),
-    ExchangeClaim(ExchangeClaim),
+    RefundClaim(Box<RefundClaim>),
+    ExchangeClaim(Box<ExchangeClaim>),
 }
 impl serde::Serialize for Claim {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
@@ -328,17 +328,17 @@ impl<'de> serde::Deserialize<'de> for Claim {
 }
 impl From<RefundClaim> for Claim {
     fn from(branch: RefundClaim) -> Self {
-        Self::RefundClaim(branch)
+        Self::RefundClaim(Box::new(branch))
     }
 }
 impl From<ExchangeClaim> for Claim {
     fn from(branch: ExchangeClaim) -> Self {
-        Self::ExchangeClaim(branch)
+        Self::ExchangeClaim(Box::new(branch))
     }
 }
 impl Claim {
     #[must_use]
-    pub const fn records(&self) -> &[ReturnRecord] {
+    pub fn records(&self) -> &[ReturnRecord] {
         match self {
             Self::RefundClaim(branch) => branch.records.as_slice(),
             Self::ExchangeClaim(branch) => branch.records.as_slice(),
@@ -1062,8 +1062,8 @@ impl TwoElses {
 ::honig::checked_impls!(TwoElses, TwoElsesProperties);
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum LooseKind {
-    A(LooseKindKindA),
-    B(LooseKindKindB),
+    A(Box<LooseKindKindA>),
+    B(Box<LooseKindKindB>),
 }
 impl serde::Serialize for LooseKind {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
@@ -1098,25 +1098,25 @@ impl<'de> serde::Deserialize<'de> for LooseKind {
         for (_, branch) in ranked {
             match branch {
                 0 if fit_0 => {
-                    match v.branch::<LooseKindKindA>() {
+                    match v.branch::<Box<LooseKindKindA>>() {
                         Some(x) => return Ok(Self::A(x)),
                         None => {
                             if v.tag("kind").as_deref() == Some("a") {
-                                first = Some(explain::<LooseKindKindA>);
+                                first = Some(explain::<Box<LooseKindKindA>>);
                             } else {
-                                first.get_or_insert(explain::<LooseKindKindA>);
+                                first.get_or_insert(explain::<Box<LooseKindKindA>>);
                             }
                         }
                     }
                 }
                 1 if fit_1 => {
-                    match v.branch::<LooseKindKindB>() {
+                    match v.branch::<Box<LooseKindKindB>>() {
                         Some(x) => return Ok(Self::B(x)),
                         None => {
                             if v.tag("kind").as_deref() == Some("b") {
-                                first = Some(explain::<LooseKindKindB>);
+                                first = Some(explain::<Box<LooseKindKindB>>);
                             } else {
-                                first.get_or_insert(explain::<LooseKindKindB>);
+                                first.get_or_insert(explain::<Box<LooseKindKindB>>);
                             }
                         }
                     }
@@ -1129,12 +1129,12 @@ impl<'de> serde::Deserialize<'de> for LooseKind {
 }
 impl From<LooseKindKindA> for LooseKind {
     fn from(branch: LooseKindKindA) -> Self {
-        Self::A(branch)
+        Self::A(Box::new(branch))
     }
 }
 impl From<LooseKindKindB> for LooseKind {
     fn from(branch: LooseKindKindB) -> Self {
-        Self::B(branch)
+        Self::B(Box::new(branch))
     }
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
@@ -1187,8 +1187,8 @@ impl WideByte {
 ::honig::checked_num_impls!(WideByte, u8, usize);
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Tree {
-    TextTree(TreeTextTree),
-    NumberTree(TreeNumberTree),
+    TextTree(Box<TreeTextTree>),
+    NumberTree(Box<TreeNumberTree>),
 }
 impl serde::Serialize for Tree {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
@@ -1223,24 +1223,24 @@ impl Tree {
         let mut matches = 0usize;
         let mut found: Option<Self> = None;
         if won.is_none_or(|w| w == 1usize) && fit_1 {
-            match v.branch::<TreeNumberTree>() {
+            match v.branch::<Box<TreeNumberTree>>() {
                 Some(x) => {
                     matches += 1;
                     found.get_or_insert(Self::NumberTree(x));
                 }
                 None => {
-                    first.get_or_insert(explain::<TreeNumberTree>);
+                    first.get_or_insert(explain::<Box<TreeNumberTree>>);
                 }
             }
         }
         if won.is_none_or(|w| w == 0usize) && fit_0 {
-            match v.branch::<TreeTextTree>() {
+            match v.branch::<Box<TreeTextTree>>() {
                 Some(x) => {
                     matches += 1;
                     found.get_or_insert(Self::TextTree(x));
                 }
                 None => {
-                    first.get_or_insert(explain::<TreeTextTree>);
+                    first.get_or_insert(explain::<Box<TreeTextTree>>);
                 }
             }
         }
@@ -1280,17 +1280,17 @@ impl<'de> serde::Deserialize<'de> for Tree {
 }
 impl From<TreeTextTree> for Tree {
     fn from(branch: TreeTextTree) -> Self {
-        Self::TextTree(branch)
+        Self::TextTree(Box::new(branch))
     }
 }
 impl From<TreeNumberTree> for Tree {
     fn from(branch: TreeNumberTree) -> Self {
-        Self::NumberTree(branch)
+        Self::NumberTree(Box::new(branch))
     }
 }
 impl Tree {
     #[must_use]
-    pub const fn items(&self) -> &[Self] {
+    pub fn items(&self) -> &[Self] {
         match self {
             Self::TextTree(branch) => branch.items.as_slice(),
             Self::NumberTree(branch) => branch.items.as_slice(),
@@ -3499,7 +3499,7 @@ pub enum ShipmentElseKind {
 );
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ShipmentElseMeta {
-    Object(MetaObject),
+    Object(Box<MetaObject>),
     Other(serde_json::Value),
 }
 impl serde::Serialize for ShipmentElseMeta {
@@ -3526,7 +3526,7 @@ impl<'de> serde::Deserialize<'de> for ShipmentElseMeta {
 }
 impl From<MetaObject> for ShipmentElseMeta {
     fn from(branch: MetaObject) -> Self {
-        Self::Object(branch)
+        Self::Object(Box::new(branch))
     }
 }
 ::honig::object! {
@@ -4162,7 +4162,7 @@ impl XmlShape for AddAddressBodyAddress {
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum KindedIf {
-    Object(IfObject),
+    Object(Box<IfObject>),
     Other(serde_json::Value),
 }
 impl serde::Serialize for KindedIf {
@@ -4189,7 +4189,7 @@ impl<'de> serde::Deserialize<'de> for KindedIf {
 }
 impl From<IfObject> for KindedIf {
     fn from(branch: IfObject) -> Self {
-        Self::Object(branch)
+        Self::Object(Box::new(branch))
     }
 }
 ::honig::object! {
@@ -4238,7 +4238,7 @@ pub type TwoElsesAllOf0IfObject = IfObject;
 pub use IfObjectKind as TwoElsesAllOf0IfObjectKind;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TwoElsesAllOf1If {
-    Object(TwoElsesAllOf1IfObject),
+    Object(Box<TwoElsesAllOf1IfObject>),
     Other(serde_json::Value),
 }
 impl serde::Serialize for TwoElsesAllOf1If {
@@ -4265,7 +4265,7 @@ impl<'de> serde::Deserialize<'de> for TwoElsesAllOf1If {
 }
 impl From<TwoElsesAllOf1IfObject> for TwoElsesAllOf1If {
     fn from(branch: TwoElsesAllOf1IfObject) -> Self {
-        Self::Object(branch)
+        Self::Object(Box::new(branch))
     }
 }
 ::honig::object! {
@@ -4621,8 +4621,8 @@ impl XmlShape for LoginRequest {
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TaggedVariants {
-    Label(TaggedLabel),
-    Colour(TaggedColour),
+    Label(Box<TaggedLabel>),
+    Colour(Box<TaggedColour>),
 }
 impl serde::Serialize for TaggedVariants {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
@@ -4668,18 +4668,18 @@ impl<'de> serde::Deserialize<'de> for TaggedVariants {
         for (_, branch) in ranked {
             match branch {
                 0 if fit_1 => {
-                    match v.branch::<TaggedColour>() {
+                    match v.branch::<Box<TaggedColour>>() {
                         Some(x) => return Ok(Self::Colour(x)),
                         None => {
-                            first.get_or_insert(explain::<TaggedColour>);
+                            first.get_or_insert(explain::<Box<TaggedColour>>);
                         }
                     }
                 }
                 1 if fit_0 => {
-                    match v.branch::<TaggedLabel>() {
+                    match v.branch::<Box<TaggedLabel>>() {
                         Some(x) => return Ok(Self::Label(x)),
                         None => {
-                            first.get_or_insert(explain::<TaggedLabel>);
+                            first.get_or_insert(explain::<Box<TaggedLabel>>);
                         }
                     }
                 }
@@ -4691,17 +4691,17 @@ impl<'de> serde::Deserialize<'de> for TaggedVariants {
 }
 impl From<TaggedLabel> for TaggedVariants {
     fn from(branch: TaggedLabel) -> Self {
-        Self::Label(branch)
+        Self::Label(Box::new(branch))
     }
 }
 impl From<TaggedColour> for TaggedVariants {
     fn from(branch: TaggedColour) -> Self {
-        Self::Colour(branch)
+        Self::Colour(Box::new(branch))
     }
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ImpliedVariants {
-    Object(ImpliedObject),
+    Object(Box<ImpliedObject>),
     Other(serde_json::Value),
 }
 impl serde::Serialize for ImpliedVariants {
@@ -4728,13 +4728,13 @@ impl<'de> serde::Deserialize<'de> for ImpliedVariants {
 }
 impl From<ImpliedObject> for ImpliedVariants {
     fn from(branch: ImpliedObject) -> Self {
-        Self::Object(branch)
+        Self::Object(Box::new(branch))
     }
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ReachVariants {
-    Email(ReachByEmail),
-    Phone(ReachByPhone),
+    Email(Box<ReachByEmail>),
+    Phone(Box<ReachByPhone>),
 }
 impl serde::Serialize for ReachVariants {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
@@ -4767,24 +4767,24 @@ impl<'de> serde::Deserialize<'de> for ReachVariants {
         let mut matches = 0usize;
         let mut found: Option<Self> = None;
         if fit_0 {
-            match v.branch::<ReachByEmail>() {
+            match v.branch::<Box<ReachByEmail>>() {
                 Some(x) => {
                     matches += 1;
                     found.get_or_insert(Self::Email(x));
                 }
                 None => {
-                    first.get_or_insert(explain::<ReachByEmail>);
+                    first.get_or_insert(explain::<Box<ReachByEmail>>);
                 }
             }
         }
         if fit_1 {
-            match v.branch::<ReachByPhone>() {
+            match v.branch::<Box<ReachByPhone>>() {
                 Some(x) => {
                     matches += 1;
                     found.get_or_insert(Self::Phone(x));
                 }
                 None => {
-                    first.get_or_insert(explain::<ReachByPhone>);
+                    first.get_or_insert(explain::<Box<ReachByPhone>>);
                 }
             }
         }
@@ -4805,12 +4805,12 @@ impl<'de> serde::Deserialize<'de> for ReachVariants {
 }
 impl From<ReachByEmail> for ReachVariants {
     fn from(branch: ReachByEmail) -> Self {
-        Self::Email(branch)
+        Self::Email(Box::new(branch))
     }
 }
 impl From<ReachByPhone> for ReachVariants {
     fn from(branch: ReachByPhone) -> Self {
-        Self::Phone(branch)
+        Self::Phone(Box::new(branch))
     }
 }
 ::honig::object! {
@@ -4905,8 +4905,8 @@ impl XmlShape for TwoElsesProperties {
 }
 #[derive(Debug, Clone, PartialEq)]
 pub enum ShipmentVariants {
-    International(ShipmentInternational),
-    Else(ShipmentElse),
+    International(Box<ShipmentInternational>),
+    Else(Box<ShipmentElse>),
 }
 impl serde::Serialize for ShipmentVariants {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
@@ -4927,12 +4927,12 @@ impl<'de> serde::Deserialize<'de> for ShipmentVariants {
 }
 impl From<ShipmentInternational> for ShipmentVariants {
     fn from(branch: ShipmentInternational) -> Self {
-        Self::International(branch)
+        Self::International(Box::new(branch))
     }
 }
 impl From<ShipmentElse> for ShipmentVariants {
     fn from(branch: ShipmentElse) -> Self {
-        Self::Else(branch)
+        Self::Else(Box::new(branch))
     }
 }
 ::honig::object! {
@@ -5382,7 +5382,7 @@ impl XmlShape for LabelsProperties {
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ShipmentInternationalParcelsContainsVariants {
-    Object(ShipmentInternationalParcelsContainsObject),
+    Object(Box<ShipmentInternationalParcelsContainsObject>),
     Other(serde_json::Value),
 }
 impl serde::Serialize for ShipmentInternationalParcelsContainsVariants {
@@ -5410,14 +5410,14 @@ impl<'de> serde::Deserialize<'de> for ShipmentInternationalParcelsContainsVarian
 impl From<ShipmentInternationalParcelsContainsObject>
 for ShipmentInternationalParcelsContainsVariants {
     fn from(branch: ShipmentInternationalParcelsContainsObject) -> Self {
-        Self::Object(branch)
+        Self::Object(Box::new(branch))
     }
 }
 pub type ShipmentInternationalNotVariants = NotVariants;
 pub type ShipmentElseNotVariants = NotVariants;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum NotVariants {
-    Object(NotObject),
+    Object(Box<NotObject>),
     Other(serde_json::Value),
 }
 impl serde::Serialize for NotVariants {
@@ -5444,12 +5444,12 @@ impl<'de> serde::Deserialize<'de> for NotVariants {
 }
 impl From<NotObject> for NotVariants {
     fn from(branch: NotObject) -> Self {
-        Self::Object(branch)
+        Self::Object(Box::new(branch))
     }
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum VoucherDependentSchemasCodeVariants {
-    Object(VoucherDependentSchemasCodeObject),
+    Object(Box<VoucherDependentSchemasCodeObject>),
     Other(serde_json::Value),
 }
 impl serde::Serialize for VoucherDependentSchemasCodeVariants {
@@ -5476,7 +5476,7 @@ impl<'de> serde::Deserialize<'de> for VoucherDependentSchemasCodeVariants {
 }
 impl From<VoucherDependentSchemasCodeObject> for VoucherDependentSchemasCodeVariants {
     fn from(branch: VoucherDependentSchemasCodeObject) -> Self {
-        Self::Object(branch)
+        Self::Object(Box::new(branch))
     }
 }
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]

@@ -74,10 +74,7 @@ impl server::Api for Shop {
         let order_id = req.params.order_id.clone();
         self.followed.lock().unwrap().push(req.params);
         let shipped = types::builders::Shipped { order_id: order_id.clone(), carrier: "parcel" }.build();
-        let events = vec![
-            types::FollowOrderOkItem::Packed(types::Packed::new(order_id)),
-            types::FollowOrderOkItem::Shipped(shipped),
-        ];
+        let events = vec![types::Packed::new(order_id).into(), shipped.into()];
         Ok(ops::follow_order::Response::Ok(api::Items::from(events)))
     }
 

@@ -179,8 +179,8 @@ impl PlaceOrderOkXQueuePosition {
 ::honig::checked_num_impls!(PlaceOrderOkXQueuePosition, i64);
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum FollowOrderOkItem {
-    Packed(Packed),
-    Shipped(Shipped),
+    Packed(Box<Packed>),
+    Shipped(Box<Shipped>),
 }
 impl serde::Serialize for FollowOrderOkItem {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
@@ -202,17 +202,17 @@ impl<'de> serde::Deserialize<'de> for FollowOrderOkItem {
 }
 impl From<Packed> for FollowOrderOkItem {
     fn from(branch: Packed) -> Self {
-        Self::Packed(branch)
+        Self::Packed(Box::new(branch))
     }
 }
 impl From<Shipped> for FollowOrderOkItem {
     fn from(branch: Shipped) -> Self {
-        Self::Shipped(branch)
+        Self::Shipped(Box::new(branch))
     }
 }
 impl FollowOrderOkItem {
     #[must_use]
-    pub const fn order_id(&self) -> &str {
+    pub fn order_id(&self) -> &str {
         match self {
             Self::Packed(branch) => branch.order_id.as_str(),
             Self::Shipped(branch) => branch.order_id.as_str(),

@@ -585,7 +585,7 @@ pub mod create_order {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub enum Response {
         /// Created.
-        Created(Box<types::Order>),
+        Created(types::Order),
         /// Invalid order.
         UnprocessableEntity(types::Problem),
         /// A problem.
@@ -645,7 +645,7 @@ pub mod create_order {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<Box<types::Order>, ErrorResponse> {
+        pub fn into_result(self) -> Result<types::Order, ErrorResponse> {
             match self {
                 Self::Created(body) => Ok(body),
                 Self::UnprocessableEntity(body) => {
@@ -660,8 +660,8 @@ pub mod create_order {
             }
         }
         #[must_use]
-        pub fn created(body: types::Order) -> Self {
-            Self::Created(Box::new(body))
+        pub const fn created(body: types::Order) -> Self {
+            Self::Created(body)
         }
         #[must_use]
         pub const fn unprocessable_entity(body: types::Problem) -> Self {
@@ -742,7 +742,7 @@ pub mod create_order {
         match head.status {
             http::StatusCode::CREATED => {
                 check_media_of(&head, &body, &["application/json"])?;
-                Ok(Response::Created(Box::new(json_decode(Some(status), &body)?)))
+                json_decode(Some(status), &body).map(Response::Created)
             }
             http::StatusCode::UNPROCESSABLE_ENTITY => {
                 check_media_of(&head, &body, &["application/problem+json"])?;
@@ -864,13 +864,13 @@ pub mod get_order {
     }
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub struct Success {
-        pub body: Box<types::Order>,
+        pub body: types::Order,
         pub x_request_id: String,
     }
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub enum Response {
         /// The order.
-        Ok { body: Box<types::Order>, x_request_id: String },
+        Ok { body: types::Order, x_request_id: String },
         /// A problem.
         NotFound(types::Problem),
         /// A problem.
@@ -941,11 +941,8 @@ pub mod get_order {
             }
         }
         #[must_use]
-        pub fn ok(body: types::Order, x_request_id: String) -> Self {
-            Self::Ok {
-                body: Box::new(body),
-                x_request_id,
-            }
+        pub const fn ok(body: types::Order, x_request_id: String) -> Self {
+            Self::Ok { body, x_request_id }
         }
         #[must_use]
         pub const fn not_found(body: types::Problem) -> Self {
@@ -1040,7 +1037,7 @@ pub mod get_order {
             http::StatusCode::OK => {
                 check_media_of(&head, &body, &["application/json"])?;
                 Ok(Response::Ok {
-                    body: Box::new(json_decode(Some(status), &body)?),
+                    body: json_decode(Some(status), &body)?,
                     x_request_id: from_param(
                             decode_header(
                                     joined_header(&head.headers, "X-Request-Id").as_deref(),

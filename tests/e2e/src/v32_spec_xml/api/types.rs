@@ -321,7 +321,7 @@ impl XmlShape for XmlArrayWrappedRenamedOk {
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ElementsWithAttributesAndTextOkItem {
-    Object(ElementsWithAttributesAndTextOkItemObject),
+    Object(Box<ElementsWithAttributesAndTextOkItemObject>),
     Other(serde_json::Value),
 }
 impl serde::Serialize for ElementsWithAttributesAndTextOkItem {
@@ -349,7 +349,7 @@ impl<'de> serde::Deserialize<'de> for ElementsWithAttributesAndTextOkItem {
 impl From<ElementsWithAttributesAndTextOkItemObject>
 for ElementsWithAttributesAndTextOkItem {
     fn from(branch: ElementsWithAttributesAndTextOkItemObject) -> Self {
-        Self::Object(branch)
+        Self::Object(Box::new(branch))
     }
 }
 ::honig::object! {

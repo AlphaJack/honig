@@ -6,6 +6,7 @@ use std::collections::BTreeSet;
 use proc_macro2::{Ident, TokenStream};
 use quote::quote;
 
+use super::access::unboxed;
 use super::defaults::field_default;
 use crate::emit::rust::space::Space;
 use crate::emit::rust::syntax::{pascal_ident, snake_ident, ty, type_ident};
@@ -39,7 +40,7 @@ pub(super) fn from_request(space: &Space<'_>, id: TypeId) -> Option<TokenStream>
                 .iter()
                 .zip(&req.variants)
                 .map(|(v, w)| {
-                    let (t, args) = branch_args(space, &v.ty)?;
+                    let (t, args) = branch_args(space, unboxed(&v.ty))?;
                     Some((pascal_ident(&v.name), pascal_ident(&w.name), t, args))
                 })
                 .collect();
@@ -54,8 +55,9 @@ pub(super) fn from_request(space: &Space<'_>, id: TypeId) -> Option<TokenStream>
                 return None;
             }
             let names: Vec<&Ident> = args.iter().map(|(name, _)| name).collect();
+            // Each branch is an object, which a variant boxes.
             let arms = branches.iter().map(|(variant, branch, t, _)| {
-                quote!(#r::#branch(branch) => Self::#variant(#t::from_request(branch, #(#names),*)),)
+                quote!(#r::#branch(branch) => Self::#variant(Box::new(#t::from_request(*branch, #(#names),*))),)
             });
             (args.clone(), quote!(match request { #(#arms)* }))
         }

@@ -244,7 +244,7 @@ pub mod create_customer {
     #[derive(Debug, Clone, PartialEq)]
     pub enum Response {
         /// Created.
-        Created(Box<types::Customer>),
+        Created(types::Customer),
         /// Refused.
         ClientError { status: ClientErrorStatus, body: types::Problem },
     }
@@ -297,7 +297,7 @@ pub mod create_customer {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<Box<types::Customer>, ErrorResponse> {
+        pub fn into_result(self) -> Result<types::Customer, ErrorResponse> {
             match self {
                 Self::Created(body) => Ok(body),
                 Self::ClientError { status, body } => {
@@ -309,8 +309,8 @@ pub mod create_customer {
             }
         }
         #[must_use]
-        pub fn created(body: types::Customer) -> Self {
-            Self::Created(Box::new(body))
+        pub const fn created(body: types::Customer) -> Self {
+            Self::Created(body)
         }
         #[must_use]
         pub const fn client_error(
@@ -362,7 +362,7 @@ pub mod create_customer {
         match head.status {
             http::StatusCode::CREATED => {
                 check_media_of(&head, &body, &["application/json"])?;
-                Ok(Response::Created(Box::new(json_decode(Some(status), &body)?)))
+                json_decode(Some(status), &body).map(Response::Created)
             }
             s if s.is_client_error() => {
                 let Ok(typed) = ClientErrorStatus::try_from(status) else {

@@ -14,5 +14,5 @@ pub(crate) fn error_body(rejection: &api::RejectedRequest) -> types::Error {
 
 /// Acacia honey: the product every test creates.
 pub(crate) fn honey() -> types::ProductRequest {
-    types::ProductRequest::Jar(types::JarRequest::new("Acacia honey"))
+    types::ProductRequest::from(types::JarRequest::new("Acacia honey"))
 }

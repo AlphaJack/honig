@@ -106,7 +106,7 @@ impl api::Api for Seen {
     ) -> Result<ops::create_order::Response, api::ApiError> {
         let sent = req.params.body;
         let order = types::builders::Order { status: sent.status, total: sent.total, vehicle: sent.vehicle }.build()?;
-        Ok(ops::create_order::Response::Created(Box::new(order)))
+        Ok(ops::create_order::Response::Created(order))
     }
     async fn get_order(&self, req: ops::get_order::Request<Self>) -> Result<ops::get_order::Response, api::ApiError> {
         let missing = format!("no order {}", req.params.order_id);

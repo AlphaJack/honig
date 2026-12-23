@@ -85,7 +85,7 @@ async fn feed_session<A: Api>(
                     "/reqid",
                     id,
                 );
-                match api.receive_ping(&mut connection, message).await {
+                match api.receive_ping(&mut connection, *message).await {
                     Ok(reply) => {
                         encode(reply).map(Some).map_err(::honig::websocket::Close::from)
                     }
@@ -98,7 +98,7 @@ async fn feed_session<A: Api>(
                     "/reqid",
                     id,
                 );
-                match api.subscribe(&mut connection, message).await {
+                match api.subscribe(&mut connection, *message).await {
                     Ok(reply) => {
                         encode(reply).map(Some).map_err(::honig::websocket::Close::from)
                     }
@@ -111,7 +111,7 @@ async fn feed_session<A: Api>(
                     "/reqid",
                     id,
                 );
-                match api.unsubscribe(&mut connection, message).await {
+                match api.unsubscribe(&mut connection, *message).await {
                     Ok(reply) => {
                         encode(reply).map(Some).map_err(::honig::websocket::Close::from)
                     }
