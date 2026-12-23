@@ -1079,6 +1079,40 @@ impl Client {
             )
             .await
     }
+    pub async fn iter(
+        &self,
+        p: impl IntoArg<'_, ops::iter::Params>,
+    ) -> Result<ops::iter::Response, ::honig::ClientError> {
+        let encode = |credentials: &Credentials| ops::iter::encode_request(
+            &self.base_url,
+            p,
+            credentials,
+        );
+        self.call(
+                ops::SECURITY_0,
+                ops::Operation::Iter,
+                encode,
+                ops::iter::decode_response,
+            )
+            .await
+    }
+    pub async fn from_template(
+        &self,
+        p: impl IntoArg<'_, ops::from_template::Params>,
+    ) -> Result<ops::from_template::Response, ::honig::ClientError> {
+        let encode = |credentials: &Credentials| ops::from_template::encode_request(
+            &self.base_url,
+            p,
+            credentials,
+        );
+        self.call(
+                ops::SECURITY_0,
+                ops::Operation::FromTemplate,
+                encode,
+                ops::from_template::decode_response,
+            )
+            .await
+    }
     pub async fn move_(
         &self,
         p: impl IntoArg<'_, ops::move_::Params>,
