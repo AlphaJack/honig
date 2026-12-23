@@ -168,14 +168,21 @@ async fn an_exploded_object_leaves_the_other_query_parameters_alone() {
 #[tokio::test]
 async fn a_required_body_is_required_and_an_optional_one_is_not() {
     assert_eq!(send("POST", "/closed", &[], None).await.status().as_u16(), 400);
-    assert_eq!(send("POST", "/optional-body", &[], None).await.status().as_u16(), 204);
+    let server = Arc::default();
+    assert_eq!(send_to(&server, "POST", "/optional-body", &[], None).await.status().as_u16(), 204);
+    assert_eq!(server.last(), Some(ops::optional_body::Params::new()));
+    assert_eq!(send_to(&server, "POST", "/optional-body", &[], Some(r#"{"a":1}"#)).await.status().as_u16(), 204);
+    let sent = ops::optional_body::Params::new().body([("a".to_owned(), serde_json::json!(1))]);
+    assert_eq!(server.last(), Some(sent));
 }
 
 /// 3.2 Discriminator Object: the value refers to a schema (implicit mapping). An
 /// unknown one without `defaultMapping` matches nothing.
 #[tokio::test]
 async fn a_discriminator_value_selects_a_schema_by_name() {
-    assert_eq!(send("POST", "/products", &[], Some(r#"{"kind":"Jar","raw":true}"#)).await.status().as_u16(), 204);
+    let (server, jar) = (Arc::default(), r#"{"kind":"Jar","raw":true}"#);
+    assert_eq!(send_to(&server, "POST", "/products", &[], Some(jar)).await.status().as_u16(), 204);
+    assert_eq!(server.last(), Some(ops::post_product::Params::new(serde_json::from_str(jar).unwrap())));
     assert_eq!(send("POST", "/products", &[], Some(r#"{"kind":"Soap"}"#)).await.status().as_u16(), 400);
 }
 
@@ -194,6 +201,8 @@ async fn an_empty_security_list_overrides_the_top_level_one() {
     assert_eq!(api::Server::new(Arc::clone(&server)).into_service().handle(r).await.status().as_u16(), 204);
     let campaign = server.last::<ops::open::Params>().and_then(|p| p.campaign);
     assert_eq!(campaign.as_deref(), Some("spring"));
+    assert_eq!(send_to(&server, "GET", "/inherits?campaign=summer", &[], None).await.status().as_u16(), 204);
+    assert_eq!(server.last(), Some(ops::inherits::Params::new().campaign("summer")));
     r = new_request("GET", "/inherits".to_owned(), vec![]).unwrap();
     assert_eq!(api::Server::new(Server::default()).into_service().handle(r).await.status().as_u16(), 401);
 }
@@ -234,7 +243,8 @@ async fn a_header_sent_on_two_lines_reads_as_one_list() {
 #[tokio::test]
 async fn multipart_parts_get_the_default_content_types_in_schema_order() {
     static BODY: Mutex<String> = Mutex::new(String::new());
-    let service = api::Server::new(Server::default()).into_service();
+    let server = Arc::new(Server::default());
+    let service = api::Server::new(Arc::clone(&server)).into_service();
     let client = api::Client::new(
         "",
         support::loopback(move |req: api::Request| {
@@ -246,7 +256,8 @@ async fn multipart_parts_get_the_default_content_types_in_schema_order() {
     .with_bearer("t");
     let body: api::types::UploadBody =
         serde_json::from_value(serde_json::json!({"name": "n", "count": 3, "meta": {"x": 1}})).expect("body");
-    client.upload(body).await.expect("204");
+    client.upload(body.clone()).await.expect("204");
+    assert_eq!(server.last(), Some(ops::upload::Params::new(body)));
     let sent = BODY.lock().unwrap().clone();
     let part = |name: &str| {
         let at = sent.find(&format!("name=\"{name}\"")).unwrap_or_else(|| panic!("no {name} part in {sent}"));
@@ -302,6 +313,19 @@ async fn into_result_of_a_status_range_keeps_the_status() {
     let client = api::Client::new("", service).unwrap();
     let got = client.ping(ops::ping::builders::Params { status: 202 }.build().unwrap()).await.unwrap().into_result();
     assert_eq!(got.ok(), Some(ops::ping::Response::Successful { status: ops::ping::SuccessfulStatus::ACCEPTED }));
+}
+
+/// A `default` that stands for every code answers with the one that the server picks.
+#[tokio::test]
+async fn a_default_alone_answers_with_any_status() {
+    let server = Arc::new(Server::default());
+    let service = api::Server::new(Arc::clone(&server)).into_service();
+    let client = api::Client::new("", service).unwrap().with_bearer("t");
+    let sent = ops::delete_archive::builders::Params { sku: "HONEY" }.build();
+    let got = client.delete_archive(sent.clone()).await;
+    let status = ops::delete_archive::DefaultStatus::NO_CONTENT;
+    assert_eq!(got.ok(), Some(ops::delete_archive::Response::Default { status }));
+    assert_eq!(server.last(), Some(sent));
 }
 
 /// Two `2XX` ranges of the same codes share one status enum: a status of one operation answers the other.
