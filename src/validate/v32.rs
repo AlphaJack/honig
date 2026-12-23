@@ -195,10 +195,11 @@ impl V<'_> {
     }
 
     /// Checks paths: two that differ only in variable names are the same path, and a variable
-    /// must not appear twice in one template.
+    /// must not appear twice in one template. The 2.0 text allows two such paths: there they are the same path when both
+    /// have the same method, which no request could tell apart.
     fn path_shapes(&mut self, paths: &Entries<PathItem>) {
-        let mut shapes: BTreeMap<String, &str> = BTreeMap::new();
-        for (path, _) in paths.iter() {
+        let mut shapes: BTreeMap<(String, Option<&str>), &str> = BTreeMap::new();
+        for (path, item) in paths.iter() {
             let mut shape = String::new();
             let mut vars = BTreeSet::new();
             let mut rest = path.as_str();
@@ -215,7 +216,16 @@ impl V<'_> {
                 rest = tail;
             }
             shape.push_str(rest);
-            if let Some(other) = shapes.insert(shape, path) {
+            let methods: Vec<Option<&str>> = if self.version == Version::V20 {
+                item.operations().into_iter().map(|(method, _)| Some(method)).collect()
+            } else {
+                vec![None]
+            };
+            let mut same = None;
+            for method in methods {
+                same = shapes.insert((shape.clone(), method), path).or(same);
+            }
+            if let Some(other) = same {
                 self.diags.error(
                     join(&Pointer::from_escaped("/paths"), path),
                     format!("`{path}` and `{other}` are the same templated path"),
