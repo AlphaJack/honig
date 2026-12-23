@@ -8,7 +8,7 @@ use super::super::syntax::{doc_opt, has_float, holds, ident, lit, ty};
 use super::defaults::field_default;
 use crate::emit::rust::names::pascal;
 use crate::emit::rust::space::Space;
-use crate::emit::rust::syntax::{pascal_ident, snake_ident, type_ident};
+use crate::emit::rust::syntax::{pascal_ident, snake_ident, type_ident, union_arms};
 use crate::ir::types::{EnumValue, Field, JsonKind, Kind, Leaf, Ty, TypeDef, Union, UnionMode};
 
 /// Adds the enum of the string values of `def`: one variant per value, and a variant for any other value when
@@ -229,10 +229,7 @@ pub(super) fn union_deserialize_impl(
     }
     if let Some((name, item, fields)) = shared_items(space, def, u) {
         let (name, item) = (lit(name), ty(space, item, false));
-        let puts = u.variants.iter().zip(fields).map(|(v, field)| {
-            let v = pascal_ident(&v.name);
-            quote!(Self::#v(x) => x.#field = items,)
-        });
+        let puts = union_arms(space, u, &quote!(x), fields.iter().map(|field| quote!(x.#field = items)));
         return quote! {
             impl<'de> serde::Deserialize<'de> for #n {
                 fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
@@ -403,16 +400,14 @@ pub(super) fn declares_tag(space: &Space<'_>, t: &Ty, property: &str, tag: &str)
 /// Returns `Serialize` of the union `n`: each variant as its value, and a variant
 /// whose struct does not carry its tag with the tag put in.
 pub(super) fn union_serialize(space: &Space<'_>, n: &proc_macro2::Ident, u: &Union, other: bool) -> TokenStream {
-    let arms = u.variants.iter().map(|v| {
-        let name = pascal_ident(&v.name);
-        match (&u.mode, v.tags.first()) {
-            // The struct carries the tag: its value is the caller's to keep right.
-            (UnionMode::Tagged { property, .. }, Some(tag)) if !declares_tag(space, &v.ty, property, tag) => {
-                quote!(Self::#name(v) => ::honig::__private::serialize_tagged(v, #property, #tag, s),)
-            }
-            _ => quote!(Self::#name(v) => serde::Serialize::serialize(v, s),),
+    let bodies = u.variants.iter().map(|v| match (&u.mode, v.tags.first()) {
+        // The struct carries the tag: its value is the caller's to keep right.
+        (UnionMode::Tagged { property, .. }, Some(tag)) if !declares_tag(space, &v.ty, property, tag) => {
+            quote!(::honig::__private::serialize_tagged(v, #property, #tag, s))
         }
+        _ => quote!(serde::Serialize::serialize(v, s)),
     });
+    let arms = union_arms(space, u, &quote!(v), bodies);
     let other = other.then(|| quote!(Self::Other(v) => serde::Serialize::serialize(v, s),));
     quote! {
         impl serde::Serialize for #n {

@@ -1,12 +1,14 @@
 //! Rust syntax helpers shared by the emitters.
 
+use std::collections::BTreeMap;
+
 use proc_macro2::{Ident, Literal, Span, TokenStream};
-use quote::{format_ident, quote};
+use quote::{ToTokens as _, format_ident, quote};
 
 use crate::emit::rust::names::{pascal, pascal_with, snake, type_name};
 use crate::emit::rust::space::{Space, WORD};
 use crate::ir::names::Name;
-use crate::ir::types::{Format, Int, Leaf, Ty, TypeId};
+use crate::ir::types::{Format, Int, Leaf, Ty, TypeId, Union};
 use crate::settings::FormatLibs;
 
 /// Returns a Rust string literal with every special character escaped.
@@ -175,6 +177,28 @@ pub(crate) fn ty_with(space: &Space<'_>, t: &Ty, named: &dyn Fn(TypeId) -> Token
             quote!((#(#xs,)*))
         }
     }
+}
+
+/// Returns the arms of a `match` on a value of `u`: each variant with its value as `x` and its body of `bodies`.
+/// Variants with one Rust type and one body share an arm (clippy `match_same_arms`).
+pub(crate) fn union_arms(
+    space: &Space<'_>,
+    u: &Union,
+    x: &TokenStream,
+    bodies: impl Iterator<Item = TokenStream>,
+) -> Vec<TokenStream> {
+    let declared = |id: TypeId| type_ident(&space.types.get(space.declared(id)).name).into_token_stream();
+    let mut arms: Vec<(Vec<Ident>, TokenStream)> = vec![];
+    let mut seen: BTreeMap<(String, String), usize> = BTreeMap::new();
+    for (variant, body) in u.variants.iter().zip(bodies) {
+        let t = ty_with(space, &space.expanded(&variant.ty), &declared);
+        let at = *seen.entry((t.to_string(), body.to_string())).or_insert(arms.len());
+        if at == arms.len() {
+            arms.push((vec![], body));
+        }
+        arms[at].0.push(pascal_ident(&variant.name));
+    }
+    arms.iter().map(|(names, body)| quote!(#(Self::#names(#x))|* => #body,)).collect()
 }
 
 /// Returns the Rust type of a string format: the library of the target crate or `String`.

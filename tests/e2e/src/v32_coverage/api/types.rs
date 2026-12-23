@@ -6829,6 +6829,124 @@ impl StockChange {
         Self { add: None, sub: None }
     }
 }
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ParcelMeasure {
+    Integer2(i64),
+    Integer(i64),
+    String(String),
+}
+impl serde::Serialize for ParcelMeasure {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        match self {
+            Self::Integer2(v) | Self::Integer(v) => serde::Serialize::serialize(v, s),
+            Self::String(v) => serde::Serialize::serialize(v, s),
+        }
+    }
+}
+impl<'de> serde::Deserialize<'de> for ParcelMeasure {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = Content::members(d)?;
+        let fit_2 = v.kind() == Kind::String;
+        let mut first: FirstFailure = None;
+        let mut matches = 0usize;
+        let mut found: Option<Self> = None;
+        {
+            match v.branch::<i64>() {
+                Some(x) => {
+                    matches += 1;
+                    found.get_or_insert(Self::Integer(x));
+                }
+                None => {
+                    first.get_or_insert(explain::<i64>);
+                }
+            }
+        }
+        {
+            match v.branch::<i64>() {
+                Some(x) => {
+                    matches += 1;
+                    found.get_or_insert(Self::Integer2(x));
+                }
+                None => {
+                    first.get_or_insert(explain::<i64>);
+                }
+            }
+        }
+        if fit_2 {
+            match v.branch::<String>() {
+                Some(x) => {
+                    matches += 1;
+                    found.get_or_insert(Self::String(x));
+                }
+                None => {
+                    first.get_or_insert(explain::<String>);
+                }
+            }
+        }
+        match (matches, found) {
+            (1, Some(one)) => return Ok(one),
+            (n, Some(_)) => {
+                return Err(
+                    fail(
+                        Keyword::OneOf,
+                        format!("matches {n} of `oneOf`, not exactly one"),
+                    ),
+                );
+            }
+            (_, None) => {}
+        }
+        Err(no_branch(Keyword::OneOf, &v, first))
+    }
+}
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct CashReturn {
+        pub reason: String,
+        pub amount: i64,
+    }
+}
+impl CashReturn {
+    #[must_use]
+    pub fn new(reason: impl Into<String>, amount: impl Into<i64>) -> Self {
+        Self {
+            reason: reason.into(),
+            amount: amount.into(),
+        }
+    }
+}
+pub type CardReturn = CashReturn;
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum MoneyReturn {
+    CashReturn(CashReturn),
+    CardReturn(CardReturn),
+}
+impl serde::Serialize for MoneyReturn {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        match self {
+            Self::CashReturn(v) => serde::Serialize::serialize(v, s),
+            Self::CardReturn(v) => serialize_tagged(v, "reason", "CardReturn", s),
+        }
+    }
+}
+impl<'de> serde::Deserialize<'de> for MoneyReturn {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = Content::members(d)?;
+        match v.tag("reason").as_deref() {
+            Some("CashReturn") => v.decode_into(Self::CashReturn),
+            Some("CardReturn") => v.decode_into(Self::CardReturn),
+            _ => Err(fail(Keyword::AnyOf, "matches no variant")),
+        }
+    }
+}
+impl MoneyReturn {
+    #[must_use]
+    pub const fn amount(&self) -> i64 {
+        match self {
+            Self::CashReturn(branch) | Self::CardReturn(branch) => branch.amount,
+        }
+    }
+}
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]
 pub struct ProductCodesItem(pub(super) ::std::borrow::Cow<'static, str>);
@@ -18172,6 +18290,21 @@ pub mod builders {
                 add: None,
                 sub: None,
             })
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct CashReturn<Reason: Into<String>, Amount: Into<i64>> {
+        pub reason: Reason,
+        pub amount: Amount,
+    }
+    impl<Reason: Into<String>, Amount: Into<i64>> CashReturn<Reason, Amount> {
+        #[must_use]
+        pub fn build(self) -> super::CashReturn {
+            super::CashReturn {
+                reason: self.reason.into(),
+                amount: self.amount.into(),
+            }
         }
     }
     #[derive(Debug)]
