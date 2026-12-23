@@ -41,6 +41,8 @@ A name splits into words at each character that is not a letter or a digit, and 
 | An `if`/`then` on a constant | A variant per constant and `Else` | `Notify::Email`, `Notify::Else` |
 | A struct with a rule about the whole value | The checked type keeps the name; its plain struct gets `Properties` | `Product` and `ProductProperties` |
 
+A name keeps every letter that Rust allows, but rustc warns with `uncommon_codepoints` about a rare one such as U+02BF. Add `#![allow(uncommon_codepoints)]` to your `lib.rs` or `main.rs`: rustc ignores it anywhere but at the root of the crate.
+
 ## Security schemes
 
 A scheme called `account` gives these names. Each is the scheme's name in the case that Rust uses there:
