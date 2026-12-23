@@ -12,6 +12,16 @@ use wasm as imp;
 
 pub use imp::*;
 
+/// An end of a WebSocket connection.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum Role {
+    /// Accepts the connection.
+    #[default]
+    Server,
+    /// Opens the connection.
+    Client,
+}
+
 /// Runs `fut` on this thread with no async runtime.
 ///
 /// The thread sleeps while the future waits and its waker wakes it. `UreqTransport` calls run this way. So do

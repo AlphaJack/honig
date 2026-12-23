@@ -913,6 +913,17 @@ pub(crate) const PATHS: &[Path] = &[
         name: "media_matches",
         prepare: |size| (size, on(long_media(size), |m| __private::media_matches(m, "application/json"))),
     },
+    Path { name: "media_essence", prepare: |size| (size, on(long_media(size), |t| __private::media_essence(t).len())) },
+    Path { name: "json_type", prepare: |size| (size, on(long_media(size), |t| __private::json_type(t))) },
+    Path { name: "is_xml_media", prepare: |size| (size, on(long_media(size), |t| __private::is_xml_media(t))) },
+    Path { name: "is_digits", prepare: |size| (size, on("1".repeat(size), |t| __private::is_digits(t))) },
+    Path { name: "non_negative", prepare: |size| (size, on("1".repeat(size), |t| __private::non_negative(t))) },
+    Path { name: "is_hex", prepare: |size| (size, on("f".repeat(size), |t| __private::is_hex(t))) },
+    Path { name: "is_scheme", prepare: |size| (size, on("a".repeat(size), |t| __private::is_scheme(t))) },
+    Path {
+        name: "unescape_token",
+        prepare: |size| (size, on("~1".repeat(size / 2), |t| __private::unescape_token(t).len())),
+    },
     Path {
         name: "check_media",
         prepare: |size| (size, on(long_media(size), |m| __private::check_media(m, &["application/json"]).is_ok())),

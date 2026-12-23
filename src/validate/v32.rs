@@ -5,6 +5,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use honig::__private::is_digits;
 use honig::http::Method;
 use serde_json::Value;
 
@@ -92,8 +93,7 @@ impl V<'_> {
     }
 
     fn root(&mut self, d: &OpenApi) {
-        let ok_version =
-            d.openapi.strip_prefix("3.2.").and_then(|rest| rest.split('-').next()).is_some_and(crate::text::is_digits);
+        let ok_version = d.openapi.strip_prefix("3.2.").and_then(|rest| rest.split('-').next()).is_some_and(is_digits);
         if !ok_version && self.version == Version::V32 {
             self.diags
                 .error(Pointer::from_escaped("/openapi"), format!("`{}` is not a valid 3.2.x version", d.openapi));

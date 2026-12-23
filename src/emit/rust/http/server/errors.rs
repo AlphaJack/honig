@@ -1,6 +1,6 @@
 //! The error bodies of the server: whether its default problem fits the description, and the media types of each.
 
-use honig::__private::CLASS;
+use honig::__private::{CLASS, media_essence};
 use honig::http::StatusCode;
 use proc_macro2::{Literal, TokenStream};
 use quote::quote;
@@ -73,7 +73,7 @@ fn covers_bad_request(status: Status) -> bool {
 /// that declares `errors` has its own shape of it, and a closed one refuses `errors` under a status that sends it.
 fn accepts_problem(space: &Space<'_>, c: &Content, errors: bool) -> bool {
     let media = send_media(c);
-    if !media.split(';').next().unwrap_or_default().trim().eq_ignore_ascii_case("application/problem+json") {
+    if !media_essence(&media).eq_ignore_ascii_case("application/problem+json") {
         return false;
     }
     let Ty::Named(id) = &c.ty else { return false };

@@ -2,7 +2,7 @@
 
 use percent_encoding::{percent_decode_str, percent_encode_byte};
 
-use crate::uri::{ByteSet, PLAIN, QUERY, ascii};
+use crate::uri::{ByteSet, PLAIN, QUERY, ascii, is_hex};
 
 /// RFC 3986's unreserved bytes (`A-Z a-z 0-9 - . _ ~`).
 static UNRESERVED: ByteSet = ascii("-._~", "");
@@ -35,7 +35,7 @@ pub(crate) fn query_string(s: &str) -> String {
     while let Some((before, after)) = rest.split_once('%') {
         push_encoded(&mut out, before, &QUERY);
         out.push('%');
-        match after.get(..2).filter(|hex| hex.bytes().all(|b| b.is_ascii_hexdigit())) {
+        match after.get(..2).filter(|digits| is_hex(digits)) {
             Some(hex) => {
                 out.push_str(hex);
                 rest = after.get(2..).unwrap_or_default();

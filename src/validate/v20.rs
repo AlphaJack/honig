@@ -6,6 +6,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use honig::__private::media_essence;
 use serde_json::{Map, Value};
 
 use crate::diag::Diagnostics;
@@ -343,7 +344,7 @@ impl V<'_> {
         let file = all.iter().any(|(p, _)| json::string(p, Keyword::Type).as_deref() == Some("file"));
         let form_media = consumes.and_then(Value::as_array).is_some_and(|c| {
             json::strs(c).any(|m| {
-                let m = m.split(';').next().unwrap_or("").trim();
+                let m = media_essence(m);
                 m == "multipart/form-data" || m == "application/x-www-form-urlencoded"
             })
         });

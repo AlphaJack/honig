@@ -1,5 +1,7 @@
 //! The characters that a path template may contain.
 
+use honig::__private::{is_hex, is_path_char, percent_encode};
+
 /// Returns the error for a path template with a character that RFC 3986 does not allow in a URL path: outside
 /// `pchar`, `/` and `{name}` templates, or a `%` not followed by two hex digits.
 pub(super) fn path_character(path: &str) -> Option<String> {
@@ -13,9 +15,7 @@ pub(crate) fn percent_encoded(path: &str) -> String {
     while let Some((at, c)) = invalid(rest) {
         let (valid, from) = rest.split_at(at);
         out.push_str(valid);
-        for byte in c.to_string().bytes() {
-            out.push_str(&format!("%{byte:02X}"));
-        }
+        out.push_str(&percent_encode(&c.to_string(), false));
         rest = from.get(c.len_utf8()..).unwrap_or_default();
     }
     out.push_str(rest);
@@ -29,8 +29,8 @@ fn invalid(path: &str) -> Option<(usize, char)> {
         let after = rest.get(c.len_utf8()..).unwrap_or("");
         rest = match c {
             '{' if after.contains('}') => after.split_once('}').map_or("", |(_, tail)| tail),
-            '%' if after.get(..2).is_some_and(|hex| hex.bytes().all(|b| b.is_ascii_hexdigit())) => after,
-            _ if c.is_ascii_alphanumeric() || "-._~!$&'()*+,;=:@/".contains(c) => after,
+            '%' if after.get(..2).is_some_and(is_hex) => after,
+            _ if is_path_char(c) => after,
             _ => return Some((path.len() - rest.len(), c)),
         };
     }

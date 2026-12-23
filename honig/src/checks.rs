@@ -26,7 +26,7 @@ impl fmt::Display for InstanceLocation<'_> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Root => Ok(()),
-            Self::Key(parent, key) => write!(f, "{parent}/{}", key.replace('~', "~0").replace('/', "~1")),
+            Self::Key(parent, key) => write!(f, "{parent}/{}", crate::json_pointer::escape_token(key)),
             Self::Index(parent, i) => write!(f, "{parent}/{i}"),
         }
     }
@@ -178,7 +178,7 @@ fn uuid(s: &str) -> bool {
 fn decimal(s: &str) -> bool {
     let s = s.strip_prefix('-').unwrap_or(s);
     let (whole, fraction) = s.split_once('.').unwrap_or((s, "0"));
-    crate::http_date::is_digits(whole) && crate::http_date::is_digits(fraction)
+    crate::text::is_digits(whole) && crate::text::is_digits(fraction)
 }
 
 /// Checks that the decimal number `text` is one that IEEE 754 decimal128 represents exactly (`format: decimal128`).

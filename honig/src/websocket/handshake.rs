@@ -392,7 +392,7 @@ impl Opening {
                 }
             }
         }
-        Ok((super::socket::socket(inbound, out, super::decoder::Role::Client, max_message), frames))
+        Ok((super::socket::socket(inbound, out, crate::transport::Role::Client, max_message), frames))
     }
 }
 

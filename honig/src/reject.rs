@@ -262,7 +262,7 @@ pub fn problem_error(problem: Problem) -> ApiError {
 /// field is reported at its own path as `is required`, and an undeclared one under `additionalProperties: false` as
 /// `is not allowed`, as validation reports them.
 pub(crate) fn decode_violation(pointer: &str, why: &str) -> Violation {
-    let at = |field: &str| format!("/body{pointer}/{}", field.replace('~', "~0").replace('/', "~1"));
+    let at = |field: &str| format!("/body{pointer}/{}", crate::json_pointer::escape_token(field));
     let keyword = crate::violation::keyword_of(why);
     if let Some(field) = why.strip_prefix("missing field `").and_then(|rest| rest.strip_suffix('`')) {
         return Violation::new(at(field), keyword, "is required");

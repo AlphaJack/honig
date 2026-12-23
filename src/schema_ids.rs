@@ -8,6 +8,7 @@
 
 use std::collections::BTreeMap;
 
+use honig::__private::is_scheme;
 use serde_json::Value;
 
 use crate::json::{Fields, Keyword, Member, Pointer, join};
@@ -186,7 +187,7 @@ fn rebase_from(root: &mut Value, retrieved: Option<&str>) -> Vec<(Pointer, Strin
         let (uri, fragment) = absolute.split_once('#').unwrap_or((absolute.as_str(), ""));
         let local = resources.get(uri).and_then(|at| match fragment {
             "" => Some(at.clone()),
-            f if f.starts_with('/') => Some(at.concat(&Pointer::from_escaped(percent_decode(f)))),
+            f if f.starts_with('/') => Some(at.concat(&Pointer::from_escaped(crate::json::percent_decode(f)))),
             name => anchors.get(&(uri.to_owned(), name.to_owned())).cloned(),
         });
         if let (Some(at), Some(f)) = (&local, fragment.strip_prefix('/'))
@@ -238,7 +239,7 @@ fn dynamic_refs(root: &mut Value, found: &Collect, index: &Index<'_>) {
         let (uri, fragment) = absolute.split_once('#').unwrap_or((absolute.as_str(), ""));
         let target = index.resources.get(uri).and_then(|at| match fragment {
             "" => Some(at.clone()),
-            f if f.starts_with('/') => Some(at.concat(&Pointer::from_escaped(percent_decode(f)))),
+            f if f.starts_with('/') => Some(at.concat(&Pointer::from_escaped(crate::json::percent_decode(f)))),
             name => index.anchors.get(&(uri.to_owned(), name.to_owned())).cloned(),
         });
         let Some(target) = target else { continue };
@@ -274,12 +275,10 @@ fn strip_fragment(uri: &str) -> &str {
     uri.split_once('#').map_or(uri, |(u, _)| u)
 }
 
-/// Returns the scheme of `r`, when it has one (`http`, `urn`): letters, digits, `+`, `-` or `.` before a `:`.
+/// Returns the scheme of `r`, when it has one (`http`, `urn`).
 pub(crate) fn scheme(r: &str) -> Option<&str> {
     let (s, _) = r.split_once(':')?;
-    let mut chars = s.chars();
-    let first = chars.next()?;
-    (first.is_ascii_alphabetic() && chars.all(|c| c.is_ascii_alphanumeric() || "+-.".contains(c))).then_some(s)
+    is_scheme(s).then_some(s)
 }
 
 /// Returns `r` resolved against `base` (RFC 3986 section 5.2, without query handling).
@@ -342,36 +341,6 @@ fn remove_dots(path: &str) -> String {
         }
     }
     out.join("/")
-}
-
-/// The length of a `%XX` escape.
-const ESCAPE: usize = 3;
-
-/// The radix of the digits of an escape.
-const HEX: u32 = 16;
-
-/// Returns `%XX` escapes of a URI fragment decoded: a JSON pointer in a fragment is percent-encoded.
-fn percent_decode(s: &str) -> String {
-    let bytes = s.as_bytes();
-    let mut out = Vec::with_capacity(bytes.len());
-    let mut i = 0;
-    while i < bytes.len() {
-        let hex = bytes
-            .get(i + 1..i + ESCAPE)
-            .and_then(|h| std::str::from_utf8(h).ok())
-            .and_then(|h| u8::from_str_radix(h, HEX).ok());
-        match (bytes[i], hex) {
-            (b'%', Some(b)) => {
-                out.push(b);
-                i += ESCAPE;
-            }
-            (b, _) => {
-                out.push(b);
-                i += 1;
-            }
-        }
-    }
-    String::from_utf8_lossy(&out).into_owned()
 }
 
 #[cfg(test)]
@@ -438,9 +407,9 @@ mod tests {
 
     #[test]
     fn escapes_in_a_fragment_are_decoded() {
-        assert_eq!(percent_decode("%2Fa%7e%25"), "/a~%");
-        assert_eq!(percent_decode("a%2"), "a%2", "too short");
-        assert_eq!(percent_decode("%zz%"), "%zz%", "not hex");
+        assert_eq!(crate::json::percent_decode("%2Fa%7e%25"), "/a~%");
+        assert_eq!(crate::json::percent_decode("a%2"), "a%2", "too short");
+        assert_eq!(crate::json::percent_decode("%zz%"), "%zz%", "not hex");
     }
 
     #[test]

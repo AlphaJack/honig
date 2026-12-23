@@ -4,15 +4,7 @@ use bytes::{Buf, Bytes, BytesMut};
 
 use super::frame::{FIN, LEN, LEN_16, LEN_64, MASK_LEN, MASKED, MAX_CONTROL, OPCODE, Opcode, RSV, apply_mask};
 use super::{CloseCode, CloseFrame};
-
-/// Which end of the connection decodes: a server receives masked frames, a client unmasked ones (section 5.1).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Role {
-    /// Accepts the connection.
-    Server,
-    /// Opens the connection.
-    Client,
-}
+use crate::transport::Role;
 
 /// What one or more frames add up to.
 #[derive(Debug, PartialEq, Eq)]
@@ -62,6 +54,7 @@ struct Header {
 
 /// Turns the bytes of a connection into messages, pings, pongs and the close.
 pub(crate) struct Decoder {
+    /// The end that decodes: a server receives masked frames, a client unmasked ones (section 5.1).
     role: Role,
     max_message: usize,
     buf: BytesMut,

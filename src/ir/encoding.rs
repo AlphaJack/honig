@@ -1,5 +1,7 @@
 //! The encoding a media type refers to.
 
+use honig::__private::{is_xml_media, json_type, media_essence};
+
 /// Encoding of a body.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum MediaKind {
@@ -30,7 +32,7 @@ pub(crate) enum MediaKind {
 impl MediaKind {
     /// Classifies a media type (parameters ignored).
     pub(crate) fn of(media: &str) -> Self {
-        let m = media.split(';').next().unwrap_or("").trim().to_ascii_lowercase();
+        let m = media_essence(media).to_ascii_lowercase();
         // An `x-` subtype is the unregistered name of the subtype without it (RFC 6838 section 3.4).
         let unregistered = m.strip_prefix("application/").map(|s| s.strip_prefix("x-").unwrap_or(s));
         match m.as_str() {
@@ -43,8 +45,8 @@ impl MediaKind {
             "application/x-www-form-urlencoded" => Self::Form,
             "multipart/form-data" => Self::Multipart,
             _ if m.starts_with("multipart/") => Self::MultipartMixed,
-            _ if m == "application/json" || m.ends_with("+json") || m.ends_with("/json") => Self::Json,
-            _ if m.ends_with("/xml") || m.ends_with("+xml") => Self::Xml,
+            _ if json_type(&m) => Self::Json,
+            _ if is_xml_media(&m) => Self::Xml,
             // YAML is text, as `+yaml` (RFC 9512) says.
             _ if m.starts_with("text/") || m.ends_with("/yaml") || m.ends_with("+yaml") => Self::Text,
             _ => Self::Bytes,

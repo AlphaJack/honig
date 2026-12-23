@@ -6,6 +6,7 @@
 //! operation gives its method, `POST` for what the server receives and `GET` for what it sends when it gives none,
 //! and its `query`.
 
+use honig::__private::media_essence;
 use honig::http::StatusCode;
 use serde_json::{Map, Value, json};
 
@@ -201,7 +202,7 @@ fn content(messages: &[&Message], stream: bool, diags: &mut Diagnostics) -> Valu
             Kind::Text => json!({ Keyword::Type.as_str(): "string" }),
             Kind::Binary => json!({ Keyword::Type.as_str(): "string", Keyword::Format.as_str(): "binary" }),
         };
-        let essence = m.media.split(';').next().unwrap_or_default().trim().to_ascii_lowercase();
+        let essence = media_essence(&m.media).to_ascii_lowercase();
         let (media, schema) = match (stream, essence.as_str(), m.kind) {
             (true, "text/event-stream", _) => (
                 essence.clone(),

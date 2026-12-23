@@ -7,7 +7,7 @@ use std::marker::PhantomData;
 use serde::Deserialize;
 use serde::de::{self, DeserializeSeed, Deserializer, MapAccess, Visitor};
 
-use super::pointer::unescape;
+use crate::json_pointer::unescape_token;
 use crate::value::integral::Ints;
 use crate::value::tagged::{Content, ContentVisitor, Key, KeyRef, plain};
 
@@ -157,7 +157,7 @@ impl<'de, A: MapAccess<'de>> MapAccess<'de> for Members<'_, 'de, A> {
 
     fn next_key_seed<K: DeserializeSeed<'de>>(&mut self, seed: K) -> Result<Option<K::Value>, A::Error> {
         let Some(Key(name)) = self.map.next_key()? else { return Ok(None) };
-        self.found = self.at.iter().position(|at| member(at).is_some_and(|token| unescape(token) == name));
+        self.found = self.at.iter().position(|at| member(at).is_some_and(|token| unescape_token(token) == name));
         seed.deserialize(KeyRef(&name, PhantomData)).map(Some)
     }
 

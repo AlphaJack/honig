@@ -34,7 +34,7 @@ impl Chain<'_> {
     fn pointer(&self) -> String {
         match self {
             Self::Root => String::new(),
-            Self::Key(parent, k) => format!("{}/{}", parent.pointer(), k.replace('~', "~0").replace('/', "~1")),
+            Self::Key(parent, k) => format!("{}/{}", parent.pointer(), crate::json_pointer::escape_token(k)),
             Self::Index(parent, i) => format!("{}/{i}", parent.pointer()),
         }
     }

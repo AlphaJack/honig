@@ -4,6 +4,7 @@
 //! - build a value as `|e| Error::Io { e }` and `Missing::Page(path)` do
 //! - get a field as `self.calls.lock().clone()` does or pass fields, names and constants on as
 //!   `retry_at(self.at, self.failures)` and `find(&self.headers, name)` do
+//! - write a field as `f.write_str(&self.0)` does
 //! - compare with a constant as `|r| r.level() == Level::Failure` does
 //! - set fields of `self` and maybe return it as `{ self.name = Some(name.into()); self }` of a builder does
 
@@ -79,6 +80,11 @@ fn builds(expr: &Expr) -> bool {
     }
     if let Expr::Call(call) = expr {
         return constructor(&call.func) || call.args.iter().all(passes_on);
+    }
+    if let Expr::MethodCall(call) = expr
+        && call.method == "write_str"
+    {
+        return call.args.iter().all(passes_on);
     }
     if let Expr::Binary(b) = expr {
         return matches!(b.op, syn::BinOp::Eq(_) | syn::BinOp::Ne(_)) && (constant(&b.left) || constant(&b.right));
@@ -255,29 +261,24 @@ impl<'ast> Visit<'ast> for Visitor<'_> {
     }
 }
 
-/// What the `src` of each package contains. A package cannot call the private helpers of another. So each is checked
-/// alone.
-fn found() -> Vec<Found> {
-    let sources = super::support::all_sources();
-    PACKAGES
-        .iter()
-        .map(|p| {
-            let mut found = Found::default();
-            for (file, source) in &sources {
-                if file.starts_with(&format!("{p}/")) && !super::support::is_test_file(file) {
-                    Visitor { file, source, found: &mut found }.visit_file(&syn::parse_file(source).unwrap());
-                }
-            }
-            found
-        })
-        .collect()
+/// What the `src` of `packages` contains.
+fn found(packages: &[&str]) -> Found {
+    let mut found = Found::default();
+    for (file, source) in &super::support::all_sources() {
+        let checked = packages.iter().any(|p| file.starts_with(&format!("{p}/")));
+        if checked && !super::support::is_test_file(file) {
+            Visitor { file, source, found: &mut found }.visit_file(&syn::parse_file(source).unwrap());
+        }
+    }
+    found
 }
 
+/// The generator calls what it shares with the runtime in `honig::__private`.
 #[test]
 fn no_two_bodies_are_the_same() {
-    let same: Vec<String> = found()
+    let same: Vec<String> = found(PACKAGES)
+        .bodies
         .into_iter()
-        .flat_map(|f| f.bodies)
         .filter(|(_, at)| at.len() > 1)
         .map(|(body, at)| format!("{}\n    {body}", at.join(", ")))
         .collect();
@@ -286,9 +287,9 @@ fn no_two_bodies_are_the_same() {
 
 #[test]
 fn no_chain_is_written_out_again_and_again() {
-    let repeated: Vec<String> = found()
-        .into_iter()
-        .flat_map(|f| f.chains)
+    let repeated: Vec<String> = PACKAGES
+        .iter()
+        .flat_map(|p| found(&[*p]).chains)
         .filter(|(_, at)| at.len() >= CHAIN_REPEATS)
         .map(|(chain, at)| format!("{chain}\n    {}", at.join(", ")))
         .collect();

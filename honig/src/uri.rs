@@ -51,8 +51,7 @@ const fn with(mut set: ByteSet, chars: &str) -> ByteSet {
 pub(crate) const PCT_DIGITS: usize = 2;
 
 /// The radix of a hexadecimal digit as in a percent escape or a character reference.
-#[cfg(feature = "server")]
-pub(crate) const HEX: u32 = 16;
+pub const HEX: u32 = 16;
 
 /// Returns the value of a hexadecimal digit byte as in a percent escape.
 #[cfg(feature = "server")]
@@ -63,6 +62,18 @@ pub(crate) fn hex_digit(b: u8) -> Option<u32> {
 /// A percent escape's length: `%` and two hexadecimal digits.
 #[cfg(feature = "server")]
 pub(crate) const PCT_ESCAPE: usize = "%XX".len();
+
+/// Returns whether each of `digits` is a hexadecimal digit.
+#[must_use]
+pub fn is_hex(digits: &str) -> bool {
+    digits.bytes().all(|b| b.is_ascii_hexdigit())
+}
+
+/// Returns whether a URI path contains `c` as it is: a `pchar` or `/`.
+#[must_use]
+pub fn is_path_char(c: char) -> bool {
+    u8::try_from(c).is_ok_and(|b| PATH[usize::from(b)])
+}
 
 /// The ranges of RFC 3987's `ucschar`.
 const UCSCHAR: [(u32, u32); 17] = [
@@ -107,8 +118,9 @@ pub(crate) fn is_reference(text: &str, chars: Chars, absolute: bool) -> bool {
     (scheme.is_some() || !first_has_colon) && all(rest, chars, &PATH, false)
 }
 
-/// Returns `ALPHA *( ALPHA / DIGIT / "+" / "-" / "." )`.
-fn is_scheme(s: &str) -> bool {
+/// Returns whether `s` is a scheme: `ALPHA *( ALPHA / DIGIT / "+" / "-" / "." )`.
+#[must_use]
+pub fn is_scheme(s: &str) -> bool {
     s.bytes().next().is_some_and(|b| b.is_ascii_alphabetic())
         && s.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'+' | b'-' | b'.'))
 }

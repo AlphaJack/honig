@@ -1,6 +1,6 @@
 //! `format: duration`: the ISO 8601 durations of RFC 3339 Appendix A.
 
-use crate::http_date::is_digits;
+use crate::text::is_digits;
 
 /// The units of the date part, longest first: `P1Y2M3D`.
 const DATE_UNITS: [u8; 3] = *b"YMD";

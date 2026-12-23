@@ -131,9 +131,11 @@ fn quality(v: &str) -> Option<u16> {
     }
 }
 
-/// Returns a media type without its parameters: `Application/XML; charset=utf-8` gives `Application/XML`. Media types
-/// are case-insensitive, so it is compared with `eq_ignore_ascii_case` and not copied in lower case.
-pub(crate) fn media_essence(ct: &str) -> &str {
+/// Returns a media type without its parameters: `Application/XML; charset=utf-8` gives `Application/XML`.
+///
+/// Media types are case-insensitive, so it is compared with `eq_ignore_ascii_case` and not copied in lower case.
+#[must_use]
+pub fn media_essence(ct: &str) -> &str {
     ct.split(';').next().unwrap_or("").trim_ascii()
 }
 
@@ -159,14 +161,15 @@ pub fn media_matches(actual: &str, declared: &str) -> bool {
 }
 
 /// Is this content type JSON (`/json` or `+json`)? Parameters are ignored.
-pub(crate) fn json_type(ct: &str) -> bool {
+#[must_use]
+pub fn json_type(ct: &str) -> bool {
     let m = media_essence(ct);
     ends_with_ignore_case(m, "/json") || ends_with_ignore_case(m, "+json")
 }
 
 /// Returns an XML media type (`application/xml`, `text/xml` or `+xml`). Parameters are ignored.
-#[cfg(feature = "xml")]
-pub(crate) fn is_xml_media(ct: &str) -> bool {
+#[must_use]
+pub fn is_xml_media(ct: &str) -> bool {
     let m = media_essence(ct);
     ends_with_ignore_case(m, "/xml") || ends_with_ignore_case(m, "+xml")
 }

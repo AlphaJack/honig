@@ -1,6 +1,6 @@
 //! `uri-template`: the grammar of RFC 6570.
 
-use crate::uri::{PCT_DIGITS, is_iprivate, is_ucschar};
+use crate::uri::{PCT_DIGITS, is_hex, is_iprivate, is_ucschar};
 
 /// The operators an expression may start with, the reserved ones included.
 const OPERATORS: &str = "+#./;?&=,!@|";
@@ -19,7 +19,7 @@ pub(crate) fn is_uri_template(text: &str) -> bool {
                 Some(end) if rest.get(1..end).is_some_and(is_expression) => end + 1,
                 _ => return false,
             },
-            '%' if rest.get(1..=PCT_DIGITS).is_some_and(hex) => 1 + PCT_DIGITS,
+            '%' if rest.get(1..=PCT_DIGITS).is_some_and(is_hex) => 1 + PCT_DIGITS,
             c if is_literal(c) => c.len_utf8(),
             _ => return false,
         };
@@ -68,7 +68,7 @@ fn is_varname(name: &str) -> bool {
             let mut rest = part;
             while let Some(c) = rest.chars().next() {
                 let used = match c {
-                    '%' if rest.get(1..=PCT_DIGITS).is_some_and(hex) => 1 + PCT_DIGITS,
+                    '%' if rest.get(1..=PCT_DIGITS).is_some_and(is_hex) => 1 + PCT_DIGITS,
                     c if c.is_ascii_alphanumeric() || c == '_' => 1,
                     _ => return false,
                 };
@@ -76,10 +76,6 @@ fn is_varname(name: &str) -> bool {
             }
             true
         })
-}
-
-fn hex(digits: &str) -> bool {
-    digits.bytes().all(|b| b.is_ascii_hexdigit())
 }
 
 #[cfg(test)]

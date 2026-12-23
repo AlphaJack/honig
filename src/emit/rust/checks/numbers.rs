@@ -1,5 +1,6 @@
 //! The bounds and `multipleOf` of integers, floats and decimals, typed per value so generated code never casts.
 
+use honig::__private::DECIMAL_BASE;
 use proc_macro2::{Literal, TokenStream};
 use quote::{ToTokens, quote};
 use serde_json::Number;
@@ -192,8 +193,7 @@ pub(super) fn integer_modulus(m: &Number) -> Option<i128> {
     Some(i128::try_from(modulus).unwrap_or(i128::MAX))
 }
 
-/// The base of decimal text, and its prime factors.
-const DECIMAL_BASE: u128 = 10;
+/// The prime factors of the base of decimal text.
 const DECIMAL_BASE_FACTORS: [u128; 2] = [2, 5];
 
 /// Returns an integral `f64` (finite and below 1e30 in magnitude) as an integer.

@@ -1,6 +1,5 @@
 //! The value at a JSON pointer (RFC 6901) in JSON text, every other value skipped.
 
-use std::borrow::Cow;
 use std::fmt;
 
 use serde::Deserialize;
@@ -15,11 +14,6 @@ pub(super) fn pointer(text: &[u8], at: &str) -> Option<Value> {
     })
     .ok()
     .flatten()
-}
-
-/// Returns a reference token with its `~1` and `~0` unescaped.
-pub(super) fn unescape(token: &str) -> Cow<'_, str> {
-    if token.contains('~') { token.replace("~1", "/").replace("~0", "~").into() } else { token.into() }
 }
 
 /// The value at a JSON pointer, decoded as a `Value` while every other value is skipped. `None`: the value has no such
@@ -98,7 +92,7 @@ impl Visitor<'_> for Token<'_> {
     }
 
     fn visit_str<E: de::Error>(self, name: &str) -> Result<bool, E> {
-        Ok(unescape(self.0) == name)
+        Ok(crate::json_pointer::unescape_token(self.0) == name)
     }
 }
 

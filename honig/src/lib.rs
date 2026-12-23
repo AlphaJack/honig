@@ -159,8 +159,9 @@ pub mod __private {
     pub use crate::codec::*;
     pub use crate::error::to_value;
     pub use crate::error::{not_implemented, unexpected_status};
-    pub use crate::exact::{compare, is_multiple};
+    pub use crate::exact::{DECIMAL_BASE, compare, is_multiple};
     pub use crate::header::{browser_refuses, header_text};
+    pub use crate::json_pointer::{non_negative, unescape_token};
     pub use crate::links::*;
     pub use crate::media::*;
     pub use crate::message::*;
@@ -188,7 +189,10 @@ pub mod __private {
     pub use crate::text::*;
     pub use crate::trace_context::*;
     pub use crate::transport::*;
+    // The XML codec has a `Role` of its own.
+    pub use crate::transport::Role;
     pub use crate::unique_keys::UniqueKeys;
+    pub use crate::uri::{HEX, is_hex, is_path_char, is_scheme};
     pub use crate::value::convert::*;
     pub use crate::value::json::{JsonText, format_text, to_string};
     pub use crate::value::memo::Memo;

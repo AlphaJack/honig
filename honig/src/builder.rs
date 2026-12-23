@@ -62,7 +62,7 @@ where
     V::Error: fmt::Display,
 {
     value.try_into().map_err(|e| {
-        let path = format!("/{}", field.replace('~', "~0").replace('/', "~1"));
+        let path = format!("/{}", crate::json_pointer::escape_token(field));
         let message = e.to_string();
         let keyword = crate::violation::keyword_of(&message);
         BuildError::of(Violation::new(path, keyword, message))
