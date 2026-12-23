@@ -18,8 +18,8 @@ use super::codec::encode_contents;
 use super::paths::value_expr;
 use super::security::Securities;
 use super::shared::{
-    Boxing, blob, boxing, chooses_media, is_path, op_path, operation_variant, ops_import, param_enc, produces,
-    query_media, spec_default, types_import,
+    Boxing, blob, boxing, is_path, op_path, operation_variant, ops_import, param_enc, query_media, spec_default,
+    types_import,
 };
 
 use crate::emit::rust::space::Space;
@@ -334,7 +334,7 @@ pub(crate) fn has_codec(op: &Operation) -> bool {
 /// operation without parameters, a body or a media type to choose.
 fn params_arg(op: &Operation) -> Option<TokenStream> {
     let m = op_path(op);
-    (!op.params.is_empty() || op.body.is_some() || chooses_media(op))
+    (!op.params.is_empty() || op.body.is_some() || op.chooses_media())
         .then(|| quote!(p: impl ::honig::__private::IntoArg<'_, #m::Params>,))
 }
 
@@ -344,7 +344,7 @@ fn params_arg(op: &Operation) -> Option<TokenStream> {
 fn build_request(space: &Space<'_>, op: &Operation, in_ops: bool, signed: bool) -> (Option<TokenStream>, TokenStream) {
     let m = if in_ops { quote!(self) } else { op_path(op) };
     let bx = boxing(space, op);
-    let chooses = chooses_media(op);
+    let chooses = op.chooses_media();
     let (url_arg, path) = client_path(op, &m);
     let query_decl = if op.params.iter().any(|p| matches!(p.location, Location::Query | Location::QueryString)) {
         quote!(let mut query: Vec<String> = Vec::new();)
@@ -365,7 +365,7 @@ fn build_request(space: &Space<'_>, op: &Operation, in_ops: bool, signed: bool) 
         // The success media type asked for, the other success media types at a lower weight and then the own media
         // types of the error responses. A server whose answer depends on the resource (a tile that is PNG or
         // protobuf) then answers one the client decodes and not `406`.
-        let produces = produces(op);
+        let produces = op.produces();
         let errors: String = other_media(op).iter().map(|m| format!(", {m}")).collect();
         let values: Vec<_> = produces
             .iter()
@@ -439,7 +439,7 @@ pub(crate) fn client_codec(space: &Space<'_>, api: &Api, op: &Operation) -> Opti
     let security = sec.within(api, op, &quote!(super));
     let (m, bx) = (quote!(self), boxing(space, op));
     let server = server_arg(op, &m);
-    let arg = (!op.params.is_empty() || op.body.is_some() || chooses_media(op))
+    let arg = (!op.params.is_empty() || op.body.is_some() || op.chooses_media())
         .then(|| quote!(p: impl ::honig::__private::IntoArg<'p, #m::Params>,));
     let lifetime = arg.is_some().then(|| quote!(<'p>));
     let (_, build) = build_request(space, op, true, true);
@@ -579,7 +579,7 @@ fn query_param(space: &Space<'_>, p: &Param, in_ops: bool) -> TokenStream {
 
 /// The media types of the other responses of an operation (errors, redirects) that its success responses do not use.
 fn other_media(op: &Operation) -> Vec<&str> {
-    let success: Vec<&str> = produces(op).into_iter().map(|(m, _)| m).collect();
+    let success: Vec<&str> = op.produces().into_iter().map(|(m, _)| m).collect();
     let mut out: Vec<&str> = vec![];
     for c in op.responses.iter().flat_map(|r| &r.contents) {
         if !success.contains(&c.media.as_str()) && !out.contains(&c.media.as_str()) {

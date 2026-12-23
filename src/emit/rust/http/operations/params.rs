@@ -7,8 +7,8 @@ use super::fields::Field;
 use super::responses::with_media_doc;
 use crate::emit::rust::builder::{Builder, Member, modules};
 use crate::emit::rust::http::shared::{
-    blob, body_ty, chooses_media, chooses_part_types, content_ty, eq_derive, is_const, is_required_param, media_enum,
-    media_field, media_init, param_init, param_start, part_types_field, part_types_init, server_url, types_import,
+    blob, body_ty, content_ty, eq_derive, is_const, is_required_param, media_enum, media_field, media_init, param_init,
+    param_start, part_types_field, part_types_init, server_url, types_import,
 };
 use crate::emit::rust::names::snake;
 use crate::emit::rust::space::Space;
@@ -105,7 +105,7 @@ fn params_setters(space: &Space<'_>, op: &Operation) -> TokenStream {
             }
         }
     });
-    let part_types_setter = chooses_part_types(op).then(|| {
+    let part_types_setter = op.chooses_part_types().then(|| {
         quote! {
             #[must_use]
             pub fn part_types(mut self, value: ::honig::PartTypes) -> Self {
@@ -114,7 +114,7 @@ fn params_setters(space: &Space<'_>, op: &Operation) -> TokenStream {
             }
         }
     });
-    let media_setter = chooses_media(op).then(|| {
+    let media_setter = op.chooses_media().then(|| {
         quote! {
             #[must_use]
             pub const fn media_type(mut self, value: MediaType) -> Self {
@@ -207,10 +207,10 @@ fn params_builder(space: &Space<'_>, op: &Operation, bodies: &TokenStream) -> Op
     if let Some((false, t)) = &body {
         members.push(body_member(t).option());
     }
-    if chooses_part_types(op) {
+    if op.chooses_part_types() {
         fixed.extend(quote!(part_types: ::honig::PartTypes::new(),));
     }
-    if chooses_media(op) {
+    if op.chooses_media() {
         fixed.extend(quote!(media_type: super::MediaType::ALL[0],));
     }
     let plain = plain_builder(space, op);

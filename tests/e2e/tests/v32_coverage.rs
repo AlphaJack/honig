@@ -583,6 +583,14 @@ impl api::Api for Products {
         Ok(ops::get_stock::Response::Ok(types::builders::Stock {}.jars(4).build()))
     }
 
+    async fn print_label(
+        &self,
+        req: ops::print_label::Request<Self>,
+    ) -> Result<ops::print_label::Response, api::ApiError> {
+        self.keep(&req.params);
+        Ok(ops::print_label::Response::Ok("Acacia".to_owned()))
+    }
+
     async fn get_report(
         &self,
         req: ops::get_report::Request<Self>,
@@ -665,6 +673,20 @@ async fn each_operation_answers_from_its_request() {
     let label = client.move_("A1".to_owned()).await;
     let Ok(ops::move_::Response::Ok(label)) = label else { panic!("the label: {label:?}") };
     assert_eq!(label.collect().await.ok(), Some(b"jar A1".to_vec()));
+}
+
+/// A parameter called like a field of `Params` that the description does not declare arrives beside that field.
+#[tokio::test]
+async fn a_parameter_called_like_a_field_of_params_gets_a_number() {
+    let products = Arc::new(Products::default());
+    let body = types::builders::PrintLabelBody { logo: vec![0xFF, 0xD8] }.build();
+    let sent = ops::print_label::Params::new(body)
+        .media_type(ops::print_label::MediaType::Plain)
+        .media_type2("matte paper")
+        .part_types2("logo");
+    let label = served(&products).print_label(sent.clone()).await;
+    assert_eq!(label.ok(), Some(ops::print_label::Response::Ok("Acacia".to_owned())));
+    assert_eq!(products.last(), Some(sent));
 }
 
 /// The first order placed on the web: the orders before it were placed in a store.

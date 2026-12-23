@@ -1152,6 +1152,23 @@ impl Client {
             )
             .await
     }
+    pub async fn print_label(
+        &self,
+        p: impl IntoArg<'_, ops::print_label::Params>,
+    ) -> Result<ops::print_label::Response, ::honig::ClientError> {
+        let encode = |credentials: &Credentials| ops::print_label::encode_request(
+            &self.base_url,
+            p,
+            credentials,
+        );
+        self.call(
+                ops::SECURITY_0,
+                ops::Operation::PrintLabel,
+                encode,
+                ops::print_label::decode_response,
+            )
+            .await
+    }
     pub async fn get_report(
         &self,
         p: impl IntoArg<'_, ops::get_report::Params>,

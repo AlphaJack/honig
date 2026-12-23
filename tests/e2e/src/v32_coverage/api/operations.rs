@@ -77,6 +77,7 @@ pub enum Operation {
     Move,
     Match,
     GetStock,
+    PrintLabel,
     GetReport,
     GetCatalog,
     GetCatalogParams,
@@ -6861,6 +6862,323 @@ pub mod get_stock {
                             &mut r,
                             "application/json",
                             json_encode_unchecked(body)?,
+                        );
+                    }
+                }
+                r
+            })
+        }
+    }
+}
+pub mod print_label {
+    use ::honig::__private::{
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Incoming,
+        IntoArg, Message, Serialization, apply_auth, check_media, check_media_of,
+        content_type_of, encode_query, from_text, json_decode, json_encode_unchecked,
+        media_matches, multipart_decode, multipart_encode, new_request, new_response,
+        query_text, response_parts, text_decode, unexpected_status,
+    };
+    use ::honig::http;
+    use super::super::types;
+    pub const NAME: &str = "print_label";
+    pub const METHOD: &str = "POST";
+    pub const PATH: &str = "/labels";
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct Params {
+        pub media_type2: Option<String>,
+        pub part_types2: Option<String>,
+        pub body: types::PrintLabelBody,
+        pub part_types: ::honig::PartTypes,
+        pub media_type: MediaType,
+    }
+    #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+    pub enum MediaType {
+        Json,
+        Plain,
+    }
+    impl MediaType {
+        pub const ALL: [Self; 2] = [Self::Json, Self::Plain];
+        #[must_use]
+        pub const fn from_index(index: usize) -> Self {
+            match index {
+                1 => Self::Plain,
+                _ => Self::Json,
+            }
+        }
+        #[must_use]
+        pub const fn as_str(self) -> &'static str {
+            match self {
+                Self::Json => "application/json",
+                Self::Plain => "text/plain",
+            }
+        }
+    }
+    impl Params {
+        #[must_use]
+        pub const fn new(body: types::PrintLabelBody) -> Self {
+            Self {
+                media_type2: None,
+                part_types2: None,
+                body,
+                part_types: ::honig::PartTypes::new(),
+                media_type: MediaType::ALL[0],
+            }
+        }
+        #[must_use]
+        pub fn media_type2(mut self, value: impl Into<String>) -> Self {
+            self.media_type2 = Some(value.into());
+            self
+        }
+        #[must_use]
+        pub fn part_types2(mut self, value: impl Into<String>) -> Self {
+            self.part_types2 = Some(value.into());
+            self
+        }
+        #[must_use]
+        pub fn part_types(mut self, value: ::honig::PartTypes) -> Self {
+            self.part_types = value;
+            self
+        }
+        #[must_use]
+        pub const fn media_type(mut self, value: MediaType) -> Self {
+            self.media_type = value;
+            self
+        }
+    }
+    pub mod builders {
+        use super::types;
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<Body: Into<types::PrintLabelBody>> {
+            pub body: Body,
+        }
+        impl<Body: Into<types::PrintLabelBody>> Params<Body> {
+            pub fn media_type2(
+                self,
+                value: impl Into<String>,
+            ) -> super::optional::Params {
+                Into::<super::optional::Params>::into(self).media_type2(value)
+            }
+            pub fn part_types2(
+                self,
+                value: impl Into<String>,
+            ) -> super::optional::Params {
+                Into::<super::optional::Params>::into(self).part_types2(value)
+            }
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                Into::<super::optional::Params>::into(self).build()
+            }
+        }
+        impl<Body: Into<types::PrintLabelBody>> From<Params<Body>>
+        for super::optional::Params {
+            fn from(required: Params<Body>) -> Self {
+                Self(super::Params {
+                    body: required.body.into(),
+                    media_type2: None,
+                    part_types2: None,
+                    part_types: ::honig::PartTypes::new(),
+                    media_type: super::MediaType::ALL[0],
+                })
+            }
+        }
+    }
+    pub mod optional {
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params(pub(super) super::Params);
+        impl Params {
+            pub fn media_type2(mut self, value: impl Into<String>) -> Self {
+                self.0.media_type2 = Some(value.into());
+                self
+            }
+            pub fn part_types2(mut self, value: impl Into<String>) -> Self {
+                self.0.part_types2 = Some(value.into());
+                self
+            }
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                self.0
+            }
+        }
+    }
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// The label.
+        Ok(String),
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::Ok(..) => f.write_str("status 200 (Ok)"),
+            }
+        }
+    }
+    impl std::error::Error for Response {}
+    pub type ErrorResponse = std::convert::Infallible;
+    impl Response {
+        #[must_use]
+        pub fn into_result(self) -> Result<String, ErrorResponse> {
+            match self {
+                Self::Ok(body) => Ok(body),
+            }
+        }
+        #[must_use]
+        pub const fn ok(body: String) -> Self {
+            Self::Ok(body)
+        }
+    }
+    pub enum Security<A: super::Schemes> {
+        Anonymous,
+        Bearer(A::Bearer),
+        ApiKeyAndOauth2 { api_key: A::ApiKey, oauth2: A::Oauth2 },
+    }
+    impl<A: super::Schemes> Clone for Security<A> {
+        fn clone(&self) -> Self {
+            match self {
+                Self::Anonymous => Self::Anonymous,
+                Self::Bearer(v0) => Self::Bearer(v0.clone()),
+                Self::ApiKeyAndOauth2 { api_key, oauth2 } => {
+                    Self::ApiKeyAndOauth2 {
+                        api_key: api_key.clone(),
+                        oauth2: oauth2.clone(),
+                    }
+                }
+            }
+        }
+    }
+    impl<A: super::Schemes> std::fmt::Debug for Security<A> {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.write_str(
+                match self {
+                    Self::Anonymous => "Anonymous",
+                    Self::Bearer(..) => "Bearer",
+                    Self::ApiKeyAndOauth2 { .. } => "ApiKeyAndOauth2",
+                },
+            )
+        }
+    }
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
+    ::honig::value_arg!(types::PrintLabelBody;);
+    ::honig::built_arg!(Body: types::PrintLabelBody);
+    ::honig::built_arg!(optional::Params);
+    pub fn encode_request<'p>(
+        base_url: &str,
+        p: impl IntoArg<'p, Params>,
+        credentials: &impl ClientCredentials,
+    ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
+        let p = IntoArg::into_arg(p);
+        let mut path = String::from(base_url);
+        path.push_str("/labels");
+        let mut query: Vec<String> = Vec::new();
+        encode_query(&mut query, "mediaType", &p.media_type2, Serialization::FORM)?;
+        encode_query(&mut query, "part_types", &p.part_types2, Serialization::FORM)?;
+        let mut req = new_request("POST", path, query)?;
+        req.headers_mut()
+            .append(
+                http::header::ACCEPT,
+                match p.media_type {
+                    MediaType::Json => {
+                        http::HeaderValue::from_static(
+                            "application/json, text/plain;q=0.9",
+                        )
+                    }
+                    MediaType::Plain => {
+                        http::HeaderValue::from_static(
+                            "text/plain, application/json;q=0.9",
+                        )
+                    }
+                },
+            );
+        let (ct, bytes) = multipart_encode(
+            &p.body,
+            &p.part_types.choose(&[("logo", "image/png, image/jpeg")])?,
+        )?;
+        Message::set_body(&mut req, ct, bytes);
+        apply_auth(
+            &mut req,
+            credentials.values(),
+            super::SECURITY_0,
+            credentials.with(),
+        )?;
+        Ok(req.map(|body| body.into_parts().0))
+    }
+    pub fn decode_response(
+        resp: http::Response<::honig::Bytes>,
+    ) -> Result<Response, ::honig::ClientError> {
+        let (head, body, _) = response_parts(resp);
+        let status = head.status.as_u16();
+        let ct = content_type_of(&head.headers);
+        if head.status == http::StatusCode::OK {
+            check_media_of(&head, &body, &["application/json", "text/plain"])?;
+            Ok(
+                Response::Ok(
+                    if media_matches(ct, "text/plain") {
+                        text_decode(Some(status), &body)?
+                    } else {
+                        json_decode(Some(status), &body)?
+                    },
+                ),
+            )
+        } else {
+            unexpected_status(head, body)
+        }
+    }
+    #[must_use]
+    pub fn security<A: super::Schemes>(
+        passed: Option<::honig::SecurityRequirement<super::SchemeValue<A>>>,
+    ) -> Option<Security<A>> {
+        let Some(passed) = passed else { return Some(Security::Anonymous) };
+        let mut values = passed.values.into_iter();
+        match passed.alternative {
+            1 => Some(Security::Bearer(values.next()?.bearer()?)),
+            2 => {
+                Some(Security::ApiKeyAndOauth2 {
+                    api_key: values.next()?.api_key()?,
+                    oauth2: values.next()?.oauth2()?,
+                })
+            }
+            _ => None,
+        }
+    }
+    impl DecodeRequest for Params {
+        fn decode_request(
+            incoming: DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let DecoderInput { request: req, query, body, media, .. } = incoming;
+            check_media(Message::content_type(req), &["multipart/form-data"])?;
+            Ok(Self {
+                media_type2: query_text(query, "mediaType", "/query/mediaType")
+                    .and_then(|text| from_text(text, "/query/mediaType"))?,
+                part_types2: query_text(query, "part_types", "/query/part_types")
+                    .and_then(|text| from_text(text, "/query/part_types"))?,
+                body: multipart_decode(Incoming, Message::content_type(req), body)?,
+                part_types: ::honig::PartTypes::new(),
+                media_type: MediaType::from_index(media),
+            })
+        }
+    }
+    impl EncodeResponse for Response {
+        fn encode_response(
+            self,
+            media: usize,
+        ) -> Result<::honig::Response, ::honig::ClientError> {
+            let Self::Ok(body) = self;
+            Ok({
+                let mut r = new_response(http::StatusCode::OK);
+                match media {
+                    1 => {
+                        Message::set_body(
+                            &mut r,
+                            "text/plain",
+                            String::into_bytes(body),
+                        );
+                    }
+                    _ => {
+                        Message::set_body(
+                            &mut r,
+                            "application/json",
+                            json_encode_unchecked(&body)?,
                         );
                     }
                 }
