@@ -14,6 +14,8 @@ use crate::ClientError;
 use crate::codec::event_stream::{Fields, sse_boundary, sse_text};
 use crate::codec::{sse_item, sse_item_of};
 use crate::source::ByteStream;
+#[cfg(feature = "base64")]
+use crate::text::{DecodeError, DecodeSide};
 
 /// The longest wait that [`backoff`] grows to. A longer `retry` wins.
 const MAX_BACKOFF: Duration = Duration::from_secs(60);
@@ -177,13 +179,15 @@ impl<T: DeserializeOwned> Decoder<T> {
                 }
             }
             if self.done {
-                let rest = self.pos.min(self.buf.len())..self.buf.len();
                 self.pos = self.buf.len();
-                let record = self.buf.get(rest).unwrap_or_default();
-                if self.skips(record) {
-                    return Poll::Ready(None);
+                #[cfg(feature = "base64")]
+                if let State::Multipart { needle, closed } = &mut self.state
+                    && !std::mem::replace(closed, true)
+                {
+                    let error = format!("the body does not end with `{}--`", needle.trim_start());
+                    return Poll::Ready(Some(Err(self.status.fail(DecodeError::malformed(b"", error)))));
                 }
-                return Poll::Ready(Some((self.item)(&self.record(record))));
+                return Poll::Ready(None);
             }
             match ready!(Pin::new(&mut self.body).poll_next(cx)) {
                 Some(Ok(chunk)) => {
@@ -371,6 +375,13 @@ impl<T: DeserializeOwned> Decoder<T> {
             // The first delimiter line. It is at the start or after the preamble.
             let delimiter = needle.get(2..)?;
             let at = find(pending, delimiter)?;
+            // A body without parts starts with its closing delimiter.
+            if pending.get(at + delimiter.len()..)?.starts_with(b"--") {
+                if let State::Multipart { closed, .. } = &mut self.state {
+                    *closed = true;
+                }
+                return self.take_part();
+            }
             let eol = find(&pending[at..], b"\n")?;
             self.pos += at + eol + 1;
             self.started = true;
