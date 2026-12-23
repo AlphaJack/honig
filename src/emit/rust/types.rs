@@ -9,10 +9,10 @@ use super::syntax::{doc_opt, has_float, ident, lit, ty};
 use super::{Entry, ItemKind, Part};
 
 use crate::emit::rust::names::{pascal, pascal_with, snake, type_name};
-use crate::emit::rust::space::Space;
+use crate::emit::rust::space::{Space, box_plan, variant_sizes};
 use crate::emit::rust::syntax::{pascal_ident, snake_ident, type_ident};
 use crate::ir::names::Name;
-use crate::ir::types::{Constraints, Field, Kind, Leaf, NodeType, Struct, Ty, TypeDef, TypeId, UnionMode};
+use crate::ir::types::{Constraints, Field, Kind, NodeType, Struct, Ty, TypeDef, TypeId};
 
 pub(crate) mod access;
 mod aliases;
@@ -31,7 +31,7 @@ use checked::checked_type;
 pub(super) use defaults::default_expr;
 use defaults::{const_default, field_default, is_unit, struct_default, unit_value};
 use derives::{derives, extra_derives};
-use enums::{has_other, one_of, reads_added, str_enum, union};
+use enums::{one_of, str_enum, union};
 use fields::{extra_inits, field, field_ty, holds_text, pattern_fields};
 
 /// Returns `types.rs`. A type spelt out twice is declared once and the others are `pub type` aliases of it
@@ -168,19 +168,8 @@ pub(super) fn boxed_variants(space: &Space<'_>) -> Vec<(usize, usize)> {
     let mut out = vec![];
     for (i, def) in space.types.defs.iter().enumerate() {
         let Kind::Union(u) = &def.kind else { continue };
-        let mut sizes: Vec<(usize, Option<usize>)> = u
-            .variants
-            .iter()
-            .map(|v| {
-                let size = space.approx_size(&v.ty);
-                (size, (!matches!(v.ty, Ty::Indirect(_))).then_some(size))
-            })
-            .collect();
-        // `Other` is a variant of the enum only: the union does not list it. An `Every` union is a struct.
-        if u.mode != UnionMode::Every && (has_other(u) || reads_added(def, u)) {
-            sizes.push((space.approx_size(&Ty::Leaf(Leaf::Any)), None));
-        }
-        out.extend(super::syntax::box_plan(&sizes).into_iter().enumerate().filter(|(_, b)| *b).map(|(v, _)| (i, v)));
+        let sizes = variant_sizes(def, u, &mut |t| space.approx_size(t));
+        out.extend(box_plan(&sizes).into_iter().enumerate().filter(|(_, b)| *b).map(|(v, _)| (i, v)));
     }
     out
 }

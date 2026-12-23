@@ -7509,6 +7509,158 @@ impl ScaleGrades {
         }
     }
 }
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct ReturnSlip(pub(super) ReturnSlipVariants);
+::honig::checked_deserialize!(ReturnSlip, ReturnSlipVariants, buffered);
+impl ReturnSlip {
+    fn checked(
+        value: ReturnSlipVariants,
+        json: &Content<'_>,
+    ) -> Result<Self, ::honig::BuildError> {
+        collect_violations(|out| {
+                let hits = [
+                    json.matches::<ReturnAddress>(),
+                    json.matches::<ReturnPoint>(),
+                ]
+                    .into_iter()
+                    .filter(|hit| *hit)
+                    .count();
+                if hits != 1 {
+                    violation(
+                        out,
+                        &InstanceLocation::Root,
+                        Keyword::OneOf,
+                        format!("matches {hits} of `oneOf`, not exactly one"),
+                    );
+                }
+            })
+            .map(|()| Self(value))
+    }
+}
+::honig::checked_json!(ReturnSlip, ReturnSlipVariants);
+::honig::checked_impls!(ReturnSlip, ReturnSlipVariants);
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct ReturnAddress {
+        pub addressee: String,
+        pub company: String,
+        pub street: String,
+        pub house: String,
+        pub floor: String,
+        pub door: String,
+        pub postcode: String,
+        pub city: String,
+        pub country: String,
+    }
+}
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct ReturnCourier(pub(super) ReturnCourierVariants);
+::honig::checked_deserialize!(ReturnCourier, ReturnCourierVariants, buffered);
+impl ReturnCourier {
+    fn checked(
+        value: ReturnCourierVariants,
+        json: &Content<'_>,
+    ) -> Result<Self, ::honig::BuildError> {
+        collect_violations(|out| {
+                let hits = [
+                    json.matches::<ReturnAddress>(),
+                    json.matches::<ReturnNote>(),
+                ]
+                    .into_iter()
+                    .filter(|hit| *hit)
+                    .count();
+                if hits != 1 {
+                    violation(
+                        out,
+                        &InstanceLocation::Root,
+                        Keyword::OneOf,
+                        format!("matches {hits} of `oneOf`, not exactly one"),
+                    );
+                }
+            })
+            .map(|()| Self(value))
+    }
+}
+::honig::checked_json!(ReturnCourier, ReturnCourierVariants);
+::honig::checked_impls!(ReturnCourier, ReturnCourierVariants);
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ReturnNote {
+    Object1(Box<ReturnNoteObject1>),
+    Other(serde_json::Value),
+}
+impl serde::Serialize for ReturnNote {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        match self {
+            Self::Object1(v) => serde::Serialize::serialize(v, s),
+            Self::Other(v) => serde::Serialize::serialize(v, s),
+        }
+    }
+}
+impl<'de> serde::Deserialize<'de> for ReturnNote {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = Content::members(d)?;
+        match v.kind() {
+            Kind::Object => {
+                v.branch::<Box<ReturnNoteObject1>>()
+                    .map_or_else(
+                        || v.into_value().map(Self::Other),
+                        |x| Ok(Self::Object1(x)),
+                    )
+            }
+            Kind::Null
+            | Kind::Bool
+            | Kind::Integer
+            | Kind::Number
+            | Kind::String
+            | Kind::Array => v.into_value().map(Self::Other),
+        }
+    }
+}
+impl From<ReturnNoteObject1> for ReturnNote {
+    fn from(branch: ReturnNoteObject1) -> Self {
+        Self::Object1(Box::new(branch))
+    }
+}
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ReturnPoint {
+    String(String),
+    Object1(Box<ReturnPointObject1>),
+}
+impl serde::Serialize for ReturnPoint {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        match self {
+            Self::String(v) => serde::Serialize::serialize(v, s),
+            Self::Object1(v) => serde::Serialize::serialize(v, s),
+        }
+    }
+}
+impl<'de> ByKind<'de> for ReturnPoint {
+    const KEYWORD: Keyword = Keyword::OneOf;
+    fn string<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        serde::Deserialize::deserialize(d).map(Self::String)
+    }
+    fn object<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        serde::Deserialize::deserialize(d).map(Self::Object1)
+    }
+}
+impl<'de> serde::Deserialize<'de> for ReturnPoint {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        by_kind(d)
+    }
+}
+impl From<String> for ReturnPoint {
+    fn from(branch: String) -> Self {
+        Self::String(branch)
+    }
+}
+impl From<ReturnPointObject1> for ReturnPoint {
+    fn from(branch: ReturnPointObject1) -> Self {
+        Self::Object1(Box::new(branch))
+    }
+}
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]
 pub struct ProductCodesItem(pub(super) ::std::borrow::Cow<'static, str>);
@@ -10107,6 +10259,36 @@ impl TryFrom<f64> for ScaleGrams {
 ::honig::object! {
     #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct ReturnNoteObject1 {
+        pub author: String,
+        pub text: String,
+        pub desk: String,
+        pub shop: String,
+        pub aisle: String,
+        pub shelf: String,
+        pub phone: String,
+        pub mail: String,
+        pub day: String,
+    }
+}
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct ReturnPointObject1 {
+        pub shop: String,
+        pub aisle: String,
+        pub shelf: String,
+        pub desk: String,
+        pub clerk: String,
+        pub phone: String,
+        pub mail: String,
+        pub opens: String,
+        pub closes: String,
+    }
+}
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct SubmitFormBody {
         pub tags: Vec<String>,
         #[serde(
@@ -10428,6 +10610,15 @@ impl PrintLabelBody {
     #[must_use]
     pub fn new(logo: impl Into<::honig::Binary>) -> Self {
         Self { logo: logo.into() }
+    }
+}
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct ReportDamageBody {
+        pub front: ::honig::Binary,
+        pub side: ::honig::Binary,
+        pub back: ::honig::Binary,
     }
 }
 ::honig::object! {
@@ -13364,6 +13555,169 @@ impl From<Pickup> for FulfillmentVariants {
 impl From<Delivery> for FulfillmentVariants {
     fn from(branch: Delivery) -> Self {
         Self::Delivery(branch)
+    }
+}
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ReturnSlipVariants {
+    Address(Box<ReturnAddress>),
+    Point(ReturnPoint),
+}
+impl serde::Serialize for ReturnSlipVariants {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        match self {
+            Self::Address(v) => serde::Serialize::serialize(v, s),
+            Self::Point(v) => serde::Serialize::serialize(v, s),
+        }
+    }
+}
+impl<'de> serde::Deserialize<'de> for ReturnSlipVariants {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = Content::members(d)?;
+        let fit_0 = v.kind() == Kind::Object
+            && fits_fields(
+                &v,
+                &[
+                    ("addressee", Presence::Required, &[Kind::String]),
+                    ("company", Presence::Required, &[Kind::String]),
+                    ("street", Presence::Required, &[Kind::String]),
+                    ("house", Presence::Required, &[Kind::String]),
+                    ("floor", Presence::Required, &[Kind::String]),
+                    ("door", Presence::Required, &[Kind::String]),
+                    ("postcode", Presence::Required, &[Kind::String]),
+                    ("city", Presence::Required, &[Kind::String]),
+                    ("country", Presence::Required, &[Kind::String]),
+                ],
+            );
+        let mut first: FirstFailure = None;
+        let mut matches = 0usize;
+        let mut found: Option<Self> = None;
+        if fit_0 {
+            match v.branch::<Box<ReturnAddress>>() {
+                Some(x) => {
+                    matches += 1;
+                    found.get_or_insert(Self::Address(x));
+                }
+                None => {
+                    first.get_or_insert(explain::<Box<ReturnAddress>>);
+                }
+            }
+        }
+        {
+            match v.branch::<ReturnPoint>() {
+                Some(x) => {
+                    matches += 1;
+                    found.get_or_insert(Self::Point(x));
+                }
+                None => {
+                    first.get_or_insert(explain::<ReturnPoint>);
+                }
+            }
+        }
+        match (matches, found) {
+            (1, Some(one)) => return Ok(one),
+            (n, Some(_)) => {
+                return Err(
+                    fail(
+                        Keyword::OneOf,
+                        format!("matches {n} of `oneOf`, not exactly one"),
+                    ),
+                );
+            }
+            (_, None) => {}
+        }
+        Err(no_branch(Keyword::OneOf, &v, first))
+    }
+}
+impl From<ReturnAddress> for ReturnSlipVariants {
+    fn from(branch: ReturnAddress) -> Self {
+        Self::Address(Box::new(branch))
+    }
+}
+impl From<ReturnPoint> for ReturnSlipVariants {
+    fn from(branch: ReturnPoint) -> Self {
+        Self::Point(branch)
+    }
+}
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ReturnCourierVariants {
+    Address(Box<ReturnAddress>),
+    Note(ReturnNote),
+}
+impl serde::Serialize for ReturnCourierVariants {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        match self {
+            Self::Address(v) => serde::Serialize::serialize(v, s),
+            Self::Note(v) => serde::Serialize::serialize(v, s),
+        }
+    }
+}
+impl<'de> serde::Deserialize<'de> for ReturnCourierVariants {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = Content::members(d)?;
+        let fit_0 = v.kind() == Kind::Object
+            && fits_fields(
+                &v,
+                &[
+                    ("addressee", Presence::Required, &[Kind::String]),
+                    ("company", Presence::Required, &[Kind::String]),
+                    ("street", Presence::Required, &[Kind::String]),
+                    ("house", Presence::Required, &[Kind::String]),
+                    ("floor", Presence::Required, &[Kind::String]),
+                    ("door", Presence::Required, &[Kind::String]),
+                    ("postcode", Presence::Required, &[Kind::String]),
+                    ("city", Presence::Required, &[Kind::String]),
+                    ("country", Presence::Required, &[Kind::String]),
+                ],
+            );
+        let mut first: FirstFailure = None;
+        let mut matches = 0usize;
+        let mut found: Option<Self> = None;
+        if fit_0 {
+            match v.branch::<Box<ReturnAddress>>() {
+                Some(x) => {
+                    matches += 1;
+                    found.get_or_insert(Self::Address(x));
+                }
+                None => {
+                    first.get_or_insert(explain::<Box<ReturnAddress>>);
+                }
+            }
+        }
+        {
+            match v.branch::<ReturnNote>() {
+                Some(x) if !matches!(x, ReturnNote::Other(_)) => {
+                    matches += 1;
+                    found.get_or_insert(Self::Note(x));
+                }
+                Some(_) => {}
+                None => {
+                    first.get_or_insert(explain::<ReturnNote>);
+                }
+            }
+        }
+        match (matches, found) {
+            (1, Some(one)) => return Ok(one),
+            (n, Some(_)) => {
+                return Err(
+                    fail(
+                        Keyword::OneOf,
+                        format!("matches {n} of `oneOf`, not exactly one"),
+                    ),
+                );
+            }
+            (_, None) => {}
+        }
+        Err(no_branch(Keyword::OneOf, &v, first))
+    }
+}
+impl From<ReturnAddress> for ReturnCourierVariants {
+    fn from(branch: ReturnAddress) -> Self {
+        Self::Address(Box::new(branch))
+    }
+}
+impl From<ReturnNote> for ReturnCourierVariants {
+    fn from(branch: ReturnNote) -> Self {
+        Self::Note(branch)
     }
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -19236,6 +19590,65 @@ pub mod builders {
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
+    pub struct ReturnAddress<
+        Addressee: Into<String>,
+        Company: Into<String>,
+        Street: Into<String>,
+        House: Into<String>,
+        Floor: Into<String>,
+        Door: Into<String>,
+        Postcode: Into<String>,
+        City: Into<String>,
+        Country: Into<String>,
+    > {
+        pub addressee: Addressee,
+        pub company: Company,
+        pub street: Street,
+        pub house: House,
+        pub floor: Floor,
+        pub door: Door,
+        pub postcode: Postcode,
+        pub city: City,
+        pub country: Country,
+    }
+    impl<
+        Addressee: Into<String>,
+        Company: Into<String>,
+        Street: Into<String>,
+        House: Into<String>,
+        Floor: Into<String>,
+        Door: Into<String>,
+        Postcode: Into<String>,
+        City: Into<String>,
+        Country: Into<String>,
+    > ReturnAddress<
+        Addressee,
+        Company,
+        Street,
+        House,
+        Floor,
+        Door,
+        Postcode,
+        City,
+        Country,
+    > {
+        #[must_use]
+        pub fn build(self) -> super::ReturnAddress {
+            super::ReturnAddress {
+                addressee: self.addressee.into(),
+                company: self.company.into(),
+                street: self.street.into(),
+                house: self.house.into(),
+                floor: self.floor.into(),
+                door: self.door.into(),
+                postcode: self.postcode.into(),
+                city: self.city.into(),
+                country: self.country.into(),
+            }
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
     pub struct PriceRuleOtherwise<Price: Into<i64>> {
         pub price: Price,
     }
@@ -20683,6 +21096,104 @@ pub mod builders {
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
+    pub struct ReturnNoteObject1<
+        Author: Into<String>,
+        Text: Into<String>,
+        Desk: Into<String>,
+        Shop: Into<String>,
+        Aisle: Into<String>,
+        Shelf: Into<String>,
+        Phone: Into<String>,
+        Mail: Into<String>,
+        Day: Into<String>,
+    > {
+        pub author: Author,
+        pub text: Text,
+        pub desk: Desk,
+        pub shop: Shop,
+        pub aisle: Aisle,
+        pub shelf: Shelf,
+        pub phone: Phone,
+        pub mail: Mail,
+        pub day: Day,
+    }
+    impl<
+        Author: Into<String>,
+        Text: Into<String>,
+        Desk: Into<String>,
+        Shop: Into<String>,
+        Aisle: Into<String>,
+        Shelf: Into<String>,
+        Phone: Into<String>,
+        Mail: Into<String>,
+        Day: Into<String>,
+    > ReturnNoteObject1<Author, Text, Desk, Shop, Aisle, Shelf, Phone, Mail, Day> {
+        #[must_use]
+        pub fn build(self) -> super::ReturnNoteObject1 {
+            super::ReturnNoteObject1 {
+                author: self.author.into(),
+                text: self.text.into(),
+                desk: self.desk.into(),
+                shop: self.shop.into(),
+                aisle: self.aisle.into(),
+                shelf: self.shelf.into(),
+                phone: self.phone.into(),
+                mail: self.mail.into(),
+                day: self.day.into(),
+            }
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct ReturnPointObject1<
+        Shop: Into<String>,
+        Aisle: Into<String>,
+        Shelf: Into<String>,
+        Desk: Into<String>,
+        Clerk: Into<String>,
+        Phone: Into<String>,
+        Mail: Into<String>,
+        Opens: Into<String>,
+        Closes: Into<String>,
+    > {
+        pub shop: Shop,
+        pub aisle: Aisle,
+        pub shelf: Shelf,
+        pub desk: Desk,
+        pub clerk: Clerk,
+        pub phone: Phone,
+        pub mail: Mail,
+        pub opens: Opens,
+        pub closes: Closes,
+    }
+    impl<
+        Shop: Into<String>,
+        Aisle: Into<String>,
+        Shelf: Into<String>,
+        Desk: Into<String>,
+        Clerk: Into<String>,
+        Phone: Into<String>,
+        Mail: Into<String>,
+        Opens: Into<String>,
+        Closes: Into<String>,
+    > ReturnPointObject1<Shop, Aisle, Shelf, Desk, Clerk, Phone, Mail, Opens, Closes> {
+        #[must_use]
+        pub fn build(self) -> super::ReturnPointObject1 {
+            super::ReturnPointObject1 {
+                shop: self.shop.into(),
+                aisle: self.aisle.into(),
+                shelf: self.shelf.into(),
+                desk: self.desk.into(),
+                clerk: self.clerk.into(),
+                phone: self.phone.into(),
+                mail: self.mail.into(),
+                opens: self.opens.into(),
+                closes: self.closes.into(),
+            }
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
     pub struct SubmitFormBody<
         Tags: Into<Vec<String>>,
         Priority: Into<types::SubmitFormBodyPriority>,
@@ -20954,6 +21465,31 @@ pub mod builders {
         pub fn build(self) -> super::PrintLabelBody {
             super::PrintLabelBody {
                 logo: self.logo.into(),
+            }
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct ReportDamageBody<
+        Front: Into<::honig::Binary>,
+        Side: Into<::honig::Binary>,
+        Back: Into<::honig::Binary>,
+    > {
+        pub front: Front,
+        pub side: Side,
+        pub back: Back,
+    }
+    impl<
+        Front: Into<::honig::Binary>,
+        Side: Into<::honig::Binary>,
+        Back: Into<::honig::Binary>,
+    > ReportDamageBody<Front, Side, Back> {
+        #[must_use]
+        pub fn build(self) -> super::ReportDamageBody {
+            super::ReportDamageBody {
+                front: self.front.into(),
+                side: self.side.into(),
+                back: self.back.into(),
             }
         }
     }

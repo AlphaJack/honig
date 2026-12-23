@@ -1379,6 +1379,40 @@ impl Client {
             )
             .await
     }
+    pub async fn report_damage(
+        &self,
+        p: impl IntoArg<'_, ops::report_damage::Params>,
+    ) -> Result<ops::report_damage::Response, ::honig::ClientError> {
+        let encode = |credentials: &Credentials| ops::report_damage::encode_request(
+            &self.base_url,
+            p,
+            credentials,
+        );
+        self.call(
+                ops::SECURITY_0,
+                ops::Operation::ReportDamage,
+                encode,
+                ops::report_damage::decode_response,
+            )
+            .await
+    }
+    pub async fn get_return(
+        &self,
+        p: impl IntoArg<'_, ops::get_return::Params>,
+    ) -> Result<ops::get_return::Response, ::honig::ClientError> {
+        let encode = |credentials: &Credentials| ops::get_return::encode_request(
+            &self.base_url,
+            p,
+            credentials,
+        );
+        self.call(
+                ops::SECURITY_0,
+                ops::Operation::GetReturn,
+                encode,
+                ops::get_return::decode_response,
+            )
+            .await
+    }
     pub async fn get_report(
         &self,
         p: impl IntoArg<'_, ops::get_report::Params>,
