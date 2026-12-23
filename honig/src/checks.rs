@@ -1,6 +1,6 @@
 //! Schema constraints and the violations they report.
 
-use crate::decimal::decimal128;
+use crate::value::decimal::decimal128;
 use std::fmt;
 
 use serde::Serialize;
@@ -55,7 +55,7 @@ pub fn serialize_tagged<T: Serialize + ?Sized, S: serde::Serializer>(
     tag: &str,
     s: S,
 ) -> Result<S::Ok, S::Error> {
-    crate::member::WithMember { value: v, name: property, member: tag }.serialize(s)
+    crate::value::member::WithMember { value: v, name: property, member: tag }.serialize(s)
 }
 
 /// Returns the error of a text that is none of `allowed`.
@@ -72,7 +72,7 @@ pub fn violation(
     keyword: Keyword,
     message: impl Into<String>,
 ) {
-    let location = if crate::tagged::in_trial() { String::new() } else { location.to_string() };
+    let location = if crate::value::tagged::in_trial() { String::new() } else { location.to_string() };
     out.push(Violation::new(location, keyword, message));
 }
 
@@ -502,25 +502,25 @@ fn repeats(mut keys: Vec<String>) -> bool {
 /// Returns the canonical JSON of `x`: equal for items that `uniqueItems` treats as equal. `None` when it does not
 /// encode.
 pub(crate) fn unique_key<T: Serialize>(x: &T) -> Option<String> {
-    crate::json::to_value(x, false).ok().map(|v| crate::canonical::text(&v))
+    crate::value::json::to_value(x, false).ok().map(|v| crate::value::canonical::text(&v))
 }
 
-/// Returns the key of an item for `uniqueItems`: its [`fingerprint`](crate::canonical::fingerprint).
+/// Returns the key of an item for `uniqueItems`: its [`fingerprint`](crate::value::canonical::fingerprint).
 pub(crate) fn unique_fingerprint<T: Serialize>(x: &T) -> Option<u128> {
-    crate::canonical::fingerprint(x)
+    crate::value::canonical::fingerprint(x)
 }
 
 /// Returns JSON Schema equality (2020-12 core 4.2.2): numbers by value, so `-2` equals `-2.0`. Objects ignore key
 /// order.
 #[must_use]
 pub fn json_equal(a: &Value, b: &Value) -> bool {
-    crate::canonical::text(a) == crate::canonical::text(b)
+    crate::value::canonical::text(a) == crate::value::canonical::text(b)
 }
 
 /// Returns [`json_equal`] of a buffered value and a JSON value.
 #[must_use]
-pub fn content_equal(a: &crate::tagged::Content<'_>, b: &Value) -> bool {
-    crate::canonical::content_text(a) == crate::canonical::text(b)
+pub fn content_equal(a: &crate::value::tagged::Content<'_>, b: &Value) -> bool {
+    crate::value::canonical::content_text(a) == crate::value::canonical::text(b)
 }
 
 /// Checks `uniqueItems`.
@@ -534,9 +534,9 @@ pub fn check_unique<T: Serialize>(out: &mut Vec<Violation>, location: &InstanceL
 pub fn check_unique_content(
     out: &mut Vec<Violation>,
     location: &InstanceLocation<'_>,
-    items: &[crate::tagged::Content<'_>],
+    items: &[crate::value::tagged::Content<'_>],
 ) {
-    if repeats(items.iter().map(crate::canonical::content_text).collect()) {
+    if repeats(items.iter().map(crate::value::canonical::content_text).collect()) {
         violation(out, location, Keyword::UniqueItems, "items must be unique");
     }
 }
@@ -573,7 +573,7 @@ mod tests {
     fn a_buffered_value_equals_by_json_equality() {
         use serde_json::json;
         let equal = |text: &str, v: &serde_json::Value| {
-            let content: crate::tagged::Content<'_> = serde_json::from_str(text).unwrap();
+            let content: crate::value::tagged::Content<'_> = serde_json::from_str(text).unwrap();
             super::content_equal(&content, v)
         };
         assert!(equal(r#"{"b": [1, 23], "a": -2.0}"#, &json!({"a": -2, "b": [1, 23]})));
@@ -611,7 +611,7 @@ mod tests {
     #[test]
     fn buffered_items_are_unique_by_json_equality() {
         let unique = |text: &str| {
-            let items: Vec<crate::tagged::Content<'_>> = serde_json::from_str(text).unwrap();
+            let items: Vec<crate::value::tagged::Content<'_>> = serde_json::from_str(text).unwrap();
             messages(|out, at| super::check_unique_content(out, at, &items)).is_empty()
         };
         assert!(unique(r#"[1, 2, {"a": 1}]"#));

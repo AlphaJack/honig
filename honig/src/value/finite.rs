@@ -10,7 +10,7 @@ use serde::ser::{
     SerializeTupleStruct, SerializeTupleVariant, Serializer,
 };
 
-use crate::raw_value::RAW_VALUE;
+use crate::value::newtype::RAW_VALUE;
 
 /// `T` encoded with every `f32` and `f64` in it checked to be finite.
 pub(crate) struct Finite<'a, T: ?Sized>(pub &'a T);

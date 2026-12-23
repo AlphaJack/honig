@@ -13,7 +13,7 @@ pub fn text_encode(s: &str) -> Vec<u8> {
 /// # Errors
 /// `T` does not encode.
 pub fn text_encode_as<T: serde::Serialize>(value: T) -> Result<Vec<u8>, ClientError> {
-    if let Some(text) = crate::scalar::scalar_text(&value) {
+    if let Some(text) = crate::value::scalar::scalar_text(&value) {
         return Ok(text.into_bytes());
     }
     Ok(crate::error::to_value(&value)?.to_string().into_bytes())

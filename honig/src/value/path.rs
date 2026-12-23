@@ -41,7 +41,7 @@ impl Chain<'_> {
 }
 
 thread_local! {
-    /// Where a value decoded from its own text ([`crate::tagged::read_once`]) failed, relative to that value. The
+    /// Where a value decoded from its own text ([`crate::value::tagged::read_once`]) failed, relative to that value. The
     /// tracker around the value adds it to the value's own pointer.
     static NESTED: RefCell<Option<String>> = const { RefCell::new(None) };
 }

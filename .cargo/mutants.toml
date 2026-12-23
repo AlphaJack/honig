@@ -22,7 +22,7 @@ exclude_globs = [
   "honig/src/client/adapters/gloo.rs",
   "honig/src/client/adapters/reqwest/wasm.rs",
   "honig/src/transport/wasm.rs",
-  "honig/src/json/plain.rs",
+  "honig/src/value/json/plain.rs",
   # Built only without the default `remote-refs` feature, which `all_features` turns on.
   "src/resolve/offline.rs",
 ]
@@ -53,7 +53,7 @@ exclude_re = [
   '::size_hint -> Option<usize>',
   # Forwards to the wrapped serializer. No format of the runtime uses it.
   'honig/src/(finite|path|integral|no_seq)\.rs:.*is_human_readable',
-  'honig/src/path\.rs:\d+:\d+: replace <impl de::VariantAccess<.*>::unit_variant -> ',
+  'honig/src/value/path\.rs:\d+:\d+: replace <impl de::VariantAccess<.*>::unit_variant -> ',
   # The `apply_overlay` of a build without the default `overlays` feature, which `all_features` turns on.
   'src/load\.rs:170:\d+: replace apply_overlay -> Messaging with Default::default\(\)$',
   # The tuple of an implied shape checks its items already: keeping `items` checks them twice, with the same result.
@@ -98,16 +98,16 @@ exclude_re = [
   # serde_json refuses an optional map key itself.
   'honig/src/unique_keys\.rs:\d+:\d+: replace <impl Serializer for KeyText>::serialize_some -> ',
   # Text that does not start with `[` parses to no array: the guard only saves the parse.
-  'honig/src/convert\.rs:\d+:\d+: replace match guard s\.trim_start\(\)\.starts_with\(.*\) with true ',
+  'honig/src/value/convert\.rs:\d+:\d+: replace match guard s\.trim_start\(\)\.starts_with\(.*\) with true ',
   # `None` and the error both send the value down the `Value` path.
-  'honig/src/scalar\.rs:\d+:\d+: replace <impl Serializer for ScalarText>::serialize_(bytes|newtype_variant) -> .* with Ok\(None\)$',
-  'honig/src/scalar\.rs:\d+:\d+: replace <impl fmt::Display for NotScalar>::fmt ',
+  'honig/src/value/scalar\.rs:\d+:\d+: replace <impl Serializer for ScalarText>::serialize_(bytes|newtype_variant) -> .* with Ok\(None\)$',
+  'honig/src/value/scalar\.rs:\d+:\d+: replace <impl fmt::Display for NotScalar>::fmt ',
   # A fingerprint drops the error of a value without JSON form: no one shows its text.
-  'honig/src/canonical\.rs:\d+:\d+: replace <impl fmt::Display for NotJson>::fmt ',
+  'honig/src/value/canonical\.rs:\d+:\d+: replace <impl fmt::Display for NotJson>::fmt ',
   # A leading comma on both sides: the text is still the same for equal values only.
   'honig/src/checks\.rs:\d+:\d+: replace > with >= in canonical$',
   # The two halves of a fingerprint do not overlap: `|` and `^` join them alike.
-  'honig/src/canonical\.rs:\d+:\d+: replace \| with \^ in Fingerprint::finish$',
+  'honig/src/value/canonical\.rs:\d+:\d+: replace \| with \^ in Fingerprint::finish$',
   # A field comes once: no two fields of a body have one index in the shape.
   'honig/src/codec/xml/tree/encode\.rs:\d+:\d+: replace > with >= in after$',
   # One text field per shape: the text is written in order or not streamed, with the same bytes.
@@ -172,9 +172,9 @@ exclude_re = [
   # Any century of 36474 to 36899 days takes out the leap days of the same years: the year of every day is the same.
   'honig/src/http_date\.rs:\d+:\d+: replace (\+ with -|/ with [%*]|- with [+/])$',
   # A `BTreeMap` orders keys by `Ord`, never by `partial_cmp`.
-  'honig/src/memo\.rs:\d+:\d+: replace <impl PartialOrd for Ptr<T>>::partial_cmp -> .* with None$',
+  'honig/src/value/memo\.rs:\d+:\d+: replace <impl PartialOrd for Ptr<T>>::partial_cmp -> .* with None$',
   # Values are compared only within one bucket of a keyed 64-bit hash: two values of different members there collide.
-  'honig/src/memo\.rs:\d+:\d+: replace <impl PartialEq for Ptr<T>>::eq -> bool with true$',
+  'honig/src/value/memo\.rs:\d+:\d+: replace <impl PartialEq for Ptr<T>>::eq -> bool with true$',
   # The `names_websocket`, `upgraded_beside` and `after_upgrade` of a build without the `hyper` feature, which
   # `all_features` turns on.
   'honig/src/websocket/handshake\.rs:(96|128|270):\d+: ',

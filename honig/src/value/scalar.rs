@@ -31,7 +31,7 @@ pub(crate) fn scalar_ref(v: &Value) -> std::borrow::Cow<'_, str> {
 /// Returns a scalar parameter as wire text written straight from `Serialize`.
 /// `None` for null, arrays and objects. They use the `Value` path.
 pub(crate) fn scalar_text<T: Serialize + ?Sized>(v: &T) -> Option<String> {
-    crate::finite::Finite(v).serialize(ScalarText).ok().flatten()
+    crate::value::finite::Finite(v).serialize(ScalarText).ok().flatten()
 }
 
 /// The one field of a raw value with its JSON text. That is a number as written or the contents of a string.
@@ -42,7 +42,8 @@ impl serde::ser::SerializeStruct for RawText {
     type Error = NotScalar;
     fn serialize_field<T: Serialize + ?Sized>(&mut self, _: &'static str, v: &T) -> Result<(), NotScalar> {
         let json = v.serialize(ScalarText)?.ok_or(NotScalar)?;
-        self.0 = Some(if json.starts_with('"') { crate::json::from_str(&json).ok().ok_or(NotScalar)? } else { json });
+        self.0 =
+            Some(if json.starts_with('"') { crate::value::json::from_str(&json).ok().ok_or(NotScalar)? } else { json });
         Ok(())
     }
     fn end(self) -> Result<Option<String>, NotScalar> {
@@ -138,7 +139,7 @@ impl Serializer for ScalarText {
     refuse_compound!(NotScalar; seq tuple tuple_struct tuple_variant map struct_variant);
     // The raw value of serde_json (a `format: decimal` number). Its text as written and never through an `f64`.
     fn serialize_struct(self, name: &'static str, _: usize) -> Result<RawText, NotScalar> {
-        if name == crate::raw_value::RAW_VALUE { Ok(RawText(None)) } else { Err(NotScalar) }
+        if name == crate::value::newtype::RAW_VALUE { Ok(RawText(None)) } else { Err(NotScalar) }
     }
 }
 

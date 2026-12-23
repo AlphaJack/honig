@@ -11,10 +11,10 @@ use super::multipart::{assemble, media_type};
 use super::part_value::PartValue;
 use super::parts::{Part, boundary_of, parts, positional_part, transfer_decode};
 use crate::ClientError;
-use crate::binary::{raw_mark, raw_part, raw_parts};
 use crate::error::to_value;
 use crate::media::{json_type, media_essence};
 use crate::text::{DecodeError, DecodeSide, utf8};
+use crate::value::binary::{raw_mark, raw_part, raw_parts};
 
 /// Encodes positional multipart: one part per array item.
 ///
@@ -130,9 +130,9 @@ fn item<'p>(part: &'p Part<'_>) -> PartValue<'p> {
 /// Returns the error of `body`, whose `parts` did not decode: a JSON part that is no JSON is malformed.
 fn refused(body: &[u8], parts: &[Part<'_>], e: impl std::fmt::Display) -> DecodeError {
     let syntax = parts.iter().filter(|p| p.content_type.is_some_and(json_type)).find_map(|p| {
-        crate::json::reread(&p.data, |d| {
+        crate::value::json::reread(&p.data, |d| {
             <serde::de::IgnoredAny as serde::Deserialize>::deserialize(&mut *d)?;
-            crate::json::end(d, &p.data)
+            crate::value::json::end(d, &p.data)
         })
         .err()
     });

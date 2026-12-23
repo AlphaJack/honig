@@ -82,7 +82,7 @@ pub fn linkset_decode<T: DeserializeOwned, S: crate::text::DecodeSide>(side: S, 
     }
     let linkset: Vec<Value> = contexts.into_iter().map(|(_, c)| Value::Object(c)).collect();
     let value = serde_json::json!({ "linkset": linkset });
-    crate::json::from_value(value).map_err(|e| side.fail(crate::text::DecodeError::invalid(text.as_bytes(), e)))
+    crate::value::json::from_value(value).map_err(|e| side.fail(crate::text::DecodeError::invalid(text.as_bytes(), e)))
 }
 
 /// Returns a header declared with `application/linkset` `content` (a `Link` header). Its linkset with every line

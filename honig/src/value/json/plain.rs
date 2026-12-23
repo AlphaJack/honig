@@ -24,7 +24,10 @@ pub(crate) fn to_string<T: Serialize + ?Sized>(v: &T) -> Result<String, String> 
 }
 
 pub(crate) fn to_writer<T: Serialize + ?Sized>(out: &mut Vec<u8>, v: &T, finite: bool) -> Result<(), String> {
-    let written =
-        if finite { serde_json::to_writer(out, &crate::finite::Finite(v)) } else { serde_json::to_writer(out, v) };
+    let written = if finite {
+        serde_json::to_writer(out, &crate::value::finite::Finite(v))
+    } else {
+        serde_json::to_writer(out, v)
+    };
     written.map_err(|e| e.to_string())
 }

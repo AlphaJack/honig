@@ -11,7 +11,7 @@ use std::collections::BTreeMap;
 use std::hash::{BuildHasher, Hash, Hasher, RandomState};
 use std::rc::Rc;
 
-use crate::tagged::Content;
+use crate::value::tagged::Content;
 
 /// A shared value that compares by address.
 #[derive(Debug)]
@@ -158,13 +158,13 @@ impl Memo {
         STATE.with_borrow(|state| match state.as_ref()?.decisions.get(&self.at)? {
             Ok(branch) => Some(Ok(*branch)),
             Err(Some(e)) => Some(Err(e.clone())),
-            Err(None) => crate::tagged::in_trial().then(|| Err(String::new())),
+            Err(None) => crate::value::tagged::in_trial().then(|| Err(String::new())),
         })
     }
 
     /// Records the decision for this value.
     pub fn record(&self, decision: Result<usize, String>) {
-        let decision = decision.map_err(|e| (!crate::tagged::in_trial()).then_some(e));
+        let decision = decision.map_err(|e| (!crate::value::tagged::in_trial()).then_some(e));
         STATE.with_borrow_mut(|state| {
             if let Some(state) = state {
                 state.decisions.insert(self.at.clone(), decision);
@@ -208,11 +208,11 @@ mod tests {
     fn an_error_of_a_trial_counts_only_in_a_trial() {
         let v = Content::U64(1);
         let memo = Memo::open::<u8>(&v);
-        crate::tagged::trial(|| memo.record(Err("does not match".to_owned())));
+        crate::value::tagged::trial(|| memo.record(Err("does not match".to_owned())));
         assert_eq!(memo.recorded(), None);
-        assert_eq!(crate::tagged::trial(|| memo.recorded()), Some(Err(String::new())));
+        assert_eq!(crate::value::tagged::trial(|| memo.recorded()), Some(Err(String::new())));
         memo.record(Err("matches 2 of `oneOf`".to_owned()));
-        assert_eq!(crate::tagged::trial(|| memo.recorded()), Some(Err("matches 2 of `oneOf`".to_owned())));
+        assert_eq!(crate::value::tagged::trial(|| memo.recorded()), Some(Err("matches 2 of `oneOf`".to_owned())));
     }
 
     /// The decisions go with the last `Memo` of the thread.

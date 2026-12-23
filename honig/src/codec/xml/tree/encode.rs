@@ -16,7 +16,7 @@ use serde_json::{Map, Value};
 use super::name::is_name;
 use super::write::{self, Tag};
 use super::{XmlField, XmlNode};
-use crate::raw_value::RAW_VALUE;
+use crate::value::newtype::RAW_VALUE;
 
 /// The most bytes of one `char` in UTF-8.
 const CHAR_BYTES: usize = 4;
@@ -112,7 +112,7 @@ pub(super) fn fields(v: &Value) -> std::result::Result<String, EncodeError> {
             }
         }
         other @ (Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) | Value::Array(_)) => {
-            out.push_str(&write::escape(&crate::scalar::scalar(other)));
+            out.push_str(&write::escape(&crate::value::scalar::scalar(other)));
         }
     }
     Ok(out)
@@ -166,7 +166,7 @@ fn written(stop: Stop) -> EncodeError {
 
 /// Returns the `Value` of `v`, whose numbers are all finite.
 fn to_value<T: Serialize + ?Sized>(v: &T) -> std::result::Result<Value, EncodeError> {
-    crate::json::to_value(v, true).map_err(EncodeError::Value)
+    crate::value::json::to_value(v, true).map_err(EncodeError::Value)
 }
 
 /// Returns the `Value` of `v` for a part that is not written as it encodes.
@@ -525,7 +525,7 @@ fn rendered<T: Serialize + ?Sized>(f: &'static XmlField<XmlNode>, v: &T) -> Resu
                 if value.is_null() {
                     false
                 } else {
-                    let text = crate::scalar::scalar_ref(&value);
+                    let text = crate::value::scalar::scalar_ref(&value);
                     if f.cdata() {
                         write::cdata_text(&mut s, &text);
                     } else {

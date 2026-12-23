@@ -8,9 +8,9 @@ use serde::de::{DeserializeOwned, DeserializeSeed, Deserializer, MapAccess, SeqA
 use serde::Serialize;
 
 use crate::ClientError;
-use crate::convert::Convert;
-use crate::convert::ConvertError;
 use crate::text::{DecodeError, DecodeSide};
+use crate::value::convert::Convert;
+use crate::value::convert::ConvertError;
 
 mod stream;
 pub(crate) mod tree;
@@ -121,7 +121,7 @@ impl<'de> Deserializer<'de> for XmlDe {
     fn deserialize_newtype_struct<V: Visitor<'de>>(self, name: &'static str, v: V) -> Result<V::Value, ConvertError> {
         match self.0 {
             leaf @ (Xml::Null | Xml::Text(_)) => Convert(leaf.into_value()).deserialize_newtype_struct(name, v),
-            other @ (Xml::List(_) | Xml::Obj(_)) => crate::convert::newtype(Self(other), name, v),
+            other @ (Xml::List(_) | Xml::Obj(_)) => crate::value::convert::newtype(Self(other), name, v),
         }
     }
 

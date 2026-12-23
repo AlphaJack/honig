@@ -2,7 +2,7 @@
 
 use serde::ser::{self, Impossible, Serialize, SerializeMap, SerializeStruct, Serializer};
 
-use crate::raw_value::RAW_VALUE;
+use crate::value::newtype::RAW_VALUE;
 
 /// `value` with the member `name` set to `member`: written in place of the member of that name, or after the others
 /// when `value` writes none. A value that is no object is written as it is.

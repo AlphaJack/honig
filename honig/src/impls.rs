@@ -372,7 +372,7 @@ macro_rules! checked_text {
 
 /// `Deserialize` of a checked type of `$base`: the value decodes as its base, then its checks run. With `read $h`, the
 /// base decodes the text of its library formats checked through `$h`. With `once` or `buffered`, the JSON value is read
-/// once ([`read_once`](crate::tagged::read_once), [`read_buffered`](crate::tagged::read_buffered)): the value decodes
+/// once ([`read_once`](crate::value::tagged::read_once), [`read_buffered`](crate::value::tagged::read_buffered)): the value decodes
 /// from it and the checks use it, with the members that the base does not declare.
 #[doc(hidden)]
 #[macro_export]

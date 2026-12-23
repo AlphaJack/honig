@@ -9,22 +9,17 @@ mod ser;
 mod auth;
 #[cfg(feature = "base64")]
 mod base64;
-mod binary;
 mod builder;
 mod by_kind;
-mod canonical;
 mod checks;
 #[cfg(feature = "client")]
 mod client;
 #[cfg(feature = "websocket")]
 mod close;
 mod codec;
-mod convert;
-mod decimal;
 mod duration;
 mod error;
 mod exact;
-mod finite;
 mod format_checks;
 mod formats;
 mod formatted;
@@ -32,27 +27,19 @@ mod full_time;
 mod header;
 mod http_date;
 mod impls;
-mod integral;
-mod json;
 mod json_pointer;
 mod links;
 mod media;
-mod member;
-mod memo;
 mod message;
-mod no_seq;
 mod nullable;
 mod object;
 mod params;
-mod path;
 #[cfg(feature = "pattern")]
 mod pattern;
 mod pattern_time;
-mod raw_value;
 mod reject;
 #[cfg(feature = "server")]
 mod request_body;
-mod scalar;
 mod sealed;
 #[cfg(feature = "server")]
 mod server;
@@ -61,13 +48,13 @@ mod set_cookie;
 mod source;
 mod status;
 mod stream;
-mod tagged;
 mod text;
 mod trace_context;
 mod transport;
 mod unique_keys;
 mod uri;
 mod uri_template;
+mod value;
 mod violation;
 #[cfg(any(not(target_arch = "wasm32"), feature = "websocket"))]
 mod waker;
@@ -78,7 +65,6 @@ pub mod websocket;
 pub use auth::Presented;
 #[cfg(feature = "base64")]
 pub use base64::Base64Url;
-pub use binary::Binary;
 pub use builder::BuildError;
 pub use bytes::Bytes;
 #[cfg(feature = "client")]
@@ -91,7 +77,6 @@ pub use client::oauth::{NoRandomness, Pkce};
 pub use client::transport::{Transport, send};
 #[cfg(feature = "base64")]
 pub use codec::PartTypes;
-pub use decimal::{Decimal, Decimal128};
 pub use error::{ApiError, ClientError, ErrorBody, Rejection};
 pub use formatted::Formatted;
 pub use formatted::UuidStr;
@@ -139,6 +124,8 @@ pub use transport::{BoxFuture, MaybeSend, MaybeSync, block_on};
 pub use url;
 #[cfg(feature = "uuid")]
 pub use uuid;
+pub use value::binary::Binary;
+pub use value::decimal::{Decimal, Decimal128};
 pub use violation::Keyword;
 
 /// What generated code calls: codecs, parameter styles, routing, the checks of a value and `serve`. It is not for your
@@ -153,9 +140,9 @@ pub mod __private {
     pub use crate::auth::*;
     #[cfg(feature = "base64")]
     pub use crate::base64::*;
-    pub use crate::binary::*;
     pub use crate::builder::{Builder, parse_field};
     pub use crate::by_kind::{ByKind, by_kind};
+    pub use crate::value::binary::*;
     /// Library types of formats, decoded with their text checked.
     pub mod formats {
         pub use crate::formats::*;
@@ -170,17 +157,13 @@ pub mod __private {
     #[cfg(feature = "xml")]
     pub use crate::codec::xml::tree::*;
     pub use crate::codec::*;
-    pub use crate::convert::*;
     pub use crate::error::to_value;
     pub use crate::error::{not_implemented, unexpected_status};
     pub use crate::exact::{compare, is_multiple};
     pub use crate::header::{browser_refuses, header_text};
-    pub use crate::json::{JsonText, format_text, to_string};
     pub use crate::links::*;
     pub use crate::media::*;
-    pub use crate::memo::Memo;
     pub use crate::message::*;
-    pub use crate::no_seq::NoSeq;
     pub use crate::nullable::{not_null, required_nullable};
     pub use crate::params::*;
     #[cfg(feature = "pattern")]
@@ -202,11 +185,15 @@ pub mod __private {
     pub use crate::source::*;
     pub use crate::status::*;
     pub use crate::stream::*;
-    pub use crate::tagged::*;
     pub use crate::text::*;
     pub use crate::trace_context::*;
     pub use crate::transport::*;
     pub use crate::unique_keys::UniqueKeys;
+    pub use crate::value::convert::*;
+    pub use crate::value::json::{JsonText, format_text, to_string};
+    pub use crate::value::memo::Memo;
+    pub use crate::value::no_seq::NoSeq;
+    pub use crate::value::tagged::*;
     pub use futures_core::Stream;
 }
 

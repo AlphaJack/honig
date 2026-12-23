@@ -7,7 +7,7 @@ use serde::de::{self, Deserializer, MapAccess, Visitor};
 use serde::{Deserialize, Serialize, Serializer};
 
 /// The raw value of `serde_json` asked for by name. It gives the number as written and not as an `f64`.
-use crate::raw_value::RAW_VALUE as RAW;
+use crate::value::newtype::RAW_VALUE as RAW;
 
 /// A JSON number kept as its digits (`type: number, format: decimal`). `12345678901234567.89` arrives and leaves
 /// as written. An `f64` rounds it.
@@ -152,8 +152,11 @@ impl<'de> Visitor<'de> for DecimalVisitor {
         let Some((_, raw)) = map.next_entry::<String, String>()? else { return Err(de::Error::custom("no number")) };
         // From a `serde_json::Value` that contains text (a parameter parsed from a query string) the raw JSON is a
         // string.
-        let text =
-            if raw.starts_with('"') { crate::json::from_str::<String>(&raw).map_err(de::Error::custom)? } else { raw };
+        let text = if raw.starts_with('"') {
+            crate::value::json::from_str::<String>(&raw).map_err(de::Error::custom)?
+        } else {
+            raw
+        };
         text.parse().map_err(de::Error::custom)
     }
 

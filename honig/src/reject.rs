@@ -243,7 +243,7 @@ impl Problem {
     #[must_use]
     pub fn into_response(self) -> Response {
         let mut r = crate::message::new_response(crate::status::status_of(self.status));
-        let body = crate::json::to_vec(&self, false).unwrap_or_default();
+        let body = crate::value::json::to_vec(&self, false).unwrap_or_default();
         *r.headers_mut() = self.headers;
         r.set_body("application/problem+json", body);
         r
@@ -254,7 +254,7 @@ impl Problem {
 #[must_use]
 pub fn problem_error(problem: Problem) -> ApiError {
     let status = http::StatusCode::from_u16(problem.status).unwrap_or(http::StatusCode::INTERNAL_SERVER_ERROR);
-    let body = crate::json::to_vec(&problem, false).ok().map(Into::into);
+    let body = crate::value::json::to_vec(&problem, false).ok().map(Into::into);
     ApiError { status, headers: Box::new(problem.headers), body, detail: None, cause: None }
 }
 
@@ -431,7 +431,7 @@ impl<Id> RejectedRequest<Id> {
         if let Some(own) = self.own_response() {
             return own;
         }
-        match crate::json::to_vec(body, false) {
+        match crate::value::json::to_vec(body, false) {
             Ok(bytes) => {
                 let mut r = self.rejection.response_head();
                 r.set_body(self.json_media(), bytes);

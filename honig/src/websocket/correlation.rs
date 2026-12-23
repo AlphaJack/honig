@@ -9,7 +9,7 @@ use serde_json::Value;
 use super::capture::{self, member};
 use super::pointer::{pointer, unescape};
 use super::{CloseCode, CloseFrame, Message};
-use crate::member::WithMember;
+use crate::value::member::WithMember;
 
 /// Decodes a JSON message and returns it with its correlation ID: the value at the first pointer of `at` that it has.
 ///
@@ -30,7 +30,7 @@ pub fn decode_correlated<T: DeserializeOwned>(
         return Ok((decoded, id.and_then(|id| Value::deserialize(&id).ok())));
     }
     let invalid = |e: &dyn std::fmt::Display| CloseFrame::new(CloseCode::INVALID_FRAME_PAYLOAD_DATA, e.to_string());
-    let decoded = crate::json::from_slice(bytes).map_err(|e| invalid(&e))?;
+    let decoded = crate::value::json::from_slice(bytes).map_err(|e| invalid(&e))?;
     Ok((decoded, at.iter().find_map(|at| pointer(bytes, at))))
 }
 
@@ -43,14 +43,14 @@ pub fn encode_correlated<T: Serialize>(reply: &T, at: &str, id: Option<Value>) -
     let internal = |e: &dyn std::fmt::Display| CloseFrame::new(CloseCode::INTERNAL_ERROR, e.to_string());
     let text = match (id, member(at)) {
         (Some(id), Some(name)) => {
-            crate::json::to_string(&WithMember { value: reply, name: &unescape(name), member: &id })
+            crate::value::json::to_string(&WithMember { value: reply, name: &unescape(name), member: &id })
         }
         (Some(id), None) => {
-            let mut value = crate::json::to_value(reply, false).map_err(|e| internal(&e))?;
+            let mut value = crate::value::json::to_value(reply, false).map_err(|e| internal(&e))?;
             set(&mut value, at, id);
-            crate::json::to_string(&value)
+            crate::value::json::to_string(&value)
         }
-        (None, _) => crate::json::to_string(reply),
+        (None, _) => crate::value::json::to_string(reply),
     };
     text.map(Message::Text).map_err(|e| internal(&e))
 }
@@ -66,7 +66,7 @@ pub fn decode_json<T: DeserializeOwned>(message: Message) -> Result<T, CloseFram
         Message::Text(text) => text.as_bytes(),
         Message::Binary(bytes) => bytes,
     };
-    let decoded = crate::json::from_slice(bytes);
+    let decoded = crate::value::json::from_slice(bytes);
     decoded.map_err(|e| CloseFrame::new(CloseCode::INVALID_FRAME_PAYLOAD_DATA, e.to_string()))
 }
 
@@ -88,7 +88,9 @@ pub fn decode_none(_message: Message) -> Result<Infallible, CloseFrame> {
 /// `1011`: `message` does not encode.
 #[doc(hidden)]
 pub fn encode_json<T: Serialize>(message: T) -> Result<Message, CloseFrame> {
-    crate::json::to_string(&message).map(Message::Text).map_err(|e| CloseFrame::new(CloseCode::INTERNAL_ERROR, e))
+    crate::value::json::to_string(&message)
+        .map(Message::Text)
+        .map_err(|e| CloseFrame::new(CloseCode::INTERNAL_ERROR, e))
 }
 
 /// Puts `id` at the pointer `at` of `value`, when the object the pointer ends in is there.
@@ -143,7 +145,7 @@ mod tests {
         for (text, at) in cases {
             let message = Message::Text(text.to_owned());
             let expected = at.iter().find_map(|at| pointer(text.as_bytes(), at));
-            match crate::json::from_str::<Subscribe>(text) {
+            match crate::value::json::from_str::<Subscribe>(text) {
                 Ok(decoded) => assert_eq!(decode_correlated(&message, at).unwrap(), (decoded, expected), "{text}"),
                 Err(_) => assert_eq!(
                     decode_correlated::<Subscribe>(&message, at).unwrap_err(),
