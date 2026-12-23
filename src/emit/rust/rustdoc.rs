@@ -13,6 +13,7 @@ pub(crate) fn rustdoc(text: &str) -> String {
     let mut indented_code = false;
     let mut prev_blank = true;
     let mut list_indent: Option<usize> = None;
+    let mut quote: Option<String> = None;
     for raw in text.trim().lines() {
         let line = raw.trim_end().replace('\t', "    ");
         let t = line.trim_start();
@@ -39,15 +40,10 @@ pub(crate) fn rustdoc(text: &str) -> String {
             indented_code = false;
         }
         if let Some(marker) = fence_marker(t) {
-            let lang = t.get(marker.len()..).unwrap_or("").trim();
-            let is_rust = lang.is_empty()
-                || lang.split([',', ' ']).any(|w| {
-                    matches!(w.trim(), "rust" | "ignore" | "no_run" | "should_panic" | "compile_fail")
-                        || w.trim().starts_with("edition")
-                });
-            out.push(format!("{marker}{}", if is_rust { "text" } else { lang }));
+            out.push(format!("{marker}{}", fence_language(t.get(marker.len()..).unwrap_or("").trim())));
             fence = Some(marker);
             prev_blank = false;
+            quote = None;
             continue;
         }
         if t.is_empty() {
@@ -57,6 +53,7 @@ pub(crate) fn rustdoc(text: &str) -> String {
             }
             prev_blank = true;
             list_indent = None;
+            quote = None;
             continue;
         }
         if indent >= CODE_INDENT && prev_blank && list_indent.is_none() {
@@ -66,8 +63,9 @@ pub(crate) fn rustdoc(text: &str) -> String {
             continue;
         }
         // A `>` glued to its text (`>Permitted values`) is prose, not a quote that would take the next line in. A
-        // quote of Markdown has a space after it.
-        let glued = t.starts_with('>') && t.chars().nth(1).is_some_and(|c| !c.is_whitespace() && c != '>');
+        // quote of Markdown has a space after it, or is the next line of one.
+        let glued =
+            quote.is_none() && t.starts_with('>') && t.chars().nth(1).is_some_and(|c| !c.is_whitespace() && c != '>');
         let shown =
             if glued { format!("\\>{}", inline(t.get(1..).unwrap_or(""), has_links)) } else { inline(t, has_links) };
         let text_line = if let Some(marker_len) = list_marker(t) {
@@ -76,9 +74,15 @@ pub(crate) fn rustdoc(text: &str) -> String {
         } else if let Some(ci) = list_indent.filter(|_| !prev_blank) {
             // A lazy continuation of a list item: indent it under the item.
             format!("{}{shown}", " ".repeat(ci))
+        } else if let Some(marker) = quote.as_ref().filter(|_| !starts_block(t)) {
+            // A lazy continuation of a quote.
+            format!("{marker}{shown}")
         } else {
             format!("{}{shown}", " ".repeat(indent.min(CODE_INDENT - 1)))
         };
+        if quote.is_none() || starts_block(t) {
+            quote = quote_marker(text_line.trim_start());
+        }
         out.push(text_line);
         prev_blank = false;
     }
@@ -106,15 +110,41 @@ fn fence_marker(t: &str) -> Option<String> {
     (n >= FENCE && !inline).then(|| first.to_string().repeat(n))
 }
 
-/// Returns the length of a list marker with its trailing space (`- ` or `12. `).
+/// Returns the language of a code block that the description marks with `lang`: `text` for what rustdoc would run.
+fn fence_language(lang: &str) -> &str {
+    let is_rust = lang.is_empty()
+        || lang.split([',', ' ']).any(|w| {
+            matches!(w.trim(), "rust" | "ignore" | "no_run" | "should_panic" | "compile_fail")
+                || w.trim().starts_with("edition")
+        });
+    if is_rust { "text" } else { lang }
+}
+
+/// Returns what marks a lazy continuation of the quote line `t`: `> `, and the indent of the list item that `t` starts.
+fn quote_marker(t: &str) -> Option<String> {
+    let text = t.strip_prefix('>')?.trim_start();
+    Some(format!("> {}", " ".repeat(list_marker(text).unwrap_or(0))))
+}
+
+/// Does `t` start a block of its own after a quote: a quote, a heading or a rule?
+fn starts_block(t: &str) -> bool {
+    t.starts_with(['>', '#']) || t.chars().all(|c| matches!(c, '-' | '*' | '_' | ' '))
+}
+
+/// Returns the length of a list marker with the spaces after it (`- `, `*   ` or `12. `): where the text of its item
+/// starts. Past four spaces the text is code, one space after the marker (`CommonMark`).
 fn list_marker(t: &str) -> Option<usize> {
-    if t.starts_with("- ") || t.starts_with("* ") || t.starts_with("+ ") {
-        return Some("- ".len());
-    }
-    let digits = t.chars().take_while(char::is_ascii_digit).count();
-    let rest = t.get(digits..)?;
-    (digits > 0 && digits <= MAX_LIST_DIGITS && (rest.starts_with(". ") || rest.starts_with(") ")))
-        .then_some(digits + ". ".len())
+    let marker = if t.starts_with(['-', '*', '+']) {
+        1
+    } else {
+        let digits = t.chars().take_while(char::is_ascii_digit).count();
+        if digits == 0 || digits > MAX_LIST_DIGITS || !t.get(digits..)?.starts_with(['.', ')']) {
+            return None;
+        }
+        digits + 1
+    };
+    let spaces = t.chars().skip(marker).take_while(|c| *c == ' ').count();
+    (spaces > 0).then_some(marker + if spaces > CODE_INDENT { 1 } else { spaces })
 }
 
 /// Returns one line of prose. Code spans are kept. Everything else is escaped for rustdoc.
@@ -346,15 +376,22 @@ mod tests {
         }
     }
 
-    /// Each list marker indents its lazy continuation by its own width. A nested quote is no glued `>`, an odd
-    /// backtick is a quote, and inline code in three backticks opens no fence.
+    /// Each list marker indents its lazy continuation by its own width, and a quote marks it. A nested quote is no glued
+    /// `>`, an odd backtick is a quote, and inline code in three backticks opens no fence.
     #[test]
     fn lists_quotes_and_backticks_read_as_written() {
         let cases = [
             ("* item\ncontinued", "* item\n  continued"),
             ("+ item\ncontinued", "+ item\n  continued"),
             ("1. item\ncontinued", "1. item\n   continued"),
+            ("*   item\ncontinued", "*   item\n    continued"),
+            ("1.  item\ncontinued", "1.  item\n    continued"),
+            ("-     code\ncontinued", "-     code\n  continued"),
             (">> nested", ">> nested"),
+            ("> quote\ncontinued\n>next\n\nafter", "> quote\n> continued\n>next\n\nafter"),
+            ("> quote\n# Title\nnext", "> quote\n# Title\nnext"),
+            ("> quote\n---", "> quote\n---"),
+            ("> - item\ncontinued\nnext", "> - item\n>   continued\n>   next"),
             ("a `b", "a 'b"),
             ("- item\n``` key: [KEY] ```\n\n```\n[x]\n```", "- item\n  ``` key: [KEY] ```\n\n```text\n[x]\n```"),
         ];
