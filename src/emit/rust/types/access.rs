@@ -90,8 +90,12 @@ pub(super) fn union_access(space: &Space<'_>, def: &TypeDef, u: &Union, open: bo
     quote!(#(#froms)* #getters)
 }
 
-/// Returns whether the union `def` gets `From<Branch>` for each branch.
+/// Returns whether the union `def` gets `From<Branch>` for each branch: neither the struct of a union whose branches match
+/// together nor a type of your own does.
 fn has_froms(space: &Space<'_>, def: &TypeDef, u: &Union) -> bool {
+    if u.mode == UnionMode::Every || def.rust_type.is_some() {
+        return false;
+    }
     // An alias is the type behind it: two aliases of `String` would be two `From<String>`.
     let types: Vec<String> =
         u.variants.iter().map(|v| ty(space, space.types.unalias(unboxed(&v.ty)), false).to_string()).collect();

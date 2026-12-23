@@ -862,6 +862,7 @@ impl From<i64> for Remark {
         Self::Integer(branch)
     }
 }
+pub type CardLimit = serde_json::Number;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CardOptions {
     pub settings: Option<CardSettings>,

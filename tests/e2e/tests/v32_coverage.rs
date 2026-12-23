@@ -591,6 +591,22 @@ impl api::Api for Products {
         Ok(ops::print_label::Response::Ok("Acacia".to_owned()))
     }
 
+    async fn save_card_options(
+        &self,
+        req: ops::save_card_options::Request<Self>,
+    ) -> Result<ops::save_card_options::Response, api::ApiError> {
+        self.keep(&req.params);
+        Ok(ops::save_card_options::Response::NoContent)
+    }
+
+    async fn set_card_limit(
+        &self,
+        req: ops::set_card_limit::Request<Self>,
+    ) -> Result<ops::set_card_limit::Response, api::ApiError> {
+        self.keep(&req.params);
+        Ok(ops::set_card_limit::Response::NoContent)
+    }
+
     async fn get_report(
         &self,
         req: ops::get_report::Request<Self>,
@@ -1280,6 +1296,21 @@ fn an_any_of_merges_an_object_that_its_branches_share() {
     let pallet = shipment.pallet_shipment.as_mut().unwrap();
     pallet.size.as_mut().unwrap().depth = Some(2.5);
     assert!(serde_json::to_value(&shipment).is_err(), "two branches give depth different values");
+}
+
+/// A client call accepts the value of an `anyOf` whose branches match together, and of one that is a type of the crate.
+#[tokio::test]
+async fn a_call_accepts_an_any_of_of_overlapping_objects() {
+    let products = Arc::new(Products::default());
+    let body = json!({"capture_method": "manual", "installments": 3, "setup_future_usage": "off_session"});
+    let options: types::CardOptions = serde_json::from_value(body).unwrap();
+    let saved = served(&products).save_card_options(options.clone()).await;
+    assert_eq!(saved.ok(), Some(ops::save_card_options::Response::NoContent));
+    assert_eq!(products.last(), Some(ops::save_card_options::Params::new(options)));
+    let limit = serde_json::Number::from(500);
+    let set = served(&products).set_card_limit(limit.clone()).await;
+    assert_eq!(set.ok(), Some(ops::set_card_limit::Response::NoContent));
+    assert_eq!(products.last(), Some(ops::set_card_limit::Params::new(limit)));
 }
 
 /// A response link fills the linked operation's parameters from a response pointer, a request parameter and a

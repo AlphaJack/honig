@@ -362,6 +362,23 @@ paths:
             encoding: {logo: {contentType: 'image/png, image/jpeg'}}
       responses:
         "200": {description: The label., content: {application/json: {schema: {type: string}}, text/plain: {schema: {type: string}}}}
+  # A required body whose `anyOf` branches one value can match together: no branch alone converts into it.
+  /card-options:
+    put:
+      operationId: saveCardOptions
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/CardOptions'}}}
+      responses:
+        "204": {description: Saved.}
+    # A body whose union is a type of the crate: it converts from what that type does.
+    patch:
+      operationId: setCardLimit
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/CardLimit'}}}
+      responses:
+        "204": {description: Set.}
   # A large report in two media types: the variant is boxed, and the server encodes the body through the box.
   /reports/{id}:
     get:
@@ -652,6 +669,7 @@ components:
         - type: integer
         - {}
     # One value can match both branches, and each declares a property that the other does not.
+    CardLimit: {x-rust-type: 'serde_json::Number', anyOf: [{type: integer}, {type: number}]}
     CardOptions:
       anyOf:
         - $ref: '#/components/schemas/CardSettings'
