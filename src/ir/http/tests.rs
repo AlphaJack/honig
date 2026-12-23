@@ -114,15 +114,17 @@ fn a_required_authorization_header_points_at_security_schemes() {
     assert!(!schemes(header("Accept", true)));
 }
 
-/// A media type with an empty name is left out with a warning: `Accept` and `Content-Type` cannot name it.
+/// A key of `content` that is no media type is left out with a warning: `Accept` and `Content-Type` cannot carry it. A
+/// range is one.
 #[test]
-fn a_media_type_with_an_empty_name_is_left_out() {
-    let content = json!({"": {}, "application/json": {}});
+fn a_key_that_is_no_media_type_is_left_out() {
+    let content = json!({"": {}, "PDF": {}, "application/": {}, "image/*": {}, "*/*": {}});
     let (api, d) = api(&get(&json!({"responses": {"200": {"description": "Ok.", "content": content}}})), &json!({}));
     let media: Vec<&str> = api.http.operations[0].responses[0].contents.iter().map(|c| c.media.as_str()).collect();
-    assert_eq!(media, ["application/json"]);
+    assert_eq!(media, ["image/*", "*/*"]);
     let at: Vec<String> = d.iter().map(|x| x.pointer.to_string()).collect();
-    assert_eq!(at, ["/paths/~1p/get/responses/200/content/"]);
+    let content = "/paths/~1p/get/responses/200/content";
+    assert_eq!(at, ["", "PDF", "application~1"].map(|key| format!("{content}/{key}")));
 }
 
 /// A required parameter has no default: it is always sent.

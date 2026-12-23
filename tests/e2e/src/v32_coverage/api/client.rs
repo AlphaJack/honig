@@ -1254,6 +1254,23 @@ impl Client {
             )
             .await
     }
+    pub async fn get_invoice(
+        &self,
+        p: impl IntoArg<'_, ops::get_invoice::Params>,
+    ) -> Result<ops::get_invoice::Response, ::honig::ClientError> {
+        let encode = |credentials: &Credentials| ops::get_invoice::encode_request(
+            &self.base_url,
+            p,
+            credentials,
+        );
+        self.call(
+                ops::SECURITY_0,
+                ops::Operation::GetInvoice,
+                encode,
+                ops::get_invoice::decode_response,
+            )
+            .await
+    }
     pub async fn get_report(
         &self,
         p: impl IntoArg<'_, ops::get_report::Params>,

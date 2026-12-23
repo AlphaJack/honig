@@ -391,6 +391,13 @@ paths:
         content: {application/json: {schema: {$ref: '#/components/schemas/CardLimit'}}}
       responses:
         "204": {description: Set.}
+  # `PDF` is no media type: the client asks for the JSON alone.
+  /invoices/{id}:
+    get:
+      operationId: getInvoice
+      parameters: [{name: id, in: path, required: true, schema: {type: integer}}]
+      responses:
+        "200": {description: The invoice., content: {PDF: {schema: {type: string}}, application/json: {schema: {type: string}}}}
   # A large report in two media types: the variant is boxed, and the server encodes the body through the box.
   /reports/{id}:
     get:

@@ -627,6 +627,13 @@ impl api::Api for Products {
         Ok(ops::set_card_limit::Response::NoContent)
     }
 
+    async fn get_invoice(
+        &self,
+        req: ops::get_invoice::Request<Self>,
+    ) -> Result<ops::get_invoice::Response, api::ApiError> {
+        Ok(ops::get_invoice::Response::Ok(format!("invoice {}", req.params.id)))
+    }
+
     async fn get_report(
         &self,
         req: ops::get_report::Request<Self>,
@@ -714,6 +721,8 @@ async fn each_operation_answers_from_its_request() {
     assert_eq!(products.last(), Some(ops::from_template::Params::new(6)));
     assert_eq!(client.iter(6).await.ok(), Some(ops::iter::Response::NoContent));
     assert_eq!(products.last(), Some(ops::iter::Params::new(6)));
+    let invoice = client.get_invoice(8).await;
+    assert_eq!(invoice.ok(), Some(ops::get_invoice::Response::Ok("invoice 8".to_owned())));
     let label = client.move_("A1".to_owned()).await;
     let Ok(ops::move_::Response::Ok(label)) = label else { panic!("the label: {label:?}") };
     assert_eq!(label.collect().await.ok(), Some(b"jar A1".to_vec()));

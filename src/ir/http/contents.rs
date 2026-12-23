@@ -66,12 +66,12 @@ fn media_variants(content: &serde_json::Map<String, Value>) -> BTreeMap<&str, Na
     content.keys().map(String::as_str).zip(names).collect()
 }
 
-/// Returns the Media Type Object of `media` in the `content` at `ptr`, with its pointer, through its `$ref`. An empty key
-/// is no media type: `None`, with a warning.
+/// Returns the Media Type Object of `media` in the `content` at `ptr`, with its pointer, through its `$ref`. A key that is
+/// no `type/subtype` (RFC 9110 section 8.3.1) is no media type: `None`, with a warning.
 fn media_object(b: &mut Builder<'_>, media: &str, object: &Value, ptr: &Pointer) -> Option<(Value, Pointer)> {
     let at = join(&join(ptr, Member::Content.as_str()), media);
-    if media.is_empty() {
-        b.diags.warning(at, "left out: its key is empty, not a media type. Write one, such as `application/json`");
+    if media.split_once('/').is_none_or(|(kind, subtype)| kind.is_empty() || subtype.is_empty()) {
+        b.diags.warning(at, "left out: its key is not a media type. Write one, such as `application/json`");
         return None;
     }
     resolve_value(b, object, &at)
