@@ -51,6 +51,8 @@ const PATHS: &[Phased] = &[
     Phased { name: "default_responses", phases: PHASES, prepare: |size| run(shapes::default_responses, size) },
 ];
 
+bench_support::fixed_seed!();
+
 fn main() -> std::process::ExitCode {
     callgrind::main_phased("scaling-generator", PATHS, &SIZES)
 }
