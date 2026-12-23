@@ -13,10 +13,7 @@ use serde_json::{Map, Value};
 
 use crate::diag::Diagnostics;
 use crate::ir::types::scc;
-use crate::json::{
-    Category, Doc, Fields, Keyword, Pointer, array, escape_token, is_data, join, percent_decode, pointer,
-    unescape_token,
-};
+use crate::json::{Category, Doc, Fields, Keyword, Pointer, array, canonical, is_data, join, pointer};
 
 /// A `$ref` that a schema applies to its own value.
 struct Edge {
@@ -54,7 +51,7 @@ pub(crate) fn cut(root: &mut Value, diags: &mut Diagnostics) {
         rewritten.extend(union(&doc, &group, diags).unwrap_or_else(|| least(&doc, &group, diags)));
     }
     for (p, least) in rewritten {
-        if let Some(slot) = root.pointer_mut(&canonical(&p)) {
+        if let Some(slot) = root.pointer_mut(&canonical(p.as_str())) {
             *slot = least;
         }
     }
@@ -328,11 +325,6 @@ fn without_ids(mut s: Value) -> Value {
     }
     strip(&mut s, "");
     s
-}
-
-/// Returns `p` as `serde_json` reads a pointer: each token percent-decoded and escaped once.
-fn canonical(p: &Pointer) -> String {
-    p.as_str().split('/').map(|t| escape_token(&unescape_token(&percent_decode(t)))).collect::<Vec<_>>().join("/")
 }
 
 #[cfg(test)]
