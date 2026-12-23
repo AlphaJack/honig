@@ -887,6 +887,17 @@ mod tests {
         }
     }
 
+    /// Any line that starts with `--` would end a part of a response whose boundary is missing or invalid.
+    #[cfg(feature = "base64")]
+    #[test]
+    fn multipart_without_a_valid_boundary_is_one_error() {
+        for content_type in ["multipart/mixed", "multipart/mixed; boundary=a@b"] {
+            let body = body("--a@b\r\n\r\n1\r\n--a@b\r\n\r\n2\r\n--a@b--\r\n");
+            let items = read(ItemStream::<i32>::multipart(Some(200), body, content_type));
+            assert!(matches!(items[..], [Err(crate::ClientError::Decode { .. })]), "{content_type}: {items:?}");
+        }
+    }
+
     /// Parts that arrive a byte at a time, after delimiter lines with transport padding (RFC 2046 section 5.1.1),
     /// decode as the whole body does.
     #[cfg(feature = "base64")]
