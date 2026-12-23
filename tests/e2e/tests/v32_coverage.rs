@@ -1448,6 +1448,29 @@ async fn an_api_key_that_is_a_parameter_too_is_sent_once() {
     assert_eq!(opened.ok(), Some(ops::open_till::Response::Ok(vec!["credential".to_owned(); 2])));
 }
 
+/// Each value of a map meets the keywords of its schema, in a pattern and in a map of maps too. A refused one points at
+/// its key.
+#[test]
+fn a_map_checks_the_keywords_of_its_values() {
+    fn accepts<T: serde::de::DeserializeOwned>(value: serde_json::Value) -> Result<(), String> {
+        serde_json::from_value::<T>(value).map(drop).map_err(|e| e.to_string())
+    }
+    accepts::<types::ShelfTags>(json!({"A1": ["dry", "low"]})).unwrap();
+    let refused = accepts::<types::ShelfTags>(json!({"A1": [], "B/2": ["dry", "low", "wide"]})).unwrap_err();
+    assert!(refused.contains("/B~12"), "{refused}");
+    accepts::<types::ShelfOwners>(json!({"A1": "Mara"})).unwrap();
+    accepts::<types::ShelfOwners>(json!({"A1": "nobody"})).unwrap_err();
+    accepts::<types::ShelfCodes>(json!({"A1": "abc"})).unwrap();
+    accepts::<types::ShelfCodes>(json!({"A1": "abcd"})).unwrap_err();
+    accepts::<types::ShelfNotes>(json!({"A1": ["full"]})).unwrap();
+    accepts::<types::ShelfNotes>(json!({"A1": []})).unwrap_err();
+    accepts::<types::ShelfCounts>(json!({"counts": {"A1": {"ACA-1": [4]}}})).unwrap();
+    let refused = accepts::<types::ShelfCounts>(json!({"counts": {"A1": {"ACA-1": [4, 5]}}})).unwrap_err();
+    assert!(refused.contains("/A1/ACA-1"), "{refused}");
+    let tags = std::collections::BTreeMap::from([("A1".to_owned(), vec![String::new(); 3])]);
+    assert!(types::ShelfTags::try_from(tags).is_err(), "a value that your code builds is checked too");
+}
+
 /// A response link fills the linked operation's parameters from a response pointer, a request parameter and a
 /// constant. A pointer to nothing stays `None`.
 #[test]

@@ -7154,6 +7154,158 @@ impl<'de> serde::Deserialize<'de> for JarWeight {
         Err(no_branch(Keyword::AnyOf, &v, first))
     }
 }
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct ShelfTags(pub(super) std::collections::BTreeMap<String, Vec<String>>);
+::honig::checked_deserialize!(
+    ShelfTags, std::collections::BTreeMap < String, Vec < String > >
+);
+impl TryFrom<std::collections::BTreeMap<String, Vec<String>>> for ShelfTags {
+    type Error = ::honig::BuildError;
+    fn try_from(
+        value: std::collections::BTreeMap<String, Vec<String>>,
+    ) -> Result<Self, ::honig::BuildError> {
+        collect_violations(|out| {
+                let base = &InstanceLocation::Root;
+                for (key, v) in &value {
+                    check_len(
+                        out,
+                        &InstanceLocation::Key(base, key),
+                        v.len(),
+                        None,
+                        Some(2),
+                        Counted::Items,
+                    );
+                }
+            })
+            .map(|()| Self(value))
+    }
+}
+::honig::checked_impls!(
+    ShelfTags, std::collections::BTreeMap < String, Vec < String > >
+);
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct ShelfOwners(pub(super) std::collections::BTreeMap<String, String>);
+::honig::checked_deserialize!(
+    ShelfOwners, std::collections::BTreeMap < String, String >
+);
+impl TryFrom<std::collections::BTreeMap<String, String>> for ShelfOwners {
+    type Error = ::honig::BuildError;
+    fn try_from(
+        value: std::collections::BTreeMap<String, String>,
+    ) -> Result<Self, ::honig::BuildError> {
+        collect_violations(|out| {
+                let base = &InstanceLocation::Root;
+                for (key, v) in &value {
+                    let json = to_value(v).unwrap_or_default();
+                    let json = &Content::of(&json);
+                    if json.matches::<ShelfOwnersAdditionalPropertiesNot>() {
+                        violation(
+                            out,
+                            &InstanceLocation::Key(base, key),
+                            Keyword::Not,
+                            "matches `not`",
+                        );
+                    }
+                }
+            })
+            .map(|()| Self(value))
+    }
+}
+::honig::checked_impls!(ShelfOwners, std::collections::BTreeMap < String, String >);
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct ShelfCodes(pub(super) std::collections::BTreeMap<String, ShelfCodesValue>);
+::honig::checked_deserialize!(
+    ShelfCodes, std::collections::BTreeMap < String, ShelfCodesValue >
+);
+impl TryFrom<std::collections::BTreeMap<String, ShelfCodesValue>> for ShelfCodes {
+    type Error = ::honig::BuildError;
+    fn try_from(
+        value: std::collections::BTreeMap<String, ShelfCodesValue>,
+    ) -> Result<Self, ::honig::BuildError> {
+        collect_violations(|out| {
+                let base = &InstanceLocation::Root;
+                for (key, v) in &value {
+                    let n = v.chars().count();
+                    check_len(
+                        out,
+                        &InstanceLocation::Key(base, key),
+                        n,
+                        None,
+                        Some(3),
+                        Counted::Characters,
+                    );
+                }
+            })
+            .map(|()| Self(value))
+    }
+}
+::honig::checked_impls!(
+    ShelfCodes, std::collections::BTreeMap < String, ShelfCodesValue >
+);
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct ShelfNotes(pub(super) std::collections::BTreeMap<String, Vec<String>>);
+::honig::checked_deserialize!(
+    ShelfNotes, std::collections::BTreeMap < String, Vec < String > >
+);
+impl TryFrom<std::collections::BTreeMap<String, Vec<String>>> for ShelfNotes {
+    type Error = ::honig::BuildError;
+    fn try_from(
+        value: std::collections::BTreeMap<String, Vec<String>>,
+    ) -> Result<Self, ::honig::BuildError> {
+        collect_violations(|out| {
+                for name in value.keys() {
+                    check_closed_name(
+                        out,
+                        &InstanceLocation::Key(&InstanceLocation::Root, name),
+                        {
+                            static RE: Pattern = Pattern::new("^A");
+                            &RE
+                        },
+                        name,
+                    );
+                }
+                {
+                    let base = &InstanceLocation::Root;
+                    for (key, v) in &value {
+                        check_len(
+                            out,
+                            &InstanceLocation::Key(base, key),
+                            v.len(),
+                            Some(1),
+                            None,
+                            Counted::Items,
+                        );
+                    }
+                }
+            })
+            .map(|()| Self(value))
+    }
+}
+::honig::checked_impls!(
+    ShelfNotes, std::collections::BTreeMap < String, Vec < String > >
+);
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
+    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct ShelfCounts {
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "not_null"
+        )]
+        pub counts: Option<ShelfCountsCounts>,
+    }
+}
+impl ShelfCounts {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self { counts: None }
+    }
+}
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]
 pub struct ProductCodesItem(pub(super) ::std::borrow::Cow<'static, str>);
@@ -9710,6 +9862,7 @@ impl PaintOrderRedOrder {
         Self { tins: tins.into() }
     }
 }
+pub type ShelfCodesValue = String;
 ::honig::object! {
     #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -11587,6 +11740,12 @@ impl WrappedAllOf0Common2 {
         }
     }
 }
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
+pub struct ShelfOwnersAdditionalPropertiesNot;
+impl ShelfOwnersAdditionalPropertiesNot {
+    pub const VALUE: &'static str = "nobody";
+}
+::honig::const_impls!(ShelfOwnersAdditionalPropertiesNot, VALUE);
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
 pub struct ShortKeysPropertyNamesNot;
 impl ShortKeysPropertyNamesNot {
@@ -14613,6 +14772,49 @@ impl AllowedNulls {
 }
 ::honig::checked_json!(AllowedNulls, ());
 ::honig::checked_impls!(AllowedNulls, ());
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
+pub struct ShelfCountsCounts(
+    pub(super) std::collections::BTreeMap<
+        String,
+        std::collections::BTreeMap<String, Vec<i64>>,
+    >,
+);
+::honig::checked_deserialize!(
+    ShelfCountsCounts, std::collections::BTreeMap<String, std::collections::BTreeMap<String, Vec<i64>>>
+);
+impl TryFrom<
+    std::collections::BTreeMap<String, std::collections::BTreeMap<String, Vec<i64>>>,
+> for ShelfCountsCounts {
+    type Error = ::honig::BuildError;
+    fn try_from(
+        value: std::collections::BTreeMap<
+            String,
+            std::collections::BTreeMap<String, Vec<i64>>,
+        >,
+    ) -> Result<Self, ::honig::BuildError> {
+        collect_violations(|out| {
+                let base = &InstanceLocation::Root;
+                for (key, v) in &value {
+                    let base = &InstanceLocation::Key(base, key);
+                    for (key, v) in v {
+                        check_len(
+                            out,
+                            &InstanceLocation::Key(base, key),
+                            v.len(),
+                            None,
+                            Some(1),
+                            Counted::Items,
+                        );
+                    }
+                }
+            })
+            .map(|()| Self(value))
+    }
+}
+::honig::checked_impls!(
+    ShelfCountsCounts, std::collections::BTreeMap<String, std::collections::BTreeMap<String, Vec<i64>>>
+);
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct TextNoteThenObjectSize(pub(super) serde_json::Value);
@@ -18585,6 +18787,25 @@ pub mod builders {
                 reason: self.reason.into(),
                 amount: self.amount.into(),
             }
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct ShelfCounts;
+    impl ShelfCounts {
+        pub fn counts(
+            self,
+            value: impl TryInto<types::ShelfCountsCounts, Error: std::fmt::Display>,
+        ) -> super::optional::ShelfCounts {
+            Into::<super::optional::ShelfCounts>::into(self).counts(value)
+        }
+        pub fn build(self) -> Result<super::ShelfCounts, ::honig::BuildError> {
+            Into::<super::optional::ShelfCounts>::into(self).build()
+        }
+    }
+    impl From<ShelfCounts> for super::optional::ShelfCounts {
+        fn from(_: ShelfCounts) -> Self {
+            Self(Builder::start(|| Ok(super::ShelfCounts { counts: None })))
         }
     }
     #[derive(Debug)]
@@ -23408,6 +23629,20 @@ pub mod optional {
         #[must_use]
         pub fn build(self) -> super::StockChange {
             self.0
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct ShelfCounts(pub(super) Builder<super::ShelfCounts>);
+    impl ShelfCounts {
+        pub fn counts(
+            self,
+            value: impl TryInto<types::ShelfCountsCounts, Error: std::fmt::Display>,
+        ) -> Self {
+            Self(self.0.set("counts", value, |built, value| built.counts = Some(value)))
+        }
+        pub fn build(self) -> Result<super::ShelfCounts, ::honig::BuildError> {
+            self.0.build()
         }
     }
     #[derive(Debug)]

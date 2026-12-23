@@ -273,6 +273,8 @@ pub(crate) struct Constraints {
     pub decimal128: bool,
     /// Constraints of an array's items.
     pub items: Option<Box<Self>>,
+    /// Constraints of a map's values. A struct stores its own in [`Struct::additional_constraints`].
+    pub values: Option<Box<Self>>,
     /// `propertyNames` that a map or a struct carries: the string checks (`pattern`, `minLength`, `maxLength`) of each
     /// name that the object has.
     pub property_names: Option<Box<Self>>,
@@ -916,7 +918,7 @@ impl Constraints {
         out.extend(&self.also);
         out.extend(leftover_schema(self.unevaluated.as_ref()));
         out.extend(leftover_schema(self.unevaluated_items.as_ref()));
-        for inner in self.items.iter().chain(self.property_names.iter()) {
+        for inner in self.items.iter().chain(&self.values).chain(&self.property_names) {
             out.extend(inner.subschemas());
         }
         out

@@ -8,8 +8,8 @@ use super::super::{Branch, Constraints, Evaluated, EvaluatedItems, Leftover, Res
 use super::Builder;
 use super::keywords::{
     Evaluation, MAX_SCHEMA_DEPTH, annotation, asserts_nothing, beside_union, checked_items, count_of, inferred_kind,
-    may_be, references, required_only, scoped_keywords, struct_patterns, typed_conditional, typed_dependent_schemas,
-    typed_object_keywords, typed_patterns, typeless_assertions, untyped, untyped_value_checks,
+    map_values, may_be, references, required_only, scoped_keywords, struct_patterns, typed_conditional,
+    typed_dependent_schemas, typed_object_keywords, typed_patterns, typeless_assertions, untyped, untyped_value_checks,
 };
 use super::union::{is_annotation_only, only_non_null_branch};
 use crate::json;
@@ -373,6 +373,14 @@ impl Builder<'_> {
             let ic = self.constraints_at(items, depth + 1, &join(at, Keyword::Items.as_str()));
             if !ic.is_empty() {
                 c.items = Some(Box::new(ic));
+            }
+        }
+        if c.values.is_none()
+            && let Some((values, pointer)) = s.as_object().and_then(|o| map_values(o, at))
+        {
+            let vc = self.constraints_at(values, depth + 1, &pointer);
+            if !vc.is_empty() {
+                c.values = Some(Box::new(vc));
             }
         }
     }
