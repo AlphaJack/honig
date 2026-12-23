@@ -249,8 +249,12 @@ impl V<'_> {
                     if values.is_empty() {
                         self.diags.error(join(&vptr, Keyword::Enum.as_str()), "`enum` must not be empty");
                     } else if !values.contains(&var.default) {
-                        self.diags
-                            .error(join(&vptr, Member::Default.as_str()), "`default` must be one of the `enum` values");
+                        let at = join(&vptr, Member::Default.as_str());
+                        if self.version == Version::V30 {
+                            self.diags.warning(at, "`default` should be one of the `enum` values. OAS 3.1 requires it");
+                        } else {
+                            self.diags.error(at, "`default` must be one of the `enum` values");
+                        }
                     }
                 }
             }

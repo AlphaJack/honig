@@ -107,6 +107,19 @@ fn component_names_tag_loops_ref_siblings_and_querystrings() {
     assert!(!has("at most one `querystring`"), "{out:#?}");
 }
 
+/// OAS 3.0 recommends that the default of a server variable is in its `enum`. OAS 3.1 requires it.
+#[test]
+fn a_server_default_outside_its_enum_is_an_error_from_3_1_on() {
+    for (version, level) in [("3.0.3", "Warning"), ("3.1.0", "Error"), ("3.2.0", "Error")] {
+        let mut doc = common::spec(version, &json!({}), &json!({}));
+        doc["servers"] = json!([{"url": "https://{stage}.example.com",
+            "variables": {"stage": {"default": "test", "enum": ["live", "beta"]}}}]);
+        let out = check(&doc);
+        let start = format!("{level} /servers/0/variables/stage/default: ");
+        assert!(matches!(&out[..], [one] if one.starts_with(&start)), "{version}: {out:#?}");
+    }
+}
+
 /// 2.0 rules: a `file` parameter needs a form media type, `allowEmptyValue` belongs to `query` and `formData`, and an
 /// array may contain arrays.
 #[test]
