@@ -17,7 +17,7 @@ use proc_macro2::TokenStream;
 use quote::quote;
 
 use super::security::Securities;
-use super::shared::{boxing, hook_name, is_path, op_path, op_static, operation_variant};
+use super::shared::{DISPATCH_CHUNK, boxing, hook_name, is_path, op_path, op_static, operation_variant};
 use crate::emit::rust::asyncapi::ws::channels::socket_variants;
 use crate::emit::rust::names::snake;
 use crate::emit::rust::space::Space;
@@ -29,6 +29,27 @@ use crate::ir::media::MediaKind;
 use crate::ir::names::Name;
 use crate::ir::types::TypeId;
 use crate::requirement::Requirement;
+
+/// Returns the methods of the `Api` of the path operations, or of `webhooks::Api` for `hooks`, that are no operation. Then
+/// the functions of its module, with the arguments of the one that calls the function of each operation: a local
+/// variable hides a function of its name.
+pub(crate) fn own_functions(api: &Api, hooks: bool) -> Vec<String> {
+    let ops: Vec<&Operation> = api.http.operations.iter().filter(|op| is_path(op) != hooks).collect();
+    let schemes = used_schemes(api, &requirements_of(api, &ops, !hooks));
+    let mut own: Vec<String> = schemes.iter().map(|(_, variant)| verify_name(variant).to_string()).collect();
+    own.extend(["error_response", "call", "req"].map(String::from));
+    if hooks {
+        own.extend(["serve", "api", "routed", "webhook"].map(String::from));
+        return own;
+    }
+    own.extend(["dispatch", "routes"].map(String::from));
+    own.extend((!api.schemes.is_empty()).then(|| "credentials".to_owned()));
+    if ops.len() > DISPATCH_CHUNK {
+        own.push("at".to_owned());
+        own.extend((0..ops.len().div_ceil(DISPATCH_CHUNK)).map(|i| format!("dispatch_{i}")));
+    }
+    own
+}
 
 /// Returns one `Api` trait method. With `allow_unimplemented` it has a default that answers 501.
 pub(crate) fn api_method(op: &Operation, allow_unimplemented: bool) -> TokenStream {

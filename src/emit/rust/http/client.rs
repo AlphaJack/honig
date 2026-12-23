@@ -9,7 +9,7 @@ pub(crate) use auth::*;
 use path::{client_path, server_arg};
 use responses::{client_response, sent_condition, sent_condition_guard};
 pub(crate) use stream::only_sequence;
-use stream::{stream_method, stream_target};
+use stream::{stream_method, stream_target, streams_beside};
 
 use proc_macro2::TokenStream;
 use quote::{format_ident, quote};
@@ -22,6 +22,7 @@ use super::shared::{
     types_import,
 };
 
+use crate::emit::rust::names::snake_with;
 use crate::emit::rust::space::Space;
 use crate::emit::rust::syntax::{doc_opt, lit, mentions};
 use crate::ir::messaging::Kind;
@@ -30,6 +31,7 @@ use crate::emit::rust::syntax::{pascal_ident, snake_ident};
 use crate::ir::Api;
 use crate::ir::http::{Location, Operation, Param, Status};
 use crate::ir::media::MediaKind;
+use crate::ir::names::Name;
 use crate::ir::types::{Leaf, Ty};
 
 /// Returns whether `Client` keeps `Credentials`: its path operations or the handshakes of its sockets use them, and
@@ -146,6 +148,21 @@ fn uses_types(api: &Api) -> bool {
     let streams = api.http.operations.iter().filter(|op| is_path(op)).filter_map(stream_target);
     let mut socket_messages = api.messaging.sockets.iter().flat_map(|c| [&c.sends, &c.receives]).flatten();
     streams.map(|(_, item, _)| item).any(|item| mentions(item).0) || socket_messages.any(|m| m.kind == Kind::Json)
+}
+
+/// Returns the methods that `Client`, or `WebhookClient` for `hooks`, has beside the one that each operation is named
+/// after.
+pub(crate) fn own_methods(api: &Api, hooks: bool) -> Vec<String> {
+    let mut own = ["new", "max_pattern_time", "max_body_bytes"].map(String::from).to_vec();
+    own.extend(setter_names(api));
+    if hooks {
+        return own;
+    }
+    let ops = || api.http.operations.iter().filter(|op| is_path(op));
+    own.extend(ops().any(calls).then(|| "call".to_owned()));
+    own.extend(ops().filter(|op| streams_beside(op)).map(|op| snake_with(&op.name, "stream")));
+    own.extend(api.messaging.sockets.iter().map(|socket| snake_with(&Name::new("open"), &socket.key)));
+    own
 }
 
 /// Returns whether the method of `op` is a [`call_method`] call: its codec does the whole request, with no condition to

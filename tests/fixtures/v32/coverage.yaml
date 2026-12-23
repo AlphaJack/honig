@@ -334,6 +334,13 @@ paths:
     parameters: [{name: id, in: path, required: true, schema: {type: integer}}]
     post: {operationId: fromTemplate, responses: {'204': {description: Created.}}}
     get: {operationId: iter, responses: {'204': {description: Listed.}}}
+  # Operations called like a method of the generated client (`new`), a function of the server (`dispatch`) and the method
+  # that streams the label (`moveStream`).
+  /shelves/{id}/swaps:
+    parameters: [{name: id, in: path, required: true, schema: {type: integer}}]
+    post: {operationId: new, responses: {'204': {description: Created.}}}
+    put: {operationId: dispatch, responses: {'204': {description: Sent.}}}
+    get: {operationId: moveStream, responses: {'204': {description: Listed.}}}
   # Operations named after Rust keywords: their helpers are named before the escape (`move_stream`, `MATCH_OP`).
   /jars/{id}/move:
     post:
@@ -594,6 +601,8 @@ paths:
             lines: {operationId: replaceOrderLines}
             amend: {operationId: amendOrderLines}
 webhooks:
+  # Called like the function that serves the webhooks.
+  serve: {post: {responses: {'204': {description: ok}}}}
   newProduct:
     post:
       requestBody: {content: {application/json: {schema: {$ref: '#/components/schemas/Product'}}}}

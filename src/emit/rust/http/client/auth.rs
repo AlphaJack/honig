@@ -24,6 +24,16 @@ pub(crate) fn setter_name(api: &Api, scheme: &str) -> proc_macro2::Ident {
     format_ident!("with_{}", snake(&Name::new(scheme)))
 }
 
+/// Returns the names of the setters that [`credential_setters`] writes.
+pub(crate) fn setter_names(api: &Api) -> impl Iterator<Item = String> {
+    api.schemes.iter().filter(|s| s.kind != SchemeKind::MutualTls).flat_map(|s| {
+        let setter = setter_name(api, &s.name).to_string();
+        let cookie = matches!(&s.kind, SchemeKind::ApiKey { location, .. } if location == "cookie");
+        let from_transport = cookie.then(|| format!("{setter}_from_transport"));
+        std::iter::once(setter).chain(from_transport)
+    })
+}
+
 /// Returns `WITH`, the table of `runtime::ClientCredentials::with` for the setters of `owner`.
 pub(crate) fn setter_table(api: &Api, owner: &str) -> TokenStream {
     let rows = api.schemes.iter().filter(|s| s.kind != SchemeKind::MutualTls).map(|s| {

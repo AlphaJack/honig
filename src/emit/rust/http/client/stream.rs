@@ -186,15 +186,14 @@ fn other_statuses(m: &TokenStream) -> TokenStream {
     }
 }
 
-/// Returns `<op>_stream` for binary success responses: the operation's own `Response`, with the `Blob` of such a
-/// status still arriving, for downloads too large to keep in memory. Every success status whose body is binary streams
-/// (a `200` and a `206` for a range). Any other status is read whole and decoded as `<op>` decodes it.
-pub(crate) fn blob_stream_method(
-    op: &Operation,
-    arg: Option<&TokenStream>,
-    prelude: &TokenStream,
-    respond: &dyn Fn(&[Status]) -> TokenStream,
-) -> Option<TokenStream> {
+/// Returns whether `op` has `<op>_stream` beside its own method.
+pub(crate) fn streams_beside(op: &Operation) -> bool {
+    if stream_target(op).is_some() { !only_sequence(op) } else { blob_statuses(op).is_some() }
+}
+
+/// Returns the success statuses of `op` whose body is binary. `None` when the first success response is not one: a JSON
+/// `200` next to a binary `206` has no stream method.
+fn blob_statuses(op: &Operation) -> Option<Vec<u16>> {
     let streamed: Vec<u16> = op
         .responses
         .iter()
@@ -204,12 +203,21 @@ pub(crate) fn blob_stream_method(
             Status::Range(_) | Status::Default => None,
         })
         .collect();
-    let server = server_arg(op, &op_path(op));
-    // The first success response decides as before. A JSON `200` next to a binary `206` has no stream method.
     let first = op.responses.iter().find(|r| r.is_success())?;
-    if !matches!(first.status, Status::Code(c) if streamed.contains(&c)) {
-        return None;
-    }
+    matches!(first.status, Status::Code(c) if streamed.contains(&c)).then_some(streamed)
+}
+
+/// Returns `<op>_stream` for binary success responses: the operation's own `Response`, with the `Blob` of such a
+/// status still arriving, for downloads too large to keep in memory. Every success status whose body is binary streams
+/// (a `200` and a `206` for a range). Any other status is read whole and decoded as `<op>` decodes it.
+pub(crate) fn blob_stream_method(
+    op: &Operation,
+    arg: Option<&TokenStream>,
+    prelude: &TokenStream,
+    respond: &dyn Fn(&[Status]) -> TokenStream,
+) -> Option<TokenStream> {
+    let streamed = blob_statuses(op)?;
+    let server = server_arg(op, &op_path(op));
     let (m, f) = (op_path(op), format_ident!("{}", snake_with(&op.name, "stream")));
     let doc = doc_opt(op.doc.as_deref());
     let deprecated = op.deprecated.then(|| quote!(#[deprecated]));
