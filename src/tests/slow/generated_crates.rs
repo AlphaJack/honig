@@ -77,6 +77,29 @@ fn the_coverage_description_builds_in_a_strict_binary() {
     assert!(built.status.success(), "{}", String::from_utf8_lossy(&built.stderr));
 }
 
+/// The coverage description passes the lints of `tests/e2e` in a private module of a library too. Clippy leaves the
+/// public functions of a public module alone.
+#[test]
+#[ignore = "compiles generated crates"]
+fn the_coverage_description_builds_in_a_private_module() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let out = fresh("private-module");
+    let manifest = "[package]\nname = \"private-module\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n\
+                    [dependencies]\nserde = { version = \"1\", features = [\"derive\"] }\nserde_json = \"1\"\n";
+    let opts = crate::emit::Options { tests: false, ..crate::emit::Options::default() };
+    let spec = root.join("tests").join("fixtures").join("v32").join("coverage.yaml");
+    let generated = crate::generate::generate(&spec, &opts).unwrap_or_else(|d| panic!("generation failed: {:?}", d.0));
+    let api = out.join("src").join("api");
+    crate::disk::write_module(&api, &api.join("mod.rs"), &generated.files).unwrap();
+    std::fs::write(out.join("Cargo.toml"), super::common::with_runtime(manifest, &generated, &opts.rust.libs, &[]))
+        .unwrap();
+    super::common::use_local_runtime(&out.join("Cargo.toml"));
+    let lib = format!("//! The coverage description.\n#![deny({})]\nmod api;\n", crate::fixtures::LINTS.join(", "));
+    std::fs::write(out.join("src").join("lib.rs"), lib).unwrap();
+    let built = cargo("clippy", &out).output().expect("cargo runs");
+    assert!(built.status.success(), "{}", String::from_utf8_lossy(&built.stderr));
+}
+
 /// A binary that serves a channel of text and binary messages, and has no client, uses every item of `channels.rs`
 /// and passes the lints of `tests/e2e`.
 #[test]
