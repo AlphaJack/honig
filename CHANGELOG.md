@@ -1,5 +1,134 @@
 # Changelog
 
+## [0.0.9](https://github.com/AlphaJack/honig/compare/v0.0.8...v0.0.9) - 2026-12-23
+
+### Added
+
+- **Breaking:** Build a generated value from a struct literal of its required properties ([#1736](https://github.com/AlphaJack/honig/pull/1736))
+
+#### Generator
+
+- **Breaking:** Read the status code and headers of the http binding of an AsyncAPI message ([#1651](https://github.com/AlphaJack/honig/pull/1651))
+
+### Fixed
+
+- **Breaking:** Refuse a pattern that Unicode mode refuses in every version ([#1788](https://github.com/AlphaJack/honig/pull/1788))
+- **Breaking:** Refuse a regular expression that Unicode mode refuses ([#1778](https://github.com/AlphaJack/honig/pull/1778))
+
+#### Runtime
+
+- Refuse JSON that is not UTF-8 or that `Other` cannot store ([#1729](https://github.com/AlphaJack/honig/pull/1729))
+- Refuse a multipart boundary that RFC 2046 does not allow ([#1793](https://github.com/AlphaJack/honig/pull/1793))
+- End a streamed multipart response that breaks off after one error ([#1794](https://github.com/AlphaJack/honig/pull/1794))
+- Send an API key that is also a parameter once ([#1776](https://github.com/AlphaJack/honig/pull/1776))
+- Merge the objects that branches of an `anyOf` share ([#1765](https://github.com/AlphaJack/honig/pull/1765))
+- Check a value nested in a buffered one with every member it has ([#1706](https://github.com/AlphaJack/honig/pull/1706))
+- Refuse a number that JSON cannot write in a text body and a WebSocket request ([#1690](https://github.com/AlphaJack/honig/pull/1690))
+- Export MaybeSync beside MaybeSend ([#1655](https://github.com/AlphaJack/honig/pull/1655))
+- Export Presented, which presented() returns ([#1645](https://github.com/AlphaJack/honig/pull/1645))
+- Keep every digit of a decimal in a JSON body with simd ([#1606](https://github.com/AlphaJack/honig/pull/1606))
+- Decode a whole float in the free-form JSON of a union as an integer with simd ([#1604](https://github.com/AlphaJack/honig/pull/1604))
+- Pass the end and length of a request body through HyperUpgrades ([#1601](https://github.com/AlphaJack/honig/pull/1601))
+
+#### Generator
+
+- **Breaking:** Box every object of a union, and a response body only above 32 KiB ([#1795](https://github.com/AlphaJack/honig/pull/1795))
+- **Breaking:** Box a union variant by its size in memory ([#1790](https://github.com/AlphaJack/honig/pull/1790))
+- **Breaking:** Refuse an invalid regex in an overlay ([#1791](https://github.com/AlphaJack/honig/pull/1791))
+- **Breaking:** Generate a field for a required property that `properties` does not declare ([#1779](https://github.com/AlphaJack/honig/pull/1779))
+- **Breaking:** Check the keywords of the values of a map ([#1774](https://github.com/AlphaJack/honig/pull/1774))
+- **Breaking:** Leave out a key of `content` that is no media type ([#1769](https://github.com/AlphaJack/honig/pull/1769))
+- **Breaking:** Check the length and pattern of base64 text in a list or map ([#1762](https://github.com/AlphaJack/honig/pull/1762))
+- **Breaking:** Box the large object of a schema without a type ([#1743](https://github.com/AlphaJack/honig/pull/1743))
+- **Breaking:** Take the names that `patternProperties` allows in each branch of a `oneOf` beside it ([#1704](https://github.com/AlphaJack/honig/pull/1704))
+- **Breaking:** Make a `$ref` with siblings that meets its own schema again refer to the type being built ([#1702](https://github.com/AlphaJack/honig/pull/1702))
+- **Breaking:** Ignore the keywords beside `$ref` in a JSON Schema draft 6 or 7 schema ([#1701](https://github.com/AlphaJack/honig/pull/1701))
+- **Breaking:** Leave out an AsyncAPI HTTP send whose method makes a request ([#1657](https://github.com/AlphaJack/honig/pull/1657))
+- **Breaking:** Give each scheme of a security alternative its own field ([#1613](https://github.com/AlphaJack/honig/pull/1613))
+- **Breaking:** Return &str and &[T] from the getter of a property that every union branch has ([#1612](https://github.com/AlphaJack/honig/pull/1612))
+- Group the lint allows of generated code by cause ([#1792](https://github.com/AlphaJack/honig/pull/1792))
+- Generate code without a clippy warning for its names, numbers and imports ([#1777](https://github.com/AlphaJack/honig/pull/1777))
+- Accept Swagger 2.0 paths that differ only in a variable name ([#1785](https://github.com/AlphaJack/honig/pull/1785))
+- Warn about a server default outside its `enum` in OpenAPI 3.0 ([#1783](https://github.com/AlphaJack/honig/pull/1783))
+- Accept any component name in Swagger 2.0 ([#1781](https://github.com/AlphaJack/honig/pull/1781))
+- Number an operation called like a method of the client or server ([#1770](https://github.com/AlphaJack/honig/pull/1770))
+- Compare the branches of a union by the type behind each alias ([#1773](https://github.com/AlphaJack/honig/pull/1773))
+- Indent the lines of a list item under a wide marker ([#1772](https://github.com/AlphaJack/honig/pull/1772))
+- Allow clippy::unnecessary_wraps in a generated module that is not public ([#1771](https://github.com/AlphaJack/honig/pull/1771))
+- Allow the clippy lints on method names in generated code ([#1761](https://github.com/AlphaJack/honig/pull/1761))
+- Allow clippy::needless_pass_by_value in generated code ([#1758](https://github.com/AlphaJack/honig/pull/1758))
+- Accept a body whose `anyOf` branches match together ([#1768](https://github.com/AlphaJack/honig/pull/1768))
+- Share one match arm between union variants of one type ([#1757](https://github.com/AlphaJack/honig/pull/1757))
+- Read inline code in three backticks as text, not as a code block ([#1763](https://github.com/AlphaJack/honig/pull/1763))
+- Leave out a media type with an empty name ([#1764](https://github.com/AlphaJack/honig/pull/1764))
+- Number a parameter called like a field of `Params` ([#1767](https://github.com/AlphaJack/honig/pull/1767))
+- Allow clippy::result_large_err in generated code ([#1748](https://github.com/AlphaJack/honig/pull/1748))
+- Allow clippy::should_implement_trait in generated code ([#1747](https://github.com/AlphaJack/honig/pull/1747))
+- Allow clippy::doc_link_with_quotes in generated code ([#1746](https://github.com/AlphaJack/honig/pull/1746))
+- Import only the operations and scope enums that the generated code uses ([#1742](https://github.com/AlphaJack/honig/pull/1742))
+- Allow clippy::similar_names in generated code ([#1741](https://github.com/AlphaJack/honig/pull/1741))
+- Decode a JSON query string as JSON ([#1728](https://github.com/AlphaJack/honig/pull/1728))
+- Start a default that allocates only when the builder needs it ([#1715](https://github.com/AlphaJack/honig/pull/1715))
+- Keep the description, tags and externalDocs of an AsyncAPI HTTP operation ([#1667](https://github.com/AlphaJack/honig/pull/1667))
+- Warn when the HTTP servers of an AsyncAPI channel list different security ([#1658](https://github.com/AlphaJack/honig/pull/1658))
+- Accept a boolean additionalProperties in the query and headers of an AsyncAPI binding ([#1656](https://github.com/AlphaJack/honig/pull/1656))
+- Allow clippy's enum_variant_names where variants share a word ([#1610](https://github.com/AlphaJack/honig/pull/1610))
+
+#### CLI
+
+- Report in `validate` the errors that stop `generate` for Swagger 2.0 ([#1789](https://github.com/AlphaJack/honig/pull/1789))
+
+### Optimized
+
+#### Runtime
+
+- Check a value in one pass and write no error text for a value that is only tried ([#1731](https://github.com/AlphaJack/honig/pull/1731))
+- Escape XML text only where a SIMD scan finds a character to escape ([#1756](https://github.com/AlphaJack/honig/pull/1756))
+- Write the names of JSON fields without escaping them again ([#1754](https://github.com/AlphaJack/honig/pull/1754))
+- Look up bytes in a table to percent-encode text and check URIs ([#1745](https://github.com/AlphaJack/honig/pull/1745))
+- Decode an object in a form field straight into its type ([#1726](https://github.com/AlphaJack/honig/pull/1726))
+- Decode an event of a string or a number without a map, and copy a text body once ([#1723](https://github.com/AlphaJack/honig/pull/1723))
+- Decode a Server-Sent Events item of a union straight from its data ([#1718](https://github.com/AlphaJack/honig/pull/1718))
+- Try the branches of a union with an error that writes no message ([#1714](https://github.com/AlphaJack/honig/pull/1714))
+- Decode a JSON part of a multipart body straight into its field ([#1689](https://github.com/AlphaJack/honig/pull/1689))
+- Read a correlated WebSocket message in one pass ([#1713](https://github.com/AlphaJack/honig/pull/1713))
+- Decode and encode a correlated WebSocket message without a Value tree ([#1685](https://github.com/AlphaJack/honig/pull/1685))
+- Write an event of a Server-Sent Events stream field by field without a Value tree ([#1687](https://github.com/AlphaJack/honig/pull/1687))
+- Write the tag of a union branch while encoding the branch ([#1684](https://github.com/AlphaJack/honig/pull/1684))
+- Borrow the headers and name of a multipart part from the body ([#1686](https://github.com/AlphaJack/honig/pull/1686))
+- Decode JSON with sonic-rs only where its SIMD is compiled in ([#1694](https://github.com/AlphaJack/honig/pull/1694))
+- Build jiff with perf-inline ([#1697](https://github.com/AlphaJack/honig/pull/1697))
+- Read no clock when a waiting sleep is polled before any timer fired ([#1615](https://github.com/AlphaJack/honig/pull/1615))
+- Look up Accept and Content-Length once and check a Host by table ([#1608](https://github.com/AlphaJack/honig/pull/1608))
+- Store less in the future of each request ([#1607](https://github.com/AlphaJack/honig/pull/1607))
+- Store each argument once in the futures that serve a request ([#1605](https://github.com/AlphaJack/honig/pull/1605))
+- Keep a query name or value without + or % as it was sent ([#1602](https://github.com/AlphaJack/honig/pull/1602))
+
+#### Generator
+
+- Find the operation that defines each status enum in one pass ([#1744](https://github.com/AlphaJack/honig/pull/1744))
+- Decode an array that every branch of a union has once ([#1727](https://github.com/AlphaJack/honig/pull/1727))
+- Buffer a union member by member in one pass ([#1693](https://github.com/AlphaJack/honig/pull/1693))
+- Decode a union whose branches differ by JSON kind in one pass ([#1681](https://github.com/AlphaJack/honig/pull/1681))
+
+### Changed
+
+- **Breaking:** Remove ClientAddr, client_addr and the axum feature ([#1643](https://github.com/AlphaJack/honig/pull/1643))
+- **Breaking:** Rename SatisfiedSecurity to SecurityRequirement ([#1637](https://github.com/AlphaJack/honig/pull/1637))
+- **Breaking:** Rename ByteStream::is_some to is_present ([#1638](https://github.com/AlphaJack/honig/pull/1638))
+- **Breaking:** Rename media to media_type in Blob, Binary, the errors and the generated Params ([#1635](https://github.com/AlphaJack/honig/pull/1635))
+
+#### Runtime
+
+- **Breaking:** Rename the close codes after the IANA registry of RFC 6455 ([#1641](https://github.com/AlphaJack/honig/pull/1641))
+- **Breaking:** Rename Pending to BoxFuture ([#1629](https://github.com/AlphaJack/honig/pull/1629))
+- **Breaking:** Move HyperUpgrades to websocket::hyper::Handoff, as an upgraded connection is handed off ([#1625](https://github.com/AlphaJack/honig/pull/1625))
+- **Breaking:** Make five methods that only the runtime calls crate-private ([#1652](https://github.com/AlphaJack/honig/pull/1652))
+- **Breaking:** Remove Items::produce_events and SetCookie::is_hidden, and make Refreshing::new crate-private ([#1654](https://github.com/AlphaJack/honig/pull/1654))
+- **Breaking:** Rename ItemSink to Sender ([#1633](https://github.com/AlphaJack/honig/pull/1633))
+- **Breaking:** Rename Rejection::ForeignOrigin to CrossOrigin ([#1632](https://github.com/AlphaJack/honig/pull/1632))
+- **Breaking:** Rename Items::heartbeat to keep_alive ([#1630](https://github.com/AlphaJack/honig/pull/1630))
+
 ## [0.0.8](https://github.com/AlphaJack/honig/compare/v0.0.7...v0.0.8) - 2026-12-17
 
 ### Added
