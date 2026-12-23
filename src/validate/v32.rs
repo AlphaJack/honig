@@ -282,7 +282,8 @@ impl V<'_> {
         macro_rules! names {
             ($field:ident, $key:expr) => {
                 for (name, _) in c.$field.iter().flatten() {
-                    if !is_component_name(name) {
+                    // The 2.0 text has no rule for these names.
+                    if self.version != Version::V20 && !is_component_name(name) {
                         self.diags.error(
                             join(&join(base, $key.as_str()), name),
                             "component names may only use `A-Za-z0-9.-_`",

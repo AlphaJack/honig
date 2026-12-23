@@ -706,6 +706,28 @@ fn a_reference_into_a_path_resolves_as_written() {
     }
 }
 
+/// A 2.0 component may have any name: a schema, a shared parameter and a security scheme of such a name generate. A
+/// `$ref` that percent-encodes the name refers to the same type.
+#[test]
+fn a_component_of_swagger_2_may_have_any_name() {
+    let page = |name: &str| json!({"$ref": format!("#/definitions/{name}")});
+    let d = json!({"swagger": "2.0", "info": {"title": "t", "version": "1"},
+        "securityDefinitions": {"API Key": {"type": "apiKey", "in": "header", "name": "X-Key"}},
+        "security": [{"API Key": []}],
+        "parameters": {"filter[from]": {"name": "filter[from]", "in": "query", "type": "string"}},
+        "paths": {"/orders": {
+            "get": {"operationId": "listOrders", "parameters": [{"$ref": "#/parameters/filter[from]"}],
+                "responses": {"200": {"description": "ok", "schema": page("Page%5BOrder%20line%5D")}}},
+            "post": {"operationId": "addOrders",
+                "parameters": [{"name": "body", "in": "body", "required": true, "schema": page("Page[Order line]")}],
+                "responses": {"204": {"description": "ok"}}}}},
+        "definitions": {"Page[Order line]": {"type": "object", "properties": {"next": {"type": "string"}}}}});
+    let made = common::generate(&d, &[], &Options::default()).expect("generates");
+    let types = common::file(&made.files, "types.rs");
+    assert_eq!(types.matches("pub next: ").count(), 1, "one type for both references: {types}");
+    assert!(types.contains("pub struct PageOrderLine {"), "{types}");
+}
+
 /// A field whose object `default` Honig cannot check has none: that is a warning, not silence. An object that it checks
 /// and a literal stay quiet.
 #[test]

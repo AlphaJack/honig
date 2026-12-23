@@ -212,6 +212,11 @@ pub(crate) fn unescape_token(token: &str) -> String {
     token.replace("~1", "/").replace("~0", "~")
 }
 
+/// Returns the text of `pointer` with each token percent-decoded and escaped once: two texts of one pointer are equal.
+pub(crate) fn canonical(pointer: &str) -> String {
+    pointer.split('/').map(|t| escape_token(&unescape_token(&percent_decode(t)))).collect::<Vec<_>>().join("/")
+}
+
 /// Returns the key of the entry of `components.<section>` that the local reference `reference` refers to, unescaped.
 pub(crate) fn referred_component(reference: &str, section: Member) -> Option<String> {
     Pointer::from_escaped(reference.strip_prefix('#')?).component_key(section)

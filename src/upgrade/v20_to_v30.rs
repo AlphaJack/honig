@@ -730,7 +730,8 @@ fn copy_extensions(from: &Obj, to: &mut Obj) {
 }
 
 /// Rewrites every `$ref` to the 3.0 component locations. Works for local refs
-/// and for the fragment part of external refs (`other.yaml#/definitions/A`).
+/// and for the fragment part of external refs (`other.yaml#/definitions/A`). A name that 3.0 allows needs no
+/// percent-encoding. One of 2.0 can: each reference to it gets the same text, so it stays one component.
 fn rewrite_refs(v: &mut Value, src: &Obj) {
     json::each_object_mut(v, &Pointer::root(), "", &mut |o, _| {
         if let Some(Value::String(r)) = o.get_mut(Member::Ref.as_str()) {
@@ -741,6 +742,7 @@ fn rewrite_refs(v: &mut Value, src: &Obj) {
 
 fn rewrite_ref(r: &str, src: &Obj) -> String {
     let Some((file, frag)) = r.split_once('#') else { return r.to_owned() };
+    let frag = json::canonical(frag);
     let new_frag = if let Some(rest) = frag.strip_prefix("/definitions/") {
         format!("/components/schemas/{rest}")
     } else if let Some(rest) = frag.strip_prefix("/responses/") {
@@ -756,7 +758,7 @@ fn rewrite_ref(r: &str, src: &Obj) -> String {
                 == Some("body");
         if is_body { format!("/components/requestBodies/{rest}") } else { format!("/components/parameters/{rest}") }
     } else {
-        frag.to_owned()
+        frag
     };
     format!("{file}#{new_frag}")
 }
