@@ -5,7 +5,8 @@ use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::sync::OnceLock;
 
-use corvus_regex_ecma262::{MatchError, Regex};
+use corvus_regex_ecma262::MatchError;
+pub use corvus_regex_ecma262::{Error as RegexError, Regex};
 
 /// The pattern of one check site, with its text. It is compiled on first use. Lookups after that need no lock.
 #[derive(Debug)]
@@ -25,7 +26,7 @@ impl Pattern {
 /// Does `s` match `re`? A pattern that cannot compile matches nothing. Errors: why the match stopped before it had an
 /// answer.
 pub(crate) fn matches(re: &Pattern, s: &str) -> Result<bool, &'static str> {
-    is_match(re.re.get_or_init(|| compile(re.text)).as_ref(), s)
+    is_match(re.re.get_or_init(|| pattern_regex(re.text)).as_ref(), s)
 }
 
 /// Returns the text of `re`.
@@ -47,20 +48,30 @@ pub fn pattern_matches_dyn(pattern: &str, s: &str) -> Result<bool, &'static str>
         if let Some(re) = cache.get(pattern) {
             return is_match(re.as_ref(), s);
         }
-        is_match(cache.entry(pattern.to_owned()).or_insert_with(|| compile(pattern)).as_ref(), s)
+        is_match(cache.entry(pattern.to_owned()).or_insert_with(|| pattern_regex(pattern)).as_ref(), s)
     })
 }
 
-/// Returns whether `pattern` compiles as an ECMA-262 regular expression. JSON Schema patterns are ECMA-262 with
-/// Unicode semantics (`u`). Some only compile without them, such as `[\-\_]` with escapes that Unicode mode forbids.
-/// They are checked as plain ECMA-262. `generate` refuses any other pattern that only compiles that way, since it reads
-/// another way there.
-pub(crate) fn compiles(pattern: &str) -> bool {
-    compile(pattern).is_some()
+/// Compiles `pattern` in Unicode mode (`u`), as JSON Schema asks.
+///
+/// # Errors
+/// Why Unicode mode refuses it.
+pub fn unicode_regex(pattern: &str) -> Result<Regex, RegexError> {
+    Regex::new(pattern, "u")
 }
 
-fn compile(pattern: &str) -> Option<Regex> {
-    Regex::new(pattern, "u").or_else(|_| Regex::new(pattern, "")).ok()
+/// Compiles `pattern` without Unicode mode, a mode that ECMA-262 5.1 does not have.
+///
+/// # Errors
+/// Why it does not compile.
+pub fn plain_regex(pattern: &str) -> Result<Regex, RegexError> {
+    Regex::new(pattern, "")
+}
+
+/// Compiles `pattern` in Unicode mode, or else without it: OAS 2.0 and 3.0 ask for ECMA-262 5.1, which has no such mode.
+#[must_use]
+pub fn pattern_regex(pattern: &str) -> Option<Regex> {
+    unicode_regex(pattern).or_else(|_| plain_regex(pattern)).ok()
 }
 
 /// A pattern that does not compile matches nothing: a value that it should judge is never accepted unchecked.
@@ -245,8 +256,9 @@ mod tests {
     }
 
     #[test]
-    fn a_pattern_compiles_with_or_without_unicode() {
-        assert!(compiles("^[a-z]+$") && compiles(r"[\-\_]"));
-        assert!(!compiles("(a"));
+    fn a_regex_compiles_in_unicode_mode_only() {
+        let is_regex = |text| crate::checks::is_format(text, "regex");
+        assert!(is_regex("^[a-z]+$") && is_regex(r"[\-_]"));
+        assert!(!is_regex("(a") && !is_regex(r"[\-\_]") && !is_regex(r"\a"));
     }
 }

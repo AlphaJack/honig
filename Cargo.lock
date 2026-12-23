@@ -410,7 +410,6 @@ dependencies = [
  "bench-support",
  "cargo_metadata",
  "clap",
- "corvus-regex-ecma262",
  "honig",
  "indexmap",
  "mimalloc",

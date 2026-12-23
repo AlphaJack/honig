@@ -71,5 +71,9 @@ const BOUNDED: &[(&str, &[&str])] = &[
     ),
     ("a message that the generated code writes", &["record_unless"]),
     ("the base URL that the caller sets", &["at_base"]),
+    (
+        "a regular expression, which the engine refuses over its limit of size",
+        &["unicode_regex", "plain_regex", "pattern_regex"],
+    ),
     ("text of the description, written into the generated code", &["server_url", "template"]),
 ];

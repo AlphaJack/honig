@@ -2,6 +2,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use honig::__private::pattern_regex;
 use serde_json::Value;
 
 use super::super::{
@@ -10,8 +11,7 @@ use super::super::{
 };
 use super::Builder;
 use super::keywords::{
-    MAX_SCHEMA_DEPTH, annotation, both, dependent_names, property_examples, regex, struct_patterns, type_set,
-    union_keyword,
+    MAX_SCHEMA_DEPTH, annotation, both, dependent_names, property_examples, struct_patterns, type_set, union_keyword,
 };
 use super::kinds::{Kinds, kinds_apart};
 use crate::ir::names::{Name, reserved, shortest_first, unique, unique_sorted};
@@ -35,7 +35,7 @@ impl Builder<'_> {
                 // A declared name that a pattern matches meets that pattern's schema too.
                 let matched: Vec<&Value> = patterns
                     .iter()
-                    .filter(|(p, _)| regex(p).is_some_and(|re| re.is_match(wire) == Ok(true)))
+                    .filter(|(p, _)| pattern_regex(p).is_some_and(|re| re.is_match(wire) == Ok(true)))
                     .map(|(_, x)| x)
                     .collect();
                 let all_of: Vec<&Value> = std::iter::once(prop).chain(matched).collect();

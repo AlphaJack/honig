@@ -2,6 +2,7 @@
 
 use std::collections::BTreeSet;
 
+use honig::__private::pattern_regex;
 use serde_json::Value;
 
 use super::super::rewrite::conditional_union;
@@ -282,13 +283,7 @@ pub(super) fn struct_patterns(s: &Value) -> Option<&serde_json::Map<String, Valu
     let typed_extra =
         matches!(o.keyword(Keyword::AdditionalProperties), None | Some(Value::Bool(_) | Value::Object(_)));
     let patterns = o.keyword(Keyword::PatternProperties)?.as_object().filter(|p| !p.is_empty())?;
-    (typed_extra && patterns.keys().all(|p| regex(p).is_some())).then_some(patterns)
-}
-
-/// Returns `pattern` compiled as JSON Schema interprets it: ECMA-262 with Unicode semantics, or without them for a
-/// pattern that only compiles so, as the run-time check does.
-pub(super) fn regex(pattern: &str) -> Option<corvus_regex_ecma262::Regex> {
-    corvus_regex_ecma262::Regex::new(pattern, "u").or_else(|_| corvus_regex_ecma262::Regex::new(pattern, "")).ok()
+    (typed_extra && patterns.keys().all(|p| pattern_regex(p).is_some())).then_some(patterns)
 }
 
 /// Returns `patternProperties` of `s` when generated code checks it: on an object whose `additionalProperties` is

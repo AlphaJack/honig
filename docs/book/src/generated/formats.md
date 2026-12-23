@@ -22,7 +22,7 @@
 | `iri` | `api::IriStr` |  | An absolute RFC 3987 IRI |
 | `iri-reference` | `api::IriReferenceStr` |  | An RFC 3987 IRI or relative reference |
 | `json-pointer` | `api::JsonPointerStr` |  | An RFC 6901 JSON pointer |
-| `regex` | `api::RegexStr` |  | An ECMA-262 regular expression |
+| `regex` | `api::RegexStr` |  | An ECMA-262 regular expression in Unicode mode |
 | `relative-json-pointer` | `api::RelativeJsonPointerStr` |  | A relative JSON pointer |
 | `time` | `api::FullTime` |  | RFC 3339 `full-time` with an offset |
 | `time-local` | `api::TimeLocalStr` | `api::jiff::civil::Time` | A time without an offset |

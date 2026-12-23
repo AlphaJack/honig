@@ -120,9 +120,8 @@ pub(crate) fn is_format(value: &str, format: &str) -> bool {
         "json-pointer" => crate::json_pointer::is_json_pointer(value),
         "relative-json-pointer" => crate::json_pointer::is_relative_json_pointer(value),
         "uri-template" => crate::uri_template::is_uri_template(value),
-        // An ECMA-262 regular expression, as `pattern` compiles one.
         #[cfg(feature = "pattern")]
-        "regex" => crate::pattern::compiles(value),
+        "regex" => crate::pattern::unicode_regex(value).is_ok(),
         // An absolute URI (RFC 3986): one with a scheme.
         "uri" => crate::uri::is_reference(value, crate::uri::Chars::Uri, true),
         #[cfg(feature = "idn")]
