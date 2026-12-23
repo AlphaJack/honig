@@ -946,6 +946,84 @@ impl CardClientSettings {
         }
     }
 }
+#[derive(Debug, Clone, PartialEq)]
+pub struct Shipment {
+    pub parcel_shipment: Option<ParcelShipment>,
+    pub pallet_shipment: Option<PalletShipment>,
+}
+impl serde::Serialize for Shipment {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut out = serde_json::Map::new();
+        if let Some(x) = &self.parcel_shipment {
+            merge_branch(&mut out, x).map_err(serde::ser::Error::custom)?;
+        }
+        if let Some(x) = &self.pallet_shipment {
+            merge_branch(&mut out, x).map_err(serde::ser::Error::custom)?;
+        }
+        serde::Serialize::serialize(&out, s)
+    }
+}
+impl<'de> serde::Deserialize<'de> for Shipment {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = Content::members(d)?;
+        let out = Self {
+            parcel_shipment: v.branch::<ParcelShipment>(),
+            pallet_shipment: v.branch::<PalletShipment>(),
+        };
+        if out.parcel_shipment.is_none() && out.pallet_shipment.is_none() {
+            return Err(fail(Keyword::AnyOf, "matches no branch of `anyOf`"));
+        }
+        Ok(out)
+    }
+}
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
+    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct ParcelShipment {
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "not_null"
+        )]
+        pub size: Option<ParcelShipmentSize>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "not_null"
+        )]
+        pub lines: Option<Vec<ParcelShipmentLinesItem>>,
+    }
+}
+impl ParcelShipment {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self { size: None, lines: None }
+    }
+}
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
+    #[derive(Debug, Clone, PartialEq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct PalletShipment {
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "not_null"
+        )]
+        pub size: Option<PalletShipmentSize>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "not_null"
+        )]
+        pub lines: Option<Vec<PalletShipmentLinesItem>>,
+    }
+}
+impl PalletShipment {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self { size: None, lines: None }
+    }
+}
 /// Product
 ///
 /// A product
@@ -6894,6 +6972,90 @@ impl StockShelfKind {
 ::honig::const_impls!(StockShelfKind, VALUE);
 pub type ShelfStockValue = Units;
 pub type SettlementAmount = LedgerAmount;
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
+    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct ParcelShipmentSize {
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "not_null"
+        )]
+        pub weight: Option<i64>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "not_null"
+        )]
+        pub depth: Option<i64>,
+    }
+}
+impl ParcelShipmentSize {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self { weight: None, depth: None }
+    }
+}
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
+    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct ParcelShipmentLinesItem {
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "not_null"
+        )]
+        pub sku: Option<String>,
+    }
+}
+impl ParcelShipmentLinesItem {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self { sku: None }
+    }
+}
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
+    #[derive(Debug, Clone, PartialEq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct PalletShipmentSize {
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "not_null"
+        )]
+        pub height: Option<i64>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "not_null"
+        )]
+        pub depth: Option<f64>,
+    }
+}
+impl PalletShipmentSize {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self { height: None, depth: None }
+    }
+}
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
+    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct PalletShipmentLinesItem {
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "not_null"
+        )]
+        pub quantity: Option<i64>,
+    }
+}
+impl PalletShipmentLinesItem {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self { quantity: None }
+    }
+}
 pub type ProductId = CandleId;
 pub type ProductName = CandleName;
 pub type ProductKind = CandleKind;
@@ -15291,6 +15453,64 @@ pub mod builders {
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
+    pub struct ParcelShipment;
+    impl ParcelShipment {
+        pub fn size(
+            self,
+            value: impl Into<types::ParcelShipmentSize>,
+        ) -> super::optional::ParcelShipment {
+            Into::<super::optional::ParcelShipment>::into(self).size(value)
+        }
+        pub fn lines(
+            self,
+            value: impl Into<Vec<types::ParcelShipmentLinesItem>>,
+        ) -> super::optional::ParcelShipment {
+            Into::<super::optional::ParcelShipment>::into(self).lines(value)
+        }
+        #[must_use]
+        pub fn build(self) -> super::ParcelShipment {
+            Into::<super::optional::ParcelShipment>::into(self).build()
+        }
+    }
+    impl From<ParcelShipment> for super::optional::ParcelShipment {
+        fn from(_: ParcelShipment) -> Self {
+            Self(super::ParcelShipment {
+                size: None,
+                lines: None,
+            })
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct PalletShipment;
+    impl PalletShipment {
+        pub fn size(
+            self,
+            value: impl Into<types::PalletShipmentSize>,
+        ) -> super::optional::PalletShipment {
+            Into::<super::optional::PalletShipment>::into(self).size(value)
+        }
+        pub fn lines(
+            self,
+            value: impl Into<Vec<types::PalletShipmentLinesItem>>,
+        ) -> super::optional::PalletShipment {
+            Into::<super::optional::PalletShipment>::into(self).lines(value)
+        }
+        #[must_use]
+        pub fn build(self) -> super::PalletShipment {
+            Into::<super::optional::PalletShipment>::into(self).build()
+        }
+    }
+    impl From<PalletShipment> for super::optional::PalletShipment {
+        fn from(_: PalletShipment) -> Self {
+            Self(super::PalletShipment {
+                size: None,
+                lines: None,
+            })
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
     pub struct Product<
         Id: TryInto<types::ProductId, Error: std::fmt::Display>,
         Name: TryInto<types::ProductName, Error: std::fmt::Display>,
@@ -17968,6 +18188,108 @@ pub mod builders {
         fn from(_: ShippingLabelsItem) -> Self {
             Self(super::ShippingLabelsItem {
                 width: None,
+            })
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct ParcelShipmentSize;
+    impl ParcelShipmentSize {
+        pub fn weight(
+            self,
+            value: impl Into<i64>,
+        ) -> super::optional::ParcelShipmentSize {
+            Into::<super::optional::ParcelShipmentSize>::into(self).weight(value)
+        }
+        pub fn depth(
+            self,
+            value: impl Into<i64>,
+        ) -> super::optional::ParcelShipmentSize {
+            Into::<super::optional::ParcelShipmentSize>::into(self).depth(value)
+        }
+        #[must_use]
+        pub fn build(self) -> super::ParcelShipmentSize {
+            Into::<super::optional::ParcelShipmentSize>::into(self).build()
+        }
+    }
+    impl From<ParcelShipmentSize> for super::optional::ParcelShipmentSize {
+        fn from(_: ParcelShipmentSize) -> Self {
+            Self(super::ParcelShipmentSize {
+                weight: None,
+                depth: None,
+            })
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct ParcelShipmentLinesItem;
+    impl ParcelShipmentLinesItem {
+        pub fn sku(
+            self,
+            value: impl Into<String>,
+        ) -> super::optional::ParcelShipmentLinesItem {
+            Into::<super::optional::ParcelShipmentLinesItem>::into(self).sku(value)
+        }
+        #[must_use]
+        pub fn build(self) -> super::ParcelShipmentLinesItem {
+            Into::<super::optional::ParcelShipmentLinesItem>::into(self).build()
+        }
+    }
+    impl From<ParcelShipmentLinesItem> for super::optional::ParcelShipmentLinesItem {
+        fn from(_: ParcelShipmentLinesItem) -> Self {
+            Self(super::ParcelShipmentLinesItem {
+                sku: None,
+            })
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct PalletShipmentSize;
+    impl PalletShipmentSize {
+        pub fn height(
+            self,
+            value: impl Into<i64>,
+        ) -> super::optional::PalletShipmentSize {
+            Into::<super::optional::PalletShipmentSize>::into(self).height(value)
+        }
+        pub fn depth(
+            self,
+            value: impl Into<f64>,
+        ) -> super::optional::PalletShipmentSize {
+            Into::<super::optional::PalletShipmentSize>::into(self).depth(value)
+        }
+        #[must_use]
+        pub fn build(self) -> super::PalletShipmentSize {
+            Into::<super::optional::PalletShipmentSize>::into(self).build()
+        }
+    }
+    impl From<PalletShipmentSize> for super::optional::PalletShipmentSize {
+        fn from(_: PalletShipmentSize) -> Self {
+            Self(super::PalletShipmentSize {
+                height: None,
+                depth: None,
+            })
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct PalletShipmentLinesItem;
+    impl PalletShipmentLinesItem {
+        pub fn quantity(
+            self,
+            value: impl Into<i64>,
+        ) -> super::optional::PalletShipmentLinesItem {
+            Into::<super::optional::PalletShipmentLinesItem>::into(self).quantity(value)
+        }
+        #[must_use]
+        pub fn build(self) -> super::PalletShipmentLinesItem {
+            Into::<super::optional::PalletShipmentLinesItem>::into(self).build()
+        }
+    }
+    impl From<PalletShipmentLinesItem> for super::optional::PalletShipmentLinesItem {
+        fn from(_: PalletShipmentLinesItem) -> Self {
+            Self(super::PalletShipmentLinesItem {
+                quantity: None,
             })
         }
     }
@@ -21332,6 +21654,46 @@ pub mod optional {
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
+    pub struct ParcelShipment(pub(super) super::ParcelShipment);
+    impl ParcelShipment {
+        pub fn size(mut self, value: impl Into<types::ParcelShipmentSize>) -> Self {
+            self.0.size = Some(value.into());
+            self
+        }
+        pub fn lines(
+            mut self,
+            value: impl Into<Vec<types::ParcelShipmentLinesItem>>,
+        ) -> Self {
+            self.0.lines = Some(value.into());
+            self
+        }
+        #[must_use]
+        pub fn build(self) -> super::ParcelShipment {
+            self.0
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct PalletShipment(pub(super) super::PalletShipment);
+    impl PalletShipment {
+        pub fn size(mut self, value: impl Into<types::PalletShipmentSize>) -> Self {
+            self.0.size = Some(value.into());
+            self
+        }
+        pub fn lines(
+            mut self,
+            value: impl Into<Vec<types::PalletShipmentLinesItem>>,
+        ) -> Self {
+            self.0.lines = Some(value.into());
+            self
+        }
+        #[must_use]
+        pub fn build(self) -> super::PalletShipment {
+            self.0
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
     pub struct Product(pub(super) Builder<super::ProductProperties>);
     impl Product {
         pub fn nickname(
@@ -22539,6 +22901,66 @@ pub mod optional {
         }
         #[must_use]
         pub fn build(self) -> super::ShippingLabelsItem {
+            self.0
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct ParcelShipmentSize(pub(super) super::ParcelShipmentSize);
+    impl ParcelShipmentSize {
+        pub fn weight(mut self, value: impl Into<i64>) -> Self {
+            self.0.weight = Some(value.into());
+            self
+        }
+        pub fn depth(mut self, value: impl Into<i64>) -> Self {
+            self.0.depth = Some(value.into());
+            self
+        }
+        #[must_use]
+        pub fn build(self) -> super::ParcelShipmentSize {
+            self.0
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct ParcelShipmentLinesItem(pub(super) super::ParcelShipmentLinesItem);
+    impl ParcelShipmentLinesItem {
+        pub fn sku(mut self, value: impl Into<String>) -> Self {
+            self.0.sku = Some(value.into());
+            self
+        }
+        #[must_use]
+        pub fn build(self) -> super::ParcelShipmentLinesItem {
+            self.0
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct PalletShipmentSize(pub(super) super::PalletShipmentSize);
+    impl PalletShipmentSize {
+        pub fn height(mut self, value: impl Into<i64>) -> Self {
+            self.0.height = Some(value.into());
+            self
+        }
+        pub fn depth(mut self, value: impl Into<f64>) -> Self {
+            self.0.depth = Some(value.into());
+            self
+        }
+        #[must_use]
+        pub fn build(self) -> super::PalletShipmentSize {
+            self.0
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct PalletShipmentLinesItem(pub(super) super::PalletShipmentLinesItem);
+    impl PalletShipmentLinesItem {
+        pub fn quantity(mut self, value: impl Into<i64>) -> Self {
+            self.0.quantity = Some(value.into());
+            self
+        }
+        #[must_use]
+        pub fn build(self) -> super::PalletShipmentLinesItem {
             self.0
         }
     }

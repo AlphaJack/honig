@@ -1250,6 +1250,18 @@ fn an_any_of_of_overlapping_objects_keeps_every_branch() {
     assert!(serde_json::from_value::<types::CardOptions>(json!(3)).is_err(), "no branch");
 }
 
+/// An object that two branches of an `anyOf` declare with other members encodes with the members of both, alone and in a
+/// list. Two values of one member still differ.
+#[test]
+fn an_any_of_merges_an_object_that_its_branches_share() {
+    let sent = json!({"size": {"weight": 4, "height": 9, "depth": 2}, "lines": [{"sku": "ACA-1", "quantity": 3}]});
+    let mut shipment: types::Shipment = serde_json::from_value(sent.clone()).unwrap();
+    assert_eq!(serde_json::to_value(&shipment).unwrap(), sent);
+    let pallet = shipment.pallet_shipment.as_mut().unwrap();
+    pallet.size.as_mut().unwrap().depth = Some(2.5);
+    assert!(serde_json::to_value(&shipment).is_err(), "two branches give depth different values");
+}
+
 /// A response link fills the linked operation's parameters from a response pointer, a request parameter and a
 /// constant. A pointer to nothing stays `None`.
 #[test]
