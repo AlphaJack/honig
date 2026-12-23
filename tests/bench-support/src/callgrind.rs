@@ -10,7 +10,8 @@
 //! apart in that one run: callgrind writes a count each time a phase ends. The steepest step between two sizes counts.
 //! So fixed costs at the small sizes cannot hide growth at the large ones. Needs `valgrind` on the path (Linux).
 //!
-//! With `--judge-change` a path also fails when its largest size costs over 3% more than what `main` counted.
+//! With `--judge-change` a path also fails when its largest size costs over 3% more than what `main` counted. `main`
+//! also keeps the cost of each function there, so a row that fails prints the functions that rose most.
 
 use std::hash::{BuildHasher, RandomState};
 use std::process::{Command, ExitCode};
@@ -163,6 +164,7 @@ fn check(bench: &str, targets: &[&Target], sizes: &[usize], program: &str, judge
     let runs = counted(&targets, sizes, program);
     let table = Table::new(&columns);
     let mut functions = vec![];
+    let mut risen = vec![];
     for (target, runs) in targets.iter().zip(&runs) {
         functions.extend(steep_functions(target, sizes, runs).into_iter().map(|s| (target.name, s)));
         let growths = match growth(target, sizes, runs) {
@@ -174,18 +176,36 @@ fn check(bench: &str, targets: &[&Target], sizes: &[usize], program: &str, judge
             }
         };
         let names: Vec<&str> = if target.phases.is_empty() { vec![""] } else { target.phases.to_vec() };
-        for (phase, growth) in names.iter().zip(growths) {
+        let largest = runs.last().and_then(|run| run.as_ref()?.as_ref().ok());
+        for (i, (phase, growth)) in names.iter().zip(growths).enumerate() {
             let (row, over) = phase_row((target.name, phase), phased, growth, &mut results, judge_change);
             table.row(&row);
             failed |= over;
+            let Some(report) = largest.and_then(|reports| reports.get(i)) else { continue };
+            let key = |function: &str| format!("{} {function}", phase_key(target.name, phase));
+            if over {
+                risen.push((
+                    phase_key(target.name, phase),
+                    functions::risen(report, |function| results.main(&key(function))),
+                ));
+            }
+            for (function, count) in functions::kept(report) {
+                results.record(&key(function), count);
+            }
         }
     }
     results.save();
     print_functions(&targets, &functions);
+    print_risen(&risen);
     if failed || !functions.is_empty() {
         return ExitCode::FAILURE;
     }
     ExitCode::SUCCESS
+}
+
+/// The key of a phase in [`Results`].
+fn phase_key(name: &str, phase: &str) -> String {
+    if phase.is_empty() { name.to_owned() } else { format!("{name}/{phase}") }
 }
 
 /// The row of one phase of a path, and whether it fails: it grew faster than [`MAX_EXPONENT`] or, with `judge_change`,
@@ -198,7 +218,7 @@ fn phase_row(
     results: &mut Results,
     judge_change: bool,
 ) -> (Vec<String>, bool) {
-    let key = if phase.is_empty() { name.to_owned() } else { format!("{name}/{phase}") };
+    let key = phase_key(name, phase);
     let millions = growth.last / MILLION;
     let main = results.main(&key);
     let costlier = judge_change && main.is_some_and(|m| millions > m * (1.0 + MAX_CHANGE / 100.0));
@@ -246,6 +266,36 @@ fn steep_functions(target: &Target, sizes: &[usize], runs: &[Counts]) -> Vec<fun
 /// The longest function name a row shows: a generic Rust path can run to hundreds of characters.
 const FUNCTION_WIDTH: usize = 90;
 
+/// Returns the start of a function name, at most [`FUNCTION_WIDTH`] characters.
+fn cut(function: &str) -> String {
+    function.chars().take(FUNCTION_WIDTH).collect()
+}
+
+/// Prints the functions that rose most against `main` in each row that failed.
+fn print_risen(rows: &[(String, Vec<functions::Risen>)]) {
+    let all = || rows.iter().flat_map(|(key, risen)| risen.iter().map(move |f| (key, f)));
+    if all().next().is_none() {
+        return;
+    }
+    println!();
+    let table = Table::new(&[
+        Column::left("bench", all().map(|(key, _)| key.len()).max().unwrap_or_default()),
+        Column::left("risen function", all().map(|(_, f)| cut(&f.function).chars().count()).max().unwrap_or_default()),
+        Column::right("head_Minstr", "99999.99"),
+        Column::right("main_Minstr", "99999.99"),
+        Column::right("change_%", "+999.9"),
+    ]);
+    for (key, f) in all() {
+        table.row(&[
+            key.clone(),
+            cut(&f.function),
+            format!("{:.2}", f.now / MILLION),
+            results::shown(f.main.map(|m| m / MILLION), 2),
+            results::change(f.now, f.main),
+        ]);
+    }
+}
+
 /// Prints the functions whose own cost grew faster than the limit, if any: their bench, their phase when the bench has
 /// phases, their name, growth and share of their phase at the largest size.
 fn print_functions(targets: &[&Target], steep: &[(&str, functions::Steep)]) {
@@ -256,7 +306,6 @@ fn print_functions(targets: &[&Target], steep: &[(&str, functions::Steep)]) {
         targets.iter().find(|t| t.name == name).and_then(|t| t.phases.get(i)).copied().unwrap_or("")
     };
     let phased = steep.iter().any(|(n, s)| !phase_name(n, s.phase).is_empty());
-    let cut = |f: &str| f.chars().take(FUNCTION_WIDTH).collect::<String>();
     println!();
     let mut columns = vec![Column::left("bench", steep.iter().map(|(n, _)| n.len()).max().unwrap_or_default())];
     if phased {

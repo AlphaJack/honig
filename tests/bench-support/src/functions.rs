@@ -120,6 +120,40 @@ pub(crate) fn steep(bytes: &[f64], reports: &[Vec<Report>], limit: f64) -> Vec<S
     out
 }
 
+/// The smallest share of its phase that a function must have for `main` to keep its cost.
+const KEPT: f64 = 0.0005;
+/// How many functions [`risen`] returns at most.
+const MOST: usize = 5;
+
+/// A function that costs more than on `main`: its name, its cost now and its cost there, `None` when `main` kept none.
+#[derive(Debug, PartialEq)]
+pub(crate) struct Risen {
+    pub function: String,
+    pub now: f64,
+    pub main: Option<f64>,
+}
+
+/// The functions of `report` whose cost `main` keeps, each with its instructions.
+pub(crate) fn kept(report: &Report) -> impl Iterator<Item = (&str, f64)> {
+    let floor = to_f64(report.total) * KEPT;
+    report.functions.iter().map(|(name, &count)| (name.as_str(), to_f64(count))).filter(move |(_, c)| *c >= floor)
+}
+
+/// The functions whose own cost rose most against `main`, the largest rise first. It judges every crate: the cause of a
+/// rise can be a copy in libc. None when `main` kept no function of this phase.
+pub(crate) fn risen(report: &Report, main: impl Fn(&str) -> Option<f64>) -> Vec<Risen> {
+    let mut all: Vec<Risen> =
+        kept(report).map(|(name, now)| Risen { function: name.to_owned(), now, main: main(name) }).collect();
+    if all.iter().all(|f| f.main.is_none()) {
+        return vec![];
+    }
+    let rise = |f: &Risen| f.now - f.main.unwrap_or(0.0);
+    all.retain(|f| rise(f) > 0.0);
+    all.sort_by(|a, b| rise(b).total_cmp(&rise(a)));
+    all.truncate(MOST);
+    all
+}
+
 /// A count as a float: the counts here are far below 2^52.
 #[expect(clippy::cast_precision_loss, reason = "counts here are far below 2^52, where f64 is exact")]
 pub fn to_f64(count: u64) -> f64 {
@@ -168,6 +202,23 @@ mod tests {
         };
         let found: Vec<String> = steep(&[16.0, 64.0], &[at(16), at(64)], 1.3).into_iter().map(|s| s.function).collect();
         assert_eq!(found, ["<honig::Content as serde::Deserialize>::deserialize"]);
+    }
+
+    /// The functions that cost more than on `main` come with the largest rise first. One that `main` did not keep counts
+    /// as new. Without any count of `main` there is nothing to compare.
+    #[test]
+    fn the_functions_that_rose_most_come_first() {
+        let functions = [("same", 500), ("less", 100), ("copy", 390), ("new", 200), ("tiny", 0)];
+        let report = Report { total: 1190, functions: functions.map(|(f, c)| (f.to_owned(), c)).into() };
+        let main = BTreeMap::from([("same", 500.0), ("less", 150.0), ("copy", 300.0)]);
+        let found = risen(&report, |f| main.get(f).copied());
+        let expected = [("new", 200.0, None), ("copy", 390.0, Some(300.0))].map(|(f, now, main)| Risen {
+            function: f.to_owned(),
+            now,
+            main,
+        });
+        assert_eq!(found, expected);
+        assert_eq!(risen(&report, |_| None), []);
     }
 
     /// A function below the floor of its phase is not judged: it is too small to grow for a reason.
