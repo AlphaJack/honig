@@ -16,7 +16,7 @@ A description's `default` is already a checked value in the field that starts at
 - `format: byte`: `minLength`, `maxLength` and `pattern` apply to the base64 text.
 - A `format` with its own type, such as `uuid` or `date-time`: the same three keywords apply to the text that the value encodes to.
 - `x-rust-type`: a constraint applies to the JSON value before [your type](types-custom.md) parses it.
-- `pattern` is an ECMA-262 regular expression, interpreted in Unicode mode as JSON Schema asks. A pattern that Unicode mode refuses, such as `\_`, `\p{Print}`, `{1-20}` or `\A`, fails generation in OAS 3.1 and later. OAS 2.0 and 3.0 ask for ECMA-262 5.1, which has no Unicode mode: there it is checked without, with a warning when it means something else in Unicode mode.
+- `pattern` is an ECMA-262 regular expression in Unicode mode, as JSON Schema asks. This holds for every version of OpenAPI and for AsyncAPI. A pattern that this mode refuses, such as `\_`, `\:`, `\p{Print}`, `{1-20}` or `\A`, fails generation.
 
 ## Whole schemas
 

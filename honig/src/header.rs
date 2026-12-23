@@ -38,9 +38,21 @@ pub fn header_text(bytes: &[u8]) -> Cow<'_, str> {
     }
 }
 
+/// The last character of ASCII. Its bits are those that an ASCII character can have.
+const LAST_ASCII: u8 = b'\x7F';
+
 /// Returns ISO-8859-1: each byte is the code point of the same value (RFC 9110 section 5.5 `obs-text`).
 pub(crate) fn latin1(bytes: &[u8]) -> String {
-    bytes.iter().map(|&b| char::from(b)).collect()
+    let mut text = String::with_capacity(bytes.len() * 2);
+    for &b in bytes {
+        // The branches tell the compiler how long the character is. Without them `push` works it out for each byte in
+        // some builds and not in others.
+        match b {
+            ..=LAST_ASCII => text.push(char::from(b & LAST_ASCII)),
+            _ => text.push(char::from(b)),
+        }
+    }
+    text
 }
 
 #[cfg(test)]
