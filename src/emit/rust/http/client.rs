@@ -53,8 +53,7 @@ pub(crate) fn client(api: &Api, space: &Space<'_>, opts: &crate::emit::Options) 
     let webhook_client = webhook_client(space, api, &sec);
     let client_debug = debug_without_credentials("Client", true);
     let limit_setters = limit_setters();
-    let header = binary
-        .then(|| quote!(#![allow(dead_code, reason = "a binary calls part of the client: its setters may go unused")]));
+    let header = binary.then(|| quote!(#![allow(dead_code, reason = "the binary may leave client setters unused")]));
     // A client of a description without path operations sends nothing: it has no credentials to set.
     let (credentials, no_credentials, setters, credentials_type) = if keeps_credentials(api) {
         (

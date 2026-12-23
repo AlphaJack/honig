@@ -332,7 +332,7 @@ pub(crate) fn tests(api: &Api, space: &Space<'_>) -> Option<TokenStream> {
         }
     });
     Some(quote! {
-        #![allow(unused_imports, reason = "which of them the examples need depends on the description")]
+        #![allow(unused_imports, reason = "the description decides which imports are used")]
         use super::types;
 
         #value_fn

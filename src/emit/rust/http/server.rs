@@ -192,7 +192,10 @@ pub(crate) fn server(
     opts: &crate::emit::Options,
 ) -> TokenStream {
     let allow_unimplemented = opts.server.is_some_and(|s| s.allow_unimplemented);
-    let header = opts.rust.binary.then(|| quote!(#![allow(dead_code, reason = "a binary serves part of the API: its webhooks and callbacks may go unused")]));
+    let header = opts
+        .rust
+        .binary
+        .then(|| quote!(#![allow(dead_code, reason = "the binary may leave webhooks and callbacks unused")]));
     // rustc 1.97 and later report what an `Operations` impl reaches as dead when the impl, `Api` and the response
     // types are all allowed dead code. An impl itself is never reported, so the warning hides nothing.
     let live = opts.rust.binary.then(|| quote!(#[warn(dead_code)]));

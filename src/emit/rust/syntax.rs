@@ -379,11 +379,13 @@ pub(crate) fn mentions(t: &Ty) -> (bool, bool) {
 /// More arguments than this and clippy warns (`too_many_arguments`): a generated function says why it needs them.
 const MAX_ARGUMENTS: usize = 7;
 
-/// Returns the `allow` of a function that accepts `count` arguments, past what clippy allows, with `reason`. It goes
+/// Returns the `allow` of a function that accepts `count` arguments, past what clippy allows. It goes
 /// inside the body: `clippy::allow_attributes` leaves an inner `#![allow]` alone, and an `#[expect]` would fail a crate
 /// that raises `too-many-arguments-threshold`.
-pub(crate) fn many_arguments(count: usize, reason: &str) -> Option<TokenStream> {
-    (count > MAX_ARGUMENTS).then(|| quote!(#![allow(clippy::too_many_arguments, reason = #reason)]))
+pub(crate) fn many_arguments(count: usize) -> Option<TokenStream> {
+    (count > MAX_ARGUMENTS).then(
+        || quote!(#![allow(clippy::too_many_arguments, reason = "the description decides the number of arguments")]),
+    )
 }
 
 /// Does the type contain a float (and so cannot derive `Eq`)?
@@ -429,25 +431,27 @@ pub(crate) fn json_tokens(v: &serde_json::Value) -> TokenStream {
     }
 }
 
-/// Returns the inner lint attributes that every generated file starts with. `deprecated` only when `api` deprecates
-/// something. Such items warn where you use them and not inside generated code. `too_many_lines` is the
-/// one pedantic lint that the description decides. It depends on how many fields and operations a function walks.
-/// `missing_errors_doc` because no generated doc is the generator's own. `derive_partial_eq_without_eq` only when the
-/// description refers to a type of yours (`x-rust-type`). `empty_enums` only when it has an object without properties
-/// that refuses unknown ones: serde derives an empty enum of its fields. `enum_variant_names` only when an enum's
-/// variants share a word, as values that share a prefix do. Clippy checks it in a crate that does not export them.
+/// Returns the inner lint attributes that every generated module starts with: one `allow` per cause.
+///
+/// Each `reason` starts with its cause, `the description` or `the binary`. It applies to every lint of its `allow`.
+/// Four lints depend on the description. `deprecated`: it deprecates something. Such items warn where you use them and
+/// not inside generated code. `derive_partial_eq_without_eq`: it refers to a type of yours (`x-rust-type`).
+/// `empty_enums`: it has an object without properties that refuses unknown ones, and serde derives an empty enum of its
+/// fields. `enum_variant_names`: an enum's variants share a word, as values that share a prefix do. Clippy checks it in
+/// a crate that does not export them.
 pub(crate) fn file_allow(
     api: &crate::ir::Api,
     own_types: bool,
     fieldless_closed: bool,
     repeated_words: bool,
 ) -> TokenStream {
-    let deprecated = has_deprecated(api).then(|| quote!(deprecated,));
+    let deprecated = has_deprecated(api)
+        .then(|| quote!(#![allow(deprecated, reason = "the description deprecates some of its items")]));
     let own_types = own_types.then(|| {
         quote! {
             #![allow(
                 clippy::derive_partial_eq_without_eq,
-                reason = "a type of yours (`x-rust-type`) may not implement `Eq`, so a type that contains one derives no `Eq`"
+                reason = "the description may refer to types without `Eq`"
             )]
         }
     });
@@ -455,65 +459,55 @@ pub(crate) fn file_allow(
         quote! {
             #![allow(
                 clippy::empty_enums,
-                reason = "serde decodes an object without properties that refuses unknown ones through an empty enum"
+                reason = "the description has an object without properties"
             )]
         }
     });
-    let repeated_words = repeated_words.then(|| {
-        quote! {
-            #![allow(
-                clippy::enum_variant_names,
-                reason = "variants spell the description's values, which may share a word"
-            )]
-        }
-    });
+    let repeated_words = repeated_words.then(|| quote!(clippy::enum_variant_names,));
     quote! {
-        #own_types
-        #fieldless_closed
-        #repeated_words
-        #![allow(
-            #deprecated
-            missing_docs,
-            reason = "generated from the OpenAPI description, which may leave items undescribed or deprecate them"
-        )]
-        #![allow(clippy::result_large_err, reason = "`ErrorResponse` is as large as the description's error bodies")]
-        #![allow(clippy::too_many_lines, reason = "as long as the description's schemas and operations")]
-        #![allow(
-            clippy::missing_errors_doc,
-            clippy::missing_panics_doc,
-            reason = "generated docs contain only the description's own prose"
-        )]
+        #![allow(missing_docs, reason = "the description may leave items undescribed")]
+        #deprecated
         #![allow(
             clippy::doc_link_with_quotes,
             clippy::doc_markdown,
-            reason = "generated docs are the description's own prose, whose words are not Rust code"
+            clippy::missing_errors_doc,
+            clippy::missing_panics_doc,
+            reason = "the description decides the prose of the docs"
         )]
         #![allow(
             clippy::disallowed_names,
+            #repeated_words
             clippy::iter_not_returning_iterator,
             clippy::many_single_char_names,
             clippy::module_inception,
             clippy::should_implement_trait,
             clippy::similar_names,
-            clippy::struct_excessive_bools,
             clippy::struct_field_names,
-            clippy::type_complexity,
             clippy::wrong_self_convention,
-            reason = "the description decides its flags, its property and operation names and how deep its maps and lists nest"
+            reason = "the description decides the names of items"
+        )]
+        #![allow(
+            clippy::result_large_err,
+            clippy::struct_excessive_bools,
+            clippy::type_complexity,
+            reason = "the description decides the shape of types"
+        )]
+        #![allow(
+            clippy::too_many_lines,
+            reason = "the description decides the length of functions"
         )]
         #![allow(
             clippy::missing_const_for_fn,
+            clippy::needless_pass_by_value,
             clippy::unnecessary_wraps,
-            reason = "a function has one shape for every description, also in a private module"
+            reason = "the description decides what a function does"
         )]
         #![allow(
             clippy::zero_sized_map_values,
-            reason = "a map whose values have only read-only properties sends `{}` for each key in a request"
+            reason = "the description may leave map values empty"
         )]
-        #![allow(
-            clippy::needless_pass_by_value,
-            reason = "`from_request` takes a request by value even when the description gives it only `Copy` values to move"
-        )]
+        #own_types
+        #fieldless_closed
     }
 }
 

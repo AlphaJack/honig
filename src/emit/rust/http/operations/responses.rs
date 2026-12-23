@@ -308,10 +308,9 @@ fn constructors(space: &Space<'_>, op: &Operation, bx: &Boxing) -> Vec<TokenStre
                 let headers = r.headers.iter().map(|h| snake_ident(&h.name));
                 quote!(Self::#v { #status #body #(#headers,)* })
             };
-            let many = crate::emit::rust::syntax::many_arguments(args.len(), "one argument per value of the response");
-            let deprecated = (r.headers.iter().any(|h| h.deprecated)).then(
-                || quote!(#![allow(deprecated, reason = "a deprecated header is still a field of the response")]),
-            );
+            let many = crate::emit::rust::syntax::many_arguments(args.len());
+            let deprecated = (r.headers.iter().any(|h| h.deprecated))
+                .then(|| quote!(#![allow(deprecated, reason = "the description deprecates a response header")]));
             let constness = (!bx.resp[i]).then(|| quote!(const));
             quote! {
                 #[must_use]

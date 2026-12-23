@@ -53,7 +53,7 @@ pub(super) fn struct_new(
     });
     let extra_init = extra_inits(s, extra);
     let count = s.fields.iter().filter(|f| arg(f)).count();
-    let many = crate::emit::rust::syntax::many_arguments(count, "one argument per required property");
+    let many = crate::emit::rust::syntax::many_arguments(count);
     // `Into::into` is no `const fn`.
     let converts = s.fields.iter().any(|f| arg(f) && crate::emit::rust::syntax::converts(space, &f.ty));
     let constness = (!converts
