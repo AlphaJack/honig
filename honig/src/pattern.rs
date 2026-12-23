@@ -26,7 +26,7 @@ impl Pattern {
 /// Does `s` match `re`? A pattern that cannot compile matches nothing. Errors: why the match stopped before it had an
 /// answer.
 pub(crate) fn matches(re: &Pattern, s: &str) -> Result<bool, &'static str> {
-    is_match(re.re.get_or_init(|| pattern_regex(re.text)).as_ref(), s)
+    is_match(re.re.get_or_init(|| unicode_regex(re.text).ok()).as_ref(), s)
 }
 
 /// Returns the text of `re`.
@@ -48,7 +48,7 @@ pub fn pattern_matches_dyn(pattern: &str, s: &str) -> Result<bool, &'static str>
         if let Some(re) = cache.get(pattern) {
             return is_match(re.as_ref(), s);
         }
-        is_match(cache.entry(pattern.to_owned()).or_insert_with(|| pattern_regex(pattern)).as_ref(), s)
+        is_match(cache.entry(pattern.to_owned()).or_insert_with(|| unicode_regex(pattern).ok()).as_ref(), s)
     })
 }
 
@@ -60,18 +60,12 @@ pub fn unicode_regex(pattern: &str) -> Result<Regex, RegexError> {
     Regex::new(pattern, "u")
 }
 
-/// Compiles `pattern` without Unicode mode, a mode that ECMA-262 5.1 does not have.
+/// Compiles `pattern` without Unicode mode.
 ///
 /// # Errors
 /// Why it does not compile.
 pub fn plain_regex(pattern: &str) -> Result<Regex, RegexError> {
     Regex::new(pattern, "")
-}
-
-/// Compiles `pattern` in Unicode mode, or else without it: OAS 2.0 and 3.0 ask for ECMA-262 5.1, which has no such mode.
-#[must_use]
-pub fn pattern_regex(pattern: &str) -> Option<Regex> {
-    unicode_regex(pattern).or_else(|_| plain_regex(pattern)).ok()
 }
 
 /// A pattern that does not compile matches nothing: a value that it should judge is never accepted unchecked.
@@ -213,15 +207,14 @@ mod tests {
     fn a_pattern_matches_anywhere_and_one_that_does_not_compile_matches_nothing() {
         static RE: Pattern = Pattern::new("^[a-z]+$");
         assert_eq!((matches(&RE, "abc"), matches(&RE, "ABC")), (Ok(true), Ok(false)));
-        assert_eq!(pattern_matches_dyn(r"[\-\_]", "_"), Ok(true), "plain ECMA-262 when Unicode mode refuses it");
+        assert_eq!(pattern_matches_dyn(r"[\-\_]", "_"), Ok(false));
         assert_eq!(pattern_matches_dyn("(", "anything"), Ok(false));
     }
 
     #[test]
-    fn a_pattern_without_unicode_mode_counts_utf16_units() {
-        // `\:` compiles only without Unicode mode, where `.` is one UTF-16 unit and an emoji is two.
-        assert_eq!(pattern_matches_dyn(r"^a.b$|\:", "a😀b"), Ok(false));
-        assert_eq!(pattern_matches_dyn(r"^a..b$|\:", "a😀b"), Ok(true));
+    fn a_dot_matches_a_character_and_not_a_utf16_unit() {
+        assert_eq!(pattern_matches_dyn("^a.b$", "a😀b"), Ok(true));
+        assert_eq!(pattern_matches_dyn("^a..b$", "a😀b"), Ok(false));
     }
 
     /// Takes seconds without a limit: a backreference has no memo points.

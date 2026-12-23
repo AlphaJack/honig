@@ -285,10 +285,10 @@ fn each_entry_all(obj: &mut Obj, key: &str, base: &Pointer, f: &mut dyn FnMut(&m
     }
 }
 
-/// Runs `rule` on every schema of `root`. It pushes the pointer and the finding for what is wrong with a schema.
-pub(crate) fn findings<T>(root: &Value, rule: fn(&Obj, &Pointer, &mut Vec<(Pointer, T)>)) -> Vec<(Pointer, T)> {
-    struct Each<T>(fn(&Obj, &Pointer, &mut Vec<(Pointer, T)>), Vec<(Pointer, T)>);
-    impl<T> Visit for Each<T> {
+/// Runs `rule` on every schema of `root`. It pushes the pointer and the message for what is wrong with a schema.
+pub(crate) fn findings(root: &Value, rule: fn(&Obj, &Pointer, &mut Vec<(Pointer, String)>)) -> Vec<(Pointer, String)> {
+    struct Each(fn(&Obj, &Pointer, &mut Vec<(Pointer, String)>), Vec<(Pointer, String)>);
+    impl Visit for Each {
         fn schema(&mut self, s: &mut Obj, ptr: &Pointer) {
             (self.0)(s, ptr, &mut self.1);
         }

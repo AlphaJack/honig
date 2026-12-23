@@ -17,7 +17,7 @@ pub enum Status {
 #[serde(transparent)]
 pub struct Note(pub(super) String);
 impl Note {
-    pub const PATTERN: &'static str = r"^[^\000-\037]+$";
+    pub const PATTERN: &'static str = r"^[^\x00-\x1f]+$";
 }
 impl TryFrom<String> for Note {
     type Error = ::honig::BuildError;

@@ -77,26 +77,29 @@ fn a_pattern_that_reads_another_way_without_unicode_mode_fails_generation() {
     assert_eq!(errors, expected);
 }
 
-/// Unicode mode refuses the escape of punctuation that needs none. OAS 3.0 asks for ECMA-262 5.1, which has no such mode.
+/// JSON Schema 2020-12 asks for Unicode mode. Every version follows the same rule.
 #[test]
-fn a_needless_escape_fails_generation_from_oas_3_1_on() {
+fn a_pattern_that_unicode_mode_refuses_fails_generation() {
     let generate = |version: &str, pattern: &str| {
         let schemas = json!({"schemas": {"Code": {"type": "string", "pattern": pattern}}});
         common::generate(&common::spec(version, &json!({}), &schemas), &[], &Options::default())
     };
-    for (pattern, plain) in [(r"^[\w\-\_\:]+$", r"^[\w\-_:]+$"), (r"^CVE\-\d+$", r"^CVE-\d+$")] {
-        for version in ["3.1.0", "3.2.0"] {
+    for version in ["3.0.3", "3.1.0", "3.2.0"] {
+        for (pattern, plain) in [(r"^[\w\-\_\:]+$", r"^[\w\-_:]+$"), (r"^CVE\-\d+$", r"^CVE-\d+$")] {
             let Err(d) = generate(version, pattern) else { panic!("{version} must refuse `{pattern}`") };
             let errors: Vec<String> = d.iter().map(|e| format!("{} {}", e.pointer, e.message)).collect();
             assert_eq!(
                 errors,
                 [format!(
-                    "/components/schemas/Code/pattern pattern `{pattern}` escapes punctuation that needs no escape, which Unicode mode refuses. Write it as `{plain}`"
+                    "/components/schemas/Code/pattern pattern `{pattern}` escapes a character that needs no escape. Write it as `{plain}`"
                 )]
             );
             assert!(generate(version, plain).is_ok(), "{plain}");
         }
-        assert!(generate("3.0.3", pattern).is_ok(), "{pattern}");
+        for pattern in [r"\a", r"\p{Print}+", "[a-z]{1-20}", r"[^\000-\037]"] {
+            assert!(generate(version, pattern).is_err(), "{version} must refuse `{pattern}`");
+        }
+        assert!(generate(version, r"^\p{L}+(?<!x)$").is_ok(), "{version}");
     }
 }
 

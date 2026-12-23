@@ -12,7 +12,7 @@ use crate::ir::types::{Access, Constraints, Kind, Leaf, Presence, Struct, Ty, Ty
 use crate::json;
 use crate::json::{Pointer, join};
 use crate::validate::unsatisfiable::less;
-use honig::__private::{json_equal, pattern_regex};
+use honig::__private::{json_equal, unicode_regex};
 
 /// Whether a value decodes as a type.
 #[derive(Debug, PartialEq, Eq)]
@@ -257,7 +257,7 @@ fn bounds(min: Option<u64>, max: Option<u64>) -> String {
 fn kind_keywords(c: &Constraints, v: &Value, at: &Pointer) -> Fit {
     let no = |why: String| Fit::No(at.clone(), format!("`{v}` {why}"));
     match v {
-        Value::String(s) => match c.pattern.as_deref().map(|p| (p, pattern_regex(p))) {
+        Value::String(s) => match c.pattern.as_deref().map(|p| (p, unicode_regex(p).ok())) {
             Some((p, Some(re))) if re.is_match(s) != Ok(true) => no(format!("does not match `{p}`")),
             Some((_, None)) => Fit::Unknown,
             _ => Fit::Yes,

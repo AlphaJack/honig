@@ -2,7 +2,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use honig::__private::pattern_regex;
+use honig::__private::unicode_regex;
 use serde_json::Value;
 
 use super::super::{
@@ -1045,7 +1045,7 @@ fn text_ranks(texts: &[String]) -> BTreeMap<usize, usize> {
 
 /// Does the property name `wire` match the key `pattern` of `patternProperties`?
 fn matches_name(pattern: &str, wire: &str) -> bool {
-    pattern_regex(pattern).is_some_and(|re| re.is_match(wire) == Ok(true))
+    unicode_regex(pattern).is_ok_and(|re| re.is_match(wire) == Ok(true))
 }
 
 /// Adds a field to `s`, the struct of `o`, for each name in `required` that `properties` does not declare. Its type is the

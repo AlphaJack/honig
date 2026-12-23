@@ -13,43 +13,27 @@ pub(crate) fn errors(root: &Value) -> Vec<(Pointer, String)> {
     out
 }
 
-/// Why Unicode mode refuses a pattern.
-pub(crate) enum PatternFault {
-    /// No mode compiles it.
-    Invalid,
-    /// It escapes punctuation that needs no escape, such as `\_`. It means the same without the `\`.
-    NeedlessEscape,
-    /// It means something else without Unicode mode, the only mode that compiles it.
-    OtherMeaning,
-}
-
-/// Returns each pattern of `root` that Unicode mode refuses, with its pointer, its message and why.
-pub(crate) fn pattern_faults(root: &Value) -> Vec<(Pointer, (String, PatternFault))> {
+/// Returns (pointer, message) for each pattern of `root` that Unicode mode, which JSON Schema asks for, refuses.
+pub(crate) fn pattern_errors(root: &Value) -> Vec<(Pointer, String)> {
     crate::walk::findings(root, patterns)
 }
 
-/// Returns why Unicode mode, which JSON Schema asks for, refuses `pattern`. `None` when it compiles.
-fn pattern_error(pattern: &str) -> Option<(String, PatternFault)> {
+/// Returns why Unicode mode refuses `pattern`. `None` when it compiles.
+fn pattern_error(pattern: &str) -> Option<String> {
     let unicode = unicode_regex(pattern).err()?;
     match plain_regex(pattern) {
         Err(e @ RegexError::TooLarge(_)) => {
-            return Some((format!("is too large for Honig's regular expression engine: {e}"), PatternFault::Invalid));
+            return Some(format!("is too large for Honig's regular expression engine: {e}"));
         }
-        Err(e) => return Some((format!("is not an ECMA-262 regular expression ({e})"), PatternFault::Invalid)),
+        Err(e) => return Some(format!("is not an ECMA-262 regular expression ({e})")),
         Ok(_) => {}
     }
     let plain = without_needless_escapes(pattern);
     if unicode_regex(&plain).is_ok() {
-        return Some((
-            format!("escapes punctuation that needs no escape, which Unicode mode refuses. Write it as `{plain}`"),
-            PatternFault::NeedlessEscape,
-        ));
+        return Some(format!("escapes a character that needs no escape. Write it as `{plain}`"));
     }
     let differs = differs(pattern).unwrap_or_else(|| format!("Unicode mode refuses it ({unicode})"));
-    Some((
-        format!("reads another way without Unicode mode, the only mode that compiles it: {differs}"),
-        PatternFault::OtherMeaning,
-    ))
+    Some(format!("reads another way without Unicode mode, the only mode that compiles it: {differs}"))
 }
 
 /// The longest escape of ECMA-262.
@@ -58,27 +42,35 @@ const LONGEST_ESCAPE: &str = r"\u{10FFFF}";
 /// The characters that Unicode mode lets a `\` escape.
 const SYNTAX: &str = r"^$\.*+?()[]{}|/";
 
-/// Returns `pattern` with the `\` dropped before punctuation that it escapes for no reason. Inside a class `\-` stays:
-/// there it keeps `-` from forming a range.
+/// Returns `pattern` with the `\` dropped before each character that needs none, except a letter or a digit. The `\` of
+/// `[\-]` and `{1\,2}` stays: without it they are a range and a quantifier.
 fn without_needless_escapes(pattern: &str) -> String {
     let mut out = String::with_capacity(pattern.len());
     let mut chars = pattern.chars();
     let mut class = false;
+    // Whether the text so far ends in an open quantifier, such as `{1`.
+    let mut quantifier = false;
     while let Some(c) = chars.next() {
         match c {
             '\\' => {
                 let Some(next) = chars.next() else { break };
-                let needless = next.is_ascii_punctuation() && !SYNTAX.contains(next) && !(class && next == '-');
-                if !needless {
+                let needed = match next {
+                    '-' => class,
+                    ',' => quantifier,
+                    _ => next.is_alphanumeric() || SYNTAX.contains(next),
+                };
+                if needed {
                     out.push(c);
                 }
                 out.push(next);
+                quantifier = false;
                 continue;
             }
             '[' => class = true,
             ']' => class = false,
             _ => {}
         }
+        quantifier = !class && (c == '{' || quantifier && c.is_ascii_digit());
         out.push(c);
     }
     out
@@ -126,9 +118,9 @@ fn differs(pattern: &str) -> Option<String> {
     None
 }
 
-/// Pushes each `pattern` and `patternProperties` key of `s` that does not compile in Unicode mode: a type that claims a
-/// pattern it cannot check would accept every value.
-fn patterns(s: &crate::walk::Obj, ptr: &Pointer, out: &mut Vec<(Pointer, (String, PatternFault))>) {
+/// Pushes each `pattern` and `patternProperties` key of `s` that Unicode mode refuses: a type that claims a pattern it
+/// cannot check would accept every value.
+fn patterns(s: &crate::walk::Obj, ptr: &Pointer, out: &mut Vec<(Pointer, String)>) {
     let own = s
         .keyword(Keyword::Pattern)
         .and_then(Value::as_str)
@@ -138,8 +130,8 @@ fn patterns(s: &crate::walk::Obj, ptr: &Pointer, out: &mut Vec<(Pointer, (String
     let keys =
         keys.map(|p| (crate::json::join(&crate::json::join(ptr, Keyword::PatternProperties.as_str()), p), p.as_str()));
     for (at, p) in own.into_iter().chain(keys) {
-        if let Some((e, fault)) = pattern_error(p) {
-            out.push((at, (format!("pattern `{p}` {e}"), fault)));
+        if let Some(e) = pattern_error(p) {
+            out.push((at, format!("pattern `{p}` {e}")));
         }
     }
 }
@@ -148,11 +140,11 @@ fn patterns(s: &crate::walk::Obj, ptr: &Pointer, out: &mut Vec<(Pointer, (String
 mod tests {
     use super::*;
 
-    /// `\-` stays inside a class only. An escape that ECMA-262 has and a quantifier without a maximum mean the same in
-    /// Unicode mode.
+    /// The `\` that keeps `-` from forming a range and `,` from forming a quantifier stays. An escape that ECMA-262 has
+    /// and a quantifier without a maximum mean the same in Unicode mode.
     #[test]
-    fn a_class_ends_at_its_bracket_and_valid_escapes_and_open_quantifiers_are_kept() {
-        assert_eq!(without_needless_escapes(r"[A\-Z]\-\#"), r"[A\-Z]-#");
+    fn needed_escapes_and_open_quantifiers_are_kept() {
+        assert_eq!(without_needless_escapes(r"[A\-Z]\-\#\ {1\,2}\,"), r"[A\-Z]-# {1\,2},");
         assert_eq!(differs(r"^\u0041{1,}$"), None);
         assert!(differs(r"^\q$").is_some());
     }
