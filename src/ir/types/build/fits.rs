@@ -1,8 +1,8 @@
 //! Whether a `default` decodes as the type generated for its schema.
 //!
 //! Generated code decodes a default that no Rust literal writes (an object, a list) once, from its JSON text. A default
-//! that this check proves decodes there. One that it refuses fails generation. One that it cannot judge (a format, a
-//! union, a keyword that only generated code checks) is no field default.
+//! that this check proves decodes there. One that it refuses, or that it cannot judge (a format, a union, a keyword that
+//! only generated code checks), is no field default: JSON Schema only recommends that a default is valid.
 
 use serde_json::Value;
 
@@ -41,9 +41,8 @@ impl Fit {
 }
 
 impl Builder<'_> {
-    /// Checks the default of each field. One that does not decode is an error. An object or a list stays when it
-    /// decodes. A string, number or boolean stays when a Rust literal of the type writes it. Any other is dropped with
-    /// a warning.
+    /// Checks the default of each field. An object or a list stays when it decodes. A string, number or boolean stays
+    /// when a Rust literal of the type writes it. Any other is dropped with a warning.
     pub(super) fn check_defaults(&mut self) {
         let mut checked = vec![];
         for (i, d) in self.defs.iter().enumerate() {
@@ -63,14 +62,14 @@ impl Builder<'_> {
                 .iter()
                 .find(|(at, _)| at.tokens().last().is_some_and(|t| t == "default"))
                 .map(|(at, _)| at.clone());
-            let at = at.unwrap_or_default();
+            let mut at = at.unwrap_or_default();
             let why = match (fit, decoded) {
                 (Fit::No(inner, why), _) => {
-                    self.diags.error(at.concat(&inner), format!("the default does not decode: {why}"));
-                    continue;
+                    at = at.concat(&inner);
+                    why
                 }
-                (Fit::Unknown, true) => "Honig cannot check that it decodes as the type of the field",
-                (_, false) if !literal => "no Rust literal of the type of the field writes it",
+                (Fit::Unknown, true) => "Honig cannot check that it decodes as the type of the field".to_owned(),
+                (_, false) if !literal => "no Rust literal of the type of the field writes it".to_owned(),
                 (Fit::Yes | Fit::Unknown, _) => continue,
             };
             // A missing value of an optional field stays missing either way: a `null` default changes nothing.
@@ -327,16 +326,16 @@ mod tests {
     }
 
     #[test]
-    fn a_default_that_does_not_decode_is_an_error_at_its_member() {
+    fn a_default_that_does_not_decode_is_a_warning_at_its_member() {
         let doc = Doc::new(json!({"openapi": "3.2.0", "components": {"schemas": {"Frame": {"type": "object",
             "properties": {"options": {"type": "object", "properties": {"color": {"type": "string"}}, "default": {"color": 1}}}}}}}));
         let mut diags = Diagnostics::default();
         let mut b = Builder::new(&doc, &mut diags, Reserved::default());
         b.components();
         b.finish();
-        let errors: Vec<_> =
-            diags.iter().filter(|d| d.level == crate::diag::Level::Error).map(|d| d.pointer.as_str()).collect();
-        assert_eq!(errors, ["/components/schemas/Frame/properties/options/default/color"]);
+        let found: Vec<_> = diags.iter().map(|d| (d.level, d.pointer.as_str())).collect();
+        let at = "/components/schemas/Frame/properties/options/default/color";
+        assert_eq!(found, [(crate::diag::Level::Warning, at)]);
     }
 
     #[test]

@@ -751,6 +751,28 @@ fn a_default_that_cannot_be_checked_is_a_warning() {
     assert!(warned.contains(&options), "{warned:?}");
 }
 
+/// A default of the right `type` that does not decode, because of an item or the `format`, is a warning at the value
+/// that does not fit: OAS 3.0 asks only for the `type`.
+#[test]
+fn a_default_of_the_right_type_that_does_not_decode_is_a_warning() {
+    let order = json!({"type": "object", "properties": {
+        "tags": {"type": "array", "items": {"type": "array", "items": {"type": "string"}}, "default": ["gift"]},
+        "limit": {"type": "integer", "format": "int64", "default": 9_223_372_036_854_776_000_u64}}});
+    let made = common::generate(&doc(&json!({}), &json!({"schemas": {"Order": order}})), &[], &Options::default())
+        .expect("generates");
+    for (at, field) in [("tags/default/0", "tags"), ("limit/default", "limit")] {
+        let pointer = format!("/components/schemas/Order/properties/{at}");
+        let start = format!("the `default` of `{field}` is not applied");
+        assert!(
+            made.diagnostics.iter().any(|d| d.pointer.as_str() == pointer
+                && d.level == crate::diag::Level::Warning
+                && d.message.starts_with(&start)),
+            "{field}: {:#?}",
+            made.diagnostics
+        );
+    }
+}
+
 /// A keyword that no check runs is a warning, not silence: an upload is bytes. A `text/plain` body takes the type of its
 /// schema, which checks it, so it needs none.
 #[test]
