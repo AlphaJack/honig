@@ -4,8 +4,6 @@
 use proc_macro2::TokenStream;
 use quote::quote;
 
-use crate::asyncapi::read::{Kind, Message, Operation};
-use crate::asyncapi::ws::Socket;
 use crate::emit::rust::asyncapi::ws::channels::{
     argument, client_asks, decode_path, encode_path, json, message_type, method, operation, schema_type, sides, wrap,
 };
@@ -13,6 +11,8 @@ use crate::emit::rust::names::{pascal_with, snake_with};
 use crate::emit::rust::space::Space;
 use crate::emit::rust::syntax::{doc_opt, ident, lit};
 use crate::ir::Api;
+use crate::ir::messaging::Socket;
+use crate::ir::messaging::{Kind, Message, Operation};
 use crate::ir::names::Name;
 
 /// Returns the `open_` methods of `Client`.

@@ -4,8 +4,8 @@
 use proc_macro2::TokenStream;
 use quote::quote;
 
-use crate::asyncapi::read::{Message, Operation};
-use crate::asyncapi::ws::Socket;
+use crate::ir::messaging::Socket;
+use crate::ir::messaging::{Message, Operation};
 use std::collections::BTreeSet;
 
 use crate::emit::rust::asyncapi::ws::channels::{

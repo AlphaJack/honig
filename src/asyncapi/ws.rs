@@ -6,50 +6,9 @@
 
 use serde_json::{Map, Value, json};
 
-use crate::asyncapi::read::{Channel, Kind, Message, Operation, Reply, Security, Server};
 use crate::diag::Diagnostics;
+use crate::ir::messaging::{Channel, HANDSHAKE, Kind, Message, Role, Security, Server, Socket};
 use crate::json::{Fields, Keyword, Member, Pointer, join, referred_component};
-
-/// The side of a WebSocket connection an application is. `send` and `receive` are the application's.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub(crate) enum Role {
-    /// It accepts connections.
-    #[default]
-    Server,
-    /// It opens them.
-    Client,
-}
-
-/// A WebSocket connection: the channels at one address.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct Socket {
-    /// Its name: the key of the one WebSocket server of its channels when they are all of that server's WebSocket
-    /// channels and more than one, else the key of its first channel.
-    pub key: String,
-    /// Where its first channel is in the document.
-    pub pointer: Pointer,
-    /// The path the handshake goes to, after the base URL: the address, with `{parameter}` templates.
-    pub address: String,
-    /// Where the `GET` of its handshake is in the `OpenAPI` document: the parameters of its address, query and
-    /// headers.
-    pub handshake: Pointer,
-    /// The side the application is.
-    pub role: Role,
-    /// The messages the application sends.
-    pub sends: Vec<Message>,
-    /// The messages the application receives.
-    pub receives: Vec<Message>,
-    /// Each request with the messages that answer it.
-    pub replies: Vec<Reply>,
-    /// The operations of its channels.
-    pub operations: Vec<Operation>,
-    /// What its handshake asks for: any one alternative lets a client in, as an operation's `security`. Empty when
-    /// it asks for nothing.
-    pub security: Vec<Vec<crate::requirement::Requirement>>,
-}
-
-/// Marks a path item of `components/pathItems` as the handshake of a WebSocket. Its value is the address.
-pub(crate) const HANDSHAKE: &str = "x-honig-handshake";
 
 /// Returns the sockets of the channels of `openapi`, their message unions added to its schemas and the `GET` of their
 /// handshakes to its path items.
@@ -151,7 +110,7 @@ fn server_key(members: &[&Channel], channels: &[Channel]) -> Option<String> {
 /// Returns the side the application is, as its operations with `reply` show: one that only answers is the server, one
 /// that only asks is the client. When none or both show, nothing shows it: the server's, with a warning.
 pub(crate) fn role(channels: &[Channel], diags: &mut Diagnostics) -> Role {
-    let websocket: Vec<&Channel> = channels.iter().filter(|c| on_websocket(c)).collect();
+    let websocket: Vec<&Channel> = channels.iter().filter(|c| c.on_websocket()).collect();
     let generated = channels.iter().filter(|c| c.servers.iter().any(Server::is_generated));
     let replies = || generated.clone().flat_map(|c| &c.replies);
     let shown = match (replies().any(|r| !r.asks), replies().any(|r| r.asks)) {
@@ -170,11 +129,6 @@ pub(crate) fn role(channels: &[Channel], diags: &mut Diagnostics) -> Role {
         );
     }
     Role::Server
-}
-
-/// Returns whether `channel` runs on a WebSocket server.
-pub(crate) fn on_websocket(channel: &Channel) -> bool {
-    channel.servers.iter().any(Server::is_websocket)
 }
 
 /// Returns the path of the handshake of `channel` and the parameters of its query and headers, one per property of
@@ -508,7 +462,7 @@ components:
     #[test]
     fn channels_at_one_address_share_a_socket() {
         let (openapi, messaging, _) = read(ORDERS);
-        let [socket] = messaging.sockets.as_slice() else { panic!("{:?}", messaging.sockets) };
+        let [socket] = messaging.model.sockets.as_slice() else { panic!("{:?}", messaging.model.sockets) };
         assert_eq!((socket.key.as_str(), socket.address.as_str()), ("live", "/v1/orders"));
         assert_eq!(socket.role, Role::Server);
         let locale = openapi.pointer("/components/pathItems/live/get/parameters/0").unwrap();
@@ -533,7 +487,7 @@ components:
                 "  stock: {address: /v1/stock, messages: {level: {payload: {type: object}}}}\noperations:",
             );
         let (_, messaging, _) = read(&text);
-        let keys: Vec<&str> = messaging.sockets.iter().map(|s| s.key.as_str()).collect();
+        let keys: Vec<&str> = messaging.model.sockets.iter().map(|s| s.key.as_str()).collect();
         assert_eq!(keys, ["orders", "stock"]);
     }
 
@@ -544,7 +498,7 @@ components:
             read(&ORDERS.replace("bindings: {ws: {query:", "bindings: {ws: {method: POST, query:"));
         let method = diags.iter().find(|d| d.pointer.as_str() == "/channels/orders/bindings/ws/method").unwrap();
         assert_eq!(method.level, Level::Warning);
-        assert_eq!(messaging.sockets[0].key, "quotes");
+        assert_eq!(messaging.model.sockets[0].key, "quotes");
     }
 
     /// Text frames cannot tell JSON from other text: the text message warns and is left out.
@@ -552,7 +506,7 @@ components:
     fn text_beside_json_is_left_out() {
         let (_, messaging, diags) =
             read(&ORDERS.replace("quote: {payload:", "quote: {contentType: text/plain, payload:"));
-        assert!(messaging.sockets[0].sends.iter().all(|m| m.schema != "quote"));
+        assert!(messaging.model.sockets[0].sends.iter().all(|m| m.schema != "quote"));
         assert!(
             diags.iter().any(|d| d.pointer.as_str() == "/channels/quotes/messages/quote" && d.level == Level::Warning)
         );
@@ -565,7 +519,7 @@ components:
         let asks = "  sendQuote:\n    action: send\n    channel: {$ref: '#/channels/quotes'}\n    reply: {messages: [{$ref: '#/channels/quotes/messages/quote'}]}\n";
         let (_, messaging, diags) =
             read(&ORDERS.replace("  sendQuote: {action: send, channel: {$ref: '#/channels/quotes'}}\n", asks));
-        assert_eq!(messaging.sockets[0].role, Role::Server);
+        assert_eq!(messaging.model.sockets[0].role, Role::Server);
         let warned: Vec<(&str, Level)> = diags.iter().map(|d| (d.pointer.as_str(), d.level)).collect();
         assert_eq!(warned, [("/operations", Level::Warning)]);
     }
@@ -597,7 +551,7 @@ components:
         );
         let (openapi, messaging, diags) = read(&text);
         assert!(diags.is_empty(), "{diags:?}");
-        let [socket] = messaging.sockets.as_slice() else { panic!("{:?}", messaging.sockets) };
+        let [socket] = messaging.model.sockets.as_slice() else { panic!("{:?}", messaging.model.sockets) };
         let alternatives: Vec<Vec<(&str, Vec<&str>)>> = socket
             .security
             .iter()
@@ -627,7 +581,7 @@ components:
     staff: {type: oauth2, flows: {clientCredentials: {tokenUrl: /token, scopes: {stock:read: Reads stock}}}}
 ",
         );
-        let [socket] = messaging.sockets.as_slice() else { panic!("{:?}", messaging.sockets) };
+        let [socket] = messaging.model.sockets.as_slice() else { panic!("{:?}", messaging.model.sockets) };
         assert_eq!(alternatives(&socket.security), [vec![("staff", vec!["stock:read"])]]);
     }
 
@@ -663,7 +617,7 @@ components:
     fn a_handshake_asks_for_the_security_of_its_server_and_of_every_operation() {
         let (_, messaging, diags) = read(&secured_operations(&["receiveSubscribe", "sendQuote"]));
         assert!(diags.is_empty(), "{diags:?}");
-        let [socket] = messaging.sockets.as_slice() else { panic!("{:?}", messaging.sockets) };
+        let [socket] = messaging.model.sockets.as_slice() else { panic!("{:?}", messaging.model.sockets) };
         assert_eq!(alternatives(&socket.security), [vec![("key", vec![]), ("staff", vec!["orders:admin"])]]);
     }
 
@@ -673,7 +627,7 @@ components:
         let (_, messaging, diags) = read(&secured_operations(&["receiveSubscribe"]));
         let warned: Vec<&str> = diags.iter().map(|d| d.pointer.as_str()).collect();
         assert_eq!(warned, ["/operations/receiveSubscribe/security"]);
-        assert_eq!(alternatives(&messaging.sockets[0].security), [vec![("key", vec![])]]);
+        assert_eq!(alternatives(&messaging.model.sockets[0].security), [vec![("key", vec![])]]);
     }
 
     /// A credential that no HTTP request carries warns and leaves the handshake without it.
@@ -683,7 +637,7 @@ components:
         let (_, messaging, diags) = read(&text);
         let warned: Vec<&str> = diags.iter().map(|d| d.pointer.as_str()).collect();
         assert_eq!(warned, ["/components/securitySchemes/broker", "/servers/live/security"]);
-        assert!(messaging.sockets[0].security.is_empty());
+        assert!(messaging.model.sockets[0].security.is_empty());
     }
 
     /// Without the server's `security` the handshake asks for that of its operations when they all list the same, and
@@ -704,12 +658,12 @@ components:
         let (from, to) = at("receiveSubscribe", "key");
         let (_, messaging, diags) = read(&shared.replace(&from, &to));
         assert!(diags.is_empty(), "{diags:?}");
-        assert_eq!(messaging.sockets[0].security[0][0].scheme, "key");
+        assert_eq!(messaging.model.sockets[0].security[0][0].scheme, "key");
         let (from, to) = at("receiveSubscribe", "token");
         let (_, messaging, diags) = read(&shared.replace(&from, &to));
         let warned: Vec<&str> = diags.iter().map(|d| d.pointer.as_str()).collect();
         assert_eq!(warned, ["/operations/receiveSubscribe/security", "/operations/sendQuote/security"]);
-        assert!(messaging.sockets[0].security.is_empty());
+        assert!(messaging.model.sockets[0].security.is_empty());
     }
 
     /// Returns the IR of `text` and its diagnostics.
@@ -841,7 +795,7 @@ operations: {{{operations}}}
         let (_, messaging, diags) = read(&text);
         let warned: Vec<&str> = diags.iter().map(|d| d.pointer.as_str()).collect();
         assert_eq!(warned, ["/servers/live/security"]);
-        assert_eq!(alternatives(&messaging.sockets[0].security), [vec![("token", vec![])]]);
+        assert_eq!(alternatives(&messaging.model.sockets[0].security), [vec![("token", vec![])]]);
     }
 
     /// A scheme that the server and every operation ask for is one requirement, with each of its scopes once.
@@ -853,7 +807,7 @@ operations: {{{operations}}}
         );
         let (_, messaging, diags) = read(&text);
         assert!(diags.is_empty(), "{diags:?}");
-        assert_eq!(alternatives(&messaging.sockets[0].security), [vec![("staff", vec!["orders:admin"])]]);
+        assert_eq!(alternatives(&messaging.model.sockets[0].security), [vec![("staff", vec!["orders:admin"])]]);
     }
 
     /// A request whose answers are all JSON waits for their union. Answers of text and bytes come in frames of their

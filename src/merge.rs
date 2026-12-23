@@ -34,7 +34,7 @@ pub(crate) fn merge<'a>(
         let mut own = Diagnostics::default();
         let doc = one(path, specs, read, &mut own, &mut messaging);
         diags.extend(own.in_file(&path.display().to_string()));
-        socket_files.resize(messaging.sockets.len(), path);
+        socket_files.resize(messaging.model.sockets.len(), path);
         let (doc, is_asyncapi) = doc?;
         asyncapi.push(is_asyncapi);
         docs.push((path, doc));
@@ -120,7 +120,7 @@ pub(crate) fn addresses_clash(
 ) {
     let paths: Vec<String> =
         doc.keyword(Member::Paths).and_then(Value::as_object).into_iter().flatten().map(|(p, _)| shape(p)).collect();
-    for (socket, file) in messaging.sockets.iter().zip(socket_files) {
+    for (socket, file) in messaging.model.sockets.iter().zip(socket_files) {
         if paths.contains(&shape(&socket.address)) {
             let message =
                 format!("`{}` is also a path of an OpenAPI file: one path serves one of them", socket.address);
@@ -505,7 +505,7 @@ mod tests {
         );
         let loaded = crate::load::load_paths_with(&[live], &[], &|p| dir.read(p));
         assert!(!loaded.diagnostics.has_errors(), "{:?}", loaded.diagnostics);
-        assert_eq!(loaded.messaging.sockets.len(), 1);
+        assert_eq!(loaded.messaging.model.sockets.len(), 1);
         let schemas = &loaded.value.unwrap()["components"]["schemas"];
         assert_eq!(schemas["tree"]["properties"]["children"]["items"]["$ref"], "#/components/schemas/category");
         assert_eq!(schemas["category"]["properties"]["children"]["items"]["$ref"], "#/components/schemas/category");

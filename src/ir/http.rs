@@ -395,7 +395,7 @@ pub(crate) struct Http {
     /// Every operation in document order.
     pub operations: Vec<Operation>,
     /// The `GET` of each WebSocket handshake: the path items of `components/pathItems` that
-    /// [`HANDSHAKE`](crate::asyncapi::ws::HANDSHAKE) marks.
+    /// [`HANDSHAKE`](crate::ir::messaging::HANDSHAKE) marks.
     pub handshakes: Vec<Operation>,
 }
 
@@ -485,14 +485,14 @@ fn operations(b: &mut Builder<'_>, schemes: &[SecurityScheme]) -> Vec<Operation>
     ops
 }
 
-/// Returns the `GET` of each path item of `components/pathItems` that [`HANDSHAKE`](crate::asyncapi::ws::HANDSHAKE)
+/// Returns the `GET` of each path item of `components/pathItems` that [`HANDSHAKE`](crate::ir::messaging::HANDSHAKE)
 /// marks, named after its key and `socket`. An address parameter keeps the `default` of its schema.
 fn handshakes(b: &mut Builder<'_>) -> Vec<Operation> {
     let root = b.doc.root.clone();
     let items = root.pointer("/components/pathItems").and_then(Value::as_object).into_iter().flatten();
     items
         .filter_map(|(key, item)| {
-            let path = item.get(crate::asyncapi::ws::HANDSHAKE)?.as_str()?;
+            let path = item.get(crate::ir::messaging::HANDSHAKE)?.as_str()?;
             let (op, name) = (item.get("get")?, Name::new(key).and(&Name::new("socket")));
             let item_ptr = join(&Pointer::from_escaped("/components/pathItems"), key);
             let op_ptr = join(&item_ptr, "get");
