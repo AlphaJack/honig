@@ -187,11 +187,10 @@ pub(crate) fn union_arms(
     x: &TokenStream,
     bodies: impl Iterator<Item = TokenStream>,
 ) -> Vec<TokenStream> {
-    let declared = |id: TypeId| type_ident(&space.types.get(space.declared(id)).name).into_token_stream();
     let mut arms: Vec<(Vec<Ident>, TokenStream)> = vec![];
     let mut seen: BTreeMap<(String, String), usize> = BTreeMap::new();
     for (variant, body) in u.variants.iter().zip(bodies) {
-        let t = ty_with(space, &space.expanded(&variant.ty), &declared);
+        let t = resolved_ty(space, &variant.ty);
         let at = *seen.entry((t.to_string(), body.to_string())).or_insert(arms.len());
         if at == arms.len() {
             arms.push((vec![], body));
@@ -199,6 +198,16 @@ pub(crate) fn union_arms(
         arms[at].0.push(pascal_ident(&variant.name));
     }
     arms.iter().map(|(names, body)| quote!(#(Self::#names(#x))|* => #body,)).collect()
+}
+
+/// Returns the Rust type of `t` with every alias in it followed to the type behind it, also one that `types.rs` declares
+/// for a type like another one and a path of `x-rust-type`. Two types are one for the compiler when these are equal.
+pub(crate) fn resolved_ty(space: &Space<'_>, t: &Ty) -> TokenStream {
+    let named = |id: TypeId| {
+        let def = space.types.get(space.declared(id));
+        def.rust_type.as_deref().map_or_else(|| type_ident(&def.name).into_token_stream(), path)
+    };
+    ty_with(space, &space.expanded(t), &named)
 }
 
 /// Returns the Rust type of a string format: the library of the target crate or `String`.

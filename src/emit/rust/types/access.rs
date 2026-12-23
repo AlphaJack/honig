@@ -7,7 +7,7 @@ use quote::quote;
 
 use super::defaults::field_default;
 use crate::emit::rust::space::Space;
-use crate::emit::rust::syntax::{pascal_ident, snake_ident, ty, type_ident, union_arms};
+use crate::emit::rust::syntax::{pascal_ident, resolved_ty, snake_ident, ty, type_ident, union_arms};
 use crate::ir::types::{Field, Kind, Leaf, Struct, Ty, TypeDef, Union, UnionMode};
 
 /// The methods of the traits that a union implements. An inherent method of that name would hide the trait's.
@@ -96,9 +96,7 @@ fn has_froms(space: &Space<'_>, def: &TypeDef, u: &Union) -> bool {
     if u.mode == UnionMode::Every || def.rust_type.is_some() {
         return false;
     }
-    // An alias is the type behind it: two aliases of `String` would be two `From<String>`.
-    let types: Vec<String> =
-        u.variants.iter().map(|v| ty(space, space.types.unalias(unboxed(&v.ty)), false).to_string()).collect();
+    let types: Vec<String> = u.variants.iter().map(|v| resolved_ty(space, unboxed(&v.ty)).to_string()).collect();
     types.iter().collect::<BTreeSet<_>>().len() == types.len() && !types.contains(&type_ident(&def.name).to_string())
 }
 

@@ -1313,6 +1313,17 @@ async fn a_call_accepts_an_any_of_of_overlapping_objects() {
     assert_eq!(products.last(), Some(ops::set_card_limit::Params::new(limit)));
 }
 
+/// A union with two branches of one Rust type decodes the first of them and encodes it back.
+#[test]
+fn two_branches_of_one_type_decode_and_encode() {
+    fn back<T: serde::de::DeserializeOwned + serde::Serialize>(value: &serde_json::Value) -> serde_json::Value {
+        serde_json::to_value(serde_json::from_value::<T>(value.clone()).unwrap()).unwrap()
+    }
+    assert_eq!(back::<types::StockQuery>(&json!(4)), json!(4));
+    assert_eq!(back::<types::PaintOrder>(&json!({"tins": 3})), json!({"tins": 3}));
+    assert_eq!(back::<types::JarWeight>(&json!(1.5)), json!(1.5));
+}
+
 /// A response link fills the linked operation's parameters from a response pointer, a request parameter and a
 /// constant. A pointer to nothing stays `None`.
 #[test]
