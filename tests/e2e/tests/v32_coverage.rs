@@ -634,6 +634,10 @@ impl api::Api for Products {
         Ok(ops::get_invoice::Response::Ok(format!("invoice {}", req.params.id)))
     }
 
+    async fn open_till(&self, req: ops::open_till::Request<Self>) -> Result<ops::open_till::Response, api::ApiError> {
+        Ok(ops::open_till::Response::Ok(vec![req.security, req.params.x_key.unwrap_or_default()]))
+    }
+
     async fn get_report(
         &self,
         req: ops::get_report::Request<Self>,
@@ -1359,6 +1363,17 @@ fn two_branches_of_one_type_decode_and_encode() {
     assert_eq!(back::<types::StockQuery>(&json!(4)), json!(4));
     assert_eq!(back::<types::PaintOrder>(&json!({"tins": 3})), json!({"tins": 3}));
     assert_eq!(back::<types::JarWeight>(&json!(1.5)), json!(1.5));
+}
+
+/// A header parameter of the name of the API key is sent once: the server verifies and decodes its value. Without one
+/// the client sends the credential.
+#[tokio::test]
+async fn an_api_key_that_is_a_parameter_too_is_sent_once() {
+    let client = served(&Arc::new(Products::default())).with_api_key("credential");
+    let opened = client.open_till(ops::open_till::Params::new(4).x_key("parameter")).await;
+    assert_eq!(opened.ok(), Some(ops::open_till::Response::Ok(vec!["parameter".to_owned(); 2])));
+    let opened = client.open_till(4).await;
+    assert_eq!(opened.ok(), Some(ops::open_till::Response::Ok(vec!["credential".to_owned(); 2])));
 }
 
 /// A response link fills the linked operation's parameters from a response pointer, a request parameter and a

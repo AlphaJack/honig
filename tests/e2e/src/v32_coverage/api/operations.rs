@@ -21,6 +21,10 @@ pub const SECURITY_0: &[&[Requirement]] = &[
 ];
 #[doc(hidden)]
 pub const SECURITY_1: &[&[Requirement]] = &[&[(Scheme::Bearer("oauth2"), &["write"])]];
+#[doc(hidden)]
+pub const SECURITY_2: &[&[Requirement]] = &[
+    &[(Scheme::ApiKey("api_key", KeyIn::Header, "X-Key"), &[])],
+];
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Oauth2Scope {
     /// Read
@@ -84,6 +88,7 @@ pub enum Operation {
     SaveCardOptions,
     SetCardLimit,
     GetInvoice,
+    OpenTill,
     GetReport,
     GetCatalog,
     GetCatalogParams,
@@ -8157,6 +8162,184 @@ pub mod get_invoice {
             let DecoderInput { captures, .. } = incoming;
             Ok(Self {
                 id: path_param(captures, 0, Style::Simple, "/path/id")?,
+            })
+        }
+    }
+    impl EncodeResponse for Response {
+        fn encode_response(
+            self,
+            _: usize,
+        ) -> Result<::honig::Response, ::honig::ClientError> {
+            let Self::Ok(body) = &self;
+            Ok(
+                body_response(
+                    http::StatusCode::OK,
+                    "application/json",
+                    json_encode_unchecked(body)?,
+                ),
+            )
+        }
+    }
+}
+pub mod open_till {
+    use ::honig::__private::{
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
+        JsonText, Message, Serialization, Style, apply_auth, body_response,
+        check_media_of, encode_header, encode_path, from_text, joined_header,
+        json_decode, json_encode_unchecked, new_request, path_param, response_parts,
+        trimmed_header, unexpected_status,
+    };
+    use ::honig::http;
+    pub const NAME: &str = "open_till";
+    pub const METHOD: &str = "GET";
+    pub const PATH: &str = "/tills/{id}";
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct Params {
+        pub id: i64,
+        pub x_key: Option<String>,
+    }
+    impl Params {
+        #[must_use]
+        pub fn new(id: impl Into<i64>) -> Self {
+            Self { id: id.into(), x_key: None }
+        }
+        #[must_use]
+        pub fn x_key(mut self, value: impl Into<String>) -> Self {
+            self.x_key = Some(value.into());
+            self
+        }
+    }
+    pub mod builders {
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<Id: Into<i64>> {
+            pub id: Id,
+        }
+        impl<Id: Into<i64>> Params<Id> {
+            pub fn x_key(self, value: impl Into<String>) -> super::optional::Params {
+                Into::<super::optional::Params>::into(self).x_key(value)
+            }
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                Into::<super::optional::Params>::into(self).build()
+            }
+        }
+        impl<Id: Into<i64>> From<Params<Id>> for super::optional::Params {
+            fn from(required: Params<Id>) -> Self {
+                Self(super::Params {
+                    id: required.id.into(),
+                    x_key: None,
+                })
+            }
+        }
+    }
+    pub mod optional {
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params(pub(super) super::Params);
+        impl Params {
+            pub fn x_key(mut self, value: impl Into<String>) -> Self {
+                self.0.x_key = Some(value.into());
+                self
+            }
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                self.0
+            }
+        }
+    }
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// The verified key and the parameter.
+        Ok(Vec<String>),
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::Ok(body) => write!(f, "status 200 (Ok): {}", JsonText(body)),
+            }
+        }
+    }
+    impl std::error::Error for Response {}
+    pub type ErrorResponse = std::convert::Infallible;
+    impl Response {
+        #[must_use]
+        pub fn into_result(self) -> Result<Vec<String>, ErrorResponse> {
+            match self {
+                Self::Ok(body) => Ok(body),
+            }
+        }
+        #[must_use]
+        pub const fn ok(body: Vec<String>) -> Self {
+            Self::Ok(body)
+        }
+    }
+    pub type Security<A> = <A as super::Schemes>::ApiKey;
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
+    ::honig::value_arg!(i64;);
+    ::honig::built_arg!(Id: i64);
+    ::honig::built_arg!(optional::Params);
+    pub fn encode_request<'p>(
+        base_url: &str,
+        p: impl IntoArg<'p, Params>,
+        credentials: &impl ClientCredentials,
+    ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
+        let p = IntoArg::into_arg(p);
+        let mut path = String::from(base_url);
+        path.push_str("/tills/");
+        path.push_str(&encode_path("id", &p.id, Serialization::SIMPLE)?);
+        let query = Vec::new();
+        let mut req = new_request("GET", path, query)?;
+        req.headers_mut()
+            .append(
+                http::header::ACCEPT,
+                http::HeaderValue::from_static("application/json"),
+            );
+        if let Some(h) = encode_header(&p.x_key, Serialization::SIMPLE)? {
+            Message::set_header(&mut req, "X-Key", h)?;
+        }
+        apply_auth(
+            &mut req,
+            credentials.values(),
+            super::SECURITY_2,
+            credentials.with(),
+        )?;
+        Ok(req.map(|body| body.into_parts().0))
+    }
+    pub fn decode_response(
+        resp: http::Response<::honig::Bytes>,
+    ) -> Result<Response, ::honig::ClientError> {
+        let (head, body, _) = response_parts(resp);
+        let status = head.status.as_u16();
+        if head.status == http::StatusCode::OK {
+            check_media_of(&head, &body, &["application/json"])?;
+            json_decode(Some(status), &body).map(Response::Ok)
+        } else {
+            unexpected_status(head, body)
+        }
+    }
+    #[must_use]
+    pub fn security<A: super::Schemes>(
+        passed: Option<::honig::SecurityRequirement<super::SchemeValue<A>>>,
+    ) -> Option<Security<A>> {
+        let passed = passed?;
+        let mut values = passed.values.into_iter();
+        match passed.alternative {
+            0 => Some(values.next()?.api_key()?),
+            _ => None,
+        }
+    }
+    impl DecodeRequest for Params {
+        fn decode_request(
+            incoming: DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let DecoderInput { request: req, captures, .. } = incoming;
+            Ok(Self {
+                id: path_param(captures, 0, Style::Simple, "/path/id")?,
+                x_key: from_text(
+                    joined_header(req.headers(), "X-Key").map(trimmed_header),
+                    "/header/X-Key",
+                )?,
             })
         }
     }
