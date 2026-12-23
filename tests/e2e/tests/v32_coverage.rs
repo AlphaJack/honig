@@ -467,6 +467,13 @@ impl api::Api for Products {
         Ok(ops::create_receipt_draft::Response::Created(draft))
     }
 
+    async fn replace_locker(
+        &self,
+        req: ops::replace_locker::Request<Self>,
+    ) -> Result<ops::replace_locker::Response, api::ApiError> {
+        Ok(ops::replace_locker::Response::Ok(types::Locker::from_request(req.params.body)))
+    }
+
     async fn get_order_notes(
         &self,
         req: ops::get_order_notes::Request<Self>,
@@ -672,6 +679,10 @@ async fn each_operation_answers_from_its_request() {
     let client = served(&products);
     let receipt = client.create_receipt(ops::create_receipt::builders::Params { register: 3 }).await;
     assert_eq!(receipt.ok(), Some(ops::create_receipt::Response::Created(types::Receipt::new("R3-1"))));
+    let locker = types::builders::LockerRequest {}.pin("4711").alarm(true).shelves(3).build();
+    let replaced = types::builders::Locker {}.alarm(true).shelves(3).build();
+    let answer = client.replace_locker(locker).await;
+    assert_eq!(answer.ok(), Some(ops::replace_locker::Response::Ok(replaced)));
     let summary = client.get_order_summary(ops::get_order_summary::builders::Params { order_id: 7 }).await;
     let label = types::builders::GetOrderSummaryOk {}.label("7").build();
     assert_eq!(summary.ok(), Some(ops::get_order_summary::Response::Ok(label)));

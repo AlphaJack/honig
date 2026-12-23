@@ -72,6 +72,7 @@ pub enum Operation {
     ListBetaOrders,
     CreateReceipt,
     CreateReceiptDraft,
+    ReplaceLocker,
     GetReservationCancellation,
     CreateTasting,
     Move,
@@ -5825,6 +5826,183 @@ pub mod create_receipt_draft {
             Ok(
                 body_response(
                     http::StatusCode::CREATED,
+                    "application/json",
+                    json_encode_unchecked(body)?,
+                ),
+            )
+        }
+    }
+}
+pub mod replace_locker {
+    use ::honig::__private::{
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, Incoming,
+        IntoArg, JsonText, Message, apply_auth, body_response, check_media,
+        check_media_of, json_decode, json_encode_unchecked, new_request, response_parts,
+        unexpected_status,
+    };
+    use ::honig::http;
+    use super::super::types;
+    pub const NAME: &str = "replace_locker";
+    pub const METHOD: &str = "PUT";
+    pub const PATH: &str = "/locker";
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct Params {
+        pub body: types::LockerRequest,
+    }
+    impl Params {
+        #[must_use]
+        pub const fn new(body: types::LockerRequest) -> Self {
+            Self { body }
+        }
+    }
+    pub mod builders {
+        use super::types;
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<Body: Into<types::LockerRequest>> {
+            pub body: Body,
+        }
+        impl<Body: Into<types::LockerRequest>> Params<Body> {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    body: self.body.into(),
+                }
+            }
+        }
+    }
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// Replaced.
+        Ok(types::Locker),
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::Ok(body) => write!(f, "status 200 (Ok): {}", JsonText(body)),
+            }
+        }
+    }
+    impl std::error::Error for Response {}
+    pub type ErrorResponse = std::convert::Infallible;
+    impl Response {
+        #[must_use]
+        pub fn into_result(self) -> Result<types::Locker, ErrorResponse> {
+            match self {
+                Self::Ok(body) => Ok(body),
+            }
+        }
+        #[must_use]
+        pub const fn ok(body: types::Locker) -> Self {
+            Self::Ok(body)
+        }
+    }
+    pub enum Security<A: super::Schemes> {
+        Anonymous,
+        Bearer(A::Bearer),
+        ApiKeyAndOauth2 { api_key: A::ApiKey, oauth2: A::Oauth2 },
+    }
+    impl<A: super::Schemes> Clone for Security<A> {
+        fn clone(&self) -> Self {
+            match self {
+                Self::Anonymous => Self::Anonymous,
+                Self::Bearer(v0) => Self::Bearer(v0.clone()),
+                Self::ApiKeyAndOauth2 { api_key, oauth2 } => {
+                    Self::ApiKeyAndOauth2 {
+                        api_key: api_key.clone(),
+                        oauth2: oauth2.clone(),
+                    }
+                }
+            }
+        }
+    }
+    impl<A: super::Schemes> std::fmt::Debug for Security<A> {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.write_str(
+                match self {
+                    Self::Anonymous => "Anonymous",
+                    Self::Bearer(..) => "Bearer",
+                    Self::ApiKeyAndOauth2 { .. } => "ApiKeyAndOauth2",
+                },
+            )
+        }
+    }
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
+    ::honig::value_arg!(types::LockerRequest;);
+    ::honig::built_arg!(Body: types::LockerRequest);
+    pub fn encode_request<'p>(
+        base_url: &str,
+        p: impl IntoArg<'p, Params>,
+        credentials: &impl ClientCredentials,
+    ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
+        let p = IntoArg::into_arg(p);
+        let mut path = String::from(base_url);
+        path.push_str("/locker");
+        let query = Vec::new();
+        let mut req = new_request("PUT", path, query)?;
+        req.headers_mut()
+            .append(
+                http::header::ACCEPT,
+                http::HeaderValue::from_static("application/json"),
+            );
+        Message::set_body(&mut req, "application/json", json_encode_unchecked(&p.body)?);
+        apply_auth(
+            &mut req,
+            credentials.values(),
+            super::SECURITY_0,
+            credentials.with(),
+        )?;
+        Ok(req.map(|body| body.into_parts().0))
+    }
+    pub fn decode_response(
+        resp: http::Response<::honig::Bytes>,
+    ) -> Result<Response, ::honig::ClientError> {
+        let (head, body, _) = response_parts(resp);
+        let status = head.status.as_u16();
+        if head.status == http::StatusCode::OK {
+            check_media_of(&head, &body, &["application/json"])?;
+            json_decode(Some(status), &body).map(Response::Ok)
+        } else {
+            unexpected_status(head, body)
+        }
+    }
+    #[must_use]
+    pub fn security<A: super::Schemes>(
+        passed: Option<::honig::SecurityRequirement<super::SchemeValue<A>>>,
+    ) -> Option<Security<A>> {
+        let Some(passed) = passed else { return Some(Security::Anonymous) };
+        let mut values = passed.values.into_iter();
+        match passed.alternative {
+            1 => Some(Security::Bearer(values.next()?.bearer()?)),
+            2 => {
+                Some(Security::ApiKeyAndOauth2 {
+                    api_key: values.next()?.api_key()?,
+                    oauth2: values.next()?.oauth2()?,
+                })
+            }
+            _ => None,
+        }
+    }
+    impl DecodeRequest for Params {
+        fn decode_request(
+            incoming: DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let DecoderInput { request: req, body, .. } = incoming;
+            check_media(Message::content_type(req), &["application/json"])?;
+            Ok(Self {
+                body: json_decode(Incoming, &body)?,
+            })
+        }
+    }
+    impl EncodeResponse for Response {
+        fn encode_response(
+            self,
+            _: usize,
+        ) -> Result<::honig::Response, ::honig::ClientError> {
+            let Self::Ok(body) = &self;
+            Ok(
+                body_response(
+                    http::StatusCode::OK,
                     "application/json",
                     json_encode_unchecked(body)?,
                 ),
