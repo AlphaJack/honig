@@ -5,7 +5,7 @@ use honig::Body;
 use honig::Granted;
 use honig::http::{HeaderValue, StatusCode, header};
 use std::net::{IpAddr, SocketAddr};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{SystemTime, UNIX_EPOCH};
 use subtle::ConstantTimeEq as _;
 
@@ -214,11 +214,13 @@ async fn a_guard_checks_a_signature_over_the_body_that_the_operation_then_decode
         req.headers_mut().insert("webhook-signature", HeaderValue::try_from(signature).unwrap());
         req
     };
-    // Signed right and in time, with the ID of a request that the server accepted: a replay.
+    // Signed right and in time, with the ID and the time of a request that the server accepted: a replay.
     let replayed = |mut req: api::Request| {
-        let timestamp = req.headers()["webhook-timestamp"].clone();
+        static SIGNED_AT: OnceLock<HeaderValue> = OnceLock::new();
+        let timestamp = SIGNED_AT.get_or_init(|| req.headers()["webhook-timestamp"].clone()).clone();
         let signature = signature(&KEY, "msg_replayed", timestamp.to_str().unwrap(), req.body().bytes());
         req.headers_mut().insert("webhook-id", HeaderValue::from_static("msg_replayed"));
+        req.headers_mut().insert("webhook-timestamp", timestamp);
         req.headers_mut().insert("webhook-signature", HeaderValue::try_from(signature).unwrap());
         req
     };
