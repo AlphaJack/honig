@@ -379,6 +379,15 @@ pub(super) fn int_format(format: &str) -> Option<Ty> {
     })
 }
 
+/// Returns whether the string schema `o` is binary data. 3.0 `format: byte` is base64 like 3.1 `contentEncoding: base64`;
+/// 3.1 writes 3.0's `format: binary` as a `contentMediaType` that is not text.
+pub(crate) fn binary_string(o: &serde_json::Map<String, Value>) -> bool {
+    let text = |k: Keyword| o.keyword(k).and_then(Value::as_str);
+    matches!(text(Keyword::Format), Some("binary" | "byte"))
+        || text(Keyword::ContentEncoding) == Some("base64")
+        || text(Keyword::ContentMediaType).is_some_and(binary_media)
+}
+
 /// Returns a string, integer or number schema with keywords of its own for its type (`pattern`, `maxLength`,
 /// `minimum`, `multipleOf`, ...) and no other typing (`enum`, `const`, a typed `format`, composition). Its type
 /// accepts only the values that they allow.
@@ -386,27 +395,18 @@ pub(crate) fn checked_scalar(o: &serde_json::Map<String, Value>) -> bool {
     let (types, _) = type_set(o);
     let mut non_null = types.iter().filter(|t| *t != "null");
     let (Some(t), None) = (non_null.next(), non_null.next()) else { return false };
-    let shaped = [
-        Keyword::OneOf,
-        Keyword::AnyOf,
-        Keyword::AllOf,
-        Keyword::Enum,
-        Keyword::Const,
-        Keyword::If,
-        Keyword::Not,
-        Keyword::ContentEncoding,
-        Keyword::ContentMediaType,
-    ]
-    .iter()
-    .any(|k| o.has(*k));
-    if shaped {
+    let shaped =
+        [Keyword::OneOf, Keyword::AnyOf, Keyword::AllOf, Keyword::Enum, Keyword::Const, Keyword::If, Keyword::Not]
+            .iter()
+            .any(|k| o.has(*k));
+    let content = !binary_string(o) && (o.has(Keyword::ContentEncoding) || o.has(Keyword::ContentMediaType));
+    if shaped || content {
         return false;
     }
     let format = o.keyword(Keyword::Format).and_then(Value::as_str);
     match t.as_str() {
         "string" => {
-            let typed_format = format.is_some_and(|f| string_format(f).is_some() || matches!(f, "binary" | "byte"));
-            !typed_format
+            format.and_then(string_format).is_none()
                 && (o.keyword(Keyword::Pattern).is_some_and(Value::is_string)
                     || [Keyword::MinLength, Keyword::MaxLength]
                         .iter()

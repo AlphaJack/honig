@@ -1262,6 +1262,11 @@ components:
           required: [operator, key]
           properties: {operator: {type: string, enum: [max, min]}, key: {type: string}}
       discriminator: {propertyName: operator}
+    # The length of base64 text holds in a list, a list of lists and a map, also when `allOf` adds it.
+    Stamps: {type: array, items: {type: string, format: byte, maxLength: 4}}
+    StampSheets: {type: array, items: {type: array, items: {type: string, contentEncoding: base64, pattern: '^Y'}}}
+    StampsByLot: {type: object, additionalProperties: {type: string, format: byte, maxLength: 4}}
+    MergedStamps: {type: array, items: {allOf: [{type: string, format: byte}, {maxLength: 4}]}}
     # A `oneOf` of branches without a `type`: each accepts any value that is no object.
     Fulfillment:
       oneOf: [{$ref: '#/components/schemas/Pickup'}, {$ref: '#/components/schemas/Delivery'}]

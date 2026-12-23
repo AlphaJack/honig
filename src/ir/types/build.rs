@@ -24,8 +24,8 @@ mod kinds;
 mod union;
 
 use keywords::{
-    MAX_TUPLE, MAX_TYPE_DEPTH, annotation, checked_scalar, fixed_len, inferred_kind, int_enum, int_enum_values,
-    int_format, json_string_schema, struct_patterns, type_set, typed_const, values_union,
+    MAX_TUPLE, MAX_TYPE_DEPTH, annotation, binary_string, checked_scalar, fixed_len, inferred_kind, int_enum,
+    int_enum_values, int_format, json_string_schema, struct_patterns, type_set, typed_const, values_union,
 };
 pub(crate) use keywords::{binary_media, literal_default, string_format};
 use kinds::by_kind_when_known;
@@ -667,16 +667,7 @@ impl<'a> Builder<'a> {
             Some("number") if format == "decimal" => Ty::Leaf(Leaf::Decimal),
             Some("number") if format == "decimal128" => Ty::Leaf(Leaf::Decimal128),
             Some("number") => int_format(format).unwrap_or(Ty::Leaf(Leaf::F64)),
-            // 3.0 `format: byte` is base64 like 3.1 `contentEncoding: base64`; 3.1 writes 3.0's `format: binary`
-            // as a `contentMediaType` that is not text.
-            Some("string")
-                if format == "binary"
-                    || format == "byte"
-                    || o.keyword(Keyword::ContentEncoding).and_then(Value::as_str) == Some("base64")
-                    || o.keyword(Keyword::ContentMediaType).and_then(Value::as_str).is_some_and(binary_media) =>
-            {
-                Ty::Leaf(Leaf::Binary)
-            }
+            Some("string") if binary_string(o) => Ty::Leaf(Leaf::Binary),
             Some("string") if o.keyword(Keyword::ContentEncoding).and_then(Value::as_str) == Some("base64url") => {
                 Ty::Leaf(Leaf::Format(Format::Base64Url))
             }
