@@ -252,8 +252,8 @@ fn bounds(min: Option<u64>, max: Option<u64>) -> String {
     }
 }
 
-/// Returns whether `v` meets the keywords of `c` beyond sizes: `pattern`, number bounds, `uniqueItems`, `items` and
-/// `required`.
+/// Returns whether `v` meets the keywords of `c` beyond sizes: `pattern`, number bounds, `uniqueItems`, `items`,
+/// `required` and the values of a map.
 fn kind_keywords(c: &Constraints, v: &Value, at: &Pointer) -> Fit {
     let no = |why: String| Fit::No(at.clone(), format!("`{v}` {why}"));
     match v {
@@ -287,7 +287,9 @@ fn kind_keywords(c: &Constraints, v: &Value, at: &Pointer) -> Fit {
         }
         Value::Object(members) => match c.required.iter().find(|k| !members.contains_key(*k)) {
             Some(k) => no(format!("misses the required property `{k}`")),
-            None => Fit::Yes,
+            None => c.values.as_deref().map_or(Fit::Yes, |values_c| {
+                Fit::all(members.iter().map(|(k, member)| keywords(values_c, member, &join(at, k))))
+            }),
         },
         Value::Null | Value::Bool(_) => Fit::Yes,
     }

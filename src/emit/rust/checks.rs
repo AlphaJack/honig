@@ -363,8 +363,10 @@ pub(super) fn checks(
             let contains = contains_checks(space, c, value, path, whole);
             quote!(#items #contains)
         }
-        // A value of a named type in the map parses into its type where it decodes.
-        Ty::Map(_) => map_checks(c, value, path),
+        Ty::Map(x) => {
+            let (map, values) = (map_checks(c, value, path), member_checks(space, x, c, value, path));
+            quote!(#map #values)
+        }
         Ty::Named(id) => match &space.types.get(*id).kind {
             Kind::Alias(x) => checks(space, x, c, value, path, whole),
             // The fields of a struct share `dependentRequired`, `propertyNames` and the count of properties: the
@@ -586,6 +588,19 @@ fn item_checks(space: &Space<'_>, x: &Ty, c: &Constraints, value: &TokenStream, 
     let each =
         (!item.is_empty()).then(|| quote!({ let base = #path; for (index, v) in #r.iter().enumerate() { #item } }));
     quote!(#unique #each)
+}
+
+/// Returns the checks of each value of a map.
+fn member_checks(space: &Space<'_>, x: &Ty, c: &Constraints, value: &TokenStream, path: &TokenStream) -> TokenStream {
+    let member = checks(
+        space,
+        x,
+        &c.value_constraints(),
+        &quote!(v),
+        &quote!(&::honig::__private::InstanceLocation::Key(base, key)),
+        None,
+    );
+    if member.is_empty() { member } else { quote!({ let base = #path; for (key, v) in #value { #member } }) }
 }
 
 fn opt_u64(v: Option<u64>) -> TokenStream {

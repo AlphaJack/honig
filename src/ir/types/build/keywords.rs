@@ -32,6 +32,12 @@ impl Constraints {
         self.items.as_deref().cloned().unwrap_or_default()
     }
 
+    /// Returns the constraints of a map's values: none when it states none.
+    #[must_use]
+    pub(crate) fn value_constraints(&self) -> Self {
+        self.values.as_deref().cloned().unwrap_or_default()
+    }
+
     /// Returns the checks that judge the value as JSON (`not`, `dependentSchemas`, `if`, a counted `oneOf`, keywords
     /// beside a union, a tuple), and no other.
     pub(crate) fn json_checks(&self) -> Self {
@@ -95,6 +101,7 @@ impl Constraints {
             decimal128: s.keyword(Keyword::Format).and_then(Value::as_str) == Some("decimal128")
                 && s.as_object().is_some_and(|o| type_set(o).0.iter().any(|t| t == "number")),
             items: None,
+            values: None,
             property_names: None,
             closes: false,
             dependent_required: vec![],
@@ -132,7 +139,7 @@ impl Constraints {
         }
         take!(min_length, max_length, pattern, minimum, maximum, exclusive_minimum, exclusive_maximum, multiple_of);
         take!(enum_values, const_value, unevaluated, unevaluated_items, names_schema, json_contains);
-        take!(min_items, max_items, min_properties, max_properties, items, property_names, contains, tuple);
+        take!(min_items, max_items, min_properties, max_properties, items, values, property_names, contains, tuple);
         self.unique_items |= other.unique_items;
         self.never |= other.never;
         self.decimal128 |= other.decimal128;
@@ -208,6 +215,21 @@ pub(super) fn untyped(s: &Value, dynamic: bool, conditional_key: &dyn Fn(&str) -
         .map(Keyword::as_str)
         .chain(dynamic.then_some(reason))
         .collect()
+}
+
+/// Returns the schema of every value of the map that `o`, at `at`, describes, with its pointer: `additionalProperties`
+/// where no property and no pattern has a schema of its own, or the one pattern that every name must match.
+pub(super) fn map_values<'a>(o: &'a serde_json::Map<String, Value>, at: &Pointer) -> Option<(&'a Value, Pointer)> {
+    let additional = o.keyword(Keyword::AdditionalProperties);
+    let Some(patterns) = o.keyword(Keyword::PatternProperties) else {
+        let declares = json::object(o, Keyword::Properties).is_some_and(|p| !p.is_empty());
+        let values = additional.filter(|ap| !declares && ap.as_object().is_some_and(|m| !m.is_empty()))?;
+        return Some((values, join(at, Keyword::AdditionalProperties.as_str())));
+    };
+    let mut patterns = patterns.as_object()?.iter();
+    let (Some((pattern, values)), None) = (patterns.next(), patterns.next()) else { return None };
+    (!o.has(Keyword::Properties) && additional == Some(&Value::Bool(false)))
+        .then(|| (values, join(&join(at, Keyword::PatternProperties.as_str()), pattern)))
 }
 
 /// Can keyword `k` of `o` judge a value? A keyword of objects or arrays only (JSON Schema 2020-12 section 7.6) passes

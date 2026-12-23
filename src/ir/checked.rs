@@ -132,7 +132,7 @@ fn split_own_checks(types: &mut TypeSpace, taken: &mut BTreeSet<String>) -> BTre
         };
         // The union of an implied shape also checks the keywords of one kind beside the shape.
         let implied = matches!(&def.kind, Kind::Union(u) if u.rest);
-        let constraints = if implied { Constraints { items: None, ..own.clone() } } else { constraints };
+        let constraints = if implied { Constraints { items: None, values: None, ..own.clone() } } else { constraints };
         if def.rust_type.is_some() || constraints.is_empty() {
             continue;
         }
@@ -273,12 +273,13 @@ pub(crate) fn needs_checks(types: &TypeSpace, t: &Ty, c: &Constraints, hops: usi
         Ty::Array(x, _) => {
             c.unique_items || c.contains.is_some() || needs_checks(types, x, &c.item_constraints(), hops)
         }
-        Ty::Map(_) => {
+        Ty::Map(x) => {
             c.min_properties.is_some()
                 || c.max_properties.is_some()
                 || c.property_names.is_some()
                 || !c.dependent_required.is_empty()
                 || !c.required.is_empty()
+                || needs_checks(types, x, &c.value_constraints(), hops)
         }
         Ty::Named(id) => match &types.get(*id).kind {
             Kind::Alias(x) if hops < MAX_ALIAS_HOPS => needs_checks(types, x, c, hops + 1),

@@ -25,7 +25,7 @@ mod union;
 
 use keywords::{
     MAX_TUPLE, MAX_TYPE_DEPTH, annotation, binary_string, checked_scalar, fixed_len, inferred_kind, int_enum,
-    int_enum_values, int_format, json_string_schema, struct_patterns, type_set, typed_const, values_union,
+    int_enum_values, int_format, json_string_schema, map_values, struct_patterns, type_set, typed_const, values_union,
 };
 pub(crate) use keywords::{binary_media, literal_default, string_format};
 use kinds::by_kind_when_known;
@@ -682,25 +682,13 @@ impl<'a> Builder<'a> {
                     return const_ty(c);
                 }
                 // One `patternProperties` schema and no other name allowed types every value; the key pattern is still
-                // checked. An open map stores any value under a name that the pattern does not match.
-                let single_pattern =
-                    o.keyword(Keyword::PatternProperties).and_then(Value::as_object).filter(|p| p.len() == 1);
-                if let Some((pat, schema)) = single_pattern.and_then(|p| p.iter().next())
-                    && !o.has(Keyword::Properties)
-                    && o.keyword(Keyword::AdditionalProperties) == Some(&Value::Bool(false))
-                {
-                    let at = join(&join(ptr, Keyword::PatternProperties.as_str()), pat);
-                    return Ty::Map(Box::new(self.ty(schema, &at, &hint.and(&Name::new("Value")))));
-                }
-                // Beside `patternProperties`, `additionalProperties` applies to the names that no pattern matches: the
-                // check judges each value.
-                match o.keyword(Keyword::AdditionalProperties) {
-                    Some(ap @ Value::Object(m)) if !m.is_empty() && !o.has(Keyword::PatternProperties) => {
-                        let at = join(ptr, Keyword::AdditionalProperties.as_str());
-                        Ty::Map(Box::new(self.ty(ap, &at, &hint.and(&Name::new("Value")))))
-                    }
-                    _ if t == Some("object") || o.has(Keyword::Properties) => Ty::Map(Box::new(Ty::Leaf(Leaf::Any))),
-                    _ => Ty::Leaf(Leaf::Any),
+                // checked. An open map stores any value under a name that the pattern does not match. Beside
+                // `patternProperties`, `additionalProperties` applies to the names that no pattern matches: the check
+                // judges each value.
+                match map_values(o, ptr) {
+                    Some((values, at)) => Ty::Map(Box::new(self.ty(values, &at, &hint.and(&Name::new("Value"))))),
+                    None if t == Some("object") || o.has(Keyword::Properties) => Ty::Map(Box::new(Ty::Leaf(Leaf::Any))),
+                    None => Ty::Leaf(Leaf::Any),
                 }
             }
             Some(_) => Ty::Leaf(Leaf::Any),
