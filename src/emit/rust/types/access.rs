@@ -7,7 +7,7 @@ use quote::quote;
 
 use super::defaults::field_default;
 use crate::emit::rust::space::Space;
-use crate::emit::rust::syntax::{pascal_ident, snake_ident, ty, type_ident};
+use crate::emit::rust::syntax::{pascal_ident, snake_ident, ty, type_ident, union_arms};
 use crate::ir::types::{Field, Kind, Leaf, Struct, Ty, TypeDef, Union, UnionMode};
 
 /// The methods of the traits that a union implements. An inherent method of that name would hide the trait's.
@@ -49,14 +49,6 @@ pub(super) fn union_access(space: &Space<'_>, def: &TypeDef, u: &Union, open: bo
             }
         }
     });
-    let patterns: Vec<_> = u
-        .variants
-        .iter()
-        .map(|v| {
-            let variant = pascal_ident(&v.name);
-            quote!(Self::#variant(branch))
-        })
-        .collect();
     let fields = if open { vec![] } else { shared(space, u) };
     // A field read through a `Box` derefs it, which no `const fn` can.
     let constness = (!u.variants.iter().any(|v| matches!(v.ty, Ty::Indirect(_)))).then(|| quote!(const));
@@ -83,11 +75,12 @@ pub(super) fn union_access(space: &Space<'_>, def: &TypeDef, u: &Union, open: bo
                     | Ty::Indirect(_) => (quote!(&#t), quote!(&), quote!()),
                 }
             };
+            let arms = union_arms(space, u, &quote!(branch), u.variants.iter().map(|_| quote!(#by branch.#name #view)));
             quote! {
                 #[must_use]
                 pub #constness fn #name(&self) -> #t {
                     match self {
-                        #(#patterns => #by branch.#name #view,)*
+                        #(#arms)*
                     }
                 }
             }

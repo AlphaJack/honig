@@ -1281,6 +1281,13 @@ components:
         notes: {type: string}
     # Clippy's `should_implement_trait` faults a builder method `add` or `sub`, as in `std::ops`.
     StockChange: {type: object, properties: {add: {type: string}, sub: {type: string}}}
+    # Two branches with one Rust type share an arm of each `match` (clippy `match_same_arms`).
+    ParcelMeasure: {oneOf: [{type: integer}, {type: integer, format: float}, {type: string}]}
+    CashReturn: {type: object, required: [reason, amount], properties: {reason: {type: string}, amount: {type: integer}}}
+    CardReturn: {$ref: '#/components/schemas/CashReturn'}
+    MoneyReturn:
+      anyOf: [{$ref: '#/components/schemas/CashReturn'}, {$ref: '#/components/schemas/CardReturn'}]
+      discriminator: {propertyName: reason}
   responses:
     Error:
       description: Error
