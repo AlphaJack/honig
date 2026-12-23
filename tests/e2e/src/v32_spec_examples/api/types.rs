@@ -313,7 +313,7 @@ impl EventRetry {
 ::honig::object! {
     #[impls(Serialize, Deserialize)]
     #[unique_keys]
-    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct CollectionLinksLinksetItem {
         #[serde(
             default,
@@ -321,17 +321,12 @@ impl EventRetry {
             deserialize_with = "formats::read::<_, _, formats::AbsentAsNone<formats::Text<formats::format::Uri>>>"
         )]
         pub anchor: Option<::honig::url::Url>,
+        pub first: SimpleLinkContext,
+        pub last: SimpleLinkContext,
+        pub next: SimpleLinkContext,
+        pub prev: SimpleLinkContext,
         #[serde(flatten)]
         pub additional_properties: std::collections::BTreeMap<String, SimpleLinkContext>,
-    }
-}
-impl CollectionLinksLinksetItem {
-    #[must_use]
-    pub const fn new() -> Self {
-        Self {
-            anchor: None,
-            additional_properties: std::collections::BTreeMap::new(),
-        }
     }
 }
 ::honig::object! {
@@ -1475,8 +1470,23 @@ pub mod builders {
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct CollectionLinksLinksetItem;
-    impl CollectionLinksLinksetItem {
+    pub struct CollectionLinksLinksetItem<
+        First: TryInto<types::SimpleLinkContext, Error: std::fmt::Display>,
+        Last: TryInto<types::SimpleLinkContext, Error: std::fmt::Display>,
+        Next: TryInto<types::SimpleLinkContext, Error: std::fmt::Display>,
+        Prev: TryInto<types::SimpleLinkContext, Error: std::fmt::Display>,
+    > {
+        pub first: First,
+        pub last: Last,
+        pub next: Next,
+        pub prev: Prev,
+    }
+    impl<
+        First: TryInto<types::SimpleLinkContext, Error: std::fmt::Display>,
+        Last: TryInto<types::SimpleLinkContext, Error: std::fmt::Display>,
+        Next: TryInto<types::SimpleLinkContext, Error: std::fmt::Display>,
+        Prev: TryInto<types::SimpleLinkContext, Error: std::fmt::Display>,
+    > CollectionLinksLinksetItem<First, Last, Next, Prev> {
         pub fn anchor(
             self,
             value: impl TryInto<::honig::url::Url, Error: std::fmt::Display>,
@@ -1489,11 +1499,20 @@ pub mod builders {
             Into::<super::optional::CollectionLinksLinksetItem>::into(self).build()
         }
     }
-    impl From<CollectionLinksLinksetItem>
+    impl<
+        First: TryInto<types::SimpleLinkContext, Error: std::fmt::Display>,
+        Last: TryInto<types::SimpleLinkContext, Error: std::fmt::Display>,
+        Next: TryInto<types::SimpleLinkContext, Error: std::fmt::Display>,
+        Prev: TryInto<types::SimpleLinkContext, Error: std::fmt::Display>,
+    > From<CollectionLinksLinksetItem<First, Last, Next, Prev>>
     for super::optional::CollectionLinksLinksetItem {
-        fn from(_: CollectionLinksLinksetItem) -> Self {
+        fn from(required: CollectionLinksLinksetItem<First, Last, Next, Prev>) -> Self {
             Self(
                 Builder::start(|| Ok(super::CollectionLinksLinksetItem {
+                    first: parse_field("first", required.first)?,
+                    last: parse_field("last", required.last)?,
+                    next: parse_field("next", required.next)?,
+                    prev: parse_field("prev", required.prev)?,
                     anchor: None,
                     additional_properties: std::collections::BTreeMap::new(),
                 })),

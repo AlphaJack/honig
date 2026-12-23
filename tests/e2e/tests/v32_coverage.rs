@@ -1502,6 +1502,30 @@ fn a_map_checks_the_keywords_of_its_values() {
     assert!(types::ShelfTags::try_from(tags).is_err(), "a value that your code builds is checked too");
 }
 
+/// A required property that `properties` does not declare is a field: a value without it is refused, and one with it
+/// encodes it back.
+#[test]
+fn an_undeclared_required_property_is_a_field() {
+    fn back<T: serde::de::DeserializeOwned + serde::Serialize>(value: &serde_json::Value) -> serde_json::Value {
+        serde_json::to_value(serde_json::from_value::<T>(value.clone()).unwrap()).unwrap()
+    }
+    for sent in [json!({"weight": {"kg": 4}, "Weight": 3}), json!({"weight": null, "Weight": 3})] {
+        assert_eq!(back::<types::Stillage>(&sent), sent);
+    }
+    serde_json::from_value::<types::Stillage>(json!({"Weight": 3})).unwrap_err();
+    let built = types::builders::Stillage { weight: 3, weight2: "heavy" }.build();
+    assert_eq!(serde_json::to_value(&built).unwrap(), json!({"weight": "heavy", "Weight": 3}));
+    let labels = json!({"front": "up", "back": "down"});
+    assert_eq!(back::<types::StillageLabels>(&labels), labels);
+    serde_json::from_value::<types::StillageLabels>(json!({"back": "down"})).unwrap_err();
+    serde_json::from_value::<types::StillageLabels>(json!({"front": "upwards"})).unwrap_err();
+    let sides = json!({"side_left": 1, "side_right": 2});
+    assert_eq!(back::<types::StillageSides>(&sides), sides);
+    serde_json::from_value::<types::StillageSides>(json!({"side_right": 2})).unwrap_err();
+    let slot = json!({"via": "BikeSlot", "bike": 7});
+    assert_eq!(back::<types::DeliverySlot>(&slot), slot);
+}
+
 /// A response link fills the linked operation's parameters from a response pointer, a request parameter and a
 /// constant. A pointer to nothing stays `None`.
 #[test]

@@ -7306,6 +7306,153 @@ impl ShelfCounts {
         Self { counts: None }
     }
 }
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct Stillage {
+        #[serde(rename = "Weight")]
+        pub weight: i64,
+        #[serde(rename = "weight")]
+        pub weight2: serde_json::Value,
+    }
+}
+impl Stillage {
+    #[must_use]
+    pub fn new(weight: impl Into<i64>, weight2: serde_json::Value) -> Self {
+        Self {
+            weight: weight.into(),
+            weight2,
+        }
+    }
+}
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
+    #[unique_keys]
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct StillageLabels {
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "not_null"
+        )]
+        pub copies: Option<i64>,
+        pub front: StillageLabelsValue,
+        #[serde(flatten)]
+        pub additional_properties: std::collections::BTreeMap<String, StillageLabelsValue>,
+    }
+}
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
+    #[unique_keys]
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct StillageSides {
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "not_null"
+        )]
+        pub count: Option<i64>,
+        pub side_left: i64,
+        #[serde(flatten, deserialize_with = "StillageSides::read_pattern_1")]
+        pub pattern_1: std::collections::BTreeMap<String, i64>,
+        #[serde(flatten, deserialize_with = "StillageSides::read_additional_properties")]
+        pub additional_properties: std::collections::BTreeMap<String, serde_json::Value>,
+    }
+}
+impl StillageSides {
+    #[doc(hidden)]
+    pub fn read_pattern_1<'de, D: serde::Deserializer<'de>>(
+        d: D,
+    ) -> Result<std::collections::BTreeMap<String, i64>, D::Error> {
+        pattern_entries(d, &["^side_"], 0usize)
+    }
+    #[doc(hidden)]
+    pub fn read_additional_properties<'de, D: serde::Deserializer<'de>>(
+        d: D,
+    ) -> Result<std::collections::BTreeMap<String, serde_json::Value>, D::Error> {
+        other_entries(d, &["^side_"])
+    }
+    #[must_use]
+    pub fn new(side_left: impl Into<i64>) -> Self {
+        Self {
+            count: None,
+            side_left: side_left.into(),
+            pattern_1: std::collections::BTreeMap::new(),
+            additional_properties: std::collections::BTreeMap::new(),
+        }
+    }
+}
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct VanSlot {
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "not_null"
+        )]
+        pub van: Option<i64>,
+        pub via: serde_json::Value,
+    }
+}
+impl VanSlot {
+    #[must_use]
+    pub const fn new(via: serde_json::Value) -> Self {
+        Self { van: None, via }
+    }
+}
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct BikeSlot {
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "not_null"
+        )]
+        pub bike: Option<i64>,
+        pub via: serde_json::Value,
+    }
+}
+impl BikeSlot {
+    #[must_use]
+    pub const fn new(via: serde_json::Value) -> Self {
+        Self { bike: None, via }
+    }
+}
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum DeliverySlot {
+    VanSlot(VanSlot),
+    BikeSlot(BikeSlot),
+}
+impl serde::Serialize for DeliverySlot {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        match self {
+            Self::VanSlot(v) => serialize_tagged(v, "via", "VanSlot", s),
+            Self::BikeSlot(v) => serialize_tagged(v, "via", "BikeSlot", s),
+        }
+    }
+}
+impl<'de> serde::Deserialize<'de> for DeliverySlot {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = Content::members(d)?;
+        match v.tag("via").as_deref() {
+            Some("VanSlot") => v.decode_into(Self::VanSlot),
+            Some("BikeSlot") => v.decode_into(Self::BikeSlot),
+            _ => Err(fail(Keyword::AnyOf, "matches no variant")),
+        }
+    }
+}
+impl From<VanSlot> for DeliverySlot {
+    fn from(branch: VanSlot) -> Self {
+        Self::VanSlot(branch)
+    }
+}
+impl From<BikeSlot> for DeliverySlot {
+    fn from(branch: BikeSlot) -> Self {
+        Self::BikeSlot(branch)
+    }
+}
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]
 pub struct ProductCodesItem(pub(super) ::std::borrow::Cow<'static, str>);
@@ -9863,6 +10010,23 @@ impl PaintOrderRedOrder {
     }
 }
 pub type ShelfCodesValue = String;
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
+#[serde(transparent)]
+pub struct StillageLabelsValue(pub(super) ::std::borrow::Cow<'static, str>);
+impl TryFrom<String> for StillageLabelsValue {
+    type Error = ::honig::BuildError;
+    fn try_from(value: String) -> Result<Self, ::honig::BuildError> {
+        ContactName::try_from(value).map(|v| Self(v.0))
+    }
+}
+impl StillageLabelsValue {
+    #[must_use]
+    pub const fn from_static(value: &'static str) -> Option<Self> {
+        let n = char_count(value) as u64;
+        if n <= 5u64 { Some(Self(::std::borrow::Cow::Borrowed(value))) } else { None }
+    }
+}
+::honig::checked_str_impls!(StillageLabelsValue);
 ::honig::object! {
     #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -18810,6 +18974,124 @@ pub mod builders {
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
+    pub struct Stillage<Weight: Into<i64>, Weight2: Into<serde_json::Value>> {
+        pub weight: Weight,
+        pub weight2: Weight2,
+    }
+    impl<Weight: Into<i64>, Weight2: Into<serde_json::Value>> Stillage<Weight, Weight2> {
+        #[must_use]
+        pub fn build(self) -> super::Stillage {
+            super::Stillage {
+                weight: self.weight.into(),
+                weight2: self.weight2.into(),
+            }
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct StillageLabels<
+        Front: TryInto<types::StillageLabelsValue, Error: std::fmt::Display>,
+    > {
+        pub front: Front,
+    }
+    impl<
+        Front: TryInto<types::StillageLabelsValue, Error: std::fmt::Display>,
+    > StillageLabels<Front> {
+        pub fn copies(
+            self,
+            value: impl TryInto<i64, Error: std::fmt::Display>,
+        ) -> super::optional::StillageLabels {
+            Into::<super::optional::StillageLabels>::into(self).copies(value)
+        }
+        pub fn build(self) -> Result<super::StillageLabels, ::honig::BuildError> {
+            Into::<super::optional::StillageLabels>::into(self).build()
+        }
+    }
+    impl<
+        Front: TryInto<types::StillageLabelsValue, Error: std::fmt::Display>,
+    > From<StillageLabels<Front>> for super::optional::StillageLabels {
+        fn from(required: StillageLabels<Front>) -> Self {
+            Self(
+                Builder::start(|| Ok(super::StillageLabels {
+                    front: parse_field("front", required.front)?,
+                    copies: None,
+                    additional_properties: std::collections::BTreeMap::new(),
+                })),
+            )
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct StillageSides<SideLeft: Into<i64>> {
+        pub side_left: SideLeft,
+    }
+    impl<SideLeft: Into<i64>> StillageSides<SideLeft> {
+        pub fn count(self, value: impl Into<i64>) -> super::optional::StillageSides {
+            Into::<super::optional::StillageSides>::into(self).count(value)
+        }
+        #[must_use]
+        pub fn build(self) -> super::StillageSides {
+            Into::<super::optional::StillageSides>::into(self).build()
+        }
+    }
+    impl<SideLeft: Into<i64>> From<StillageSides<SideLeft>>
+    for super::optional::StillageSides {
+        fn from(required: StillageSides<SideLeft>) -> Self {
+            Self(super::StillageSides {
+                side_left: required.side_left.into(),
+                count: None,
+                pattern_1: std::collections::BTreeMap::new(),
+                additional_properties: std::collections::BTreeMap::new(),
+            })
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct VanSlot<Via: Into<serde_json::Value>> {
+        pub via: Via,
+    }
+    impl<Via: Into<serde_json::Value>> VanSlot<Via> {
+        pub fn van(self, value: impl Into<i64>) -> super::optional::VanSlot {
+            Into::<super::optional::VanSlot>::into(self).van(value)
+        }
+        #[must_use]
+        pub fn build(self) -> super::VanSlot {
+            Into::<super::optional::VanSlot>::into(self).build()
+        }
+    }
+    impl<Via: Into<serde_json::Value>> From<VanSlot<Via>> for super::optional::VanSlot {
+        fn from(required: VanSlot<Via>) -> Self {
+            Self(super::VanSlot {
+                via: required.via.into(),
+                van: None,
+            })
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct BikeSlot<Via: Into<serde_json::Value>> {
+        pub via: Via,
+    }
+    impl<Via: Into<serde_json::Value>> BikeSlot<Via> {
+        pub fn bike(self, value: impl Into<i64>) -> super::optional::BikeSlot {
+            Into::<super::optional::BikeSlot>::into(self).bike(value)
+        }
+        #[must_use]
+        pub fn build(self) -> super::BikeSlot {
+            Into::<super::optional::BikeSlot>::into(self).build()
+        }
+    }
+    impl<Via: Into<serde_json::Value>> From<BikeSlot<Via>>
+    for super::optional::BikeSlot {
+        fn from(required: BikeSlot<Via>) -> Self {
+            Self(super::BikeSlot {
+                via: required.via.into(),
+                bike: None,
+            })
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
     pub struct PriceRuleOtherwise<Price: Into<i64>> {
         pub price: Price,
     }
@@ -23643,6 +23925,56 @@ pub mod optional {
         }
         pub fn build(self) -> Result<super::ShelfCounts, ::honig::BuildError> {
             self.0.build()
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct StillageLabels(pub(super) Builder<super::StillageLabels>);
+    impl StillageLabels {
+        pub fn copies(self, value: impl TryInto<i64, Error: std::fmt::Display>) -> Self {
+            Self(self.0.set("copies", value, |built, value| built.copies = Some(value)))
+        }
+        pub fn build(self) -> Result<super::StillageLabels, ::honig::BuildError> {
+            self.0.build()
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct StillageSides(pub(super) super::StillageSides);
+    impl StillageSides {
+        pub fn count(mut self, value: impl Into<i64>) -> Self {
+            self.0.count = Some(value.into());
+            self
+        }
+        #[must_use]
+        pub fn build(self) -> super::StillageSides {
+            self.0
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct VanSlot(pub(super) super::VanSlot);
+    impl VanSlot {
+        pub fn van(mut self, value: impl Into<i64>) -> Self {
+            self.0.van = Some(value.into());
+            self
+        }
+        #[must_use]
+        pub fn build(self) -> super::VanSlot {
+            self.0
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct BikeSlot(pub(super) super::BikeSlot);
+    impl BikeSlot {
+        pub fn bike(mut self, value: impl Into<i64>) -> Self {
+            self.0.bike = Some(value.into());
+            self
+        }
+        #[must_use]
+        pub fn build(self) -> super::BikeSlot {
+            self.0
         }
     }
     #[derive(Debug)]

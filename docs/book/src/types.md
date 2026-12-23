@@ -45,6 +45,8 @@ A property marked `readOnly`, such as the `id` of a product, is set by the serve
 | Required and nullable | `Option<T>` | Error | `None` |
 | Optional and nullable | `api::Nullable<T>` | `Absent` | `Null` |
 
+A name in `required` that `properties` doesn't declare is a field too. It accepts what `additionalProperties` allows: any `serde_json::Value` when the schema doesn't say.
+
 A missing optional array is `None`, not an empty `Vec`, so "not sent" and "sent empty" stay apart.
 
 ## Accept values that the description does not list
