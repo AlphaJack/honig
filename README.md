@@ -2,7 +2,7 @@
 
 [![Playground](https://img.shields.io/badge/Playground-654ff0?style=for-the-badge&logo=webassembly&logoColor=white)](https://alphajack.github.io/honig/playground/)
 [![Book](https://img.shields.io/badge/Book-ffb000?style=for-the-badge&logo=mdbook&logoColor=black)](https://alphajack.github.io/honig/)
-[![HTTP Arena](https://img.shields.io/endpoint?url=https://http-arena.com/badge/honig/db-mem.json&style=for-the-badge&logo=speedtest&logoColor=white)](https://http-arena.com/#type=experimental&tuned=0&mem=1)
+[![HTTP Arena](https://img.shields.io/endpoint?url=https://http-arena.com/badge/honig/h1-rust.json&style=for-the-badge&logo=speedtest&logoColor=white)](https://http-arena.com/#rescale=0&type=emerging,experimental,flagship&tuned=0&lang=Rust)
 
 <img src="https://raw.githubusercontent.com/AlphaJack/honig/main/docs/book/src/assets/favicon.svg" alt="a dripping honeycomb cell" width="64" height="64" align="right">
 
