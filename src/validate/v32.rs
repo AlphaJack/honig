@@ -8,6 +8,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use honig::http::Method;
 use serde_json::Value;
 
+use super::schema_rules::PatternFault;
 use crate::diag::Diagnostics;
 use crate::json::Doc;
 use crate::json::join;
@@ -32,17 +33,20 @@ pub(crate) fn validate_as(doc: &OpenApi, resolved: &Doc, version: Version, diags
     for (ptr, message) in super::schema_rules::errors(&resolved.root) {
         diags.error(&ptr, message);
     }
-    for (ptr, message) in super::schema_rules::unicode_only(&resolved.root) {
-        if matches!(version, Version::V20 | Version::V30) {
-            diags.warning(
+    let without_unicode = matches!(version, Version::V20 | Version::V30);
+    for (ptr, (message, fault)) in super::schema_rules::pattern_faults(&resolved.root) {
+        match fault {
+            PatternFault::NeedlessEscape if without_unicode => {}
+            PatternFault::OtherMeaning if without_unicode => diags.warning(
                 &ptr,
                 format!(
                     "{message}. It is read without, as ECMA-262 5.1, which OAS 2.0 and 3.0 ask for. Write the pattern \
                      without it, or declare OpenAPI 3.1"
                 ),
-            );
-        } else {
-            diags.error(&ptr, message);
+            ),
+            PatternFault::Invalid | PatternFault::NeedlessEscape | PatternFault::OtherMeaning => {
+                diags.error(&ptr, message);
+            }
         }
     }
 }

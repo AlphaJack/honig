@@ -43,9 +43,8 @@ fn a_pattern_that_does_not_compile_fails_generation() {
     assert!(common::generate(&doc("^[A-Z]+$"), &[], &Options::default()).is_ok());
 }
 
-/// A pattern that only compiles without Unicode mode is checked that way only when both readings agree: a needless
-/// escape of punctuation such as `\_` means the same in both. Any other part that Unicode mode refuses reads another
-/// way without it, so generation stops at the pattern and names that part.
+/// A pattern that only compiles without Unicode mode and reads another way there stops generation. The error points to
+/// the part that differs.
 #[test]
 fn a_pattern_that_reads_another_way_without_unicode_mode_fails_generation() {
     let refused = [
@@ -54,7 +53,7 @@ fn a_pattern_that_reads_another_way_without_unicode_mode_fails_generation() {
         (r"\A(\d+)\z", r"`\A` is no escape of ECMA-262, and without it `\A` is the letter `A`"),
         (r"\x{60}", r"`\x` is no escape of ECMA-262, and without it `\x` is the letter `x`"),
     ];
-    let accepted = [r"^[a-z\-]+$", r"^[\w\-\_\:]+$", r"a\-b\@c", r"\p{L}{2,}\x41\u{1F600}\cA"];
+    let accepted = [r"^[a-z\-]+$", r"\p{L}{2,}\x41\u{1F600}\cA"];
     let schemas: serde_json::Map<String, Value> = refused
         .iter()
         .map(|(p, _)| *p)
@@ -76,6 +75,29 @@ fn a_pattern_that_reads_another_way_without_unicode_mode_fails_generation() {
         })
         .collect();
     assert_eq!(errors, expected);
+}
+
+/// Unicode mode refuses the escape of punctuation that needs none. OAS 3.0 asks for ECMA-262 5.1, which has no such mode.
+#[test]
+fn a_needless_escape_fails_generation_from_oas_3_1_on() {
+    let generate = |version: &str, pattern: &str| {
+        let schemas = json!({"schemas": {"Code": {"type": "string", "pattern": pattern}}});
+        common::generate(&common::spec(version, &json!({}), &schemas), &[], &Options::default())
+    };
+    for (pattern, plain) in [(r"^[\w\-\_\:]+$", r"^[\w\-_:]+$"), (r"^CVE\-\d+$", r"^CVE-\d+$")] {
+        for version in ["3.1.0", "3.2.0"] {
+            let Err(d) = generate(version, pattern) else { panic!("{version} must refuse `{pattern}`") };
+            let errors: Vec<String> = d.iter().map(|e| format!("{} {}", e.pointer, e.message)).collect();
+            assert_eq!(
+                errors,
+                [format!(
+                    "/components/schemas/Code/pattern pattern `{pattern}` escapes punctuation that needs no escape, which Unicode mode refuses. Write it as `{plain}`"
+                )]
+            );
+            assert!(generate(version, plain).is_ok(), "{plain}");
+        }
+        assert!(generate("3.0.3", pattern).is_ok(), "{pattern}");
+    }
 }
 
 /// 3.2 section 4.12.5 Style Values: "Combinations not represented in this table are

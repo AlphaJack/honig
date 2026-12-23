@@ -182,7 +182,7 @@ pub mod format {
         "relative-json-pointer"
     );
     marker!(
-        /// `regex`: an ECMA-262 regular expression.
+        /// `regex`: an ECMA-262 regular expression in Unicode mode.
         Regex,
         "regex"
     );

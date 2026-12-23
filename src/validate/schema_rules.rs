@@ -1,43 +1,55 @@
 //! Rules for a schema that cannot be what its author meant.
 
+use honig::__private::{RegexError, plain_regex, unicode_regex};
 use serde_json::Value;
 
 use crate::json::{Fields, Keyword, Pointer};
 
 /// Returns (pointer, message) for each schema of `root` that cannot be what its author meant: bounds that no value
-/// meets, an `enum` or `const` value that its `type` refuses, a `pattern` that does not compile.
+/// meets, an `enum` or `const` value that its `type` refuses.
 pub(crate) fn errors(root: &Value) -> Vec<(Pointer, String)> {
     let mut out = super::unsatisfiable::found(root);
     out.extend(super::enum_type::found(root));
-    out.extend(crate::walk::findings(root, |s, ptr, out| patterns(s, ptr, out, false)));
     out
 }
 
-/// Returns (pointer, message) for each pattern of `root` that compiles only without Unicode mode and reads another way
-/// there. Such a pattern is right in a description written for OAS 2.0 or 3.0, which ask for ECMA-262 5.1, a dialect
-/// without Unicode mode; in a later one it is an error.
-pub(crate) fn unicode_only(root: &Value) -> Vec<(Pointer, String)> {
-    crate::walk::findings(root, |s, ptr, out| patterns(s, ptr, out, true))
+/// Why Unicode mode refuses a pattern.
+pub(crate) enum PatternFault {
+    /// No mode compiles it.
+    Invalid,
+    /// It escapes punctuation that needs no escape, such as `\_`. It means the same without the `\`.
+    NeedlessEscape,
+    /// It means something else without Unicode mode, the only mode that compiles it.
+    OtherMeaning,
 }
 
-/// Returns why `pattern` cannot be checked as its author meant, and whether it compiles without Unicode mode. Generated
-/// code compiles it as ECMA-262 with the `u` flag, as JSON Schema asks, or else without it. That
-/// fallback is right when both readings agree: when all that Unicode mode refuses is an escape of punctuation that
-/// needs none, such as `\_` or `\:`. `None` when the pattern is fine.
-fn pattern_error(pattern: &str) -> Option<(String, bool)> {
-    let unicode = corvus_regex_ecma262::Regex::new(pattern, "u").err()?;
-    match corvus_regex_ecma262::Regex::new(pattern, "") {
-        Err(e @ corvus_regex_ecma262::Error::TooLarge(_)) => {
-            return Some((format!("is too large for Honig's regular expression engine: {e}"), false));
+/// Returns each pattern of `root` that Unicode mode refuses, with its pointer, its message and why.
+pub(crate) fn pattern_faults(root: &Value) -> Vec<(Pointer, (String, PatternFault))> {
+    crate::walk::findings(root, patterns)
+}
+
+/// Returns why Unicode mode, which JSON Schema asks for, refuses `pattern`. `None` when it compiles.
+fn pattern_error(pattern: &str) -> Option<(String, PatternFault)> {
+    let unicode = unicode_regex(pattern).err()?;
+    match plain_regex(pattern) {
+        Err(e @ RegexError::TooLarge(_)) => {
+            return Some((format!("is too large for Honig's regular expression engine: {e}"), PatternFault::Invalid));
         }
-        Err(e) => return Some((format!("is not an ECMA-262 regular expression ({e})"), false)),
+        Err(e) => return Some((format!("is not an ECMA-262 regular expression ({e})"), PatternFault::Invalid)),
         Ok(_) => {}
     }
-    if corvus_regex_ecma262::Regex::new(&without_needless_escapes(pattern), "u").is_ok() {
-        return None;
+    let plain = without_needless_escapes(pattern);
+    if unicode_regex(&plain).is_ok() {
+        return Some((
+            format!("escapes punctuation that needs no escape, which Unicode mode refuses. Write it as `{plain}`"),
+            PatternFault::NeedlessEscape,
+        ));
     }
     let differs = differs(pattern).unwrap_or_else(|| format!("Unicode mode refuses it ({unicode})"));
-    Some((format!("reads another way without Unicode mode, the only mode that compiles it: {differs}"), true))
+    Some((
+        format!("reads another way without Unicode mode, the only mode that compiles it: {differs}"),
+        PatternFault::OtherMeaning,
+    ))
 }
 
 /// The longest escape of ECMA-262.
@@ -75,7 +87,7 @@ fn without_needless_escapes(pattern: &str) -> String {
 /// Returns the first part of `pattern` that Unicode mode refuses and that means another thing without it: an escape
 /// of a letter that is no ECMA-262 escape, a property that ECMA-262 lacks, or a brace that starts no quantifier.
 fn differs(pattern: &str) -> Option<String> {
-    let compiles = |part: &str| corvus_regex_ecma262::Regex::new(part, "u").is_ok();
+    let compiles = |part: &str| unicode_regex(part).is_ok();
     let mut chars = pattern.char_indices();
     while let Some((i, c)) = chars.next() {
         match c {
@@ -115,9 +127,8 @@ fn differs(pattern: &str) -> Option<String> {
 }
 
 /// Pushes each `pattern` and `patternProperties` key of `s` that does not compile in Unicode mode: a type that claims a
-/// pattern it cannot check would accept every value. With `unicode_only`, only those that compile without it; else
-/// the others.
-fn patterns(s: &crate::walk::Obj, ptr: &Pointer, out: &mut Vec<(Pointer, String)>, unicode_only: bool) {
+/// pattern it cannot check would accept every value.
+fn patterns(s: &crate::walk::Obj, ptr: &Pointer, out: &mut Vec<(Pointer, (String, PatternFault))>) {
     let own = s
         .keyword(Keyword::Pattern)
         .and_then(Value::as_str)
@@ -127,10 +138,8 @@ fn patterns(s: &crate::walk::Obj, ptr: &Pointer, out: &mut Vec<(Pointer, String)
     let keys =
         keys.map(|p| (crate::json::join(&crate::json::join(ptr, Keyword::PatternProperties.as_str()), p), p.as_str()));
     for (at, p) in own.into_iter().chain(keys) {
-        if let Some((e, compiles)) = pattern_error(p)
-            && compiles == unicode_only
-        {
-            out.push((at, format!("pattern `{p}` {e}")));
+        if let Some((e, fault)) = pattern_error(p) {
+            out.push((at, (format!("pattern `{p}` {e}"), fault)));
         }
     }
 }
