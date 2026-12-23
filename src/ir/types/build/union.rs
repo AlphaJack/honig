@@ -7,7 +7,7 @@ use serde_json::Value;
 
 use super::super::{
     Access, Constraints, EnumValue, Field, Int, JsonKind, Kind, Leaf, NodeType, Presence, Struct, Ty, Union, UnionMode,
-    Variant,
+    Variant, XmlHint,
 };
 use super::Builder;
 use super::keywords::{
@@ -33,11 +33,8 @@ impl Builder<'_> {
             for (wire, prop) in props {
                 let fptr = join(&join(ptr, Keyword::Properties.as_str()), wire);
                 // A declared name that a pattern matches meets that pattern's schema too.
-                let matched: Vec<&Value> = patterns
-                    .iter()
-                    .filter(|(p, _)| pattern_regex(p).is_some_and(|re| re.is_match(wire) == Ok(true)))
-                    .map(|(_, x)| x)
-                    .collect();
+                let matched: Vec<&Value> =
+                    patterns.iter().filter(|(p, _)| matches_name(p, wire)).map(|(_, x)| x).collect();
                 let all_of: Vec<&Value> = std::iter::once(prop).chain(matched).collect();
                 let both = (all_of.len() > 1).then(|| serde_json::json!({Keyword::AllOf.as_str(): all_of}));
                 let prop = both.as_ref().unwrap_or(prop);
@@ -112,13 +109,17 @@ impl Builder<'_> {
         let additional = additional
             .or_else(|| (judged.into_iter().any(|k| o.has(k)) || undeclared_dependent).then_some(Ty::Leaf(Leaf::Any)));
         if let Some(held) = struct_patterns(&Value::Object(o.clone())).cloned() {
-            return self.patterned(o, &held, fields, ptr, name);
+            let mut patterned = self.patterned(o, &held, fields, ptr, name);
+            add_undeclared(&mut patterned, o, &mut taken);
+            return patterned;
         }
         let closed = o.keyword(Keyword::AdditionalProperties) == Some(&Value::Bool(false))
             && !o.has(Keyword::PatternProperties)
             && !o.has(Keyword::UnevaluatedProperties)
             && fields.iter().all(|f| f.access == Access::ReadWrite);
-        Struct { fields, additional, closed, patterns: vec![], additional_constraints }
+        let mut object = Struct { fields, additional, closed, patterns: vec![], additional_constraints };
+        add_undeclared(&mut object, o, &mut taken);
+        object
     }
 
     /// Returns the struct of `o` with `fields` that stores its `patternProperties` `held` ([`struct_patterns`]): a map
@@ -1040,6 +1041,46 @@ fn text_ranks(texts: &[String]) -> BTreeMap<usize, usize> {
     let mut by_text: Vec<usize> = (0..texts.len()).collect();
     by_text.sort_by_key(|i| texts.get(*i));
     by_text.into_iter().zip(1..).collect()
+}
+
+/// Does the property name `wire` match the key `pattern` of `patternProperties`?
+fn matches_name(pattern: &str, wire: &str) -> bool {
+    pattern_regex(pattern).is_some_and(|re| re.is_match(wire) == Ok(true))
+}
+
+/// Adds a field to `s`, the struct of `o`, for each name in `required` that `properties` does not declare. Its type is the
+/// one that the name has among the undeclared ones: that of the first pattern that matches, that of
+/// `additionalProperties`, or any value. A name that `additionalProperties: false` refuses gets none.
+fn add_undeclared(s: &mut Struct, o: &serde_json::Map<String, Value>, taken: &mut BTreeSet<String>) {
+    let declared: BTreeSet<&str> = s.fields.iter().map(|f| f.wire.as_str()).collect();
+    let names: BTreeSet<&str> =
+        json::array(o, Keyword::Required).filter_map(Value::as_str).filter(|name| !declared.contains(name)).collect();
+    let refused = o.keyword(Keyword::AdditionalProperties) == Some(&Value::Bool(false));
+    let mut added = vec![];
+    for wire in names {
+        let pattern = s.patterns.iter().find(|(p, ..)| matches_name(p, wire));
+        let (ty, constraints) = match (pattern, &s.additional) {
+            (Some((_, ty, c)), _) => (ty.clone(), c.clone()),
+            (None, _) if refused => continue,
+            (None, Some(ty)) => (ty.clone(), (*s.additional_constraints).clone()),
+            (None, None) => (Ty::Leaf(Leaf::Any), Constraints::default()),
+        };
+        added.push(Field {
+            name: unique(Name::new(wire), taken),
+            wire: wire.to_owned(),
+            ty,
+            required: true,
+            doc: None,
+            xml: XmlHint::default(),
+            constraints,
+            deprecated: false,
+            access: Access::ReadWrite,
+            presence: Presence::Required,
+            examples: vec![],
+            default: None,
+        });
+    }
+    s.fields.extend(added);
 }
 
 #[cfg(test)]

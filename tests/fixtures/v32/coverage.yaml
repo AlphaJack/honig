@@ -1408,6 +1408,27 @@ components:
     ShelfCounts:
       type: object
       properties: {counts: {type: object, additionalProperties: {type: object, additionalProperties: {type: array, maxItems: 1, items: {type: integer}}}}}
+    # Required properties that `properties` does not declare: of any value, of the type of the other properties and of
+    # the type of a pattern. The tag of a union can be one.
+    Stillage:
+      type: object
+      required: [weight, Weight]
+      properties: {Weight: {type: integer}}
+    StillageLabels:
+      type: object
+      required: [front]
+      properties: {copies: {type: integer}}
+      additionalProperties: {type: string, maxLength: 5}
+    StillageSides:
+      type: object
+      required: [side_left]
+      properties: {count: {type: integer}}
+      patternProperties: {^side_: {type: integer}}
+    VanSlot: {type: object, required: [via], properties: {van: {type: integer}}}
+    BikeSlot: {type: object, required: [via], properties: {bike: {type: integer}}}
+    DeliverySlot:
+      anyOf: [{$ref: '#/components/schemas/VanSlot'}, {$ref: '#/components/schemas/BikeSlot'}]
+      discriminator: {propertyName: via}
   responses:
     Error:
       description: Error

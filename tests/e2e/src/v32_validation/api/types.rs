@@ -4465,18 +4465,20 @@ impl ShipmentNot {
 ::honig::object! {
     #[impls(Serialize, Deserialize)]
     #[unique_keys]
-    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct NotObject {
         pub customs: NotObjectCustoms,
+        pub insurer: serde_json::Value,
         #[serde(flatten)]
         pub additional_properties: std::collections::BTreeMap<String, serde_json::Value>,
     }
 }
 impl NotObject {
     #[must_use]
-    pub const fn new() -> Self {
+    pub const fn new(insurer: serde_json::Value) -> Self {
         Self {
             customs: NotObjectCustoms {},
+            insurer,
             additional_properties: std::collections::BTreeMap::new(),
         }
     }
@@ -4491,6 +4493,10 @@ impl XmlShape for NotObject {
                 XmlField {
                     required: true,
                     ..XmlField::new("customs")
+                },
+                XmlField {
+                    required: true,
+                    ..XmlField::new("insurer")
                 },
             ],
         };
@@ -7593,12 +7599,14 @@ pub mod builders {
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
-    pub struct NotObject;
-    impl NotObject {
+    pub struct NotObject<Insurer: Into<serde_json::Value>> {
+        pub insurer: Insurer,
+    }
+    impl<Insurer: Into<serde_json::Value>> NotObject<Insurer> {
         #[must_use]
         pub fn build(self) -> super::NotObject {
-            let Self = self;
             super::NotObject {
+                insurer: self.insurer.into(),
                 customs: types::NotObjectCustoms {},
                 additional_properties: std::collections::BTreeMap::new(),
             }
