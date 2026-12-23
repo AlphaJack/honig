@@ -214,6 +214,8 @@ fn body_path(space: &Space<'_>, body: &Ty, pointer: &Pointer, target: &Ty) -> Op
     let mut ty = body;
     let mut expr = quote!(response);
     let mut optional = false;
+    // The last field when it alone is an `Option`: it is cloned whole.
+    let mut whole = None;
     for step in pointer.tokens() {
         let Ty::Named(id) = space.types.unalias(ty) else { return None };
         let Kind::Struct(s) = &space.types.defs.get(id.index())?.kind else { return None };
@@ -229,6 +231,7 @@ fn body_path(space: &Space<'_>, body: &Ty, pointer: &Pointer, target: &Ty) -> Op
             Some(false) | None => quote!(.as_ref()),
         };
         let maybe = stored.is_some() || value.is_option();
+        whole = (!optional && maybe && stored != Some(true)).then(|| quote!(#expr.#f));
         expr = match (optional, maybe) {
             (false, false) => quote!(#expr.#f),
             (false, true) => quote!(#expr.#f #read),
@@ -241,7 +244,7 @@ fn body_path(space: &Space<'_>, body: &Ty, pointer: &Pointer, target: &Ty) -> Op
     if pointer.is_root() || space.expanded(ty) != space.expanded(target) {
         return None;
     }
-    let expr = owned(space, ty, optional, expr);
+    let expr = whole.map_or_else(|| owned(space, ty, optional, expr), |field| owned(space, ty, false, field));
     Some(LinkValue { expr, optional })
 }
 

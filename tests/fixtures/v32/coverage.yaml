@@ -415,6 +415,21 @@ paths:
         - {name: X-Key, in: header, schema: {type: string}}
       responses:
         "200": {description: The verified key and the parameter., content: {application/json: {schema: {type: array, items: {type: string}}}}}
+  # A link from an optional text, and an operation whose only typed response is a shared one of two media types.
+  /scales:
+    get:
+      operationId: getMainScale
+      responses:
+        "200":
+          description: The scale at the entrance.
+          content: {application/json: {schema: {$ref: '#/components/schemas/Scale'}}}
+          links: {spare: {operationId: getScale, parameters: {id: $response.body#/spare}}}
+  /scales/{id}:
+    get:
+      operationId: getScale
+      parameters: [{name: id, in: path, required: true, schema: {type: string}}]
+      responses:
+        "200": {$ref: '#/components/responses/Scale'}
   # A large report in two media types: the variant is boxed, and the server encodes the body through the box.
   /reports/{id}:
     get:
@@ -1429,7 +1444,27 @@ components:
     DeliverySlot:
       anyOf: [{$ref: '#/components/schemas/VanSlot'}, {$ref: '#/components/schemas/BikeSlot'}]
       discriminator: {propertyName: via}
+    # A limit with more than four digits before its point and four after it.
+    Scale:
+      type: object
+      properties: {spare: {type: string}, grams: {type: number, maximum: 9999999.9999}}
+    # Properties of one letter each and one with a placeholder name.
+    ScaleGrades:
+      type: object
+      required: [a, b, c, d, e, foo]
+      properties:
+        a: {type: string}
+        b: {type: integer}
+        c: {type: number}
+        d: {type: boolean}
+        e: {type: array, items: {type: string}}
+        foo: {type: array, items: {type: integer}}
   responses:
+    Scale:
+      description: A scale.
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/Scale'}}
+        text/plain: {schema: {type: string}}
     Error:
       description: Error
       # Media types that the success does not offer: `Accept` never chooses them. The two JSON ones share a decoder.
@@ -1461,6 +1496,11 @@ components:
     api_key: {type: apiKey, name: X-Key, in: header}
     mtls: {type: mutualTLS, description: Client cert}
     oidc: {type: openIdConnect, openIdConnectUrl: https://example.com/.well-known/openid-configuration}
+    # The module of its functions has the name of the module around it.
+    oauth:
+      type: oauth2
+      flows:
+        clientCredentials: {tokenUrl: https://example.com/token, scopes: {}}
     oauth2:
       type: oauth2
       deprecated: true

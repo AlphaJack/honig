@@ -767,7 +767,7 @@ fn group_digits(tokens: &mut TokenStream) {
         .collect();
 }
 
-/// Parts with fewer digits stay as they are.
+/// A number whose parts all have fewer digits stays as it is (`clippy::inconsistent_digit_grouping`).
 const GROUPED_FROM: usize = 5;
 /// Digits per group: thousands.
 const GROUP: usize = 3;
@@ -778,15 +778,14 @@ fn grouped(number: &str) -> String {
     let (sign, unsigned) = number.split_at(usize::from(number.starts_with('-')));
     let (mantissa, exponent) = unsigned.split_at(unsigned.find(['e', 'E']).unwrap_or(unsigned.len()));
     let (int, fraction) = mantissa.split_once('.').map_or((mantissa, None), |(i, f)| (i, Some(f)));
-    let fraction = fraction.map(|f| format!(".{}", in_threes(f, 0))).unwrap_or_default();
-    format!("{sign}{}{fraction}{exponent}", in_threes(int, int.len() % GROUP))
+    let grouped = int.len().max(fraction.map_or(0, str::len)) >= GROUPED_FROM;
+    let threes = |digits: &str, head| if grouped { in_threes(digits, head) } else { digits.to_owned() };
+    let fraction = fraction.map(|f| format!(".{}", threes(f, 0))).unwrap_or_default();
+    format!("{sign}{}{fraction}{exponent}", threes(int, int.len() % GROUP))
 }
 
 /// Returns `digits` as a first group of `head` digits (none when 0) and then groups of three joined by `_`.
 fn in_threes(digits: &str, head: usize) -> String {
-    if digits.len() < GROUPED_FROM {
-        return digits.to_owned();
-    }
     let starts = std::iter::once(0).filter(|_| head > 0).chain((head..digits.len()).step_by(GROUP));
     let ends = starts.clone().skip(1).chain(std::iter::once(digits.len()));
     starts.zip(ends).map(|(a, b)| digits.get(a..b).unwrap_or_default()).collect::<Vec<_>>().join("_")
@@ -866,6 +865,8 @@ mod tests {
         assert_eq!(grouped("-1048576"), "-1_048_576");
         assert_eq!(grouped("123456.1234567"), "123_456.123_456_7");
         assert_eq!(grouped("1.5e10"), "1.5e10");
+        assert_eq!(grouped("9999999.9999"), "9_999_999.999_9");
+        assert_eq!(grouped("1234.12345"), "1_234.123_45");
     }
 
     /// Inherent impls of one type in a row become one, at the top of a file and in a module. A trait impl or one of

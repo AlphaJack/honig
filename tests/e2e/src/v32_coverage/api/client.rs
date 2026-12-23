@@ -84,6 +84,14 @@ impl Client {
         self.credentials.values.insert("oidc".to_owned(), Some(value.into()));
         self
     }
+    #[must_use]
+    pub fn with_oauth(
+        mut self,
+        value: impl Into<::honig::Credential<ops::Operation>>,
+    ) -> Self {
+        self.credentials.values.insert("oauth".to_owned(), Some(value.into()));
+        self
+    }
     #[deprecated = "the security scheme is deprecated"]
     #[must_use]
     pub fn with_oauth2(
@@ -1339,6 +1347,38 @@ impl Client {
             )
             .await
     }
+    pub async fn get_main_scale(
+        &self,
+    ) -> Result<ops::get_main_scale::Response, ::honig::ClientError> {
+        let encode = |credentials: &Credentials| ops::get_main_scale::encode_request(
+            &self.base_url,
+            credentials,
+        );
+        self.call(
+                ops::SECURITY_0,
+                ops::Operation::GetMainScale,
+                encode,
+                ops::get_main_scale::decode_response,
+            )
+            .await
+    }
+    pub async fn get_scale(
+        &self,
+        p: impl IntoArg<'_, ops::get_scale::Params>,
+    ) -> Result<ops::get_scale::Response, ::honig::ClientError> {
+        let encode = |credentials: &Credentials| ops::get_scale::encode_request(
+            &self.base_url,
+            p,
+            credentials,
+        );
+        self.call(
+                ops::SECURITY_0,
+                ops::Operation::GetScale,
+                encode,
+                ops::get_scale::decode_response,
+            )
+            .await
+    }
     pub async fn get_report(
         &self,
         p: impl IntoArg<'_, ops::get_report::Params>,
@@ -1671,6 +1711,7 @@ impl Credentials {
         ("basic", "Client::with_basic"),
         ("api_key", "Client::with_api_key"),
         ("oidc", "Client::with_oidc"),
+        ("oauth", "Client::with_oauth"),
         ("oauth2", "Client::with_oauth2"),
     ];
     pub(super) async fn resolve(
@@ -1722,6 +1763,14 @@ impl Credentials {
         self.values.insert("oidc".to_owned(), Some(value.into()));
         self
     }
+    #[must_use]
+    pub fn with_oauth(
+        mut self,
+        value: impl Into<::honig::Credential<ops::Operation>>,
+    ) -> Self {
+        self.values.insert("oauth".to_owned(), Some(value.into()));
+        self
+    }
     #[deprecated = "the security scheme is deprecated"]
     #[must_use]
     pub fn with_oauth2(
@@ -1744,6 +1793,48 @@ pub mod oauth {
                     "https://example.com/.well-known/openid-configuration",
                 )
                 .await
+        }
+    }
+    pub mod oauth {
+        use ::honig::__private;
+        use super::super::Client;
+        pub async fn exchange_client_credentials(
+            client: &Client,
+            app: &::honig::OAuthClient,
+        ) -> Result<::honig::Token, ::honig::ClientError> {
+            __private::exchange_client_credentials(
+                    &client.transport,
+                    "https://example.com/token",
+                    app,
+                    [],
+                )
+                .await
+        }
+        pub async fn exchange_refresh_token(
+            client: &Client,
+            app: &::honig::OAuthClient,
+            refresh_token: &str,
+        ) -> Result<::honig::Token, ::honig::ClientError> {
+            __private::exchange_refresh_token(
+                    &client.transport,
+                    "https://example.com/token",
+                    refresh_token,
+                    app,
+                )
+                .await
+        }
+        #[must_use]
+        pub fn refreshing(
+            client: &Client,
+            app: ::honig::OAuthClient,
+            token: ::honig::Token,
+        ) -> ::honig::Refreshing {
+            __private::refreshing(
+                client.transport.clone(),
+                "https://example.com/token",
+                app,
+                token,
+            )
         }
     }
     pub mod oauth2 {
@@ -1940,6 +2031,7 @@ impl WebhookClient {
         ("basic", "WebhookClient::with_basic"),
         ("api_key", "WebhookClient::with_api_key"),
         ("oidc", "WebhookClient::with_oidc"),
+        ("oauth", "WebhookClient::with_oauth"),
         ("oauth2", "WebhookClient::with_oauth2"),
     ];
     #[must_use]
@@ -1974,6 +2066,14 @@ impl WebhookClient {
         value: impl Into<::honig::Credential<ops::WebhookOperation>>,
     ) -> Self {
         self.credentials.insert("oidc".to_owned(), Some(value.into()));
+        self
+    }
+    #[must_use]
+    pub fn with_oauth(
+        mut self,
+        value: impl Into<::honig::Credential<ops::WebhookOperation>>,
+    ) -> Self {
+        self.credentials.insert("oauth".to_owned(), Some(value.into()));
         self
     }
     #[deprecated = "the security scheme is deprecated"]

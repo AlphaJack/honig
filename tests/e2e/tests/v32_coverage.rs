@@ -656,6 +656,17 @@ impl api::Api for Products {
         Ok(ops::open_till::Response::Ok(vec![req.security, req.params.x_key.unwrap_or_default()]))
     }
 
+    async fn get_main_scale(
+        &self,
+        _: ops::get_main_scale::Request<Self>,
+    ) -> Result<ops::get_main_scale::Response, api::ApiError> {
+        Ok(ops::get_main_scale::Response::Ok(types::builders::Scale {}.spare("B2").build()?))
+    }
+
+    async fn get_scale(&self, req: ops::get_scale::Request<Self>) -> Result<ops::get_scale::Response, api::ApiError> {
+        Ok(ops::get_scale::Response::Ok(ops::responses::Scale::Plain(req.params.id)))
+    }
+
     async fn get_report(
         &self,
         req: ops::get_report::Request<Self>,
@@ -1524,6 +1535,17 @@ fn an_undeclared_required_property_is_a_field() {
     serde_json::from_value::<types::StillageSides>(json!({"side_right": 2})).unwrap_err();
     let slot = json!({"via": "BikeSlot", "bike": 7});
     assert_eq!(back::<types::DeliverySlot>(&slot), slot);
+}
+
+/// A link from an optional text of the response calls the linked operation with it, and is `None` without one.
+#[tokio::test]
+async fn a_link_from_an_optional_text_calls_its_operation() {
+    let client = served(&Arc::new(Products::default()));
+    let Ok(ops::get_main_scale::Response::Ok(scale)) = client.get_main_scale().await else { panic!("the scale") };
+    let spare = ops::get_main_scale::links::spare(&scale).unwrap();
+    let answer = client.get_scale(spare).await;
+    assert_eq!(answer.ok(), Some(ops::get_scale::Response::Ok(ops::responses::Scale::Plain("B2".to_owned()))));
+    assert_eq!(ops::get_main_scale::links::spare(&types::Scale::new()), None);
 }
 
 /// A response link fills the linked operation's parameters from a response pointer, a request parameter and a

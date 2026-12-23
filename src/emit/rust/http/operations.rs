@@ -243,11 +243,7 @@ pub(crate) fn operation_mod(
             }),
         );
     let uses_types = all_tys.map(mentions).any(|(named, _)| named);
-    // `decode_response` decodes the bodies of shared responses too.
-    let decodes_types = codec.is_some()
-        && !super::client::only_sequence(op)
-        && op.responses.iter().flat_map(|r| &r.contents).any(|c| mentions(&c.ty).0);
-    let types_import = crate::emit::rust::syntax::nested_types_import(uses_types || decodes_types);
+    let types_import = crate::emit::rust::syntax::nested_types_import(uses_types);
     let doc = doc_opt(op.doc.as_deref());
     let name = snake_ident(&op.name);
     quote! {

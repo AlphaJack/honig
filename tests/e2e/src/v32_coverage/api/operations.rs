@@ -92,6 +92,8 @@ pub enum Operation {
     SetCardLimit,
     GetInvoice,
     OpenTill,
+    GetMainScale,
+    GetScale,
     GetReport,
     GetCatalog,
     GetCatalogParams,
@@ -3267,7 +3269,7 @@ pub mod put_product {
             response: &types::PutProductOk,
         ) -> Option<super::super::get_product::Params> {
             Some(super::super::get_product::Params {
-                product_id: response.replaced_by.as_ref().copied()?,
+                product_id: response.replaced_by?,
             })
         }
         #[must_use]
@@ -8834,6 +8836,385 @@ pub mod open_till {
         }
     }
 }
+pub mod get_main_scale {
+    use ::honig::__private::{
+        ClientCredentials, EncodeResponse, JsonText, apply_auth, body_response,
+        check_media_of, json_decode, json_encode, new_request, response_parts,
+        unexpected_status,
+    };
+    use ::honig::http;
+    use super::super::types;
+    pub const NAME: &str = "get_main_scale";
+    pub const METHOD: &str = "GET";
+    pub const PATH: &str = "/scales";
+    #[derive(Debug, Clone, PartialEq)]
+    pub enum Response {
+        /// The scale at the entrance.
+        Ok(types::Scale),
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::Ok(body) => write!(f, "status 200 (Ok): {}", JsonText(body)),
+            }
+        }
+    }
+    impl std::error::Error for Response {}
+    pub type ErrorResponse = std::convert::Infallible;
+    impl Response {
+        #[must_use]
+        pub fn into_result(self) -> Result<types::Scale, ErrorResponse> {
+            match self {
+                Self::Ok(body) => Ok(body),
+            }
+        }
+        #[must_use]
+        pub const fn ok(body: types::Scale) -> Self {
+            Self::Ok(body)
+        }
+    }
+    pub enum Security<A: super::Schemes> {
+        Anonymous,
+        Bearer(A::Bearer),
+        ApiKeyAndOauth2 { api_key: A::ApiKey, oauth2: A::Oauth2 },
+    }
+    impl<A: super::Schemes> Clone for Security<A> {
+        fn clone(&self) -> Self {
+            match self {
+                Self::Anonymous => Self::Anonymous,
+                Self::Bearer(v0) => Self::Bearer(v0.clone()),
+                Self::ApiKeyAndOauth2 { api_key, oauth2 } => {
+                    Self::ApiKeyAndOauth2 {
+                        api_key: api_key.clone(),
+                        oauth2: oauth2.clone(),
+                    }
+                }
+            }
+        }
+    }
+    impl<A: super::Schemes> std::fmt::Debug for Security<A> {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.write_str(
+                match self {
+                    Self::Anonymous => "Anonymous",
+                    Self::Bearer(..) => "Bearer",
+                    Self::ApiKeyAndOauth2 { .. } => "ApiKeyAndOauth2",
+                },
+            )
+        }
+    }
+    pub type Request<A> = ::honig::HandlerRequest<(), Security<A>, super::Operation>;
+    pub mod links {
+        use super::super::super::types;
+        #[must_use]
+        pub fn spare(
+            response: &types::Scale,
+        ) -> Option<super::super::get_scale::Params> {
+            Some(super::super::get_scale::Params {
+                id: response.spare.clone()?,
+                media_type: super::super::get_scale::MediaType::ALL[0],
+            })
+        }
+    }
+    pub fn encode_request(
+        base_url: &str,
+        credentials: &impl ClientCredentials,
+    ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
+        let mut path = String::from(base_url);
+        path.push_str("/scales");
+        let query = Vec::new();
+        let mut req = new_request("GET", path, query)?;
+        req.headers_mut()
+            .append(
+                http::header::ACCEPT,
+                http::HeaderValue::from_static("application/json"),
+            );
+        apply_auth(
+            &mut req,
+            credentials.values(),
+            super::SECURITY_0,
+            credentials.with(),
+        )?;
+        Ok(req.map(|body| body.into_parts().0))
+    }
+    pub fn decode_response(
+        resp: http::Response<::honig::Bytes>,
+    ) -> Result<Response, ::honig::ClientError> {
+        let (head, body, _) = response_parts(resp);
+        let status = head.status.as_u16();
+        if head.status == http::StatusCode::OK {
+            check_media_of(&head, &body, &["application/json"])?;
+            json_decode(Some(status), &body).map(Response::Ok)
+        } else {
+            unexpected_status(head, body)
+        }
+    }
+    #[must_use]
+    pub fn security<A: super::Schemes>(
+        passed: Option<::honig::SecurityRequirement<super::SchemeValue<A>>>,
+    ) -> Option<Security<A>> {
+        let Some(passed) = passed else { return Some(Security::Anonymous) };
+        let mut values = passed.values.into_iter();
+        match passed.alternative {
+            1 => Some(Security::Bearer(values.next()?.bearer()?)),
+            2 => {
+                Some(Security::ApiKeyAndOauth2 {
+                    api_key: values.next()?.api_key()?,
+                    oauth2: values.next()?.oauth2()?,
+                })
+            }
+            _ => None,
+        }
+    }
+    impl EncodeResponse for Response {
+        fn encode_response(
+            self,
+            _: usize,
+        ) -> Result<::honig::Response, ::honig::ClientError> {
+            let Self::Ok(body) = &self;
+            Ok(
+                body_response(
+                    http::StatusCode::OK,
+                    "application/json",
+                    json_encode(body)?,
+                ),
+            )
+        }
+    }
+}
+pub mod get_scale {
+    use ::honig::__private::{
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg, Message,
+        Serialization, Style, apply_auth, check_media_of, content_type_of, encode_path,
+        json_decode, json_encode, media_matches, new_request, new_response, path_param,
+        response_parts, text_decode, unexpected_status,
+    };
+    use ::honig::http;
+    pub const NAME: &str = "get_scale";
+    pub const METHOD: &str = "GET";
+    pub const PATH: &str = "/scales/{id}";
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct Params {
+        pub id: String,
+        pub media_type: MediaType,
+    }
+    #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+    pub enum MediaType {
+        Json,
+        Plain,
+    }
+    impl MediaType {
+        pub const ALL: [Self; 2] = [Self::Json, Self::Plain];
+        #[must_use]
+        pub const fn from_index(index: usize) -> Self {
+            match index {
+                1 => Self::Plain,
+                _ => Self::Json,
+            }
+        }
+        #[must_use]
+        pub const fn as_str(self) -> &'static str {
+            match self {
+                Self::Json => "application/json",
+                Self::Plain => "text/plain",
+            }
+        }
+    }
+    impl Params {
+        #[must_use]
+        pub fn new(id: impl Into<String>) -> Self {
+            Self {
+                id: id.into(),
+                media_type: MediaType::ALL[0],
+            }
+        }
+        #[must_use]
+        pub const fn media_type(mut self, value: MediaType) -> Self {
+            self.media_type = value;
+            self
+        }
+    }
+    pub mod builders {
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<Id: Into<String>> {
+            pub id: Id,
+        }
+        impl<Id: Into<String>> Params<Id> {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    id: self.id.into(),
+                    media_type: super::MediaType::ALL[0],
+                }
+            }
+        }
+    }
+    #[derive(Debug, Clone, PartialEq)]
+    pub enum Response {
+        /// A scale.
+        Ok(OkBody),
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::Ok(..) => f.write_str("status 200 (Ok)"),
+            }
+        }
+    }
+    impl std::error::Error for Response {}
+    pub type ErrorResponse = std::convert::Infallible;
+    impl Response {
+        #[must_use]
+        pub fn into_result(self) -> Result<OkBody, ErrorResponse> {
+            match self {
+                Self::Ok(body) => Ok(body),
+            }
+        }
+        #[must_use]
+        pub const fn ok(body: OkBody) -> Self {
+            Self::Ok(body)
+        }
+    }
+    pub type OkBody = super::responses::Scale;
+    pub enum Security<A: super::Schemes> {
+        Anonymous,
+        Bearer(A::Bearer),
+        ApiKeyAndOauth2 { api_key: A::ApiKey, oauth2: A::Oauth2 },
+    }
+    impl<A: super::Schemes> Clone for Security<A> {
+        fn clone(&self) -> Self {
+            match self {
+                Self::Anonymous => Self::Anonymous,
+                Self::Bearer(v0) => Self::Bearer(v0.clone()),
+                Self::ApiKeyAndOauth2 { api_key, oauth2 } => {
+                    Self::ApiKeyAndOauth2 {
+                        api_key: api_key.clone(),
+                        oauth2: oauth2.clone(),
+                    }
+                }
+            }
+        }
+    }
+    impl<A: super::Schemes> std::fmt::Debug for Security<A> {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.write_str(
+                match self {
+                    Self::Anonymous => "Anonymous",
+                    Self::Bearer(..) => "Bearer",
+                    Self::ApiKeyAndOauth2 { .. } => "ApiKeyAndOauth2",
+                },
+            )
+        }
+    }
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
+    ::honig::value_arg!(String;);
+    ::honig::built_arg!(Id: String);
+    pub fn encode_request<'p>(
+        base_url: &str,
+        p: impl IntoArg<'p, Params>,
+        credentials: &impl ClientCredentials,
+    ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
+        let p = IntoArg::into_arg(p);
+        let mut path = String::from(base_url);
+        path.push_str("/scales/");
+        path.push_str(&encode_path("id", &p.id, Serialization::SIMPLE)?);
+        let query = Vec::new();
+        let mut req = new_request("GET", path, query)?;
+        req.headers_mut()
+            .append(
+                http::header::ACCEPT,
+                match p.media_type {
+                    MediaType::Json => {
+                        http::HeaderValue::from_static(
+                            "application/json, text/plain;q=0.9",
+                        )
+                    }
+                    MediaType::Plain => {
+                        http::HeaderValue::from_static(
+                            "text/plain, application/json;q=0.9",
+                        )
+                    }
+                },
+            );
+        apply_auth(
+            &mut req,
+            credentials.values(),
+            super::SECURITY_0,
+            credentials.with(),
+        )?;
+        Ok(req.map(|body| body.into_parts().0))
+    }
+    pub fn decode_response(
+        resp: http::Response<::honig::Bytes>,
+    ) -> Result<Response, ::honig::ClientError> {
+        let (head, body, _) = response_parts(resp);
+        let status = head.status.as_u16();
+        let ct = content_type_of(&head.headers);
+        if head.status == http::StatusCode::OK {
+            check_media_of(&head, &body, &["application/json", "text/plain"])?;
+            Ok(
+                Response::Ok(
+                    if media_matches(ct, "text/plain") {
+                        OkBody::Plain(text_decode(Some(status), &body)?)
+                    } else {
+                        OkBody::Json(json_decode(Some(status), &body)?)
+                    },
+                ),
+            )
+        } else {
+            unexpected_status(head, body)
+        }
+    }
+    #[must_use]
+    pub fn security<A: super::Schemes>(
+        passed: Option<::honig::SecurityRequirement<super::SchemeValue<A>>>,
+    ) -> Option<Security<A>> {
+        let Some(passed) = passed else { return Some(Security::Anonymous) };
+        let mut values = passed.values.into_iter();
+        match passed.alternative {
+            1 => Some(Security::Bearer(values.next()?.bearer()?)),
+            2 => {
+                Some(Security::ApiKeyAndOauth2 {
+                    api_key: values.next()?.api_key()?,
+                    oauth2: values.next()?.oauth2()?,
+                })
+            }
+            _ => None,
+        }
+    }
+    impl DecodeRequest for Params {
+        fn decode_request(
+            incoming: DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let DecoderInput { captures, media, .. } = incoming;
+            Ok(Self {
+                id: path_param(captures, 0, Style::Simple, "/path/id")?,
+                media_type: MediaType::from_index(media),
+            })
+        }
+    }
+    impl EncodeResponse for Response {
+        fn encode_response(
+            self,
+            _: usize,
+        ) -> Result<::honig::Response, ::honig::ClientError> {
+            let Self::Ok(body) = self;
+            Ok({
+                let mut r = new_response(http::StatusCode::OK);
+                match body {
+                    OkBody::Json(b) => {
+                        Message::set_body(&mut r, "application/json", json_encode(&b)?);
+                    }
+                    OkBody::Plain(b) => {
+                        Message::set_body(&mut r, "text/plain", String::into_bytes(b));
+                    }
+                }
+                r
+            })
+        }
+    }
+}
 pub mod get_report {
     use ::honig::__private::{
         ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg, Message,
@@ -13152,6 +13533,14 @@ pub mod shared {
             let Self::Ok = &self;
             Ok(new_response(http::StatusCode::OK))
         }
+    }
+}
+pub mod responses {
+    use super::super::types;
+    #[derive(Debug, Clone, PartialEq)]
+    pub enum Scale {
+        Json(types::Scale),
+        Plain(String),
     }
 }
 pub mod tags {
