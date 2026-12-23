@@ -54,7 +54,7 @@ pub(crate) fn params_new(space: &Space<'_>, op: &Operation) -> TokenStream {
     let part_types_init = part_types_init(op);
     let media_init = media_init(op);
     let all_args = arg_list.chain(body_arg);
-    let many = crate::emit::rust::syntax::many_arguments(count, "one argument per required parameter");
+    let many = crate::emit::rust::syntax::many_arguments(count);
     // Every other field starts as `None`: nothing to evaluate at run time.
     // `Into::into` is no `const fn`.
     let converts = blob || args.iter().any(|p| into(p));
@@ -84,7 +84,7 @@ fn params_setters(space: &Space<'_>, op: &Operation) -> TokenStream {
         let (arg, value) = if converts(space, p.ty.non_null()) { (quote!(impl Into<#t>), quote!(value.into())) } else { (t, quote!(value)) };
         let value = if p.ty.is_option() { quote!(Some(#value)) } else { value };
         let dep = p.deprecated.then(|| {
-            quote!(#[deprecated] #[allow(clippy::allow_attributes, deprecated, reason = "it sets a deprecated parameter")])
+            quote!(#[deprecated] #[allow(clippy::allow_attributes, deprecated, reason = "the description deprecates this parameter")])
         });
         quote! {
             #dep

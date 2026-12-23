@@ -562,7 +562,7 @@ fn root(api: &Api, opts: &super::Options, tests: bool) -> (TokenStream, TokenStr
     // unused import.
     let unused = opts.rust.binary.then(|| {
         quote! {
-            #![allow(unused_imports, reason = "a binary may refer to the items of Honig by their path in `honig`, and the client or the server by its path")]
+            #![allow(unused_imports, reason = "the binary may leave these re-exports unused")]
         }
     });
     // The `#![allow]`s of `syntax::file_allow`, each with its reason, apply to every file of the module.

@@ -844,7 +844,7 @@ pub mod put_blob {
         #[allow(
             clippy::allow_attributes,
             deprecated,
-            reason = "it sets a deprecated parameter"
+            reason = "the description deprecates this parameter"
         )]
         #[must_use]
         pub fn legacy(mut self, value: impl Into<String>) -> Self {
@@ -1514,7 +1514,7 @@ pub mod list_products {
         #[allow(
             clippy::allow_attributes,
             deprecated,
-            reason = "it sets a deprecated parameter"
+            reason = "the description deprecates this parameter"
         )]
         #[must_use]
         pub fn x_rate(mut self, value: impl Into<i64>) -> Self {
@@ -10978,7 +10978,7 @@ pub mod add_note {
         ) -> Self {
             #![allow(
                 deprecated,
-                reason = "a deprecated header is still a field of the response"
+                reason = "the description deprecates a response header"
             )]
             Self::Created {
                 body,

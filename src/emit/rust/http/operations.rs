@@ -46,16 +46,8 @@ pub(crate) fn operations(api: &Api, space: &Space<'_>, opts: &crate::emit::Optio
     let (binary, serves, conveniences) = (opts.rust.binary, opts.server.is_some(), conveniences(opts));
     let sets = StatusSets::new(api);
     let mods = api.http.operations.iter().map(|op| operation_mod(api, space, &sets, op, opts));
-    let dead_code = match (binary, serves, conveniences) {
-        (false, ..) => None,
-        (true, true, _) => Some("a handler may build only some of the responses of its operation"),
-        (true, false, true) => {
-            Some("a binary calls part of the client: its `SERVERS`, `Params::new`, `METHOD` and `PATH` may go unused")
-        }
-        (true, false, false) => Some("without a client or a server a binary refers to none of the operations"),
-    };
-    let defaults = dead_code.map(|reason| quote!(#![allow(dead_code, reason = #reason)]));
-    let header = quote!(#defaults);
+    let header =
+        binary.then(|| quote!(#![allow(dead_code, reason = "the binary may leave parts of operations unused")]));
     let tags = conveniences.then(|| tags_mod(api)).flatten();
     let responses = responses_mod(space, &api.http.operations);
     let security = super::security::Securities::new(api).consts();

@@ -116,7 +116,7 @@ pub(super) fn emit(
         items.extend(from_request::from_request(space, id));
     }
     // A library exports the constructors. A binary may build a type only by decoding it.
-    let header = binary.then(|| quote!(#![allow(dead_code, reason = "a binary may build none of the types by hand")]));
+    let header = binary.then(|| quote!(#![allow(dead_code, reason = "the binary may leave type constructors unused")]));
     let builders = modules(&builders, crate::emit::rust::syntax::nested_types_import);
     parts(quote!(#header), items, starts, quote!(#builders))
 }

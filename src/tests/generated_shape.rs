@@ -1005,18 +1005,15 @@ fn a_binary_with_a_client_gets_the_constructors() {
     let files = common::generate(&doc, &[], &opts(true)).unwrap().files;
     let ops = common::file(&files, "operations.rs");
     assert!(ops.contains("pub(crate) fn new(id: impl Into<i64>) -> Self"), "{ops}");
-    assert!(ops.contains("#![allow(\n    dead_code"), "{ops}");
+    assert!(common::squash(ops).contains("#![allow(dead_code"), "{ops}");
     assert!(common::file(&files, "mod.rs").contains("pub(crate) use client::{Client, Credentials};"));
     // `types::Order::new` too: a binary may decode every order and build none.
-    assert!(
-        common::file(&files, "types.rs")
-            .contains("#![allow(dead_code, reason = \"a binary may build none of the types by hand\")]\n")
-    );
+    assert!(common::squash(common::file(&files, "types.rs")).contains("#![allow(dead_code"));
     let files = common::generate(&doc, &[], &opts(false)).unwrap().files;
     let ops = common::file(&files, "operations.rs");
     assert!(!ops.contains("fn new("), "{ops}");
     // A handler may build only some of the responses of its operation.
-    assert!(ops.contains("#![allow(\n    dead_code,\n    reason = \"a handler may build only some"), "{ops}");
+    assert!(common::squash(ops).contains("#![allow(dead_code"), "{ops}");
 }
 
 /// A binary that serves the API: an operation with a choice of media types, more required parameters than clippy
@@ -1065,8 +1062,8 @@ fn wide_binary(test: &str, client: bool) -> Vec<(String, String)> {
 #[test]
 fn the_module_allows_once() {
     let files = wide_binary("shape-allow-once", true);
-    let reason = "generated from the OpenAPI description";
-    let holders: Vec<&str> = files.iter().filter(|(_, t)| t.contains(reason)).map(|(f, _)| f.as_str()).collect();
+    let holders: Vec<&str> =
+        files.iter().filter(|(_, t)| t.contains("missing_docs")).map(|(f, _)| f.as_str()).collect();
     assert_eq!(holders, ["mod.rs"]);
 }
 
@@ -1174,7 +1171,7 @@ fn a_binary_without_halves_allows_dead_code_once() {
     let ops = common::file(&files, "operations.rs");
     assert!(ops.contains("const SECURITY_0"), "{ops}");
     assert!(!ops.contains("#[allow("), "{ops}");
-    assert!(ops.contains("reason = \"without a client or a server a binary refers to none"), "{ops}");
+    assert!(common::squash(ops).contains("#![allow(dead_code"), "{ops}");
 }
 
 /// A `text/plain` error body does not accept the server's `problem+json`: the generated `Api` requires
