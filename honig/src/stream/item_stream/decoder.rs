@@ -11,7 +11,8 @@ use super::super::{Counted, Framing};
 use super::Reconnected;
 use super::state::State;
 use crate::ClientError;
-use crate::codec::{Fields, sse_boundary, sse_item, sse_item_of, sse_text};
+use crate::codec::event_stream::{Fields, sse_boundary, sse_text};
+use crate::codec::{sse_item, sse_item_of};
 use crate::source::ByteStream;
 
 /// The longest wait that [`backoff`] grows to. A longer `retry` wins.
