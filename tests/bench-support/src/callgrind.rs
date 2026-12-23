@@ -1,15 +1,18 @@
 //! How the cost of each path grows with its input. [`main`] and [`main_phased`] fail when a path costs more than
 //! `n^MAX_EXPONENT`. So a quadratic path shows on the run that adds it.
 //!
-//! The cost is the count of instructions that the callgrind of Valgrind sees. It is the same on every run, so there is
-//! no noise and no retry. Each path runs at each size in a process of its own. The runs go side by side, one per core,
-//! the smallest sizes first. Only the call of its work is counted and
-//! not the building of its input. A [`Phased`] path counts each phase apart in that one run: callgrind writes a count
-//! each time a phase ends. The steepest step between two sizes counts. So fixed costs at the small sizes cannot hide
-//! growth at the large ones. Needs `valgrind` on the path (Linux).
+//! The cost is the count of instructions that the callgrind of Valgrind sees. A bench calls
+//! [`fixed_seed`](crate::fixed_seed), so the same code costs the same on every run: there is no noise and no retry. Only
+//! an HTTP path still moves, by about 4000 instructions, when a new second changes the `Date` header.
+//!
+//! Each path runs at each size in a process of its own. The runs go side by side, one per core, the smallest sizes
+//! first. Only the call of its work is counted and not the building of its input. A [`Phased`] path counts each phase
+//! apart in that one run: callgrind writes a count each time a phase ends. The steepest step between two sizes counts.
+//! So fixed costs at the small sizes cannot hide growth at the large ones. Needs `valgrind` on the path (Linux).
 //!
 //! With `--judge-change` a path also fails when its largest size costs over 3% more than what `main` counted.
 
+use std::hash::{BuildHasher, RandomState};
 use std::process::{Command, ExitCode};
 
 use crate::functions::{self, Report};
@@ -22,7 +25,7 @@ use crate::{Path, Phased, Work};
 const MAX_EXPONENT: f64 = 1.3;
 /// A step this steep stops a path before its larger sizes. It is quadratic apart from fixed costs.
 const STOP_EXPONENT: f64 = 1.8;
-/// The most percent that a path may cost over `main`. The seeds of hash maps move a count by less than 2.
+/// The most percent that a path may cost over `main`.
 const MAX_CHANGE: f64 = 3.0;
 /// The argument that fails a path over [`MAX_CHANGE`].
 const JUDGE_CHANGE: &str = "--judge-change";
@@ -32,6 +35,31 @@ const PHASE_FN: &str = "bench_support::path::measured_phase";
 const ERROR_LINES: usize = 5;
 /// The argument that runs one path at one size in the process that callgrind watches.
 const MEASURE: &str = "--measure";
+
+/// Defines the `getrandom` of the C library in a bench, so that hash maps have the same seeds on every run.
+///
+/// With random seeds the count of the same code moves by up to 7%. Only the bench that calls it has fixed seeds: another
+/// binary that links this crate keeps random ones.
+#[macro_export]
+macro_rules! fixed_seed {
+    () => {
+        #[expect(unsafe_code, reason = "replaces a function of the C library, which std calls for the seed")]
+        #[unsafe(no_mangle)]
+        unsafe extern "C" fn getrandom(buffer: *mut u8, length: usize, _flags: u32) -> isize {
+            // SAFETY: the caller passes a buffer of `length` writable bytes.
+            unsafe { buffer.write_bytes(1, length) };
+            length.cast_signed()
+        }
+    };
+}
+
+/// Does a hash map start from the same seed in each thread? Each thread asks for its own.
+///
+/// Never called in the process that callgrind counts: once a process has started a thread, `malloc` locks and costs more.
+fn has_fixed_seed() -> bool {
+    let hash = || std::thread::spawn(|| RandomState::new().hash_one(0)).join().ok();
+    hash() == hash()
+}
 
 /// A path as [`check`] counts it: [`Path`] is one phase without a name, [`Phased`] has its own.
 struct Target {
@@ -102,7 +130,14 @@ struct Growth {
 
 /// Counts every path at every size, prints how each phase grew and fails if one grew faster than [`MAX_EXPONENT`] or,
 /// with `judge_change`, costs over [`MAX_CHANGE`] percent more than on `main`.
+///
+/// # Panics
+/// The bench does not call [`fixed_seed`](crate::fixed_seed), or runs on another system than Linux.
 fn check(bench: &str, targets: &[&Target], sizes: &[usize], program: &str, judge_change: bool) -> ExitCode {
+    assert!(
+        has_fixed_seed(),
+        "call `bench_support::fixed_seed!()` in the bench and run it on Linux, or its counts move"
+    );
     let mut results = Results::open(bench);
     let mut failed = false;
     // In the order of their names, so a path is easy to find in the table. Its phases stay in the order they run.

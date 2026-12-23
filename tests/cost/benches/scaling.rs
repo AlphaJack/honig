@@ -76,6 +76,8 @@ const PATHS: &[Path] = &[
     Path { name: "http2_sse", prepare: |size| http2("sse", size) },
 ];
 
+bench_support::fixed_seed!();
+
 fn main() -> std::process::ExitCode {
     callgrind::main("scaling-e2e", PATHS, &SIZES)
 }
