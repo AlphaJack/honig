@@ -20,4 +20,6 @@ This page lists what does change. `cargo honig generate` prints a warning for ea
 
 {{#include generated/upgrade-any.md}}
 
+`generate` applies one rule of 3.2 to every version: a path can't contain the same variable twice, as in `/orders/{id}/copies/{id}`. A parameter has one value, so give the second variable its own name.
+
 Next: [AsyncAPI](asyncapi.md).

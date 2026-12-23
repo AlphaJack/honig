@@ -80,6 +80,18 @@ fn two_urls_of_one_callback_and_method_fail_generation() {
     common::generate(&doc(&paths, &bearer()), &[], &client).expect_err("a client fails too");
 }
 
+/// Only 3.2 forbids one variable twice in a path. Generation refuses it in every version: one parameter has one value.
+#[test]
+fn a_path_variable_twice_is_an_error_in_every_version() {
+    let paths = json!({"/orders/{id}/copies/{id}": {}});
+    let v20 = json!({"swagger": "2.0", "info": {"title": "t", "version": "1"}, "paths": paths});
+    let newer = ["3.0.3", "3.1.0", "3.2.0"].map(|version| common::spec(version, &paths, &json!({})));
+    for d in newer.into_iter().chain([v20]) {
+        let err = common::generate(&d, &[], &Options::default()).expect_err("must refuse");
+        assert!(err.iter().any(|e| e.message == "path variable `id` appears twice"), "{d}: {err:#?}");
+    }
+}
+
 /// A description with an unknown field generates nothing: `securty` on an operation, so the operation would be
 /// served without the requirement that its author meant.
 #[test]
