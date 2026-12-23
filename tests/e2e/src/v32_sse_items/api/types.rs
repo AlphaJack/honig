@@ -36,8 +36,8 @@ impl HiveClosed {
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum HiveChange {
-    Event(HiveEvent),
-    Closed(HiveClosed),
+    Event(Box<HiveEvent>),
+    Closed(Box<HiveClosed>),
 }
 impl serde::Serialize for HiveChange {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
@@ -70,24 +70,24 @@ impl<'de> serde::Deserialize<'de> for HiveChange {
         let mut matches = 0usize;
         let mut found: Option<Self> = None;
         if fit_1 {
-            match v.branch::<HiveClosed>() {
+            match v.branch::<Box<HiveClosed>>() {
                 Some(x) => {
                     matches += 1;
                     found.get_or_insert(Self::Closed(x));
                 }
                 None => {
-                    first.get_or_insert(explain::<HiveClosed>);
+                    first.get_or_insert(explain::<Box<HiveClosed>>);
                 }
             }
         }
         if fit_0 {
-            match v.branch::<HiveEvent>() {
+            match v.branch::<Box<HiveEvent>>() {
                 Some(x) => {
                     matches += 1;
                     found.get_or_insert(Self::Event(x));
                 }
                 None => {
-                    first.get_or_insert(explain::<HiveEvent>);
+                    first.get_or_insert(explain::<Box<HiveEvent>>);
                 }
             }
         }
@@ -108,17 +108,17 @@ impl<'de> serde::Deserialize<'de> for HiveChange {
 }
 impl From<HiveEvent> for HiveChange {
     fn from(branch: HiveEvent) -> Self {
-        Self::Event(branch)
+        Self::Event(Box::new(branch))
     }
 }
 impl From<HiveClosed> for HiveChange {
     fn from(branch: HiveClosed) -> Self {
-        Self::Closed(branch)
+        Self::Closed(Box::new(branch))
     }
 }
 impl HiveChange {
     #[must_use]
-    pub const fn hive(&self) -> &str {
+    pub fn hive(&self) -> &str {
         match self {
             Self::Event(branch) => branch.hive.as_str(),
             Self::Closed(branch) => branch.hive.as_str(),

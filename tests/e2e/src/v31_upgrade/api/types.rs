@@ -2,8 +2,8 @@
 use ::honig::__private::{Content, not_null};
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Parcel {
-    Box(ParcelBox),
-    Bag(ParcelBag),
+    Box(Box<ParcelBox>),
+    Bag(Box<ParcelBag>),
     Other(serde_json::Value),
 }
 impl serde::Serialize for Parcel {
@@ -27,12 +27,12 @@ impl<'de> serde::Deserialize<'de> for Parcel {
 }
 impl From<ParcelBox> for Parcel {
     fn from(branch: ParcelBox) -> Self {
-        Self::Box(branch)
+        Self::Box(Box::new(branch))
     }
 }
 impl From<ParcelBag> for Parcel {
     fn from(branch: ParcelBag) -> Self {
-        Self::Bag(branch)
+        Self::Bag(Box::new(branch))
     }
 }
 ::honig::object! {

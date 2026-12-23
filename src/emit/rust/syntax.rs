@@ -487,6 +487,7 @@ pub(crate) fn file_allow(
             reason = "the description decides the names of items"
         )]
         #![allow(
+            clippy::large_enum_variant,
             clippy::result_large_err,
             clippy::struct_excessive_bools,
             clippy::type_complexity,

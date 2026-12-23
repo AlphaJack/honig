@@ -15,6 +15,7 @@ use crate::emit::rust::asyncapi::ws::channels::{
 use crate::emit::rust::names::{pascal_with, snake_with};
 use crate::emit::rust::space::Space;
 use crate::emit::rust::syntax::{doc_opt, ident, lit, pascal_ident, snake_ident, type_ident};
+use crate::emit::rust::types::access::unboxed;
 use crate::ir::Api;
 use crate::ir::names::{Name, unique_sorted};
 use crate::ir::types::{Kind as TypeKind, Ty};
@@ -207,15 +208,18 @@ fn reply_type(channel: &Socket, message: &Message, module: &TokenStream, space: 
     }
 }
 
-/// Returns how the loop takes a decoded message of the client apart: the value to match and the pattern of each
-/// message, or `None` when the client sends one kind of message, which needs no match.
-fn patterns(channel: &Socket, space: &Space<'_>) -> Option<(TokenStream, Vec<(String, TokenStream)>)> {
+/// The schema of a message with its pattern and the value that its handler takes.
+type Arm = (String, TokenStream, TokenStream);
+
+/// Returns how the loop takes a decoded message of the client apart: the value to match and the arm of each message, or
+/// `None` when the client sends one kind of message, which needs no match.
+fn patterns(channel: &Socket, space: &Space<'_>) -> Option<(TokenStream, Vec<Arm>)> {
     let (from_client, _) = sides(channel, channel.role);
     if !json(from_client) {
         let ty = ident(&pascal_with(&Name::new(&channel.key), "ClientMessage"));
         let arms = from_client.iter().map(|m| {
             let variant = pascal_ident(&Name::new(&m.schema));
-            (m.schema.clone(), quote!(super::channels::#ty::#variant(message)))
+            (m.schema.clone(), quote!(super::channels::#ty::#variant(message)), quote!(message))
         });
         return Some((quote!(message), arms.collect()));
     }
@@ -233,10 +237,11 @@ fn patterns(channel: &Socket, space: &Space<'_>) -> Option<(TokenStream, Vec<(St
     let TypeKind::Union(union) = &union_def.kind else { return None };
     let ty = type_ident(&union_def.name);
     let arms = union.variants.iter().filter_map(|v| {
-        let Ty::Named(id) = &v.ty else { return None };
+        let Ty::Named(id) = unboxed(&v.ty) else { return None };
         let schema = defs.get(id.index())?.pointer.as_ref()?.component_key(Member::Schemas)?;
         let variant = pascal_ident(&v.name);
-        Some((schema, quote!(super::types::#ty::#variant(message))))
+        let message = if matches!(v.ty, Ty::Indirect(_)) { quote!(*message) } else { quote!(message) };
+        Some((schema, quote!(super::types::#ty::#variant(message)), message))
     });
     Some((scrutinee, arms.collect()))
 }
@@ -262,14 +267,14 @@ fn session_fn(channel: &Socket, handlers: &[Handler<'_>], space: &Space<'_>) -> 
         let encode = encode_path(channel, from_server, "ServerMessage", &quote!(super::channels));
         (quote!(message), quote!(#decode(message)), encode)
     };
-    let call = |m: &Message| {
+    let call = |m: &Message, message: &TokenStream| {
         let handler = handlers.iter().find(|h| h.message == m).map(|h| snake_ident(&h.name));
         if answers(channel, m).is_empty() {
-            quote!(api.#handler(&mut connection, message).await.map(|()| None).map_err(::honig::websocket::Close::from))
+            quote!(api.#handler(&mut connection, #message).await.map(|()| None).map_err(::honig::websocket::Close::from))
         } else {
             quote! {{
                 let encode = #encode;
-                match api.#handler(&mut connection, message).await {
+                match api.#handler(&mut connection, #message).await {
                     Ok(reply) => encode(reply).map(Some).map_err(::honig::websocket::Close::from),
                     Err(close) => Err(close.encode(encode)),
                 }
@@ -279,14 +284,14 @@ fn session_fn(channel: &Socket, handlers: &[Handler<'_>], space: &Space<'_>) -> 
     let dispatch = match patterns(channel, space) {
         Some((scrutinee, arms)) => {
             let arms = from_client.iter().filter_map(|m| {
-                let (_, pattern) = arms.iter().find(|(schema, _)| schema == &m.schema)?;
-                let call = call(m);
+                let (_, pattern, message) = arms.iter().find(|(schema, ..)| schema == &m.schema)?;
+                let call = call(m, message);
                 Some(quote!(#pattern => #call,))
             });
             quote!(match #scrutinee { #(#arms)* })
         }
         None => match from_client {
-            [only] => call(only),
+            [only] => call(only, &quote!(message)),
             _ => quote!(Ok(None)),
         },
     };

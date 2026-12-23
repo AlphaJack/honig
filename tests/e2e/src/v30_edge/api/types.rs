@@ -143,12 +143,12 @@ impl Vehicle {
 ::honig::checked_impls!(Vehicle, VehicleVariants);
 impl From<Car> for Vehicle {
     fn from(branch: Car) -> Self {
-        Self(VehicleVariants::Car(branch))
+        Self(VehicleVariants::Car(Box::new(branch)))
     }
 }
 impl From<Van> for Vehicle {
     fn from(branch: Van) -> Self {
-        Self(VehicleVariants::Van(branch))
+        Self(VehicleVariants::Van(Box::new(branch)))
     }
 }
 ::honig::object! {
@@ -343,8 +343,8 @@ impl CardLast4 {
 ::honig::checked_str_impls!(CardLast4);
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum OrderPayment {
-    Card(Card),
-    Sepa(Sepa),
+    Card(Box<Card>),
+    Sepa(Box<Sepa>),
 }
 impl serde::Serialize for OrderPayment {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
@@ -365,24 +365,24 @@ impl<'de> serde::Deserialize<'de> for OrderPayment {
         let mut matches = 0usize;
         let mut found: Option<Self> = None;
         if fit_0 {
-            match v.branch::<Card>() {
+            match v.branch::<Box<Card>>() {
                 Some(x) => {
                     matches += 1;
                     found.get_or_insert(Self::Card(x));
                 }
                 None => {
-                    first.get_or_insert(explain::<Card>);
+                    first.get_or_insert(explain::<Box<Card>>);
                 }
             }
         }
         if fit_1 {
-            match v.branch::<Sepa>() {
+            match v.branch::<Box<Sepa>>() {
                 Some(x) => {
                     matches += 1;
                     found.get_or_insert(Self::Sepa(x));
                 }
                 None => {
-                    first.get_or_insert(explain::<Sepa>);
+                    first.get_or_insert(explain::<Box<Sepa>>);
                 }
             }
         }
@@ -403,17 +403,17 @@ impl<'de> serde::Deserialize<'de> for OrderPayment {
 }
 impl From<Card> for OrderPayment {
     fn from(branch: Card) -> Self {
-        Self::Card(branch)
+        Self::Card(Box::new(branch))
     }
 }
 impl From<Sepa> for OrderPayment {
     fn from(branch: Sepa) -> Self {
-        Self::Sepa(branch)
+        Self::Sepa(Box::new(branch))
     }
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum OrderDiscount {
-    Money(Money),
+    Money(Box<Money>),
     Other(serde_json::Value),
 }
 impl serde::Serialize for OrderDiscount {
@@ -429,7 +429,7 @@ impl<'de> serde::Deserialize<'de> for OrderDiscount {
         let v = Content::members(d)?;
         match v.kind() {
             Kind::Object => {
-                v.branch::<Money>()
+                v.branch::<Box<Money>>()
                     .map_or_else(
                         || v.into_value().map(Self::Other),
                         |x| Ok(Self::Money(x)),
@@ -446,7 +446,7 @@ impl<'de> serde::Deserialize<'de> for OrderDiscount {
 }
 impl From<Money> for OrderDiscount {
     fn from(branch: Money) -> Self {
-        Self::Money(branch)
+        Self::Money(Box::new(branch))
     }
 }
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
@@ -658,8 +658,8 @@ impl CookieFormFoNotFound {
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum VehicleVariants {
-    Car(Car),
-    Van(Van),
+    Car(Box<Car>),
+    Van(Box<Van>),
 }
 impl serde::Serialize for VehicleVariants {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
@@ -681,17 +681,17 @@ impl<'de> serde::Deserialize<'de> for VehicleVariants {
 }
 impl From<Car> for VehicleVariants {
     fn from(branch: Car) -> Self {
-        Self::Car(branch)
+        Self::Car(Box::new(branch))
     }
 }
 impl From<Van> for VehicleVariants {
     fn from(branch: Van) -> Self {
-        Self::Van(branch)
+        Self::Van(Box::new(branch))
     }
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum InvoiceCreditVariants {
-    Money(Money),
+    Money(Box<Money>),
     Null(()),
 }
 impl serde::Serialize for InvoiceCreditVariants {
@@ -718,7 +718,7 @@ impl<'de> serde::Deserialize<'de> for InvoiceCreditVariants {
 }
 impl From<Money> for InvoiceCreditVariants {
     fn from(branch: Money) -> Self {
-        Self::Money(branch)
+        Self::Money(Box::new(branch))
     }
 }
 impl From<()> for InvoiceCreditVariants {

@@ -262,7 +262,7 @@ fn events_response(
 
 /// The event that the catalog sends when it adds `name` as the product `id`.
 fn created(id: i64, name: &str) -> types::ProductEvent {
-    let product = types::Product::Jar(types::Jar::new(id, name.to_owned()));
+    let product = types::Product::from(types::Jar::new(id, name.to_owned()));
     types::ProductEvent::new(types::ProductEventEvent::Created, product)
 }
 

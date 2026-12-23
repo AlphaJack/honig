@@ -673,7 +673,7 @@ pub mod get_shipment {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub enum Response {
         /// Found.
-        Ok(Box<OkBody>),
+        Ok(OkBody),
         /// No such shipment.
         NotFound(types::Problem),
     }
@@ -716,15 +716,15 @@ pub mod get_shipment {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<Box<OkBody>, ErrorResponse> {
+        pub fn into_result(self) -> Result<OkBody, ErrorResponse> {
             match self {
                 Self::Ok(body) => Ok(body),
                 Self::NotFound(body) => Err(ErrorResponse::NotFound(body)),
             }
         }
         #[must_use]
-        pub fn ok(body: OkBody) -> Self {
-            Self::Ok(Box::new(body))
+        pub const fn ok(body: OkBody) -> Self {
+            Self::Ok(body)
         }
         #[must_use]
         pub const fn not_found(body: types::Problem) -> Self {
@@ -790,15 +790,13 @@ pub mod get_shipment {
                 )?;
                 Ok(
                     Response::Ok(
-                        Box::new(
-                            if media_matches(ct, "application/xml") {
-                                OkBody::Xml(xml_decode(Some(status), &body)?)
-                            } else if media_matches(ct, "text/plain") {
-                                OkBody::Plain(text_decode(Some(status), &body)?)
-                            } else {
-                                OkBody::Json(json_decode(Some(status), &body)?)
-                            },
-                        ),
+                        if media_matches(ct, "application/xml") {
+                            OkBody::Xml(xml_decode(Some(status), &body)?)
+                        } else if media_matches(ct, "text/plain") {
+                            OkBody::Plain(text_decode(Some(status), &body)?)
+                        } else {
+                            OkBody::Json(json_decode(Some(status), &body)?)
+                        },
                     ),
                 )
             }
@@ -837,7 +835,7 @@ pub mod get_shipment {
                 match self {
                     Self::Ok(body) => {
                         let mut r = new_response(http::StatusCode::OK);
-                        match *body {
+                        match body {
                             OkBody::Json(b) => {
                                 Message::set_body(
                                     &mut r,

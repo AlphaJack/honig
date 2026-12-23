@@ -31,8 +31,8 @@ fn a_union_wraps_the_struct_of_its_branch() -> Result<(), shop::api::internal::B
 #[test]
 fn a_product_is_built_from_its_request() -> Result<(), shop::api::internal::BuildError> {
     let request = types::builders::JarRequest { name: "Acacia honey" }.raw(true).build()?;
-    let by_hand = types::Product::Jar(types::builders::Jar { id: 7, name: "Acacia honey" }.raw(true).build()?);
-    assert_eq!(types::Product::from_request(types::ProductRequest::Jar(request), 7), by_hand);
+    let by_hand = types::Product::from(types::builders::Jar { id: 7, name: "Acacia honey" }.raw(true).build()?);
+    assert_eq!(types::Product::from_request(request.into(), 7), by_hand);
     Ok(())
 }
 

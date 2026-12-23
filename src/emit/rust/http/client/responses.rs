@@ -4,15 +4,16 @@ use honig::http::StatusCode;
 use proc_macro2::{TokenStream, TokenTree};
 use quote::{format_ident, quote};
 
-use crate::emit::rust::http::codec::{Decode, Held, decode_body, decode_contents};
+use crate::emit::rust::http::codec::{Decode, Held, decode_body, decode_contents, validated_map};
 use crate::emit::rust::http::shared::{
-    Boxing, VariantShape, blob, collapses, explode_of, shape, status_check, status_code, status_enum, status_pattern,
+    VariantShape, blob, collapses, explode_of, shape, status_check, status_code, status_enum, status_pattern,
     status_value, variant_shape, wrap,
 };
 use crate::emit::rust::names::pascal_with;
 use crate::emit::rust::space::Space;
 use crate::emit::rust::syntax::{lit, names_ident, pascal_ident, snake_ident};
-use crate::ir::http::{HeaderCodec, Operation, Param, Resp, ResponseHeader, Status};
+use crate::ir::http::{Content, HeaderCodec, Operation, Param, Resp, ResponseHeader, Status};
+use crate::ir::media::MediaKind;
 use crate::ir::types::{JsonKind, Ty};
 
 /// Emits the check that a body decodes as a type its status declares: the response must say it is one.
@@ -27,7 +28,7 @@ pub(crate) fn client_response(
     space: &Space<'_>,
     op: &Operation,
     op_mod: &TokenStream,
-    bx: &Boxing,
+    bx: &[bool],
     skip: &[Status],
     guarded: bool,
 ) -> TokenStream {
@@ -70,7 +71,7 @@ pub(crate) fn client_response(
 fn response_arm(
     space: &Space<'_>,
     op_mod: &TokenStream,
-    bx: &Boxing,
+    bx: &[bool],
     i: usize,
     r: &Resp,
 ) -> (TokenStream, TokenStream) {
@@ -90,15 +91,17 @@ fn response_arm(
     };
     // A body of one type in every media type decodes into it whichever arrived.
     let collapsed = collapses(space, r);
-    let plan = if collapsed { vec![false; r.contents.len()] } else { bx.resp_enums[i].clone() };
     let path = (!collapsed).then_some(&enum_path);
-    let decoded = || wrap(bx.resp[i], decode_contents(space, &r.contents, &plan, path, &decode));
+    // `json_decode` returns a boxed body as its `Box`: the functions that return it copy a pointer and not the body.
+    let json = |c: &Content| c.kind == MediaKind::Json && validated_map(space, &c.ty).is_none();
+    let boxes = bx[i] && !matches!(r.contents.as_slice(), [c] if json(c));
+    let decoded = || wrap(boxes, decode_contents(space, &r.contents, path, &decode));
     let check = media_check(r);
     match variant_shape(r) {
         VariantShape::Unit => (pat, quote!(Ok(#op_mod::Response::#variant))),
         VariantShape::Tuple => {
-            // One fallible body that is not boxed maps straight into its variant.
-            if let ([c], false) = (r.contents.as_slice(), bx.resp[i])
+            // One fallible body that needs no `Box::new` maps straight into its variant.
+            if let ([c], false) = (r.contents.as_slice(), boxes)
                 && let (e, true) = decode_body(space, c, &decode)
             {
                 return (pat, quote!({ #check #e.map(#op_mod::Response::#variant) }));
@@ -160,7 +163,7 @@ fn header_field(space: &Space<'_>, h: &ResponseHeader) -> TokenStream {
             }
         }
     };
-    let checked = crate::emit::rust::http::codec::validated_map(space, &h.ty);
+    let checked = validated_map(space, &h.ty);
     let from = if h.codec == HeaderCodec::Json {
         quote!(::honig::__private::from_json_param)
     } else {

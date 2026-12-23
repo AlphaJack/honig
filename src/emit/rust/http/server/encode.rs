@@ -4,7 +4,7 @@ use proc_macro2::TokenStream;
 use quote::{format_ident, quote};
 
 use crate::emit::rust::http::codec::{body_bytes, encode_body, encode_contents};
-use crate::emit::rust::http::shared::{Boxing, VariantShape};
+use crate::emit::rust::http::shared::VariantShape;
 use crate::emit::rust::http::shared::{collapses, num, send_media, status_code, status_value, variant_shape};
 use crate::emit::rust::names::pascal_with;
 use crate::emit::rust::space::Space;
@@ -39,7 +39,7 @@ pub(crate) fn encodes_by_media(space: &Space<'_>, op: &Operation) -> bool {
 }
 
 /// Encodes the implementation's response.
-pub(crate) fn server_encode(space: &Space<'_>, op: &Operation, op_mod: &TokenStream, bx: &Boxing) -> TokenStream {
+pub(crate) fn server_encode(space: &Space<'_>, op: &Operation, op_mod: &TokenStream, bx: &[bool]) -> TokenStream {
     let fn_name = format_ident!("encode_response");
     let carries = carries_data(op);
     let produces = op.produces();
@@ -78,7 +78,7 @@ pub(crate) fn server_encode(space: &Space<'_>, op: &Operation, op_mod: &TokenStr
             };
             quote!(if let Some(h) = #value { ::honig::__private::Message::set_header(&mut r, #wire, h)?; })
         });
-        let e = body_of(bx.resp[i], carries, r.contents.len());
+        let e = body_of(bx[i], carries, r.contents.len());
         let body = (!r.contents.is_empty()).then(|| {
             if collapses(space, r) {
                 return in_chosen_media(space, &r.contents, &e, &produces, !carries);
@@ -87,7 +87,7 @@ pub(crate) fn server_encode(space: &Space<'_>, op: &Operation, op_mod: &TokenStr
                 let n = format_ident!("{}", pascal_with(&r.variant, "Body"));
                 quote!(#op_mod::#n)
             };
-            encode_contents(space, &quote!(r), &e, &r.contents, (&enum_path, &bx.resp_enums[i]), false, !carries)
+            encode_contents(space, &quote!(r), &e, &r.contents, &enum_path, false, !carries)
         });
         let whole = match (r.headers.is_empty(), r.contents.as_slice()) {
             (true, [c]) => body_bytes(space, &e, c, !carries).map(|b| (lit(&send_media(c)), b)),

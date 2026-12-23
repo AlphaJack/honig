@@ -116,12 +116,12 @@ impl Delivery {
 ::honig::checked_impls!(Delivery, DeliveryVariants);
 impl From<Pickup> for Delivery {
     fn from(branch: Pickup) -> Self {
-        Self(DeliveryVariants::Pickup(branch))
+        Self(DeliveryVariants::Pickup(Box::new(branch)))
     }
 }
 impl From<Courier> for Delivery {
     fn from(branch: Courier) -> Self {
-        Self(DeliveryVariants::Courier(branch))
+        Self(DeliveryVariants::Courier(Box::new(branch)))
     }
 }
 ::honig::object! {
@@ -238,12 +238,12 @@ impl DeliveryRequest {
 ::honig::checked_impls!(DeliveryRequest, DeliveryRequestVariants);
 impl From<Pickup> for DeliveryRequest {
     fn from(branch: Pickup) -> Self {
-        Self(DeliveryRequestVariants::Pickup(branch))
+        Self(DeliveryRequestVariants::Pickup(Box::new(branch)))
     }
 }
 impl From<Courier> for DeliveryRequest {
     fn from(branch: Courier) -> Self {
-        Self(DeliveryRequestVariants::Courier(branch))
+        Self(DeliveryRequestVariants::Courier(Box::new(branch)))
     }
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -283,8 +283,8 @@ impl TryFrom<i64> for OrderPriorityRequest {
 ::honig::int_enum_impls!(OrderPriorityRequest);
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DeliveryVariants {
-    Pickup(Pickup),
-    Courier(Courier),
+    Pickup(Box<Pickup>),
+    Courier(Box<Courier>),
     Other(serde_json::Value),
 }
 impl serde::Serialize for DeliveryVariants {
@@ -309,18 +309,18 @@ impl<'de> serde::Deserialize<'de> for DeliveryVariants {
 }
 impl From<Pickup> for DeliveryVariants {
     fn from(branch: Pickup) -> Self {
-        Self::Pickup(branch)
+        Self::Pickup(Box::new(branch))
     }
 }
 impl From<Courier> for DeliveryVariants {
     fn from(branch: Courier) -> Self {
-        Self::Courier(branch)
+        Self::Courier(Box::new(branch))
     }
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DeliveryRequestVariants {
-    Pickup(Pickup),
-    Courier(Courier),
+    Pickup(Box<Pickup>),
+    Courier(Box<Courier>),
 }
 impl serde::Serialize for DeliveryRequestVariants {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
@@ -342,12 +342,12 @@ impl<'de> serde::Deserialize<'de> for DeliveryRequestVariants {
 }
 impl From<Pickup> for DeliveryRequestVariants {
     fn from(branch: Pickup) -> Self {
-        Self::Pickup(branch)
+        Self::Pickup(Box::new(branch))
     }
 }
 impl From<Courier> for DeliveryRequestVariants {
     fn from(branch: Courier) -> Self {
-        Self::Courier(branch)
+        Self::Courier(Box::new(branch))
     }
 }
 pub mod builders {

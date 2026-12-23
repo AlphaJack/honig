@@ -258,12 +258,12 @@ impl SubscriptionStatus {
 ::honig::checked_impls!(SubscriptionStatus, SubscriptionStatusVariants);
 impl From<SubscriptionStatusError> for SubscriptionStatus {
     fn from(branch: SubscriptionStatusError) -> Self {
-        Self(SubscriptionStatusVariants::Error(branch))
+        Self(SubscriptionStatusVariants::Error(Box::new(branch)))
     }
 }
 impl From<SubscriptionStatusSuccess> for SubscriptionStatus {
     fn from(branch: SubscriptionStatusSuccess) -> Self {
-        Self(SubscriptionStatusVariants::Success(branch))
+        Self(SubscriptionStatusVariants::Success(Box::new(branch)))
     }
 }
 ::honig::object! {
@@ -466,9 +466,9 @@ impl PriceInfo {
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum FeedClientMessage {
-    Ping(Ping),
-    Subscribe(Subscribe),
-    Unsubscribe(Unsubscribe),
+    Ping(Box<Ping>),
+    Subscribe(Box<Subscribe>),
+    Unsubscribe(Box<Unsubscribe>),
 }
 impl serde::Serialize for FeedClientMessage {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
@@ -492,23 +492,23 @@ impl<'de> serde::Deserialize<'de> for FeedClientMessage {
 }
 impl From<Ping> for FeedClientMessage {
     fn from(branch: Ping) -> Self {
-        Self::Ping(branch)
+        Self::Ping(Box::new(branch))
     }
 }
 impl From<Subscribe> for FeedClientMessage {
     fn from(branch: Subscribe) -> Self {
-        Self::Subscribe(branch)
+        Self::Subscribe(Box::new(branch))
     }
 }
 impl From<Unsubscribe> for FeedClientMessage {
     fn from(branch: Unsubscribe) -> Self {
-        Self::Unsubscribe(branch)
+        Self::Unsubscribe(Box::new(branch))
     }
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum FeedServerMessage {
-    Heartbeat(Heartbeat),
-    StoreStatus(StoreStatus),
+    Heartbeat(Box<Heartbeat>),
+    StoreStatus(Box<StoreStatus>),
 }
 impl serde::Serialize for FeedServerMessage {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
@@ -545,31 +545,31 @@ impl<'de> serde::Deserialize<'de> for FeedServerMessage {
         let mut matches = 0usize;
         let mut found: Option<Self> = None;
         if fit_0 {
-            match v.branch::<Heartbeat>() {
+            match v.branch::<Box<Heartbeat>>() {
                 Some(x) => {
                     matches += 1;
                     found.get_or_insert(Self::Heartbeat(x));
                 }
                 None => {
                     if v.tag("event").as_deref() == Some("heartbeat") {
-                        first = Some(explain::<Heartbeat>);
+                        first = Some(explain::<Box<Heartbeat>>);
                     } else {
-                        first.get_or_insert(explain::<Heartbeat>);
+                        first.get_or_insert(explain::<Box<Heartbeat>>);
                     }
                 }
             }
         }
         if fit_1 {
-            match v.branch::<StoreStatus>() {
+            match v.branch::<Box<StoreStatus>>() {
                 Some(x) => {
                     matches += 1;
                     found.get_or_insert(Self::StoreStatus(x));
                 }
                 None => {
                     if v.tag("event").as_deref() == Some("storeStatus") {
-                        first = Some(explain::<StoreStatus>);
+                        first = Some(explain::<Box<StoreStatus>>);
                     } else {
-                        first.get_or_insert(explain::<StoreStatus>);
+                        first.get_or_insert(explain::<Box<StoreStatus>>);
                     }
                 }
             }
@@ -591,18 +591,18 @@ impl<'de> serde::Deserialize<'de> for FeedServerMessage {
 }
 impl From<Heartbeat> for FeedServerMessage {
     fn from(branch: Heartbeat) -> Self {
-        Self::Heartbeat(branch)
+        Self::Heartbeat(Box::new(branch))
     }
 }
 impl From<StoreStatus> for FeedServerMessage {
     fn from(branch: StoreStatus) -> Self {
-        Self::StoreStatus(branch)
+        Self::StoreStatus(Box::new(branch))
     }
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SubscribeReply {
     SubscriptionStatus(SubscriptionStatus),
-    PriceInfo(PriceInfo),
+    PriceInfo(Box<PriceInfo>),
 }
 impl serde::Serialize for SubscribeReply {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
@@ -633,13 +633,13 @@ impl<'de> serde::Deserialize<'de> for SubscribeReply {
         let mut matches = 0usize;
         let mut found: Option<Self> = None;
         if fit_1 {
-            match v.branch::<PriceInfo>() {
+            match v.branch::<Box<PriceInfo>>() {
                 Some(x) => {
                     matches += 1;
                     found.get_or_insert(Self::PriceInfo(x));
                 }
                 None => {
-                    first.get_or_insert(explain::<PriceInfo>);
+                    first.get_or_insert(explain::<Box<PriceInfo>>);
                 }
             }
         }
@@ -676,7 +676,7 @@ impl From<SubscriptionStatus> for SubscribeReply {
 }
 impl From<PriceInfo> for SubscribeReply {
     fn from(branch: PriceInfo) -> Self {
-        Self::PriceInfo(branch)
+        Self::PriceInfo(Box::new(branch))
     }
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
@@ -798,8 +798,8 @@ impl PriceInfoEvent {
 ::honig::const_impls!(PriceInfoEvent, VALUE);
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SubscriptionStatusVariants {
-    Error(SubscriptionStatusError),
-    Success(SubscriptionStatusSuccess),
+    Error(Box<SubscriptionStatusError>),
+    Success(Box<SubscriptionStatusSuccess>),
 }
 impl serde::Serialize for SubscriptionStatusVariants {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
@@ -847,24 +847,24 @@ impl<'de> serde::Deserialize<'de> for SubscriptionStatusVariants {
         let mut matches = 0usize;
         let mut found: Option<Self> = None;
         if fit_0 {
-            match v.branch::<SubscriptionStatusError>() {
+            match v.branch::<Box<SubscriptionStatusError>>() {
                 Some(x) => {
                     matches += 1;
                     found.get_or_insert(Self::Error(x));
                 }
                 None => {
-                    first.get_or_insert(explain::<SubscriptionStatusError>);
+                    first.get_or_insert(explain::<Box<SubscriptionStatusError>>);
                 }
             }
         }
         if fit_1 {
-            match v.branch::<SubscriptionStatusSuccess>() {
+            match v.branch::<Box<SubscriptionStatusSuccess>>() {
                 Some(x) => {
                     matches += 1;
                     found.get_or_insert(Self::Success(x));
                 }
                 None => {
-                    first.get_or_insert(explain::<SubscriptionStatusSuccess>);
+                    first.get_or_insert(explain::<Box<SubscriptionStatusSuccess>>);
                 }
             }
         }
@@ -885,12 +885,12 @@ impl<'de> serde::Deserialize<'de> for SubscriptionStatusVariants {
 }
 impl From<SubscriptionStatusError> for SubscriptionStatusVariants {
     fn from(branch: SubscriptionStatusError) -> Self {
-        Self::Error(branch)
+        Self::Error(Box::new(branch))
     }
 }
 impl From<SubscriptionStatusSuccess> for SubscriptionStatusVariants {
     fn from(branch: SubscriptionStatusSuccess) -> Self {
-        Self::Success(branch)
+        Self::Success(Box::new(branch))
     }
 }
 pub mod builders {

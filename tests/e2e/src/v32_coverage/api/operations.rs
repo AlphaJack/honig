@@ -96,6 +96,7 @@ pub enum Operation {
     GetScale,
     ReportDamage,
     GetReturn,
+    GetShelfPlan,
     GetReport,
     GetCatalog,
     GetCatalogParams,
@@ -6071,9 +6072,7 @@ pub mod get_reservation_cancellation {
         NotFound,
         /// Try later.
         ServiceUnavailable(
-            Box<
-                types::WarehouseInventoryReservationCancellationServiceTemporarilyUnavailableProblem,
-            >,
+            types::WarehouseInventoryReservationCancellationServiceTemporarilyUnavailableProblem,
         ),
     }
     impl std::fmt::Display for Response {
@@ -6094,9 +6093,7 @@ pub mod get_reservation_cancellation {
         NotFound,
         /// Try later.
         ServiceUnavailable(
-            Box<
-                types::WarehouseInventoryReservationCancellationServiceTemporarilyUnavailableProblem,
-            >,
+            types::WarehouseInventoryReservationCancellationServiceTemporarilyUnavailableProblem,
         ),
     }
     impl std::fmt::Display for ErrorResponse {
@@ -6149,10 +6146,10 @@ pub mod get_reservation_cancellation {
             Self::Ok(body)
         }
         #[must_use]
-        pub fn service_unavailable(
+        pub const fn service_unavailable(
             body: types::WarehouseInventoryReservationCancellationServiceTemporarilyUnavailableProblem,
         ) -> Self {
-            Self::ServiceUnavailable(Box::new(body))
+            Self::ServiceUnavailable(body)
         }
     }
     pub enum Security<A: super::Schemes> {
@@ -6226,11 +6223,7 @@ pub mod get_reservation_cancellation {
             http::StatusCode::NOT_FOUND => Ok(Response::NotFound),
             http::StatusCode::SERVICE_UNAVAILABLE => {
                 check_media_of(&head, &body, &["application/json"])?;
-                Ok(
-                    Response::ServiceUnavailable(
-                        Box::new(json_decode(Some(status), &body)?),
-                    ),
-                )
+                json_decode(Some(status), &body).map(Response::ServiceUnavailable)
             }
             _ => unexpected_status(head, body),
         }
@@ -9264,7 +9257,7 @@ pub mod report_damage {
     }
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub enum Body {
-        FormData(Box<types::ReportDamageBody>),
+        FormData(types::ReportDamageBody),
         Plain(String),
     }
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -9334,7 +9327,7 @@ pub mod report_damage {
         let mut req = new_request("POST", path, query)?;
         match p.body {
             Body::FormData(b) => {
-                let (ct, bytes) = multipart_encode(&*b, &[])?;
+                let (ct, bytes) = multipart_encode(&b, &[])?;
                 Message::set_body(&mut req, ct, bytes);
             }
             Body::Plain(b) => {
@@ -9390,9 +9383,7 @@ pub mod report_damage {
                     Body::Plain(text_decode(Incoming, &body)?)
                 } else {
                     Body::FormData(
-                        Box::new(
-                            multipart_decode(Incoming, Message::content_type(req), body)?,
-                        ),
+                        multipart_decode(Incoming, Message::content_type(req), body)?,
                     )
                 },
             })
@@ -9448,11 +9439,11 @@ pub mod get_return {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub enum Response {
         /// Where to send it.
-        Ok(Box<types::ReturnAddress>),
+        Ok(types::ReturnAddress),
         /// No such return.
         NotFound(String),
         /// Sent already.
-        Conflict(Box<types::ReturnAddress>),
+        Conflict(types::ReturnAddress),
     }
     impl std::fmt::Display for Response {
         fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -9473,7 +9464,7 @@ pub mod get_return {
         /// No such return.
         NotFound(String),
         /// Sent already.
-        Conflict(Box<types::ReturnAddress>),
+        Conflict(types::ReturnAddress),
     }
     impl std::fmt::Display for ErrorResponse {
         fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -9506,7 +9497,7 @@ pub mod get_return {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<Box<types::ReturnAddress>, ErrorResponse> {
+        pub fn into_result(self) -> Result<types::ReturnAddress, ErrorResponse> {
             match self {
                 Self::Ok(body) => Ok(body),
                 Self::NotFound(body) => Err(ErrorResponse::NotFound(body)),
@@ -9514,16 +9505,16 @@ pub mod get_return {
             }
         }
         #[must_use]
-        pub fn ok(body: types::ReturnAddress) -> Self {
-            Self::Ok(Box::new(body))
+        pub const fn ok(body: types::ReturnAddress) -> Self {
+            Self::Ok(body)
         }
         #[must_use]
         pub const fn not_found(body: String) -> Self {
             Self::NotFound(body)
         }
         #[must_use]
-        pub fn conflict(body: types::ReturnAddress) -> Self {
-            Self::Conflict(Box::new(body))
+        pub const fn conflict(body: types::ReturnAddress) -> Self {
+            Self::Conflict(body)
         }
     }
     pub enum Security<A: super::Schemes> {
@@ -9591,7 +9582,7 @@ pub mod get_return {
         match head.status {
             http::StatusCode::OK => {
                 check_media_of(&head, &body, &["application/json"])?;
-                Ok(Response::Ok(Box::new(json_decode(Some(status), &body)?)))
+                json_decode(Some(status), &body).map(Response::Ok)
             }
             http::StatusCode::NOT_FOUND => {
                 check_media_of(&head, &body, &["text/plain"])?;
@@ -9599,7 +9590,243 @@ pub mod get_return {
             }
             http::StatusCode::CONFLICT => {
                 check_media_of(&head, &body, &["application/json"])?;
-                Ok(Response::Conflict(Box::new(json_decode(Some(status), &body)?)))
+                json_decode(Some(status), &body).map(Response::Conflict)
+            }
+            _ => unexpected_status(head, body),
+        }
+    }
+    #[must_use]
+    pub fn security<A: super::Schemes>(
+        passed: Option<::honig::SecurityRequirement<super::SchemeValue<A>>>,
+    ) -> Option<Security<A>> {
+        let Some(passed) = passed else { return Some(Security::Anonymous) };
+        let mut values = passed.values.into_iter();
+        match passed.alternative {
+            1 => Some(Security::Bearer(values.next()?.bearer()?)),
+            2 => {
+                Some(Security::ApiKeyAndOauth2 {
+                    api_key: values.next()?.api_key()?,
+                    oauth2: values.next()?.oauth2()?,
+                })
+            }
+            _ => None,
+        }
+    }
+    impl DecodeRequest for Params {
+        fn decode_request(
+            incoming: DecoderInput<'_>,
+        ) -> Result<Self, ::honig::Rejection> {
+            let DecoderInput { captures, .. } = incoming;
+            Ok(Self {
+                id: path_param(captures, 0, Style::Simple, "/path/id")?,
+            })
+        }
+    }
+    impl EncodeResponse for Response {
+        fn encode_response(
+            self,
+            _: usize,
+        ) -> Result<::honig::Response, ::honig::ClientError> {
+            Ok(
+                match self {
+                    Self::Ok(body) => {
+                        body_response(
+                            http::StatusCode::OK,
+                            "application/json",
+                            json_encode_unchecked(&body)?,
+                        )
+                    }
+                    Self::NotFound(body) => {
+                        body_response(
+                            http::StatusCode::NOT_FOUND,
+                            "text/plain",
+                            String::into_bytes(body),
+                        )
+                    }
+                    Self::Conflict(body) => {
+                        body_response(
+                            http::StatusCode::CONFLICT,
+                            "application/json",
+                            json_encode_unchecked(&body)?,
+                        )
+                    }
+                },
+            )
+        }
+    }
+}
+pub mod get_shelf_plan {
+    use ::honig::__private::{
+        ClientCredentials, DecodeRequest, DecoderInput, EncodeResponse, IntoArg,
+        JsonText, Serialization, Style, apply_auth, body_response, check_media_of,
+        encode_path, json_decode, json_encode_unchecked, new_request, path_param,
+        response_parts, text_decode, unexpected_status,
+    };
+    use ::honig::http;
+    use super::super::types;
+    pub const NAME: &str = "get_shelf_plan";
+    pub const METHOD: &str = "GET";
+    pub const PATH: &str = "/shelf-plans/{id}";
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct Params {
+        pub id: i64,
+    }
+    impl Params {
+        #[must_use]
+        pub fn new(id: impl Into<i64>) -> Self {
+            Self { id: id.into() }
+        }
+    }
+    pub mod builders {
+        #[derive(Debug)]
+        #[must_use = "a builder does nothing until `build`"]
+        pub struct Params<Id: Into<i64>> {
+            pub id: Id,
+        }
+        impl<Id: Into<i64>> Params<Id> {
+            #[must_use]
+            pub fn build(self) -> super::Params {
+                super::Params {
+                    id: self.id.into(),
+                }
+            }
+        }
+    }
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Response {
+        /// The plan.
+        Ok(Box<types::ShelfPlan>),
+        /// No such plan.
+        NotFound(String),
+    }
+    impl std::fmt::Display for Response {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::Ok(body) => write!(f, "status 200 (Ok): {}", JsonText(body)),
+                Self::NotFound(body) => {
+                    write!(f, "status 404 (NotFound): {}", JsonText(body))
+                }
+            }
+        }
+    }
+    impl std::error::Error for Response {}
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum ErrorResponse {
+        /// No such plan.
+        NotFound(String),
+    }
+    impl std::fmt::Display for ErrorResponse {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::NotFound(body) => {
+                    write!(f, "status 404 (NotFound): {}", JsonText(body))
+                }
+            }
+        }
+    }
+    impl std::error::Error for ErrorResponse {}
+    impl ErrorResponse {
+        #[must_use]
+        pub fn status(&self) -> http::StatusCode {
+            match self {
+                Self::NotFound(..) => http::StatusCode::NOT_FOUND,
+            }
+        }
+    }
+    impl From<ErrorResponse> for ::honig::ClientError {
+        fn from(e: ErrorResponse) -> Self {
+            Self::ErrorResponse {
+                status: e.status(),
+                response: Box::new(e),
+            }
+        }
+    }
+    impl Response {
+        pub fn into_result(self) -> Result<Box<types::ShelfPlan>, ErrorResponse> {
+            match self {
+                Self::Ok(body) => Ok(body),
+                Self::NotFound(body) => Err(ErrorResponse::NotFound(body)),
+            }
+        }
+        #[must_use]
+        pub fn ok(body: types::ShelfPlan) -> Self {
+            Self::Ok(Box::new(body))
+        }
+        #[must_use]
+        pub const fn not_found(body: String) -> Self {
+            Self::NotFound(body)
+        }
+    }
+    pub enum Security<A: super::Schemes> {
+        Anonymous,
+        Bearer(A::Bearer),
+        ApiKeyAndOauth2 { api_key: A::ApiKey, oauth2: A::Oauth2 },
+    }
+    impl<A: super::Schemes> Clone for Security<A> {
+        fn clone(&self) -> Self {
+            match self {
+                Self::Anonymous => Self::Anonymous,
+                Self::Bearer(v0) => Self::Bearer(v0.clone()),
+                Self::ApiKeyAndOauth2 { api_key, oauth2 } => {
+                    Self::ApiKeyAndOauth2 {
+                        api_key: api_key.clone(),
+                        oauth2: oauth2.clone(),
+                    }
+                }
+            }
+        }
+    }
+    impl<A: super::Schemes> std::fmt::Debug for Security<A> {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.write_str(
+                match self {
+                    Self::Anonymous => "Anonymous",
+                    Self::Bearer(..) => "Bearer",
+                    Self::ApiKeyAndOauth2 { .. } => "ApiKeyAndOauth2",
+                },
+            )
+        }
+    }
+    pub type Request<A> = ::honig::HandlerRequest<Params, Security<A>, super::Operation>;
+    ::honig::value_arg!(i64;);
+    ::honig::built_arg!(Id: i64);
+    pub fn encode_request<'p>(
+        base_url: &str,
+        p: impl IntoArg<'p, Params>,
+        credentials: &impl ClientCredentials,
+    ) -> Result<http::Request<::honig::Bytes>, ::honig::ClientError> {
+        let p = IntoArg::into_arg(p);
+        let mut path = String::from(base_url);
+        path.push_str("/shelf-plans/");
+        path.push_str(&encode_path("id", &p.id, Serialization::SIMPLE)?);
+        let query = Vec::new();
+        let mut req = new_request("GET", path, query)?;
+        req.headers_mut()
+            .append(
+                http::header::ACCEPT,
+                http::HeaderValue::from_static("application/json, text/plain"),
+            );
+        apply_auth(
+            &mut req,
+            credentials.values(),
+            super::SECURITY_0,
+            credentials.with(),
+        )?;
+        Ok(req.map(|body| body.into_parts().0))
+    }
+    pub fn decode_response(
+        resp: http::Response<::honig::Bytes>,
+    ) -> Result<Response, ::honig::ClientError> {
+        let (head, body, _) = response_parts(resp);
+        let status = head.status.as_u16();
+        match head.status {
+            http::StatusCode::OK => {
+                check_media_of(&head, &body, &["application/json"])?;
+                json_decode(Some(status), &body).map(Response::Ok)
+            }
+            http::StatusCode::NOT_FOUND => {
+                check_media_of(&head, &body, &["text/plain"])?;
+                text_decode(Some(status), &body).map(Response::NotFound)
             }
             _ => unexpected_status(head, body),
         }
@@ -9650,13 +9877,6 @@ pub mod get_return {
                             http::StatusCode::NOT_FOUND,
                             "text/plain",
                             String::into_bytes(body),
-                        )
-                    }
-                    Self::Conflict(body) => {
-                        body_response(
-                            http::StatusCode::CONFLICT,
-                            "application/json",
-                            json_encode_unchecked(&*body)?,
                         )
                     }
                 },
@@ -9736,7 +9956,7 @@ pub mod get_report {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub enum Response {
         /// The sales report.
-        Ok(Box<OkBody>),
+        Ok(OkBody),
         /// No such report.
         NotFound,
     }
@@ -9779,15 +9999,15 @@ pub mod get_report {
         }
     }
     impl Response {
-        pub fn into_result(self) -> Result<Box<OkBody>, ErrorResponse> {
+        pub fn into_result(self) -> Result<OkBody, ErrorResponse> {
             match self {
                 Self::Ok(body) => Ok(body),
                 Self::NotFound => Err(ErrorResponse::NotFound),
             }
         }
         #[must_use]
-        pub fn ok(body: OkBody) -> Self {
-            Self::Ok(Box::new(body))
+        pub const fn ok(body: OkBody) -> Self {
+            Self::Ok(body)
         }
     }
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -9878,13 +10098,11 @@ pub mod get_report {
                 )?;
                 Ok(
                     Response::Ok(
-                        Box::new(
-                            if media_matches(ct, "application/hal+json") {
-                                OkBody::HalJson(json_decode(Some(status), &body)?)
-                            } else {
-                                OkBody::Json(json_decode(Some(status), &body)?)
-                            },
-                        ),
+                        if media_matches(ct, "application/hal+json") {
+                            OkBody::HalJson(json_decode(Some(status), &body)?)
+                        } else {
+                            OkBody::Json(json_decode(Some(status), &body)?)
+                        },
                     ),
                 )
             }
@@ -9929,7 +10147,7 @@ pub mod get_report {
                 match &self {
                     Self::Ok(body) => {
                         let mut r = new_response(http::StatusCode::OK);
-                        match &**body {
+                        match body {
                             OkBody::Json(b) => {
                                 Message::set_body(
                                     &mut r,

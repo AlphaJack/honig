@@ -32,8 +32,8 @@ impl SmsRequest {
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Discriminated {
-    EmailRequest(EmailRequest),
-    SmsRequest(SmsRequest),
+    EmailRequest(Box<EmailRequest>),
+    SmsRequest(Box<SmsRequest>),
 }
 impl serde::Serialize for Discriminated {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
@@ -55,19 +55,19 @@ impl<'de> serde::Deserialize<'de> for Discriminated {
 }
 impl From<EmailRequest> for Discriminated {
     fn from(branch: EmailRequest) -> Self {
-        Self::EmailRequest(branch)
+        Self::EmailRequest(Box::new(branch))
     }
 }
 impl From<SmsRequest> for Discriminated {
     fn from(branch: SmsRequest) -> Self {
-        Self::SmsRequest(branch)
+        Self::SmsRequest(Box::new(branch))
     }
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Notify {
-    Email(NotifyEmail),
-    Sms(NotifySms),
-    Else(NotifyElse),
+    Email(Box<NotifyEmail>),
+    Sms(Box<NotifySms>),
+    Else(Box<NotifyElse>),
 }
 impl serde::Serialize for Notify {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
@@ -90,23 +90,23 @@ impl<'de> serde::Deserialize<'de> for Notify {
 }
 impl From<NotifyEmail> for Notify {
     fn from(branch: NotifyEmail) -> Self {
-        Self::Email(branch)
+        Self::Email(Box::new(branch))
     }
 }
 impl From<NotifySms> for Notify {
     fn from(branch: NotifySms) -> Self {
-        Self::Sms(branch)
+        Self::Sms(Box::new(branch))
     }
 }
 impl From<NotifyElse> for Notify {
     fn from(branch: NotifyElse) -> Self {
-        Self::Else(branch)
+        Self::Else(Box::new(branch))
     }
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ConstOneOf {
-    Email(ConstOneOfEmail),
-    Sms(ConstOneOfSms),
+    Email(Box<ConstOneOfEmail>),
+    Sms(Box<ConstOneOfSms>),
 }
 impl serde::Serialize for ConstOneOf {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
@@ -128,18 +128,18 @@ impl<'de> serde::Deserialize<'de> for ConstOneOf {
 }
 impl From<ConstOneOfEmail> for ConstOneOf {
     fn from(branch: ConstOneOfEmail) -> Self {
-        Self::Email(branch)
+        Self::Email(Box::new(branch))
     }
 }
 impl From<ConstOneOfSms> for ConstOneOf {
     fn from(branch: ConstOneOfSms) -> Self {
-        Self::Sms(branch)
+        Self::Sms(Box::new(branch))
     }
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Delivery {
-    Pickup(DeliveryPickup),
-    Address(DeliveryAddress),
+    Pickup(Box<DeliveryPickup>),
+    Address(Box<DeliveryAddress>),
 }
 impl serde::Serialize for Delivery {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
@@ -172,24 +172,24 @@ impl<'de> serde::Deserialize<'de> for Delivery {
         let mut matches = 0usize;
         let mut found: Option<Self> = None;
         if fit_1 {
-            match v.branch::<DeliveryAddress>() {
+            match v.branch::<Box<DeliveryAddress>>() {
                 Some(x) => {
                     matches += 1;
                     found.get_or_insert(Self::Address(x));
                 }
                 None => {
-                    first.get_or_insert(explain::<DeliveryAddress>);
+                    first.get_or_insert(explain::<Box<DeliveryAddress>>);
                 }
             }
         }
         if fit_0 {
-            match v.branch::<DeliveryPickup>() {
+            match v.branch::<Box<DeliveryPickup>>() {
                 Some(x) => {
                     matches += 1;
                     found.get_or_insert(Self::Pickup(x));
                 }
                 None => {
-                    first.get_or_insert(explain::<DeliveryPickup>);
+                    first.get_or_insert(explain::<Box<DeliveryPickup>>);
                 }
             }
         }
@@ -210,17 +210,17 @@ impl<'de> serde::Deserialize<'de> for Delivery {
 }
 impl From<DeliveryPickup> for Delivery {
     fn from(branch: DeliveryPickup) -> Self {
-        Self::Pickup(branch)
+        Self::Pickup(Box::new(branch))
     }
 }
 impl From<DeliveryAddress> for Delivery {
     fn from(branch: DeliveryAddress) -> Self {
-        Self::Address(branch)
+        Self::Address(Box::new(branch))
     }
 }
 impl Delivery {
     #[must_use]
-    pub const fn order_id(&self) -> &str {
+    pub fn order_id(&self) -> &str {
         match self {
             Self::Pickup(branch) => branch.order_id.as_str(),
             Self::Address(branch) => branch.order_id.as_str(),
@@ -229,8 +229,8 @@ impl Delivery {
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DeliveryMethod {
-    Pickup(DeliveryMethodPickup),
-    Address(Address),
+    Pickup(Box<DeliveryMethodPickup>),
+    Address(Box<Address>),
 }
 impl serde::Serialize for DeliveryMethod {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
@@ -251,24 +251,24 @@ impl<'de> serde::Deserialize<'de> for DeliveryMethod {
         let mut matches = 0usize;
         let mut found: Option<Self> = None;
         if fit_1 {
-            match v.branch::<Address>() {
+            match v.branch::<Box<Address>>() {
                 Some(x) => {
                     matches += 1;
                     found.get_or_insert(Self::Address(x));
                 }
                 None => {
-                    first.get_or_insert(explain::<Address>);
+                    first.get_or_insert(explain::<Box<Address>>);
                 }
             }
         }
         if fit_0 {
-            match v.branch::<DeliveryMethodPickup>() {
+            match v.branch::<Box<DeliveryMethodPickup>>() {
                 Some(x) => {
                     matches += 1;
                     found.get_or_insert(Self::Pickup(x));
                 }
                 None => {
-                    first.get_or_insert(explain::<DeliveryMethodPickup>);
+                    first.get_or_insert(explain::<Box<DeliveryMethodPickup>>);
                 }
             }
         }
@@ -289,12 +289,12 @@ impl<'de> serde::Deserialize<'de> for DeliveryMethod {
 }
 impl From<DeliveryMethodPickup> for DeliveryMethod {
     fn from(branch: DeliveryMethodPickup) -> Self {
-        Self::Pickup(branch)
+        Self::Pickup(Box::new(branch))
     }
 }
 impl From<Address> for DeliveryMethod {
     fn from(branch: Address) -> Self {
-        Self::Address(branch)
+        Self::Address(Box::new(branch))
     }
 }
 ::honig::object! {
@@ -312,8 +312,8 @@ impl Address {
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Shipping {
-    Us(ShippingUs),
-    Else(ShippingElse),
+    Us(Box<ShippingUs>),
+    Else(Box<ShippingElse>),
 }
 impl serde::Serialize for Shipping {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
@@ -334,19 +334,19 @@ impl<'de> serde::Deserialize<'de> for Shipping {
 }
 impl From<ShippingUs> for Shipping {
     fn from(branch: ShippingUs) -> Self {
-        Self::Us(branch)
+        Self::Us(Box::new(branch))
     }
 }
 impl From<ShippingElse> for Shipping {
     fn from(branch: ShippingElse) -> Self {
-        Self::Else(branch)
+        Self::Else(Box::new(branch))
     }
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Contact {
-    EmailOrMail(ContactEmailOrMail),
-    Sms(ContactSms),
-    Else(ContactElse),
+    EmailOrMail(Box<ContactEmailOrMail>),
+    Sms(Box<ContactSms>),
+    Else(Box<ContactElse>),
 }
 impl serde::Serialize for Contact {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
@@ -369,17 +369,17 @@ impl<'de> serde::Deserialize<'de> for Contact {
 }
 impl From<ContactEmailOrMail> for Contact {
     fn from(branch: ContactEmailOrMail) -> Self {
-        Self::EmailOrMail(branch)
+        Self::EmailOrMail(Box::new(branch))
     }
 }
 impl From<ContactSms> for Contact {
     fn from(branch: ContactSms) -> Self {
-        Self::Sms(branch)
+        Self::Sms(Box::new(branch))
     }
 }
 impl From<ContactElse> for Contact {
     fn from(branch: ContactElse) -> Self {
-        Self::Else(branch)
+        Self::Else(Box::new(branch))
     }
 }
 pub use EmailType as EmailRequestType;

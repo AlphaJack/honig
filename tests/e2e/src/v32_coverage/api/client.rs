@@ -1413,6 +1413,23 @@ impl Client {
             )
             .await
     }
+    pub async fn get_shelf_plan(
+        &self,
+        p: impl IntoArg<'_, ops::get_shelf_plan::Params>,
+    ) -> Result<ops::get_shelf_plan::Response, ::honig::ClientError> {
+        let encode = |credentials: &Credentials| ops::get_shelf_plan::encode_request(
+            &self.base_url,
+            p,
+            credentials,
+        );
+        self.call(
+                ops::SECURITY_0,
+                ops::Operation::GetShelfPlan,
+                encode,
+                ops::get_shelf_plan::decode_response,
+            )
+            .await
+    }
     pub async fn get_report(
         &self,
         p: impl IntoArg<'_, ops::get_report::Params>,

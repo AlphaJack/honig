@@ -50,8 +50,6 @@ pub(super) fn union_access(space: &Space<'_>, def: &TypeDef, u: &Union, open: bo
         }
     });
     let fields = if open { vec![] } else { shared(space, u) };
-    // A field read through a `Box` derefs it, which no `const fn` can.
-    let constness = (!u.variants.iter().any(|v| matches!(v.ty, Ty::Indirect(_)))).then(|| quote!(const));
     let getters: Vec<_> = fields
         .into_iter()
         .map(|(f, t)| {
@@ -78,7 +76,7 @@ pub(super) fn union_access(space: &Space<'_>, def: &TypeDef, u: &Union, open: bo
             let arms = union_arms(space, u, &quote!(branch), u.variants.iter().map(|_| quote!(#by branch.#name #view)));
             quote! {
                 #[must_use]
-                pub #constness fn #name(&self) -> #t {
+                pub fn #name(&self) -> #t {
                     match self {
                         #(#arms)*
                     }
@@ -113,7 +111,7 @@ pub(crate) fn branch_types(space: &Space<'_>, t: &Ty) -> Vec<TokenStream> {
 }
 
 /// Returns the type in the box of a boxed variant, or `t`.
-fn unboxed(t: &Ty) -> &Ty {
+pub(crate) fn unboxed(t: &Ty) -> &Ty {
     if let Ty::Indirect(inner) = t { inner } else { t }
 }
 

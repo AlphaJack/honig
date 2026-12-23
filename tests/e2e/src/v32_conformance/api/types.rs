@@ -24,8 +24,8 @@ impl Closed {
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Product {
-    Jar(ProductJar),
-    Candle(ProductCandle),
+    Jar(Box<ProductJar>),
+    Candle(Box<ProductCandle>),
 }
 impl serde::Serialize for Product {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
@@ -47,12 +47,12 @@ impl<'de> serde::Deserialize<'de> for Product {
 }
 impl From<ProductJar> for Product {
     fn from(branch: ProductJar) -> Self {
-        Self::Jar(branch)
+        Self::Jar(Box::new(branch))
     }
 }
 impl From<ProductCandle> for Product {
     fn from(branch: ProductCandle) -> Self {
-        Self::Candle(branch)
+        Self::Candle(Box::new(branch))
     }
 }
 ::honig::object! {

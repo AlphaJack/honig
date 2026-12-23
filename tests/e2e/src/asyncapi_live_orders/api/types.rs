@@ -84,8 +84,8 @@ pub enum OrdersRegion {
 ::honig::str_enum_impls!(OrdersRegion { Eu => "eu", Us => "us" });
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum OrdersClientMessage {
-    Subscribe(Subscribe),
-    Track(Track),
+    Subscribe(Box<Subscribe>),
+    Track(Box<Track>),
 }
 impl serde::Serialize for OrdersClientMessage {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
@@ -107,17 +107,17 @@ impl<'de> serde::Deserialize<'de> for OrdersClientMessage {
 }
 impl From<Subscribe> for OrdersClientMessage {
     fn from(branch: Subscribe) -> Self {
-        Self::Subscribe(branch)
+        Self::Subscribe(Box::new(branch))
     }
 }
 impl From<Track> for OrdersClientMessage {
     fn from(branch: Track) -> Self {
-        Self::Track(branch)
+        Self::Track(Box::new(branch))
     }
 }
 impl OrdersClientMessage {
     #[must_use]
-    pub const fn order_id(&self) -> &str {
+    pub fn order_id(&self) -> &str {
         match self {
             Self::Subscribe(branch) => branch.order_id.as_str(),
             Self::Track(branch) => branch.order_id.as_str(),

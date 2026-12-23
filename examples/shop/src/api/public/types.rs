@@ -6,8 +6,8 @@ use ::honig::__private::{
 };
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Product {
-    Jar(Jar),
-    Course(Course),
+    Jar(Box<Jar>),
+    Course(Box<Course>),
 }
 impl serde::Serialize for Product {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
@@ -29,24 +29,24 @@ impl<'de> serde::Deserialize<'de> for Product {
 }
 impl From<Jar> for Product {
     fn from(branch: Jar) -> Self {
-        Self::Jar(branch)
+        Self::Jar(Box::new(branch))
     }
 }
 impl From<Course> for Product {
     fn from(branch: Course) -> Self {
-        Self::Course(branch)
+        Self::Course(Box::new(branch))
     }
 }
 impl Product {
     #[must_use]
-    pub const fn id(&self) -> i64 {
+    pub fn id(&self) -> i64 {
         match self {
             Self::Jar(branch) => branch.id,
             Self::Course(branch) => branch.id,
         }
     }
     #[must_use]
-    pub const fn name(&self) -> &str {
+    pub fn name(&self) -> &str {
         match self {
             Self::Jar(branch) => branch.name.as_str(),
             Self::Course(branch) => branch.name.as_str(),

@@ -1284,8 +1284,8 @@ impl TryFrom<serde_json::Value> for Nothing {
 }
 #[derive(Debug, Clone, PartialEq)]
 pub enum Note {
-    TextNote(NoteTextNote),
-    ImageNote(NoteImageNote),
+    TextNote(Box<NoteTextNote>),
+    ImageNote(Box<NoteImageNote>),
 }
 impl serde::Serialize for Note {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
@@ -1306,12 +1306,12 @@ impl<'de> serde::Deserialize<'de> for Note {
 }
 impl From<NoteTextNote> for Note {
     fn from(branch: NoteTextNote) -> Self {
-        Self::TextNote(branch)
+        Self::TextNote(Box::new(branch))
     }
 }
 impl From<NoteImageNote> for Note {
     fn from(branch: NoteImageNote) -> Self {
-        Self::ImageNote(branch)
+        Self::ImageNote(Box::new(branch))
     }
 }
 #[derive(Debug, Clone, PartialEq, serde::Serialize)]
@@ -1587,17 +1587,17 @@ impl Stock {
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Payment {
-    Card(PaymentCard),
-    Bank(PaymentBank),
-    Cash(PaymentCash),
-    Voucher(PaymentVoucher),
-    Gift(PaymentGift),
-    Crypto(PaymentCrypto),
-    Cheque(PaymentCheque),
-    Wallet(PaymentWallet),
-    Invoice(PaymentInvoice),
-    Points(PaymentPoints),
-    Loan(PaymentLoan),
+    Card(Box<PaymentCard>),
+    Bank(Box<PaymentBank>),
+    Cash(Box<PaymentCash>),
+    Voucher(Box<PaymentVoucher>),
+    Gift(Box<PaymentGift>),
+    Crypto(Box<PaymentCrypto>),
+    Cheque(Box<PaymentCheque>),
+    Wallet(Box<PaymentWallet>),
+    Invoice(Box<PaymentInvoice>),
+    Points(Box<PaymentPoints>),
+    Loan(Box<PaymentLoan>),
 }
 impl serde::Serialize for Payment {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
@@ -1645,123 +1645,123 @@ impl<'de> serde::Deserialize<'de> for Payment {
         let mut matches = 0usize;
         let mut found: Option<Self> = None;
         if fit_01 {
-            match v.branch::<PaymentBank>() {
+            match v.branch::<Box<PaymentBank>>() {
                 Some(x) => {
                     matches += 1;
                     found.get_or_insert(Self::Bank(x));
                 }
                 None => {
-                    first.get_or_insert(explain::<PaymentBank>);
+                    first.get_or_insert(explain::<Box<PaymentBank>>);
                 }
             }
         }
         if fit_00 {
-            match v.branch::<PaymentCard>() {
+            match v.branch::<Box<PaymentCard>>() {
                 Some(x) => {
                     matches += 1;
                     found.get_or_insert(Self::Card(x));
                 }
                 None => {
-                    first.get_or_insert(explain::<PaymentCard>);
+                    first.get_or_insert(explain::<Box<PaymentCard>>);
                 }
             }
         }
         if fit_02 {
-            match v.branch::<PaymentCash>() {
+            match v.branch::<Box<PaymentCash>>() {
                 Some(x) => {
                     matches += 1;
                     found.get_or_insert(Self::Cash(x));
                 }
                 None => {
-                    first.get_or_insert(explain::<PaymentCash>);
+                    first.get_or_insert(explain::<Box<PaymentCash>>);
                 }
             }
         }
         if fit_06 {
-            match v.branch::<PaymentCheque>() {
+            match v.branch::<Box<PaymentCheque>>() {
                 Some(x) => {
                     matches += 1;
                     found.get_or_insert(Self::Cheque(x));
                 }
                 None => {
-                    first.get_or_insert(explain::<PaymentCheque>);
+                    first.get_or_insert(explain::<Box<PaymentCheque>>);
                 }
             }
         }
         if fit_05 {
-            match v.branch::<PaymentCrypto>() {
+            match v.branch::<Box<PaymentCrypto>>() {
                 Some(x) => {
                     matches += 1;
                     found.get_or_insert(Self::Crypto(x));
                 }
                 None => {
-                    first.get_or_insert(explain::<PaymentCrypto>);
+                    first.get_or_insert(explain::<Box<PaymentCrypto>>);
                 }
             }
         }
         if fit_04 {
-            match v.branch::<PaymentGift>() {
+            match v.branch::<Box<PaymentGift>>() {
                 Some(x) => {
                     matches += 1;
                     found.get_or_insert(Self::Gift(x));
                 }
                 None => {
-                    first.get_or_insert(explain::<PaymentGift>);
+                    first.get_or_insert(explain::<Box<PaymentGift>>);
                 }
             }
         }
         if fit_08 {
-            match v.branch::<PaymentInvoice>() {
+            match v.branch::<Box<PaymentInvoice>>() {
                 Some(x) => {
                     matches += 1;
                     found.get_or_insert(Self::Invoice(x));
                 }
                 None => {
-                    first.get_or_insert(explain::<PaymentInvoice>);
+                    first.get_or_insert(explain::<Box<PaymentInvoice>>);
                 }
             }
         }
         if fit_10 {
-            match v.branch::<PaymentLoan>() {
+            match v.branch::<Box<PaymentLoan>>() {
                 Some(x) => {
                     matches += 1;
                     found.get_or_insert(Self::Loan(x));
                 }
                 None => {
-                    first.get_or_insert(explain::<PaymentLoan>);
+                    first.get_or_insert(explain::<Box<PaymentLoan>>);
                 }
             }
         }
         if fit_09 {
-            match v.branch::<PaymentPoints>() {
+            match v.branch::<Box<PaymentPoints>>() {
                 Some(x) => {
                     matches += 1;
                     found.get_or_insert(Self::Points(x));
                 }
                 None => {
-                    first.get_or_insert(explain::<PaymentPoints>);
+                    first.get_or_insert(explain::<Box<PaymentPoints>>);
                 }
             }
         }
         if fit_03 {
-            match v.branch::<PaymentVoucher>() {
+            match v.branch::<Box<PaymentVoucher>>() {
                 Some(x) => {
                     matches += 1;
                     found.get_or_insert(Self::Voucher(x));
                 }
                 None => {
-                    first.get_or_insert(explain::<PaymentVoucher>);
+                    first.get_or_insert(explain::<Box<PaymentVoucher>>);
                 }
             }
         }
         if fit_07 {
-            match v.branch::<PaymentWallet>() {
+            match v.branch::<Box<PaymentWallet>>() {
                 Some(x) => {
                     matches += 1;
                     found.get_or_insert(Self::Wallet(x));
                 }
                 None => {
-                    first.get_or_insert(explain::<PaymentWallet>);
+                    first.get_or_insert(explain::<Box<PaymentWallet>>);
                 }
             }
         }
@@ -1782,57 +1782,57 @@ impl<'de> serde::Deserialize<'de> for Payment {
 }
 impl From<PaymentCard> for Payment {
     fn from(branch: PaymentCard) -> Self {
-        Self::Card(branch)
+        Self::Card(Box::new(branch))
     }
 }
 impl From<PaymentBank> for Payment {
     fn from(branch: PaymentBank) -> Self {
-        Self::Bank(branch)
+        Self::Bank(Box::new(branch))
     }
 }
 impl From<PaymentCash> for Payment {
     fn from(branch: PaymentCash) -> Self {
-        Self::Cash(branch)
+        Self::Cash(Box::new(branch))
     }
 }
 impl From<PaymentVoucher> for Payment {
     fn from(branch: PaymentVoucher) -> Self {
-        Self::Voucher(branch)
+        Self::Voucher(Box::new(branch))
     }
 }
 impl From<PaymentGift> for Payment {
     fn from(branch: PaymentGift) -> Self {
-        Self::Gift(branch)
+        Self::Gift(Box::new(branch))
     }
 }
 impl From<PaymentCrypto> for Payment {
     fn from(branch: PaymentCrypto) -> Self {
-        Self::Crypto(branch)
+        Self::Crypto(Box::new(branch))
     }
 }
 impl From<PaymentCheque> for Payment {
     fn from(branch: PaymentCheque) -> Self {
-        Self::Cheque(branch)
+        Self::Cheque(Box::new(branch))
     }
 }
 impl From<PaymentWallet> for Payment {
     fn from(branch: PaymentWallet) -> Self {
-        Self::Wallet(branch)
+        Self::Wallet(Box::new(branch))
     }
 }
 impl From<PaymentInvoice> for Payment {
     fn from(branch: PaymentInvoice) -> Self {
-        Self::Invoice(branch)
+        Self::Invoice(Box::new(branch))
     }
 }
 impl From<PaymentPoints> for Payment {
     fn from(branch: PaymentPoints) -> Self {
-        Self::Points(branch)
+        Self::Points(Box::new(branch))
     }
 }
 impl From<PaymentLoan> for Payment {
     fn from(branch: PaymentLoan) -> Self {
-        Self::Loan(branch)
+        Self::Loan(Box::new(branch))
     }
 }
 ::honig::object! {
@@ -4960,8 +4960,8 @@ impl Crop {
 ::honig::checked_impls!(Crop, CropVariants);
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Overlap {
-    Named(OverlapNamed),
-    Priced(OverlapPriced),
+    Named(Box<OverlapNamed>),
+    Priced(Box<OverlapPriced>),
 }
 impl serde::Serialize for Overlap {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
@@ -5000,18 +5000,18 @@ impl<'de> serde::Deserialize<'de> for Overlap {
         for (_, branch) in ranked {
             match branch {
                 0 if fit_0 => {
-                    match v.branch::<OverlapNamed>() {
+                    match v.branch::<Box<OverlapNamed>>() {
                         Some(x) => return Ok(Self::Named(x)),
                         None => {
-                            first.get_or_insert(explain::<OverlapNamed>);
+                            first.get_or_insert(explain::<Box<OverlapNamed>>);
                         }
                     }
                 }
                 1 if fit_1 => {
-                    match v.branch::<OverlapPriced>() {
+                    match v.branch::<Box<OverlapPriced>>() {
                         Some(x) => return Ok(Self::Priced(x)),
                         None => {
-                            first.get_or_insert(explain::<OverlapPriced>);
+                            first.get_or_insert(explain::<Box<OverlapPriced>>);
                         }
                     }
                 }
@@ -5023,18 +5023,18 @@ impl<'de> serde::Deserialize<'de> for Overlap {
 }
 impl From<OverlapNamed> for Overlap {
     fn from(branch: OverlapNamed) -> Self {
-        Self::Named(branch)
+        Self::Named(Box::new(branch))
     }
 }
 impl From<OverlapPriced> for Overlap {
     fn from(branch: OverlapPriced) -> Self {
-        Self::Priced(branch)
+        Self::Priced(Box::new(branch))
     }
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PricedOverlap {
-    NamedAmount(PricedOverlapNamedAmount),
-    Amount(PricedOverlapAmount),
+    NamedAmount(Box<PricedOverlapNamedAmount>),
+    Amount(Box<PricedOverlapAmount>),
 }
 impl serde::Serialize for PricedOverlap {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
@@ -5066,18 +5066,19 @@ impl<'de> serde::Deserialize<'de> for PricedOverlap {
         for (_, branch) in ranked {
             match branch {
                 0 if fit_1 => {
-                    match v.branch::<PricedOverlapAmount>() {
+                    match v.branch::<Box<PricedOverlapAmount>>() {
                         Some(x) => return Ok(Self::Amount(x)),
                         None => {
-                            first.get_or_insert(explain::<PricedOverlapAmount>);
+                            first.get_or_insert(explain::<Box<PricedOverlapAmount>>);
                         }
                     }
                 }
                 1 if fit_0 => {
-                    match v.branch::<PricedOverlapNamedAmount>() {
+                    match v.branch::<Box<PricedOverlapNamedAmount>>() {
                         Some(x) => return Ok(Self::NamedAmount(x)),
                         None => {
-                            first.get_or_insert(explain::<PricedOverlapNamedAmount>);
+                            first
+                                .get_or_insert(explain::<Box<PricedOverlapNamedAmount>>);
                         }
                     }
                 }
@@ -5089,18 +5090,18 @@ impl<'de> serde::Deserialize<'de> for PricedOverlap {
 }
 impl From<PricedOverlapNamedAmount> for PricedOverlap {
     fn from(branch: PricedOverlapNamedAmount) -> Self {
-        Self::NamedAmount(branch)
+        Self::NamedAmount(Box::new(branch))
     }
 }
 impl From<PricedOverlapAmount> for PricedOverlap {
     fn from(branch: PricedOverlapAmount) -> Self {
-        Self::Amount(branch)
+        Self::Amount(Box::new(branch))
     }
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum OneOfOverlap {
-    NamedOnly(OneOfOverlapNamedOnly),
-    PricedOnly(OneOfOverlapPricedOnly),
+    NamedOnly(Box<OneOfOverlapNamedOnly>),
+    PricedOnly(Box<OneOfOverlapPricedOnly>),
 }
 impl serde::Serialize for OneOfOverlap {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
@@ -5134,24 +5135,24 @@ impl<'de> serde::Deserialize<'de> for OneOfOverlap {
         let mut matches = 0usize;
         let mut found: Option<Self> = None;
         if fit_0 {
-            match v.branch::<OneOfOverlapNamedOnly>() {
+            match v.branch::<Box<OneOfOverlapNamedOnly>>() {
                 Some(x) => {
                     matches += 1;
                     found.get_or_insert(Self::NamedOnly(x));
                 }
                 None => {
-                    first.get_or_insert(explain::<OneOfOverlapNamedOnly>);
+                    first.get_or_insert(explain::<Box<OneOfOverlapNamedOnly>>);
                 }
             }
         }
         if fit_1 {
-            match v.branch::<OneOfOverlapPricedOnly>() {
+            match v.branch::<Box<OneOfOverlapPricedOnly>>() {
                 Some(x) => {
                     matches += 1;
                     found.get_or_insert(Self::PricedOnly(x));
                 }
                 None => {
-                    first.get_or_insert(explain::<OneOfOverlapPricedOnly>);
+                    first.get_or_insert(explain::<Box<OneOfOverlapPricedOnly>>);
                 }
             }
         }
@@ -5172,12 +5173,12 @@ impl<'de> serde::Deserialize<'de> for OneOfOverlap {
 }
 impl From<OneOfOverlapNamedOnly> for OneOfOverlap {
     fn from(branch: OneOfOverlapNamedOnly) -> Self {
-        Self::NamedOnly(branch)
+        Self::NamedOnly(Box::new(branch))
     }
 }
 impl From<OneOfOverlapPricedOnly> for OneOfOverlap {
     fn from(branch: OneOfOverlapPricedOnly) -> Self {
-        Self::PricedOnly(branch)
+        Self::PricedOnly(Box::new(branch))
     }
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -6227,9 +6228,9 @@ impl WrappedC {
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Lookup {
-    LookupA(LookupA),
+    LookupA(Box<LookupA>),
     Uuid(::honig::UuidStr),
-    LookupB(LookupB),
+    LookupB(Box<LookupB>),
     String(String),
 }
 impl serde::Serialize for Lookup {
@@ -6262,18 +6263,18 @@ impl<'de> serde::Deserialize<'de> for Lookup {
         for (_, branch) in ranked {
             match branch {
                 0 if fit_0 => {
-                    match v.branch::<LookupA>() {
+                    match v.branch::<Box<LookupA>>() {
                         Some(x) => return Ok(Self::LookupA(x)),
                         None => {
-                            first.get_or_insert(explain::<LookupA>);
+                            first.get_or_insert(explain::<Box<LookupA>>);
                         }
                     }
                 }
                 1 if fit_2 => {
-                    match v.branch::<LookupB>() {
+                    match v.branch::<Box<LookupB>>() {
                         Some(x) => return Ok(Self::LookupB(x)),
                         None => {
-                            first.get_or_insert(explain::<LookupB>);
+                            first.get_or_insert(explain::<Box<LookupB>>);
                         }
                     }
                 }
@@ -6301,7 +6302,7 @@ impl<'de> serde::Deserialize<'de> for Lookup {
 }
 impl From<LookupA> for Lookup {
     fn from(branch: LookupA) -> Self {
-        Self::LookupA(branch)
+        Self::LookupA(Box::new(branch))
     }
 }
 impl From<::honig::UuidStr> for Lookup {
@@ -6311,7 +6312,7 @@ impl From<::honig::UuidStr> for Lookup {
 }
 impl From<LookupB> for Lookup {
     fn from(branch: LookupB) -> Self {
-        Self::LookupB(branch)
+        Self::LookupB(Box::new(branch))
     }
 }
 impl From<String> for Lookup {
@@ -6322,9 +6323,9 @@ impl From<String> for Lookup {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum LookupFlipped {
     String(String),
-    LookupB(LookupB),
+    LookupB(Box<LookupB>),
     Uuid(::honig::UuidStr),
-    LookupA(LookupA),
+    LookupA(Box<LookupA>),
 }
 impl serde::Serialize for LookupFlipped {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
@@ -6356,18 +6357,18 @@ impl<'de> serde::Deserialize<'de> for LookupFlipped {
         for (_, branch) in ranked {
             match branch {
                 0 if fit_3 => {
-                    match v.branch::<LookupA>() {
+                    match v.branch::<Box<LookupA>>() {
                         Some(x) => return Ok(Self::LookupA(x)),
                         None => {
-                            first.get_or_insert(explain::<LookupA>);
+                            first.get_or_insert(explain::<Box<LookupA>>);
                         }
                     }
                 }
                 1 if fit_1 => {
-                    match v.branch::<LookupB>() {
+                    match v.branch::<Box<LookupB>>() {
                         Some(x) => return Ok(Self::LookupB(x)),
                         None => {
-                            first.get_or_insert(explain::<LookupB>);
+                            first.get_or_insert(explain::<Box<LookupB>>);
                         }
                     }
                 }
@@ -6400,7 +6401,7 @@ impl From<String> for LookupFlipped {
 }
 impl From<LookupB> for LookupFlipped {
     fn from(branch: LookupB) -> Self {
-        Self::LookupB(branch)
+        Self::LookupB(Box::new(branch))
     }
 }
 impl From<::honig::UuidStr> for LookupFlipped {
@@ -6410,7 +6411,7 @@ impl From<::honig::UuidStr> for LookupFlipped {
 }
 impl From<LookupA> for LookupFlipped {
     fn from(branch: LookupA) -> Self {
-        Self::LookupA(branch)
+        Self::LookupA(Box::new(branch))
     }
 }
 ::honig::object! {
@@ -6441,8 +6442,8 @@ impl LookupB {
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Candles {
-    Object1(CandlesObject1),
-    Object2(CandlesObject2),
+    Object1(Box<CandlesObject1>),
+    Object2(Box<CandlesObject2>),
 }
 impl serde::Serialize for Candles {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
@@ -6475,24 +6476,24 @@ impl<'de> serde::Deserialize<'de> for Candles {
         let mut matches = 0usize;
         let mut found: Option<Self> = None;
         if fit_0 {
-            match v.branch::<CandlesObject1>() {
+            match v.branch::<Box<CandlesObject1>>() {
                 Some(x) => {
                     matches += 1;
                     found.get_or_insert(Self::Object1(x));
                 }
                 None => {
-                    first.get_or_insert(explain::<CandlesObject1>);
+                    first.get_or_insert(explain::<Box<CandlesObject1>>);
                 }
             }
         }
         if fit_1 {
-            match v.branch::<CandlesObject2>() {
+            match v.branch::<Box<CandlesObject2>>() {
                 Some(x) => {
                     matches += 1;
                     found.get_or_insert(Self::Object2(x));
                 }
                 None => {
-                    first.get_or_insert(explain::<CandlesObject2>);
+                    first.get_or_insert(explain::<Box<CandlesObject2>>);
                 }
             }
         }
@@ -6513,12 +6514,12 @@ impl<'de> serde::Deserialize<'de> for Candles {
 }
 impl From<CandlesObject1> for Candles {
     fn from(branch: CandlesObject1) -> Self {
-        Self::Object1(branch)
+        Self::Object1(Box::new(branch))
     }
 }
 impl From<CandlesObject2> for Candles {
     fn from(branch: CandlesObject2) -> Self {
-        Self::Object2(branch)
+        Self::Object2(Box::new(branch))
     }
 }
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
@@ -6554,7 +6555,7 @@ impl Calculation {
 ::honig::checked_impls!(Calculation, CalculationVariants);
 impl From<CalculationCountOrCount> for Calculation {
     fn from(branch: CalculationCountOrCount) -> Self {
-        Self(CalculationVariants::CountOrCount(branch))
+        Self(CalculationVariants::CountOrCount(Box::new(branch)))
     }
 }
 pub type Stamps = Vec<StampsItem>;
@@ -6620,7 +6621,7 @@ impl Fulfillment {
 ::honig::checked_impls!(Fulfillment, FulfillmentVariants);
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Pickup {
-    Object(PickupObject),
+    Object(Box<PickupObject>),
     Other(serde_json::Value),
 }
 impl serde::Serialize for Pickup {
@@ -6647,12 +6648,12 @@ impl<'de> serde::Deserialize<'de> for Pickup {
 }
 impl From<PickupObject> for Pickup {
     fn from(branch: PickupObject) -> Self {
-        Self::Object(branch)
+        Self::Object(Box::new(branch))
     }
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Delivery {
-    Object(DeliveryObject),
+    Object(Box<DeliveryObject>),
     Other(serde_json::Value),
 }
 impl serde::Serialize for Delivery {
@@ -6679,7 +6680,7 @@ impl<'de> serde::Deserialize<'de> for Delivery {
 }
 impl From<DeliveryObject> for Delivery {
     fn from(branch: DeliveryObject) -> Self {
-        Self::Object(branch)
+        Self::Object(Box::new(branch))
     }
 }
 ::honig::object! {
@@ -6950,8 +6951,8 @@ impl CashReturn {
 pub type CardReturn = CashReturn;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum MoneyReturn {
-    CashReturn(CashReturn),
-    CardReturn(CardReturn),
+    CashReturn(Box<CashReturn>),
+    CardReturn(Box<CardReturn>),
 }
 impl serde::Serialize for MoneyReturn {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
@@ -6973,7 +6974,7 @@ impl<'de> serde::Deserialize<'de> for MoneyReturn {
 }
 impl MoneyReturn {
     #[must_use]
-    pub const fn amount(&self) -> i64 {
+    pub fn amount(&self) -> i64 {
         match self {
             Self::CashReturn(branch) | Self::CardReturn(branch) => branch.amount,
         }
@@ -7054,8 +7055,8 @@ impl<'de> serde::Deserialize<'de> for StockQuery {
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PaintOrder {
-    BlueOrder(PaintOrderBlueOrder),
-    RedOrder(PaintOrderRedOrder),
+    BlueOrder(Box<PaintOrderBlueOrder>),
+    RedOrder(Box<PaintOrderRedOrder>),
 }
 impl serde::Serialize for PaintOrder {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
@@ -7086,18 +7087,18 @@ impl<'de> serde::Deserialize<'de> for PaintOrder {
         for (_, branch) in ranked {
             match branch {
                 0 if fit_0 => {
-                    match v.branch::<PaintOrderBlueOrder>() {
+                    match v.branch::<Box<PaintOrderBlueOrder>>() {
                         Some(x) => return Ok(Self::BlueOrder(x)),
                         None => {
-                            first.get_or_insert(explain::<PaintOrderBlueOrder>);
+                            first.get_or_insert(explain::<Box<PaintOrderBlueOrder>>);
                         }
                     }
                 }
                 1 if fit_1 => {
-                    match v.branch::<PaintOrderRedOrder>() {
+                    match v.branch::<Box<PaintOrderRedOrder>>() {
                         Some(x) => return Ok(Self::RedOrder(x)),
                         None => {
-                            first.get_or_insert(explain::<PaintOrderRedOrder>);
+                            first.get_or_insert(explain::<Box<PaintOrderRedOrder>>);
                         }
                     }
                 }
@@ -7109,7 +7110,7 @@ impl<'de> serde::Deserialize<'de> for PaintOrder {
 }
 impl PaintOrder {
     #[must_use]
-    pub const fn tins(&self) -> i64 {
+    pub fn tins(&self) -> i64 {
         match self {
             Self::BlueOrder(branch) | Self::RedOrder(branch) => branch.tins,
         }
@@ -7422,8 +7423,8 @@ impl BikeSlot {
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DeliverySlot {
-    VanSlot(VanSlot),
-    BikeSlot(BikeSlot),
+    VanSlot(Box<VanSlot>),
+    BikeSlot(Box<BikeSlot>),
 }
 impl serde::Serialize for DeliverySlot {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
@@ -7445,12 +7446,12 @@ impl<'de> serde::Deserialize<'de> for DeliverySlot {
 }
 impl From<VanSlot> for DeliverySlot {
     fn from(branch: VanSlot) -> Self {
-        Self::VanSlot(branch)
+        Self::VanSlot(Box::new(branch))
     }
 }
 impl From<BikeSlot> for DeliverySlot {
     fn from(branch: BikeSlot) -> Self {
-        Self::BikeSlot(branch)
+        Self::BikeSlot(Box::new(branch))
     }
 }
 ::honig::object! {
@@ -7507,6 +7508,122 @@ impl ScaleGrades {
             e,
             foo,
         }
+    }
+}
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct ShelfPlan {
+        pub shelves: [[ShelfSlot; 30]; 32],
+    }
+}
+impl ShelfPlan {
+    #[must_use]
+    pub const fn new(shelves: [[ShelfSlot; 30]; 32]) -> Self {
+        Self { shelves }
+    }
+}
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct ShelfSlot {
+        pub sku: String,
+        pub label: String,
+    }
+}
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ShelfPlanLink {
+    String(String),
+    ShelfPlan(Box<ShelfPlan>),
+    ShelfSlot(Box<ShelfSlot>),
+}
+impl serde::Serialize for ShelfPlanLink {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        match self {
+            Self::String(v) => serde::Serialize::serialize(v, s),
+            Self::ShelfPlan(v) => serde::Serialize::serialize(v, s),
+            Self::ShelfSlot(v) => serde::Serialize::serialize(v, s),
+        }
+    }
+}
+impl<'de> serde::Deserialize<'de> for ShelfPlanLink {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = Content::members(d)?;
+        let fit_0 = v.kind() == Kind::String;
+        let fit_1 = v.kind() == Kind::Object
+            && fits_fields(&v, &[("shelves", Presence::Required, &[Kind::Array])]);
+        let fit_2 = v.kind() == Kind::Object
+            && fits_fields(
+                &v,
+                &[
+                    ("sku", Presence::Required, &[Kind::String]),
+                    ("label", Presence::Required, &[Kind::String]),
+                ],
+            );
+        let mut first: FirstFailure = None;
+        let mut matches = 0usize;
+        let mut found: Option<Self> = None;
+        if fit_1 {
+            match v.branch::<Box<ShelfPlan>>() {
+                Some(x) => {
+                    matches += 1;
+                    found.get_or_insert(Self::ShelfPlan(x));
+                }
+                None => {
+                    first.get_or_insert(explain::<Box<ShelfPlan>>);
+                }
+            }
+        }
+        if fit_2 {
+            match v.branch::<Box<ShelfSlot>>() {
+                Some(x) => {
+                    matches += 1;
+                    found.get_or_insert(Self::ShelfSlot(x));
+                }
+                None => {
+                    first.get_or_insert(explain::<Box<ShelfSlot>>);
+                }
+            }
+        }
+        if fit_0 {
+            match v.branch::<String>() {
+                Some(x) => {
+                    matches += 1;
+                    found.get_or_insert(Self::String(x));
+                }
+                None => {
+                    first.get_or_insert(explain::<String>);
+                }
+            }
+        }
+        match (matches, found) {
+            (1, Some(one)) => return Ok(one),
+            (n, Some(_)) => {
+                return Err(
+                    fail(
+                        Keyword::OneOf,
+                        format!("matches {n} of `oneOf`, not exactly one"),
+                    ),
+                );
+            }
+            (_, None) => {}
+        }
+        Err(no_branch(Keyword::OneOf, &v, first))
+    }
+}
+impl From<String> for ShelfPlanLink {
+    fn from(branch: String) -> Self {
+        Self::String(branch)
+    }
+}
+impl From<ShelfPlan> for ShelfPlanLink {
+    fn from(branch: ShelfPlan) -> Self {
+        Self::ShelfPlan(Box::new(branch))
+    }
+}
+impl From<ShelfSlot> for ShelfPlanLink {
+    fn from(branch: ShelfSlot) -> Self {
+        Self::ShelfSlot(Box::new(branch))
     }
 }
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
@@ -8823,7 +8940,7 @@ impl ImageNoteSource {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CropOffset {
     Integer(i64),
-    Point(CropOffsetPoint),
+    Point(Box<CropOffsetPoint>),
 }
 impl serde::Serialize for CropOffset {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
@@ -8854,7 +8971,7 @@ impl From<i64> for CropOffset {
 }
 impl From<CropOffsetPoint> for CropOffset {
     fn from(branch: CropOffsetPoint) -> Self {
-        Self::Point(branch)
+        Self::Point(Box::new(branch))
     }
 }
 ::honig::object! {
@@ -9625,7 +9742,7 @@ impl MixedList2 {
 pub type MixedBag = MixedBag2;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum MixedBag2 {
-    Object(MixedBag2Object),
+    Object(Box<MixedBag2Object>),
     Other(serde_json::Value),
 }
 impl serde::Serialize for MixedBag2 {
@@ -9652,7 +9769,7 @@ impl<'de> serde::Deserialize<'de> for MixedBag2 {
 }
 impl From<MixedBag2Object> for MixedBag2 {
     fn from(branch: MixedBag2Object) -> Self {
-        Self::Object(branch)
+        Self::Object(Box::new(branch))
     }
 }
 ::honig::object! {
@@ -9954,8 +10071,8 @@ impl DeliveryObject {
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ConsignmentShipping {
-    Carrier(ConsignmentShippingCarrier),
-    Store(ConsignmentShippingStore),
+    Carrier(Box<ConsignmentShippingCarrier>),
+    Store(Box<ConsignmentShippingStore>),
 }
 impl serde::Serialize for ConsignmentShipping {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
@@ -9976,24 +10093,24 @@ impl<'de> serde::Deserialize<'de> for ConsignmentShipping {
         let mut matches = 0usize;
         let mut found: Option<Self> = None;
         if fit_0 {
-            match v.branch::<ConsignmentShippingCarrier>() {
+            match v.branch::<Box<ConsignmentShippingCarrier>>() {
                 Some(x) => {
                     matches += 1;
                     found.get_or_insert(Self::Carrier(x));
                 }
                 None => {
-                    first.get_or_insert(explain::<ConsignmentShippingCarrier>);
+                    first.get_or_insert(explain::<Box<ConsignmentShippingCarrier>>);
                 }
             }
         }
         if fit_1 {
-            match v.branch::<ConsignmentShippingStore>() {
+            match v.branch::<Box<ConsignmentShippingStore>>() {
                 Some(x) => {
                     matches += 1;
                     found.get_or_insert(Self::Store(x));
                 }
                 None => {
-                    first.get_or_insert(explain::<ConsignmentShippingStore>);
+                    first.get_or_insert(explain::<Box<ConsignmentShippingStore>>);
                 }
             }
         }
@@ -10014,12 +10131,12 @@ impl<'de> serde::Deserialize<'de> for ConsignmentShipping {
 }
 impl From<ConsignmentShippingCarrier> for ConsignmentShipping {
     fn from(branch: ConsignmentShippingCarrier) -> Self {
-        Self::Carrier(branch)
+        Self::Carrier(Box::new(branch))
     }
 }
 impl From<ConsignmentShippingStore> for ConsignmentShipping {
     fn from(branch: ConsignmentShippingStore) -> Self {
-        Self::Store(branch)
+        Self::Store(Box::new(branch))
     }
 }
 ::honig::object! {
@@ -10936,7 +11053,7 @@ impl BadgedTagsContains {
 ::honig::const_impls!(BadgedTagsContains, VALUE);
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum JarIf {
-    Object(JarIfObject),
+    Object(Box<JarIfObject>),
     Other(serde_json::Value),
 }
 impl serde::Serialize for JarIf {
@@ -10963,7 +11080,7 @@ impl<'de> serde::Deserialize<'de> for JarIf {
 }
 impl From<JarIfObject> for JarIf {
     fn from(branch: JarIfObject) -> Self {
-        Self::Object(branch)
+        Self::Object(Box::new(branch))
     }
 }
 ::honig::object! {
@@ -10998,7 +11115,7 @@ impl JarIfObjectKind {
 ::honig::const_impls!(JarIfObjectKind, VALUE);
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TextNoteThen {
-    Object(TextNoteThenObject),
+    Object(Box<TextNoteThenObject>),
     Other(serde_json::Value),
 }
 impl serde::Serialize for TextNoteThen {
@@ -11025,7 +11142,7 @@ impl<'de> serde::Deserialize<'de> for TextNoteThen {
 }
 impl From<TextNoteThenObject> for TextNoteThen {
     fn from(branch: TextNoteThenObject) -> Self {
-        Self::Object(branch)
+        Self::Object(Box::new(branch))
     }
 }
 ::honig::object! {
@@ -11054,7 +11171,7 @@ impl TextNoteThenObject {
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TextNoteElse {
-    Object(TextNoteElseObject),
+    Object(Box<TextNoteElseObject>),
     Other(serde_json::Value),
 }
 impl serde::Serialize for TextNoteElse {
@@ -11081,7 +11198,7 @@ impl<'de> serde::Deserialize<'de> for TextNoteElse {
 }
 impl From<TextNoteElseObject> for TextNoteElse {
     fn from(branch: TextNoteElseObject) -> Self {
-        Self::Object(branch)
+        Self::Object(Box::new(branch))
     }
 }
 ::honig::object! {
@@ -11451,7 +11568,7 @@ impl EngravingDependentSchemasTextObjectFont {
 ::honig::const_impls!(EngravingDependentSchemasTextObjectFont, VALUE);
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DimensionIf {
-    Object(DimensionIfObject),
+    Object(Box<DimensionIfObject>),
     Other(serde_json::Value),
 }
 impl serde::Serialize for DimensionIf {
@@ -11478,7 +11595,7 @@ impl<'de> serde::Deserialize<'de> for DimensionIf {
 }
 impl From<DimensionIfObject> for DimensionIf {
     fn from(branch: DimensionIfObject) -> Self {
-        Self::Object(branch)
+        Self::Object(Box::new(branch))
     }
 }
 ::honig::object! {
@@ -11533,7 +11650,7 @@ impl TryFrom<String> for DimensionIfObjectUnit {
 ::honig::checked_str_impls!(DimensionIfObjectUnit);
 #[derive(Debug, Clone, PartialEq)]
 pub enum DimensionThen {
-    Object(DimensionThenObject),
+    Object(Box<DimensionThenObject>),
     Other(serde_json::Value),
 }
 impl serde::Serialize for DimensionThen {
@@ -11560,7 +11677,7 @@ impl<'de> serde::Deserialize<'de> for DimensionThen {
 }
 impl From<DimensionThenObject> for DimensionThen {
     fn from(branch: DimensionThenObject) -> Self {
-        Self::Object(branch)
+        Self::Object(Box::new(branch))
     }
 }
 ::honig::object! {
@@ -11610,7 +11727,7 @@ impl TryFrom<f64> for DimensionThenObjectValue {
 ::honig::checked_num_impls!(DimensionThenObjectValue, f64);
 #[derive(Debug, Clone, PartialEq)]
 pub enum DimensionElse {
-    Object(DimensionElseObject),
+    Object(Box<DimensionElseObject>),
     Other(serde_json::Value),
 }
 impl serde::Serialize for DimensionElse {
@@ -11637,7 +11754,7 @@ impl<'de> serde::Deserialize<'de> for DimensionElse {
 }
 impl From<DimensionElseObject> for DimensionElse {
     fn from(branch: DimensionElseObject) -> Self {
-        Self::Object(branch)
+        Self::Object(Box::new(branch))
     }
 }
 ::honig::object! {
@@ -11762,7 +11879,7 @@ impl UntypedConditionalIfObjectKind {
 ::honig::const_impls!(UntypedConditionalIfObjectKind, VALUE);
 #[derive(Debug, Clone, PartialEq)]
 pub enum UntypedConditionalThen {
-    Object(UntypedConditionalThenObject),
+    Object(Box<UntypedConditionalThenObject>),
     Other(serde_json::Value),
 }
 impl serde::Serialize for UntypedConditionalThen {
@@ -11789,7 +11906,7 @@ impl<'de> serde::Deserialize<'de> for UntypedConditionalThen {
 }
 impl From<UntypedConditionalThenObject> for UntypedConditionalThen {
     fn from(branch: UntypedConditionalThenObject) -> Self {
-        Self::Object(branch)
+        Self::Object(Box::new(branch))
     }
 }
 ::honig::object! {
@@ -11818,7 +11935,7 @@ impl UntypedConditionalThenObject {
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum UntypedConditionalElse {
-    Object(UntypedConditionalElseObject),
+    Object(Box<UntypedConditionalElseObject>),
     Other(serde_json::Value),
 }
 impl serde::Serialize for UntypedConditionalElse {
@@ -11845,7 +11962,7 @@ impl<'de> serde::Deserialize<'de> for UntypedConditionalElse {
 }
 impl From<UntypedConditionalElseObject> for UntypedConditionalElse {
     fn from(branch: UntypedConditionalElseObject) -> Self {
-        Self::Object(branch)
+        Self::Object(Box::new(branch))
     }
 }
 ::honig::object! {
@@ -11902,7 +12019,7 @@ impl UntypedCodeAllOf0 {
 ::honig::checked_str_impls!(UntypedCodeAllOf0);
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ContactIf {
-    Object(ContactIfObject),
+    Object(Box<ContactIfObject>),
     Other(serde_json::Value),
 }
 impl serde::Serialize for ContactIf {
@@ -11929,7 +12046,7 @@ impl<'de> serde::Deserialize<'de> for ContactIf {
 }
 impl From<ContactIfObject> for ContactIf {
     fn from(branch: ContactIfObject) -> Self {
-        Self::Object(branch)
+        Self::Object(Box::new(branch))
     }
 }
 ::honig::object! {
@@ -12026,7 +12143,7 @@ impl BasketListThenIfContains {
 ::honig::const_impls!(BasketListThenIfContains, VALUE);
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ScoresAllOf1 {
-    Object(ScoresAllOf1Object),
+    Object(Box<ScoresAllOf1Object>),
     Other(serde_json::Value),
 }
 impl serde::Serialize for ScoresAllOf1 {
@@ -12053,7 +12170,7 @@ impl<'de> serde::Deserialize<'de> for ScoresAllOf1 {
 }
 impl From<ScoresAllOf1Object> for ScoresAllOf1 {
     fn from(branch: ScoresAllOf1Object) -> Self {
-        Self::Object(branch)
+        Self::Object(Box::new(branch))
     }
 }
 ::honig::object! {
@@ -12082,7 +12199,7 @@ impl ScoresAllOf1Object {
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ScoresAllOf0 {
-    Object(ScoresAllOf0Object),
+    Object(Box<ScoresAllOf0Object>),
     Other(serde_json::Value),
 }
 impl serde::Serialize for ScoresAllOf0 {
@@ -12109,7 +12226,7 @@ impl<'de> serde::Deserialize<'de> for ScoresAllOf0 {
 }
 impl From<ScoresAllOf0Object> for ScoresAllOf0 {
     fn from(branch: ScoresAllOf0Object) -> Self {
-        Self::Object(branch)
+        Self::Object(Box::new(branch))
     }
 }
 ::honig::object! {
@@ -12372,8 +12489,8 @@ impl ProductTagProperties {
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum LabelTemplateVariants {
-    Object1(LabelTemplateObject1),
-    Object2(LabelTemplateObject2),
+    Object1(Box<LabelTemplateObject1>),
+    Object2(Box<LabelTemplateObject2>),
 }
 impl serde::Serialize for LabelTemplateVariants {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
@@ -12406,24 +12523,24 @@ impl<'de> serde::Deserialize<'de> for LabelTemplateVariants {
         let mut matches = 0usize;
         let mut found: Option<Self> = None;
         if fit_0 {
-            match v.branch::<LabelTemplateObject1>() {
+            match v.branch::<Box<LabelTemplateObject1>>() {
                 Some(x) => {
                     matches += 1;
                     found.get_or_insert(Self::Object1(x));
                 }
                 None => {
-                    first.get_or_insert(explain::<LabelTemplateObject1>);
+                    first.get_or_insert(explain::<Box<LabelTemplateObject1>>);
                 }
             }
         }
         if fit_1 {
-            match v.branch::<LabelTemplateObject2>() {
+            match v.branch::<Box<LabelTemplateObject2>>() {
                 Some(x) => {
                     matches += 1;
                     found.get_or_insert(Self::Object2(x));
                 }
                 None => {
-                    first.get_or_insert(explain::<LabelTemplateObject2>);
+                    first.get_or_insert(explain::<Box<LabelTemplateObject2>>);
                 }
             }
         }
@@ -12444,12 +12561,12 @@ impl<'de> serde::Deserialize<'de> for LabelTemplateVariants {
 }
 impl From<LabelTemplateObject1> for LabelTemplateVariants {
     fn from(branch: LabelTemplateObject1) -> Self {
-        Self::Object1(branch)
+        Self::Object1(Box::new(branch))
     }
 }
 impl From<LabelTemplateObject2> for LabelTemplateVariants {
     fn from(branch: LabelTemplateObject2) -> Self {
-        Self::Object2(branch)
+        Self::Object2(Box::new(branch))
     }
 }
 ::honig::object! {
@@ -12607,8 +12724,8 @@ impl OwnerProperties {
 }
 #[derive(Debug, Clone, PartialEq)]
 pub enum ShapeVariants {
-    Candle(Candle),
-    Jar(Jar),
+    Candle(Box<Candle>),
+    Jar(Box<Jar>),
 }
 impl serde::Serialize for ShapeVariants {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
@@ -12627,24 +12744,24 @@ impl<'de> serde::Deserialize<'de> for ShapeVariants {
         let mut matches = 0usize;
         let mut found: Option<Self> = None;
         if fit_0 {
-            match v.branch::<Candle>() {
+            match v.branch::<Box<Candle>>() {
                 Some(x) => {
                     matches += 1;
                     found.get_or_insert(Self::Candle(x));
                 }
                 None => {
-                    first.get_or_insert(explain::<Candle>);
+                    first.get_or_insert(explain::<Box<Candle>>);
                 }
             }
         }
         if fit_1 {
-            match v.branch::<Jar>() {
+            match v.branch::<Box<Jar>>() {
                 Some(x) => {
                     matches += 1;
                     found.get_or_insert(Self::Jar(x));
                 }
                 None => {
-                    first.get_or_insert(explain::<Jar>);
+                    first.get_or_insert(explain::<Box<Jar>>);
                 }
             }
         }
@@ -12665,12 +12782,12 @@ impl<'de> serde::Deserialize<'de> for ShapeVariants {
 }
 impl From<Candle> for ShapeVariants {
     fn from(branch: Candle) -> Self {
-        Self::Candle(branch)
+        Self::Candle(Box::new(branch))
     }
 }
 impl From<Jar> for ShapeVariants {
     fn from(branch: Jar) -> Self {
-        Self::Jar(branch)
+        Self::Jar(Box::new(branch))
     }
 }
 ::honig::object! {
@@ -12780,7 +12897,7 @@ impl TopShelfProperties {
 pub type ShortKeysProperties = ScoresProperties;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum BinVariants {
-    Id(BinId),
+    Id(Box<BinId>),
     String(String),
 }
 impl serde::Serialize for BinVariants {
@@ -12807,7 +12924,7 @@ impl<'de> serde::Deserialize<'de> for BinVariants {
 }
 impl From<BinId> for BinVariants {
     fn from(branch: BinId) -> Self {
-        Self::Id(branch)
+        Self::Id(Box::new(branch))
     }
 }
 impl From<String> for BinVariants {
@@ -12996,8 +13113,8 @@ impl From<CropOffset> for CropVariants {
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PackVariants {
-    Bottle(Bottle),
-    Tin(Tin),
+    Bottle(Box<Bottle>),
+    Tin(Box<Tin>),
 }
 impl serde::Serialize for PackVariants {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
@@ -13019,12 +13136,12 @@ impl<'de> serde::Deserialize<'de> for PackVariants {
 }
 impl From<Bottle> for PackVariants {
     fn from(branch: Bottle) -> Self {
-        Self::Bottle(branch)
+        Self::Bottle(Box::new(branch))
     }
 }
 impl From<Tin> for PackVariants {
     fn from(branch: Tin) -> Self {
-        Self::Tin(branch)
+        Self::Tin(Box::new(branch))
     }
 }
 ::honig::object! {
@@ -13180,8 +13297,8 @@ impl DimensionProperties {
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum BuildVariants {
-    Object1(BuildObject1),
-    Object2(BuildObject2),
+    Object1(Box<BuildObject1>),
+    Object2(Box<BuildObject2>),
 }
 impl serde::Serialize for BuildVariants {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
@@ -13219,18 +13336,18 @@ impl<'de> serde::Deserialize<'de> for BuildVariants {
         for (_, branch) in ranked {
             match branch {
                 0 if fit_0 => {
-                    match v.branch::<BuildObject1>() {
+                    match v.branch::<Box<BuildObject1>>() {
                         Some(x) => return Ok(Self::Object1(x)),
                         None => {
-                            first.get_or_insert(explain::<BuildObject1>);
+                            first.get_or_insert(explain::<Box<BuildObject1>>);
                         }
                     }
                 }
                 1 if fit_1 => {
-                    match v.branch::<BuildObject2>() {
+                    match v.branch::<Box<BuildObject2>>() {
                         Some(x) => return Ok(Self::Object2(x)),
                         None => {
-                            first.get_or_insert(explain::<BuildObject2>);
+                            first.get_or_insert(explain::<Box<BuildObject2>>);
                         }
                     }
                 }
@@ -13242,12 +13359,12 @@ impl<'de> serde::Deserialize<'de> for BuildVariants {
 }
 impl From<BuildObject1> for BuildVariants {
     fn from(branch: BuildObject1) -> Self {
-        Self::Object1(branch)
+        Self::Object1(Box::new(branch))
     }
 }
 impl From<BuildObject2> for BuildVariants {
     fn from(branch: BuildObject2) -> Self {
-        Self::Object2(branch)
+        Self::Object2(Box::new(branch))
     }
 }
 ::honig::object! {
@@ -13276,8 +13393,8 @@ impl ContactProperties {
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum OfferVariants {
-    A(OfferA),
-    B(OfferB),
+    A(Box<OfferA>),
+    B(Box<OfferB>),
 }
 impl serde::Serialize for OfferVariants {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
@@ -13299,12 +13416,12 @@ impl<'de> serde::Deserialize<'de> for OfferVariants {
 }
 impl From<OfferA> for OfferVariants {
     fn from(branch: OfferA) -> Self {
-        Self::A(branch)
+        Self::A(Box::new(branch))
     }
 }
 impl From<OfferB> for OfferVariants {
     fn from(branch: OfferB) -> Self {
-        Self::B(branch)
+        Self::B(Box::new(branch))
     }
 }
 ::honig::object! {
@@ -13388,8 +13505,8 @@ impl ScoresProperties {
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum WrappedVariants {
-    B(WrappedWrappedB),
-    C(WrappedWrappedC),
+    B(Box<WrappedWrappedB>),
+    C(Box<WrappedWrappedC>),
 }
 impl serde::Serialize for WrappedVariants {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
@@ -13408,24 +13525,24 @@ impl<'de> serde::Deserialize<'de> for WrappedVariants {
         let mut matches = 0usize;
         let mut found: Option<Self> = None;
         if fit_0 {
-            match v.branch::<WrappedWrappedB>() {
+            match v.branch::<Box<WrappedWrappedB>>() {
                 Some(x) => {
                     matches += 1;
                     found.get_or_insert(Self::B(x));
                 }
                 None => {
-                    first.get_or_insert(explain::<WrappedWrappedB>);
+                    first.get_or_insert(explain::<Box<WrappedWrappedB>>);
                 }
             }
         }
         if fit_1 {
-            match v.branch::<WrappedWrappedC>() {
+            match v.branch::<Box<WrappedWrappedC>>() {
                 Some(x) => {
                     matches += 1;
                     found.get_or_insert(Self::C(x));
                 }
                 None => {
-                    first.get_or_insert(explain::<WrappedWrappedC>);
+                    first.get_or_insert(explain::<Box<WrappedWrappedC>>);
                 }
             }
         }
@@ -13446,18 +13563,18 @@ impl<'de> serde::Deserialize<'de> for WrappedVariants {
 }
 impl From<WrappedWrappedB> for WrappedVariants {
     fn from(branch: WrappedWrappedB) -> Self {
-        Self::B(branch)
+        Self::B(Box::new(branch))
     }
 }
 impl From<WrappedWrappedC> for WrappedVariants {
     fn from(branch: WrappedWrappedC) -> Self {
-        Self::C(branch)
+        Self::C(Box::new(branch))
     }
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CalculationVariants {
-    CountOrCount(CalculationCountOrCount),
-    MaxOrMin(CalculationMaxOrMin),
+    CountOrCount(Box<CalculationCountOrCount>),
+    MaxOrMin(Box<CalculationMaxOrMin>),
 }
 impl serde::Serialize for CalculationVariants {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
@@ -13479,12 +13596,12 @@ impl<'de> serde::Deserialize<'de> for CalculationVariants {
 }
 impl From<CalculationCountOrCount> for CalculationVariants {
     fn from(branch: CalculationCountOrCount) -> Self {
-        Self::CountOrCount(branch)
+        Self::CountOrCount(Box::new(branch))
     }
 }
 impl From<CalculationMaxOrMin> for CalculationVariants {
     fn from(branch: CalculationMaxOrMin) -> Self {
-        Self::MaxOrMin(branch)
+        Self::MaxOrMin(Box::new(branch))
     }
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -13882,7 +13999,7 @@ impl ParcelPlainProperties {
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum UntypedPatternsVariants {
-    Object(UntypedPatternsObject),
+    Object(Box<UntypedPatternsObject>),
     Other(serde_json::Value),
 }
 impl serde::Serialize for UntypedPatternsVariants {
@@ -13909,12 +14026,12 @@ impl<'de> serde::Deserialize<'de> for UntypedPatternsVariants {
 }
 impl From<UntypedPatternsObject> for UntypedPatternsVariants {
     fn from(branch: UntypedPatternsObject) -> Self {
-        Self::Object(branch)
+        Self::Object(Box::new(branch))
     }
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum UntypedShapeContainsVariants {
-    Object(UntypedShapeContainsObject),
+    Object(Box<UntypedShapeContainsObject>),
     Other(serde_json::Value),
 }
 impl serde::Serialize for UntypedShapeContainsVariants {
@@ -13941,12 +14058,12 @@ impl<'de> serde::Deserialize<'de> for UntypedShapeContainsVariants {
 }
 impl From<UntypedShapeContainsObject> for UntypedShapeContainsVariants {
     fn from(branch: UntypedShapeContainsObject) -> Self {
-        Self::Object(branch)
+        Self::Object(Box::new(branch))
     }
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum UntypedShapeDependsVariants {
-    Object(UntypedShapeDependsObject),
+    Object(Box<UntypedShapeDependsObject>),
     Other(serde_json::Value),
 }
 impl serde::Serialize for UntypedShapeDependsVariants {
@@ -13973,7 +14090,7 @@ impl<'de> serde::Deserialize<'de> for UntypedShapeDependsVariants {
 }
 impl From<UntypedShapeDependsObject> for UntypedShapeDependsVariants {
     fn from(branch: UntypedShapeDependsObject) -> Self {
-        Self::Object(branch)
+        Self::Object(Box::new(branch))
     }
 }
 ::honig::object! {
@@ -14016,7 +14133,7 @@ impl UntypedShapeDependsObjectProperties {
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum UntypedShapeRequiredVariants {
-    Object(UntypedShapeRequiredObject),
+    Object(Box<UntypedShapeRequiredObject>),
     Other(serde_json::Value),
 }
 impl serde::Serialize for UntypedShapeRequiredVariants {
@@ -14043,7 +14160,7 @@ impl<'de> serde::Deserialize<'de> for UntypedShapeRequiredVariants {
 }
 impl From<UntypedShapeRequiredObject> for UntypedShapeRequiredVariants {
     fn from(branch: UntypedShapeRequiredObject) -> Self {
-        Self::Object(branch)
+        Self::Object(Box::new(branch))
     }
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -14179,7 +14296,7 @@ impl From<Vec<serde_json::Value>> for MixedList2Variants {
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum BinTagsCommonVariants {
-    Object(BinTagsCommonObject),
+    Object(Box<BinTagsCommonObject>),
     Other(serde_json::Value),
 }
 impl serde::Serialize for BinTagsCommonVariants {
@@ -14206,13 +14323,13 @@ impl<'de> serde::Deserialize<'de> for BinTagsCommonVariants {
 }
 impl From<BinTagsCommonObject> for BinTagsCommonVariants {
     fn from(branch: BinTagsCommonObject) -> Self {
-        Self::Object(branch)
+        Self::Object(Box::new(branch))
     }
 }
 pub type OrderTagCommonVariants = MixedList2Variants;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum EngravingDependentSchemasTextVariants {
-    Object(EngravingDependentSchemasTextObject),
+    Object(Box<EngravingDependentSchemasTextObject>),
     Other(serde_json::Value),
 }
 impl serde::Serialize for EngravingDependentSchemasTextVariants {
@@ -14240,12 +14357,12 @@ impl<'de> serde::Deserialize<'de> for EngravingDependentSchemasTextVariants {
 impl From<EngravingDependentSchemasTextObject>
 for EngravingDependentSchemasTextVariants {
     fn from(branch: EngravingDependentSchemasTextObject) -> Self {
-        Self::Object(branch)
+        Self::Object(Box::new(branch))
     }
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum UntypedConditionalIfVariants {
-    Object(UntypedConditionalIfObject),
+    Object(Box<UntypedConditionalIfObject>),
     Other(serde_json::Value),
 }
 impl serde::Serialize for UntypedConditionalIfVariants {
@@ -14272,12 +14389,12 @@ impl<'de> serde::Deserialize<'de> for UntypedConditionalIfVariants {
 }
 impl From<UntypedConditionalIfObject> for UntypedConditionalIfVariants {
     fn from(branch: UntypedConditionalIfObject) -> Self {
-        Self::Object(branch)
+        Self::Object(Box::new(branch))
     }
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ContactThenVariants {
-    Object(ContactThenObject),
+    Object(Box<ContactThenObject>),
     Other(serde_json::Value),
 }
 impl serde::Serialize for ContactThenVariants {
@@ -14304,7 +14421,7 @@ impl<'de> serde::Deserialize<'de> for ContactThenVariants {
 }
 impl From<ContactThenObject> for ContactThenVariants {
     fn from(branch: ContactThenObject) -> Self {
-        Self::Object(branch)
+        Self::Object(Box::new(branch))
     }
 }
 ::honig::object! {
@@ -19585,6 +19702,34 @@ pub mod builders {
                 d: self.d.into(),
                 e: self.e.into(),
                 foo: self.foo.into(),
+            }
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct ShelfPlan<Shelves: Into<[[types::ShelfSlot; 30]; 32]>> {
+        pub shelves: Shelves,
+    }
+    impl<Shelves: Into<[[types::ShelfSlot; 30]; 32]>> ShelfPlan<Shelves> {
+        #[must_use]
+        pub fn build(self) -> super::ShelfPlan {
+            super::ShelfPlan {
+                shelves: self.shelves.into(),
+            }
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct ShelfSlot<Sku: Into<String>, Label: Into<String>> {
+        pub sku: Sku,
+        pub label: Label,
+    }
+    impl<Sku: Into<String>, Label: Into<String>> ShelfSlot<Sku, Label> {
+        #[must_use]
+        pub fn build(self) -> super::ShelfSlot {
+            super::ShelfSlot {
+                sku: self.sku.into(),
+                label: self.label.into(),
             }
         }
     }

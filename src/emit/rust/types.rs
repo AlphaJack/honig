@@ -9,10 +9,10 @@ use super::syntax::{doc_opt, has_float, ident, lit, ty};
 use super::{Entry, ItemKind, Part};
 
 use crate::emit::rust::names::{pascal, pascal_with, snake, type_name};
-use crate::emit::rust::space::{Space, box_plan, variant_sizes};
+use crate::emit::rust::space::{Space, is_object};
 use crate::emit::rust::syntax::{pascal_ident, snake_ident, type_ident};
 use crate::ir::names::Name;
-use crate::ir::types::{Constraints, Field, Kind, NodeType, Struct, Ty, TypeDef, TypeId};
+use crate::ir::types::{Constraints, Field, Kind, NodeType, Struct, Ty, TypeDef, TypeId, UnionMode};
 
 pub(crate) mod access;
 mod aliases;
@@ -162,14 +162,15 @@ fn item_kind(kind: &Kind) -> Option<ItemKind> {
     })
 }
 
-/// Returns each union variant to box, as the index of the union and of the variant: the largest, while it is far
-/// larger than the next (`clippy::large_enum_variant`). A boxed variant is one pointer wide.
+/// Returns each union variant to box, as the index of the union and of the variant: every object ([`is_object`]).
 pub(super) fn boxed_variants(space: &Space<'_>) -> Vec<(usize, usize)> {
     let mut out = vec![];
     for (i, def) in space.types.defs.iter().enumerate() {
         let Kind::Union(u) = &def.kind else { continue };
-        let sizes = variant_sizes(def, u, &mut |t| space.approx_size(t));
-        out.extend(box_plan(&sizes).into_iter().enumerate().filter(|(_, b)| *b).map(|(v, _)| (i, v)));
+        if u.mode != UnionMode::Every {
+            let objects = u.variants.iter().enumerate().filter(|(_, v)| is_object(space.types, &v.ty));
+            out.extend(objects.map(|(v, _)| (i, v)));
+        }
     }
     out
 }

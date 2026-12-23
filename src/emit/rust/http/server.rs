@@ -17,7 +17,7 @@ use proc_macro2::TokenStream;
 use quote::quote;
 
 use super::security::Securities;
-use super::shared::{DISPATCH_CHUNK, boxing, hook_name, is_path, op_path, op_static, operation_variant};
+use super::shared::{DISPATCH_CHUNK, boxed_bodies, hook_name, is_path, op_path, op_static, operation_variant};
 use crate::emit::rust::asyncapi::ws::channels::socket_variants;
 use crate::emit::rust::names::snake;
 use crate::emit::rust::space::Space;
@@ -550,8 +550,8 @@ fn serves_ranges(op: &Operation) -> bool {
 /// Returns `security`, `decode_request` and `encode_response` of `op` for its module: who sent a request, the parameters
 /// that the server received and the HTTP response that it sends.
 pub(crate) fn server_codec(space: &Space<'_>, api: &Api, op: &Operation) -> TokenStream {
-    let (m, bx) = (quote!(self), boxing(space, op));
-    let decode = (!takes_nothing(op)).then(|| server_params(space, op, &m, &param_inputs(op), &bx));
+    let (m, bx) = (quote!(self), boxed_bodies(space, op));
+    let decode = (!takes_nothing(op)).then(|| server_params(space, op, &m, &param_inputs(op)));
     let encode = server_encode(space, op, &m, &bx);
     let security = (!op.security.is_empty()).then(|| security_of(api, op));
     quote!(#security #decode #encode)

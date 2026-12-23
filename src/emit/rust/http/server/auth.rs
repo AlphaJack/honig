@@ -6,7 +6,6 @@ use proc_macro2::TokenStream;
 use quote::quote;
 
 use crate::emit::rust::http::security::scope_enum;
-use crate::emit::rust::http::shared::boxing;
 use crate::emit::rust::names::pascal;
 use crate::emit::rust::space::Space;
 use crate::emit::rust::syntax::{doc_opt, ident, lit};
@@ -543,9 +542,8 @@ pub(crate) fn handshake_items(
 ) -> TokenStream {
     let nothing = super::params::takes_nothing(op);
     let params = if nothing { quote!(()) } else { quote!(Params) };
-    let decode = (!nothing).then(|| {
-        super::params::server_params(space, op, &quote!(self), &super::params::param_inputs(op), &boxing(space, op))
-    });
+    let decode =
+        (!nothing).then(|| super::params::server_params(space, op, &quote!(self), &super::params::param_inputs(op)));
     let sender_type = crate::emit::rust::asyncapi::ws::server::handshake_sender(channel, space, imports_types);
     let sender = sender_type.is_some().then(|| quote!(, Sender));
     let request = if channel.security.is_empty() {

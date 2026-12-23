@@ -838,7 +838,7 @@ impl TryFrom<String> for FormDataCodeAllOf1 {
 ::honig::checked_str_impls!(FormDataCodeAllOf1);
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ServerSentEventStreamsBodyItemAllOf1OneOf2 {
-    Object(ServerSentEventStreamsBodyItemAllOf1OneOf2Object),
+    Object(Box<ServerSentEventStreamsBodyItemAllOf1OneOf2Object>),
     Other(serde_json::Value),
 }
 impl serde::Serialize for ServerSentEventStreamsBodyItemAllOf1OneOf2 {
@@ -866,7 +866,7 @@ impl<'de> serde::Deserialize<'de> for ServerSentEventStreamsBodyItemAllOf1OneOf2
 impl From<ServerSentEventStreamsBodyItemAllOf1OneOf2Object>
 for ServerSentEventStreamsBodyItemAllOf1OneOf2 {
     fn from(branch: ServerSentEventStreamsBodyItemAllOf1OneOf2Object) -> Self {
-        Self::Object(branch)
+        Self::Object(Box::new(branch))
     }
 }
 ::honig::object! {
@@ -896,7 +896,7 @@ impl ServerSentEventStreamsBodyItemAllOf1OneOf2Object {
 pub use ServerSentEventStreamsBodyItemEventEvent as ServerSentEventStreamsBodyItemAllOf1OneOf2ObjectEvent;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ServerSentEventStreamsBodyItemAllOf1OneOf1 {
-    Object(ServerSentEventStreamsBodyItemAllOf1OneOf1Object),
+    Object(Box<ServerSentEventStreamsBodyItemAllOf1OneOf1Object>),
     Other(serde_json::Value),
 }
 impl serde::Serialize for ServerSentEventStreamsBodyItemAllOf1OneOf1 {
@@ -924,7 +924,7 @@ impl<'de> serde::Deserialize<'de> for ServerSentEventStreamsBodyItemAllOf1OneOf1
 impl From<ServerSentEventStreamsBodyItemAllOf1OneOf1Object>
 for ServerSentEventStreamsBodyItemAllOf1OneOf1 {
     fn from(branch: ServerSentEventStreamsBodyItemAllOf1OneOf1Object) -> Self {
-        Self::Object(branch)
+        Self::Object(Box::new(branch))
     }
 }
 ::honig::object! {
@@ -961,7 +961,7 @@ impl ServerSentEventStreamsBodyItemAllOf1OneOf1Object {
 pub use ServerSentEventStreamsBodyItemObject2Event as ServerSentEventStreamsBodyItemAllOf1OneOf1ObjectEvent;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ServerSentEventStreamsBodyItemAllOf1OneOf0 {
-    Object(ServerSentEventStreamsBodyItemAllOf1OneOf0Object),
+    Object(Box<ServerSentEventStreamsBodyItemAllOf1OneOf0Object>),
     Other(serde_json::Value),
 }
 impl serde::Serialize for ServerSentEventStreamsBodyItemAllOf1OneOf0 {
@@ -989,7 +989,7 @@ impl<'de> serde::Deserialize<'de> for ServerSentEventStreamsBodyItemAllOf1OneOf0
 impl From<ServerSentEventStreamsBodyItemAllOf1OneOf0Object>
 for ServerSentEventStreamsBodyItemAllOf1OneOf0 {
     fn from(branch: ServerSentEventStreamsBodyItemAllOf1OneOf0Object) -> Self {
-        Self::Object(branch)
+        Self::Object(Box::new(branch))
     }
 }
 ::honig::object! {
@@ -1050,9 +1050,9 @@ impl ServerSentEventStreamsBodyItemAllOf1OneOf0ObjectDataContent {
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ServerSentEventStreamsBodyItemVariants {
-    Event(ServerSentEventStreamsBodyItemEvent),
-    Object2(ServerSentEventStreamsBodyItemObject2),
-    Object1(ServerSentEventStreamsBodyItemObject1),
+    Event(Box<ServerSentEventStreamsBodyItemEvent>),
+    Object2(Box<ServerSentEventStreamsBodyItemObject2>),
+    Object1(Box<ServerSentEventStreamsBodyItemObject1>),
 }
 impl serde::Serialize for ServerSentEventStreamsBodyItemVariants {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
@@ -1112,54 +1112,60 @@ impl<'de> serde::Deserialize<'de> for ServerSentEventStreamsBodyItemVariants {
         let mut matches = 0usize;
         let mut found: Option<Self> = None;
         if fit_0 {
-            match v.branch::<ServerSentEventStreamsBodyItemEvent>() {
+            match v.branch::<Box<ServerSentEventStreamsBodyItemEvent>>() {
                 Some(x) => {
                     matches += 1;
                     found.get_or_insert(Self::Event(x));
                 }
                 None => {
                     if v.tag("event").as_deref() == Some("addString") {
-                        first = Some(explain::<ServerSentEventStreamsBodyItemEvent>);
+                        first = Some(
+                            explain::<Box<ServerSentEventStreamsBodyItemEvent>>,
+                        );
                     } else {
                         first
                             .get_or_insert(
-                                explain::<ServerSentEventStreamsBodyItemEvent>,
+                                explain::<Box<ServerSentEventStreamsBodyItemEvent>>,
                             );
                     }
                 }
             }
         }
         if fit_2 {
-            match v.branch::<ServerSentEventStreamsBodyItemObject1>() {
+            match v.branch::<Box<ServerSentEventStreamsBodyItemObject1>>() {
                 Some(x) => {
                     matches += 1;
                     found.get_or_insert(Self::Object1(x));
                 }
                 None => {
                     if v.tag("event").as_deref() == Some("addJSON") {
-                        first = Some(explain::<ServerSentEventStreamsBodyItemObject1>);
+                        first = Some(
+                            explain::<Box<ServerSentEventStreamsBodyItemObject1>>,
+                        );
                     } else {
                         first
                             .get_or_insert(
-                                explain::<ServerSentEventStreamsBodyItemObject1>,
+                                explain::<Box<ServerSentEventStreamsBodyItemObject1>>,
                             );
                     }
                 }
             }
         }
         if fit_1 {
-            match v.branch::<ServerSentEventStreamsBodyItemObject2>() {
+            match v.branch::<Box<ServerSentEventStreamsBodyItemObject2>>() {
                 Some(x) => {
                     matches += 1;
                     found.get_or_insert(Self::Object2(x));
                 }
                 None => {
                     if v.tag("event").as_deref() == Some("addInt64") {
-                        first = Some(explain::<ServerSentEventStreamsBodyItemObject2>);
+                        first = Some(
+                            explain::<Box<ServerSentEventStreamsBodyItemObject2>>,
+                        );
                     } else {
                         first
                             .get_or_insert(
-                                explain::<ServerSentEventStreamsBodyItemObject2>,
+                                explain::<Box<ServerSentEventStreamsBodyItemObject2>>,
                             );
                     }
                 }
@@ -1183,19 +1189,19 @@ impl<'de> serde::Deserialize<'de> for ServerSentEventStreamsBodyItemVariants {
 impl From<ServerSentEventStreamsBodyItemEvent>
 for ServerSentEventStreamsBodyItemVariants {
     fn from(branch: ServerSentEventStreamsBodyItemEvent) -> Self {
-        Self::Event(branch)
+        Self::Event(Box::new(branch))
     }
 }
 impl From<ServerSentEventStreamsBodyItemObject2>
 for ServerSentEventStreamsBodyItemVariants {
     fn from(branch: ServerSentEventStreamsBodyItemObject2) -> Self {
-        Self::Object2(branch)
+        Self::Object2(Box::new(branch))
     }
 }
 impl From<ServerSentEventStreamsBodyItemObject1>
 for ServerSentEventStreamsBodyItemVariants {
     fn from(branch: ServerSentEventStreamsBodyItemObject1) -> Self {
-        Self::Object1(branch)
+        Self::Object1(Box::new(branch))
     }
 }
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]

@@ -6,7 +6,7 @@ use proc_macro2::{Literal, TokenStream};
 use quote::{format_ident, quote};
 
 use crate::emit::rust::names::{pascal_with, snake, snake_with};
-use crate::emit::rust::space::{BLOB, Space, WORD, box_plan};
+use crate::emit::rust::space::Space;
 use crate::emit::rust::syntax::{has_float, ident, lit, ty};
 use crate::emit::rust::syntax::{pascal_ident, snake_ident};
 use crate::ir::Api;
@@ -228,70 +228,14 @@ pub(crate) fn wrap(b: bool, e: TokenStream) -> TokenStream {
     if b { quote!(Box::new(#e)) } else { e }
 }
 
-/// Which variants of the per-operation enums contain a `Box`.
-pub(crate) struct Boxing {
-    /// Per response: is the body boxed.
-    pub(crate) resp: Vec<bool>,
-    /// Per request body content: is the `Body` variant boxed.
-    pub(crate) body_enum: Vec<bool>,
-    /// Per response and per content: is the `<Status>Body` variant boxed.
-    pub(crate) resp_enums: Vec<Vec<bool>>,
-}
+/// The largest response body that `Response` stores in place. Each function that a response passes through may copy it
+/// on the stack, so a far larger body overflows the stack of a thread.
+const MAX_IN_PLACE: usize = 32 << 10;
 
-/// Returns the rough size of the Rust type of one content ([`content_ty`]).
-fn content_size(space: &Space<'_>, c: &Content) -> usize {
-    if blob(c) { BLOB } else { space.approx_size(&c.ty) }
-}
-
-pub(crate) fn content_plan(space: &Space<'_>, contents: &[Content]) -> Vec<bool> {
-    box_plan(
-        &contents
-            .iter()
-            .map(|c| {
-                let s = content_size(space, c);
-                (s, Some(s))
-            })
-            .collect::<Vec<_>>(),
-    )
-}
-
-pub(crate) fn body_size(space: &Space<'_>, contents: &[Content], plan: &[bool]) -> usize {
-    if let [c] = contents {
-        return content_size(space, c);
-    }
-    contents.iter().zip(plan).map(|(c, b)| if *b { WORD } else { content_size(space, c) }).max().unwrap_or(0) + WORD
-}
-
-pub(crate) fn boxing(space: &Space<'_>, op: &Operation) -> Boxing {
-    let body_enum = op.body.as_ref().map_or_else(Vec::new, |b| content_plan(space, &b.contents));
-    let resp_enums: Vec<Vec<bool>> = op.responses.iter().map(|r| content_plan(space, &r.contents)).collect();
-    let sizes: Vec<(usize, Option<usize>)> = op
-        .responses
-        .iter()
-        .zip(&resp_enums)
-        .map(|(r, plan)| {
-            let body = if r.contents.is_empty() { 0 } else { body_size(space, &r.contents, plan) };
-            let headers: usize = r.headers.iter().map(|h| space.approx_size(&h.ty)).sum();
-            let status = if status_code(r).is_none() { 2 } else { 0 };
-            (body + headers + status, (!r.contents.is_empty()).then_some(body))
-        })
-        .collect();
-    let failures: Vec<bool> = op.responses.iter().map(|r| !r.is_success()).collect();
-    Boxing { resp: response_plan(&sizes, &failures), body_enum, resp_enums }
-}
-
-/// Returns which responses of `sizes` box their body. `ErrorResponse` contains only the `failures` and `Response` every
-/// response, so the failures are planned alone first.
-fn response_plan(sizes: &[(usize, Option<usize>)], failures: &[bool]) -> Vec<bool> {
-    let failed: Vec<_> = sizes.iter().zip(failures).filter(|(_, f)| **f).map(|(s, _)| *s).collect();
-    let mut plan = box_plan(&failed).into_iter();
-    let first: Vec<bool> = failures.iter().map(|f| *f && plan.next() == Some(true)).collect();
-    let left: Vec<_> = sizes
-        .iter()
-        .zip(&first)
-        .map(|((size, body), boxed)| if *boxed { (size - body.unwrap_or(0) + WORD, None) } else { (*size, *body) })
-        .collect();
-    first.iter().zip(box_plan(&left)).map(|(a, b)| *a || b).collect()
+/// Returns which responses of `op` contain their body in a `Box`: one larger than [`MAX_IN_PLACE`].
+pub(crate) fn boxed_bodies(space: &Space<'_>, op: &Operation) -> Vec<bool> {
+    let large = |r: &Resp| r.contents.iter().any(|c| space.approx_size(&c.ty) > MAX_IN_PLACE);
+    op.responses.iter().map(large).collect()
 }
 
 /// Is `c` a binary body typed `::honig::Blob`? It is in memory, streamed out or (for a request) still arriving.
@@ -513,56 +457,4 @@ pub(crate) fn set_cookie(space: &Space<'_>, h: &crate::ir::http::ResponseHeader)
 pub(crate) fn is_required_param(space: &Space<'_>, p: &Param) -> bool {
     (p.location == Location::Path && p.default.is_none())
         || (!p.ty.is_option() && spec_default(space, p).is_none() && !is_const(space, &p.ty))
-}
-
-#[cfg(test)]
-mod tests {
-    use crate::emit::rust::space::{Space, WORD};
-    use crate::settings::FormatLibs;
-
-    /// A body of two media types is an enum: its larger content and a word for the tag.
-    #[test]
-    fn a_body_of_two_media_types_adds_a_tag() {
-        let doc = crate::json::Doc::new(serde_json::json!({
-            "openapi": "3.2.0",
-            "paths": {"/receipts": {"get": {"operationId": "getReceipt", "responses": {"200": {"description": "Ok.",
-                "content": {
-                    "application/json": {"schema": {"type": "string"}},
-                    "text/plain": {"schema": {"type": "string"}}
-                }}}}}},
-        }));
-        let mut d = crate::diag::Diagnostics::default();
-        let api = crate::ir::build_with(&doc, &mut d, &crate::ir::BuildOptions::default());
-        let libs = FormatLibs::default();
-        let space = Space::new(&api.types, &libs);
-        let contents = &api.http.operations[0].responses[0].contents;
-        let largest = contents.iter().map(|c| space.approx_size(&c.ty)).max().unwrap();
-        assert_eq!(super::body_size(&space, contents, &[false, false]), largest + WORD);
-    }
-
-    /// The headers of a response count toward its size: a response with a small body and many headers keeps a larger
-    /// body of another response out of a box.
-    #[test]
-    fn the_headers_of_a_response_count_toward_its_size() {
-        let fields = ["sku", "name", "brand", "color", "size", "origin", "barcode", "supplier"];
-        let text = serde_json::json!({"type": "string"});
-        let properties: serde_json::Map<String, serde_json::Value> =
-            fields.iter().map(|f| ((*f).to_owned(), text.clone())).collect();
-        let headers: serde_json::Map<String, serde_json::Value> =
-            fields.iter().map(|f| (format!("X-{f}"), serde_json::json!({"required": true, "schema": text}))).collect();
-        let doc = crate::json::Doc::new(serde_json::json!({
-            "openapi": "3.2.0",
-            "paths": {"/products": {"post": {"operationId": "createProduct", "responses": {
-                "200": {"description": "Ok.", "content": {"application/json": {"schema": {
-                    "type": "object", "required": fields, "properties": properties}}}},
-                "201": {"description": "Created.", "headers": headers,
-                    "content": {"text/plain": {"schema": {"type": "string"}}}}
-            }}}},
-        }));
-        let mut d = crate::diag::Diagnostics::default();
-        let api = crate::ir::build_with(&doc, &mut d, &crate::ir::BuildOptions::default());
-        let libs = FormatLibs::default();
-        let space = Space::new(&api.types, &libs);
-        assert_eq!(super::boxing(&space, &api.http.operations[0]).resp, [false, false]);
-    }
 }

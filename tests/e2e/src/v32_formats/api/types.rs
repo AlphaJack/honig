@@ -485,8 +485,8 @@ impl EventPort {
 pub type EventAmount = CardAmount;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum EventCharge {
-    Refund(EventChargeRefund),
-    Fee(EventChargeFee),
+    Refund(Box<EventChargeRefund>),
+    Fee(Box<EventChargeFee>),
 }
 impl serde::Serialize for EventCharge {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
@@ -507,24 +507,24 @@ impl<'de> serde::Deserialize<'de> for EventCharge {
         let mut matches = 0usize;
         let mut found: Option<Self> = None;
         if fit_1 {
-            match v.branch::<EventChargeFee>() {
+            match v.branch::<Box<EventChargeFee>>() {
                 Some(x) => {
                     matches += 1;
                     found.get_or_insert(Self::Fee(x));
                 }
                 None => {
-                    first.get_or_insert(explain::<EventChargeFee>);
+                    first.get_or_insert(explain::<Box<EventChargeFee>>);
                 }
             }
         }
         if fit_0 {
-            match v.branch::<EventChargeRefund>() {
+            match v.branch::<Box<EventChargeRefund>>() {
                 Some(x) => {
                     matches += 1;
                     found.get_or_insert(Self::Refund(x));
                 }
                 None => {
-                    first.get_or_insert(explain::<EventChargeRefund>);
+                    first.get_or_insert(explain::<Box<EventChargeRefund>>);
                 }
             }
         }
@@ -545,12 +545,12 @@ impl<'de> serde::Deserialize<'de> for EventCharge {
 }
 impl From<EventChargeRefund> for EventCharge {
     fn from(branch: EventChargeRefund) -> Self {
-        Self::Refund(branch)
+        Self::Refund(Box::new(branch))
     }
 }
 impl From<EventChargeFee> for EventCharge {
     fn from(branch: EventChargeFee) -> Self {
-        Self::Fee(branch)
+        Self::Fee(Box::new(branch))
     }
 }
 ::honig::object! {
@@ -581,8 +581,8 @@ impl EventChargeFee {
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum EventPayment {
-    Card(Card),
-    Transfer(Transfer),
+    Card(Box<Card>),
+    Transfer(Box<Transfer>),
 }
 impl serde::Serialize for EventPayment {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
@@ -604,12 +604,12 @@ impl<'de> serde::Deserialize<'de> for EventPayment {
 }
 impl From<Card> for EventPayment {
     fn from(branch: Card) -> Self {
-        Self::Card(branch)
+        Self::Card(Box::new(branch))
     }
 }
 impl From<Transfer> for EventPayment {
     fn from(branch: Transfer) -> Self {
-        Self::Transfer(branch)
+        Self::Transfer(Box::new(branch))
     }
 }
 #[derive(Debug, Clone, PartialEq, Eq)]

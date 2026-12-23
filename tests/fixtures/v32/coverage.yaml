@@ -430,7 +430,7 @@ paths:
       parameters: [{name: id, in: path, required: true, schema: {type: string}}]
       responses:
         "200": {$ref: '#/components/responses/Scale'}
-  # A body of three binary parts beside a text: the parts are boxed.
+  # A body of three binary parts beside a text: both variants store their value in place.
   /damages:
     post:
       operationId: reportDamage
@@ -444,7 +444,7 @@ paths:
               properties: {front: {type: string, format: binary}, side: {type: string, format: binary}, back: {type: string, format: binary}}
           text/plain: {schema: {type: string}}
       responses: {"204": {description: Reported.}}
-  # A success and a failure are both large: beside the small failure, `ErrorResponse` boxes the large one.
+  # `Response` stores the body of a success and of a failure in place.
   /returns/{id}:
     get:
       operationId: getReturn
@@ -453,7 +453,15 @@ paths:
         "200": {description: Where to send it., content: {application/json: {schema: {$ref: '#/components/schemas/ReturnAddress'}}}}
         "404": {description: No such return., content: {text/plain: {schema: {type: string}}}}
         "409": {description: Sent already., content: {application/json: {schema: {$ref: '#/components/schemas/ReturnAddress'}}}}
-  # A large report in two media types: the variant is boxed, and the server encodes the body through the box.
+  # A plan larger than a response stores in place: its body is boxed.
+  /shelf-plans/{id}:
+    get:
+      operationId: getShelfPlan
+      parameters: [{name: id, in: path, required: true, schema: {type: integer}}]
+      responses:
+        "200": {description: The plan., content: {application/json: {schema: {$ref: '#/components/schemas/ShelfPlan'}}}}
+        "404": {description: No such plan., content: {text/plain: {schema: {type: string}}}}
+  # A large report in two media types.
   /reports/{id}:
     get:
       operationId: getReport
@@ -1482,14 +1490,31 @@ components:
         d: {type: boolean}
         e: {type: array, items: {type: string}}
         foo: {type: array, items: {type: integer}}
-    # A union whose own large variant is boxed is small, so the large object beside it is boxed too.
+    # 32 shelves of 30 slots, all of them in place.
+    ShelfPlan:
+      type: object
+      required: [shelves]
+      properties:
+        shelves:
+          type: array
+          minItems: 32
+          maxItems: 32
+          items: {type: array, minItems: 30, maxItems: 30, items: {$ref: '#/components/schemas/ShelfSlot'}}
+    ShelfSlot:
+      type: object
+      required: [sku, label]
+      properties: {sku: {type: string}, label: {type: string}}
+    # A reference to a plan or the plan itself, and a small object beside a text: a union boxes both objects.
+    ShelfPlanLink:
+      oneOf: [{type: string}, {$ref: '#/components/schemas/ShelfPlan'}, {$ref: '#/components/schemas/ShelfSlot'}]
+    # A union boxes the object, and stores the union beside it in place.
     ReturnSlip:
       oneOf: [{$ref: '#/components/schemas/ReturnAddress'}, {$ref: '#/components/schemas/ReturnPoint'}]
     ReturnAddress:
       type: object
       required: [addressee, company, street, house, floor, door, postcode, city, country]
       properties: {addressee: {type: string}, company: {type: string}, street: {type: string}, house: {type: string}, floor: {type: string}, door: {type: string}, postcode: {type: string}, city: {type: string}, country: {type: string}}
-    # One large variant beside `Other`, which stores any other value.
+    # An object beside a union with `Other`, which stores any other value.
     ReturnCourier:
       oneOf: [{$ref: '#/components/schemas/ReturnAddress'}, {$ref: '#/components/schemas/ReturnNote'}]
     ReturnNote:
