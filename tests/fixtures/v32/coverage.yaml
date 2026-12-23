@@ -303,6 +303,13 @@ paths:
       requestBody: {content: {application/json: {schema: {$ref: '#/components/schemas/ReceiptDraft'}}}}
       responses:
         "201": {description: Created., content: {application/json: {schema: {$ref: '#/components/schemas/ReceiptDraft'}}}}
+  # `from_request` moves only `Copy` values out of the request: the `writeOnly` pin stays behind.
+  /locker:
+    put:
+      operationId: replaceLocker
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/Locker'}}}}
+      responses:
+        "200": {description: Replaced., content: {application/json: {schema: {$ref: '#/components/schemas/Locker'}}}}
   # A success type whose name wraps the signature of `into_result` over lines, with a comma after `ErrorResponse`, and
   # an error type whose name wraps its variant over lines, with a comma after the type.
   /reservations/{id}/cancellation:
@@ -909,6 +916,7 @@ components:
         - {type: object, required: [invoice], properties: {invoice: {type: string}}}
         - {type: object, required: [points], properties: {points: {type: string}}}
         - {type: object, required: [loan], properties: {loan: {type: string}}}
+    Locker: {type: object, properties: {pin: {type: string, writeOnly: true}, alarm: {type: boolean}, shelves: {type: integer}}}
     # Only a read-only property: its request copy has no field, and `from_request` reads nothing of it.
     Receipt:
       type: object

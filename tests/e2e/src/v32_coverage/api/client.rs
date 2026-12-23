@@ -1028,6 +1028,23 @@ impl Client {
             )
             .await
     }
+    pub async fn replace_locker(
+        &self,
+        p: impl IntoArg<'_, ops::replace_locker::Params>,
+    ) -> Result<ops::replace_locker::Response, ::honig::ClientError> {
+        let encode = |credentials: &Credentials| ops::replace_locker::encode_request(
+            &self.base_url,
+            p,
+            credentials,
+        );
+        self.call(
+                ops::SECURITY_0,
+                ops::Operation::ReplaceLocker,
+                encode,
+                ops::replace_locker::decode_response,
+            )
+            .await
+    }
     pub async fn get_reservation_cancellation(
         &self,
         p: impl IntoArg<'_, ops::get_reservation_cancellation::Params>,

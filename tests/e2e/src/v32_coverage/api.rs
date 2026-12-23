@@ -52,6 +52,10 @@
     clippy::zero_sized_map_values,
     reason = "a map whose values have only read-only properties sends `{}` for each key in a request"
 )]
+#![allow(
+    clippy::needless_pass_by_value,
+    reason = "`from_request` takes a request by value even when the description gives it only `Copy` values to move"
+)]
 pub use ::honig::{
     ApiError, AuthMetadata, Binary, Blob, Body, BoxFuture, BuildError, Bytes,
     ClientError, Credential, Decimal, DeviceCode, ErrorBody, Exchange, Framing, Granted,

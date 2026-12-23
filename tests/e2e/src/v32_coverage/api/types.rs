@@ -1837,6 +1837,37 @@ impl From<PaymentLoan> for Payment {
 }
 ::honig::object! {
     #[impls(Serialize, Deserialize)]
+    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct Locker {
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "not_null"
+        )]
+        pub alarm: Option<bool>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "not_null"
+        )]
+        pub shelves: Option<i64>,
+    }
+}
+impl Locker {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self { alarm: None, shelves: None }
+    }
+    #[must_use]
+    pub fn from_request(request: LockerRequest) -> Self {
+        Self {
+            alarm: request.alarm,
+            shelves: request.shelves,
+        }
+    }
+}
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
     pub struct Receipt {
         pub number: String,
@@ -11406,6 +11437,40 @@ impl ProductRequest {
 ::honig::object! {
     #[impls(Serialize, Deserialize)]
     #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct LockerRequest {
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "not_null"
+        )]
+        pub pin: Option<String>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "not_null"
+        )]
+        pub alarm: Option<bool>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "not_null"
+        )]
+        pub shelves: Option<i64>,
+    }
+}
+impl LockerRequest {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self {
+            pin: None,
+            alarm: None,
+            shelves: None,
+        }
+    }
+}
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
+    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
     pub struct ReceiptRequest {}
 }
 impl ReceiptRequest {
@@ -16262,6 +16327,29 @@ pub mod builders {
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
+    pub struct Locker;
+    impl Locker {
+        pub fn alarm(self, value: impl Into<bool>) -> super::optional::Locker {
+            Into::<super::optional::Locker>::into(self).alarm(value)
+        }
+        pub fn shelves(self, value: impl Into<i64>) -> super::optional::Locker {
+            Into::<super::optional::Locker>::into(self).shelves(value)
+        }
+        #[must_use]
+        pub fn build(self) -> super::Locker {
+            Into::<super::optional::Locker>::into(self).build()
+        }
+    }
+    impl From<Locker> for super::optional::Locker {
+        fn from(_: Locker) -> Self {
+            Self(super::Locker {
+                alarm: None,
+                shelves: None,
+            })
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
     pub struct Receipt<Number: Into<String>> {
         pub number: Number,
     }
@@ -20709,6 +20797,33 @@ pub mod builders {
     }
     #[derive(Debug)]
     #[must_use = "a builder does nothing until `build`"]
+    pub struct LockerRequest;
+    impl LockerRequest {
+        pub fn pin(self, value: impl Into<String>) -> super::optional::LockerRequest {
+            Into::<super::optional::LockerRequest>::into(self).pin(value)
+        }
+        pub fn alarm(self, value: impl Into<bool>) -> super::optional::LockerRequest {
+            Into::<super::optional::LockerRequest>::into(self).alarm(value)
+        }
+        pub fn shelves(self, value: impl Into<i64>) -> super::optional::LockerRequest {
+            Into::<super::optional::LockerRequest>::into(self).shelves(value)
+        }
+        #[must_use]
+        pub fn build(self) -> super::LockerRequest {
+            Into::<super::optional::LockerRequest>::into(self).build()
+        }
+    }
+    impl From<LockerRequest> for super::optional::LockerRequest {
+        fn from(_: LockerRequest) -> Self {
+            Self(super::LockerRequest {
+                pin: None,
+                alarm: None,
+                shelves: None,
+            })
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
     pub struct ReceiptRequest;
     impl ReceiptRequest {
         #[must_use]
@@ -22228,6 +22343,23 @@ pub mod optional {
         }
         #[must_use]
         pub fn build(self) -> super::Stock {
+            self.0
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct Locker(pub(super) super::Locker);
+    impl Locker {
+        pub fn alarm(mut self, value: impl Into<bool>) -> Self {
+            self.0.alarm = Some(value.into());
+            self
+        }
+        pub fn shelves(mut self, value: impl Into<i64>) -> Self {
+            self.0.shelves = Some(value.into());
+            self
+        }
+        #[must_use]
+        pub fn build(self) -> super::Locker {
             self.0
         }
     }
@@ -24304,6 +24436,27 @@ pub mod optional {
         pub fn build(self) -> Result<super::ProductRequest, ::honig::BuildError> {
             let value = self.0.build()?;
             super::ProductRequest::try_from(value)
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct LockerRequest(pub(super) super::LockerRequest);
+    impl LockerRequest {
+        pub fn pin(mut self, value: impl Into<String>) -> Self {
+            self.0.pin = Some(value.into());
+            self
+        }
+        pub fn alarm(mut self, value: impl Into<bool>) -> Self {
+            self.0.alarm = Some(value.into());
+            self
+        }
+        pub fn shelves(mut self, value: impl Into<i64>) -> Self {
+            self.0.shelves = Some(value.into());
+            self
+        }
+        #[must_use]
+        pub fn build(self) -> super::LockerRequest {
+            self.0
         }
     }
     #[derive(Debug)]
