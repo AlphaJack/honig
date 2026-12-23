@@ -6979,6 +6979,181 @@ impl MoneyReturn {
         }
     }
 }
+pub type SkuCode = String;
+pub type SkuCodes = Vec<SkuCode>;
+pub type JarNames = Vec<String>;
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum StockQuery {
+    SkuCodes(SkuCodes),
+    JarNames(JarNames),
+    Integer(i64),
+}
+impl serde::Serialize for StockQuery {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        match self {
+            Self::SkuCodes(v) | Self::JarNames(v) => serde::Serialize::serialize(v, s),
+            Self::Integer(v) => serde::Serialize::serialize(v, s),
+        }
+    }
+}
+impl<'de> serde::Deserialize<'de> for StockQuery {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = Content::members(d)?;
+        let fit_0 = v.kind() == Kind::Array;
+        let fit_1 = v.kind() == Kind::Array;
+        let mut first: FirstFailure = None;
+        let mut matches = 0usize;
+        let mut found: Option<Self> = None;
+        {
+            match v.branch::<i64>() {
+                Some(x) => {
+                    matches += 1;
+                    found.get_or_insert(Self::Integer(x));
+                }
+                None => {
+                    first.get_or_insert(explain::<i64>);
+                }
+            }
+        }
+        if fit_1 {
+            match v.branch::<JarNames>() {
+                Some(x) => {
+                    matches += 1;
+                    found.get_or_insert(Self::JarNames(x));
+                }
+                None => {
+                    first.get_or_insert(explain::<JarNames>);
+                }
+            }
+        }
+        if fit_0 {
+            match v.branch::<SkuCodes>() {
+                Some(x) => {
+                    matches += 1;
+                    found.get_or_insert(Self::SkuCodes(x));
+                }
+                None => {
+                    first.get_or_insert(explain::<SkuCodes>);
+                }
+            }
+        }
+        match (matches, found) {
+            (1, Some(one)) => return Ok(one),
+            (n, Some(_)) => {
+                return Err(
+                    fail(
+                        Keyword::OneOf,
+                        format!("matches {n} of `oneOf`, not exactly one"),
+                    ),
+                );
+            }
+            (_, None) => {}
+        }
+        Err(no_branch(Keyword::OneOf, &v, first))
+    }
+}
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PaintOrder {
+    BlueOrder(PaintOrderBlueOrder),
+    RedOrder(PaintOrderRedOrder),
+}
+impl serde::Serialize for PaintOrder {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        match self {
+            Self::BlueOrder(v) | Self::RedOrder(v) => serde::Serialize::serialize(v, s),
+        }
+    }
+}
+impl<'de> serde::Deserialize<'de> for PaintOrder {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = Content::members(d)?;
+        let fit_0 = v.kind() == Kind::Object
+            && fits_fields(
+                &v,
+                &[("tins", Presence::Required, &[Kind::Integer, Kind::Number])],
+            );
+        let fit_1 = v.kind() == Kind::Object
+            && fits_fields(
+                &v,
+                &[("tins", Presence::Required, &[Kind::Integer, Kind::Number])],
+            );
+        let mut first: FirstFailure = None;
+        let mut ranked = [
+            (kept_members(&v, Members::Declared(&["tins"])), 0),
+            (kept_members(&v, Members::Declared(&["tins"])), 1),
+        ];
+        ranked.sort_by_key(|(kept, _)| ::std::cmp::Reverse(*kept));
+        for (_, branch) in ranked {
+            match branch {
+                0 if fit_0 => {
+                    match v.branch::<PaintOrderBlueOrder>() {
+                        Some(x) => return Ok(Self::BlueOrder(x)),
+                        None => {
+                            first.get_or_insert(explain::<PaintOrderBlueOrder>);
+                        }
+                    }
+                }
+                1 if fit_1 => {
+                    match v.branch::<PaintOrderRedOrder>() {
+                        Some(x) => return Ok(Self::RedOrder(x)),
+                        None => {
+                            first.get_or_insert(explain::<PaintOrderRedOrder>);
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+        Err(no_branch(Keyword::AnyOf, &v, first))
+    }
+}
+impl PaintOrder {
+    #[must_use]
+    pub const fn tins(&self) -> i64 {
+        match self {
+            Self::BlueOrder(branch) | Self::RedOrder(branch) => branch.tins,
+        }
+    }
+}
+pub type GrossWeight = serde_json::Number;
+pub type NetWeight = serde_json::Number;
+#[derive(Debug, Clone, PartialEq)]
+pub enum JarWeight {
+    GrossWeight(GrossWeight),
+    NetWeight(NetWeight),
+}
+impl serde::Serialize for JarWeight {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        match self {
+            Self::GrossWeight(v) | Self::NetWeight(v) => {
+                serde::Serialize::serialize(v, s)
+            }
+        }
+    }
+}
+impl<'de> serde::Deserialize<'de> for JarWeight {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = Content::members(d)?;
+        let mut first: FirstFailure = None;
+        {
+            match v.branch::<GrossWeight>() {
+                Some(x) => return Ok(Self::GrossWeight(x)),
+                None => {
+                    first.get_or_insert(explain::<GrossWeight>);
+                }
+            }
+        }
+        {
+            match v.branch::<NetWeight>() {
+                Some(x) => return Ok(Self::NetWeight(x)),
+                None => {
+                    first.get_or_insert(explain::<NetWeight>);
+                }
+            }
+        }
+        Err(no_branch(Keyword::AnyOf, &v, first))
+    }
+}
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize)]
 #[serde(transparent)]
 pub struct ProductCodesItem(pub(super) ::std::borrow::Cow<'static, str>);
@@ -9517,6 +9692,22 @@ impl StockCardObject {
             currency: None,
             notes: None,
         }
+    }
+}
+/// Blue Order
+pub type PaintOrderBlueOrder = PaintOrderRedOrder;
+::honig::object! {
+    #[impls(Serialize, Deserialize)]
+    /// Red Order
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct PaintOrderRedOrder {
+        pub tins: i64,
+    }
+}
+impl PaintOrderRedOrder {
+    #[must_use]
+    pub fn new(tins: impl Into<i64>) -> Self {
+        Self { tins: tins.into() }
     }
 }
 ::honig::object! {
@@ -19828,6 +20019,19 @@ pub mod builders {
                 currency: None,
                 notes: None,
             })
+        }
+    }
+    #[derive(Debug)]
+    #[must_use = "a builder does nothing until `build`"]
+    pub struct PaintOrderRedOrder<Tins: Into<i64>> {
+        pub tins: Tins,
+    }
+    impl<Tins: Into<i64>> PaintOrderRedOrder<Tins> {
+        #[must_use]
+        pub fn build(self) -> super::PaintOrderRedOrder {
+            super::PaintOrderRedOrder {
+                tins: self.tins.into(),
+            }
         }
     }
     #[derive(Debug)]

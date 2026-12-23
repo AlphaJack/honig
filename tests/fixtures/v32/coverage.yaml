@@ -1358,6 +1358,20 @@ components:
     MoneyReturn:
       anyOf: [{$ref: '#/components/schemas/CashReturn'}, {$ref: '#/components/schemas/CardReturn'}]
       discriminator: {propertyName: reason}
+    # Two branches of one Rust type: a list of a string alias and of strings, two inline objects alike and two schemas
+    # of one type of the crate.
+    SkuCode: {type: string}
+    SkuCodes: {type: array, items: {$ref: '#/components/schemas/SkuCode'}}
+    JarNames: {type: array, items: {type: string}}
+    StockQuery:
+      oneOf: [{$ref: '#/components/schemas/SkuCodes'}, {$ref: '#/components/schemas/JarNames'}, {type: integer}]
+    PaintOrder:
+      anyOf:
+        - {title: Blue Order, type: object, required: [tins], properties: {tins: {type: integer}}}
+        - {title: Red Order, type: object, required: [tins], properties: {tins: {type: integer}}}
+    GrossWeight: {x-rust-type: 'serde_json::Number', type: number}
+    NetWeight: {x-rust-type: 'serde_json::Number', type: number}
+    JarWeight: {anyOf: [{$ref: '#/components/schemas/GrossWeight'}, {$ref: '#/components/schemas/NetWeight'}]}
   responses:
     Error:
       description: Error
