@@ -188,8 +188,8 @@ fn each_scheme_hands_the_operation_its_typed_credential() {
     }
 }
 
-/// Answers every operation from what it received and keeps the last parameters that it decoded. A client to server
-/// round trip then shows that the server decoded the request that the client wrote.
+/// Keeps the last parameters that it decoded. A client to server round trip compares them with the ones that the client
+/// sent, also where the answer has no body.
 #[derive(Default)]
 struct Products {
     seen: Mutex<Option<Box<dyn std::any::Any + Send>>>,
@@ -743,6 +743,78 @@ async fn a_parameter_called_like_a_field_of_params_gets_a_number() {
         .part_types2("logo");
     let label = served(&products).print_label(sent.clone()).await;
     assert_eq!(label.ok(), Some(ops::print_label::Response::Ok("Acacia".to_owned())));
+    assert_eq!(products.last(), Some(sent));
+}
+
+/// The operations on an order whose answer has no body decode what the client sent.
+#[tokio::test]
+async fn each_operation_on_an_order_decodes_its_request() {
+    let products = Arc::new(Products::default());
+    let client = served(&products);
+    let line: types::ProductRequest =
+        serde_json::from_value(json!({"name": "Honey", "kind": "jar"})).unwrap_or_else(|e| panic!("{e}"));
+
+    let sent = ops::get_order_notes::builders::Params { order_id: 1 }.build();
+    let got = client.get_order_notes(sent.clone()).await;
+    assert_eq!(got.ok(), Some(ops::get_order_notes::Response::NoContent));
+    assert_eq!(products.last(), Some(sent));
+
+    let sent =
+        ops::add_order_note::builders::Params { order_id: 2, channel: types::Channel::Web, body: "Ring twice" }.build();
+    let got = client.add_order_note(sent.clone()).await;
+    assert_eq!(got.ok(), Some(ops::add_order_note::Response::NoContent));
+    assert_eq!(products.last(), Some(sent));
+
+    let sent = ops::replace_order_lines::Params::new(3, line.clone());
+    let got = client.replace_order_lines(sent.clone()).await;
+    assert_eq!(got.ok(), Some(ops::replace_order_lines::Response::NoContent));
+    assert_eq!(products.last(), Some(sent));
+
+    for sent in [ops::amend_order_lines::Params::new(4), ops::amend_order_lines::Params::new(4).body(line)] {
+        let got = client.amend_order_lines(sent.clone()).await;
+        assert_eq!(got.ok(), Some(ops::amend_order_lines::Response::NoContent), "{sent:?}");
+        assert_eq!(products.last(), Some(sent));
+    }
+
+    let sent = ops::get_order_history::builders::Params { order_id: 5, channel: types::Channel::Store }.build();
+    let got = client.get_order_history(sent.clone()).await;
+    assert_eq!(got.ok(), Some(ops::get_order_history::Response::NoContent));
+    assert_eq!(products.last(), Some(sent));
+}
+
+/// The operations on the stock, the catalog and the archive decode what the client sent.
+#[tokio::test]
+async fn each_operation_on_the_stock_decodes_its_request() {
+    let products = Arc::new(Products::default());
+    let client = served(&products);
+
+    let sent = ops::match_::builders::Params { id: "A1" }.build();
+    let got = client.match_(sent.clone()).await;
+    assert_eq!(got.ok(), Some(ops::match_::Response::Ok(types::Listing::new())));
+    assert_eq!(products.last(), Some(sent));
+
+    let sent = ops::get_stock::builders::Params { sku: "HONEY" }.build();
+    let got = client.get_stock(sent.clone()).await;
+    assert_eq!(got.ok(), Some(ops::get_stock::Response::Ok(types::builders::Stock {}.jars(4).build())));
+    assert_eq!(products.last(), Some(sent));
+
+    for sent in [ops::get_catalog::Params::new(), ops::get_catalog::Params::new().q("raw honey").rating(3.5)] {
+        let got = client.get_catalog(sent.clone()).await;
+        assert_eq!(got.ok(), Some(ops::get_catalog::Response::NoContent), "{sent:?}");
+        assert_eq!(products.last(), Some(sent));
+    }
+
+    let sent = ops::get_catalog_params::Params::new().q("raw honey");
+    let got = client.get_catalog_params(sent.clone()).await;
+    assert_eq!(got.ok(), Some(ops::get_catalog_params::Response::NoContent));
+    assert_eq!(products.last(), Some(sent));
+
+    let sent = ops::archive::builders::Params { sku: "HONEY" }.build();
+    assert_eq!(client.archive(sent.clone()).await.ok(), Some(ops::archive::Response::NoContent));
+    assert_eq!(products.last(), Some(sent));
+
+    let sent = ops::unarchive::builders::Params { sku: "JAM" }.build();
+    assert_eq!(client.unarchive(sent.clone()).await.ok(), Some(ops::unarchive::Response::NoContent));
     assert_eq!(products.last(), Some(sent));
 }
 
