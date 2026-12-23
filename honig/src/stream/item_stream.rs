@@ -13,6 +13,8 @@ use serde::de::DeserializeOwned;
 
 use super::{Counted, Framing, Limits};
 use crate::source::{ByteStream, Feed, Slot, put_slot, take_slot};
+#[cfg(feature = "base64")]
+use crate::text::{DecodeError, DecodeSide};
 use crate::transport::BoxFuture;
 use crate::{ClientError, Request};
 
@@ -280,13 +282,20 @@ impl<T: DeserializeOwned> ItemStream<T> {
     }
 
     /// Returns the parts of a `multipart/*` body. It is a response with this status and `Content-Type`. The parts are
-    /// decoded as they arrive.
+    /// decoded as they arrive. Without a valid boundary the only item is an error.
     #[cfg(feature = "base64")]
     #[must_use]
     #[doc(hidden)]
     pub fn multipart(status: Option<u16>, body: ByteStream, content_type: &str) -> Self {
-        let needle = format!("\r\n--{}", crate::codec::parts::boundary_of(content_type).unwrap_or_default());
-        Self::with(Inner::Decoding(Box::new(Decoder::new(status, body, State::Multipart { needle, closed: false }))))
+        let (needle, body) = match crate::codec::parts::boundary_of(content_type) {
+            Ok(boundary) => (format!("\r\n--{boundary}"), body),
+            Err(e) => {
+                let error = status.fail(DecodeError::malformed(b"", e));
+                (String::new(), ByteStream::chunks(futures_util::stream::iter([Err(error)]), None))
+            }
+        };
+        let closed = needle.is_empty();
+        Self::with(Inner::Decoding(Box::new(Decoder::new(status, body, State::Multipart { needle, closed }))))
     }
 }
 

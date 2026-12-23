@@ -88,8 +88,7 @@ fn mixed_decode_in<T: DeserializeOwned>(
     body: &Bytes,
     prefix: Option<usize>,
 ) -> Result<T, DecodeError> {
-    let boundary =
-        boundary_of(content_type).ok_or_else(|| DecodeError::malformed(body, "multipart body without boundary"))?;
+    let boundary = boundary_of(content_type).map_err(|e| DecodeError::malformed(body, e))?;
     let parts = parts(body, boundary).map_err(|e| DecodeError::malformed(body, e))?;
     let value = || {
         let mut items: Vec<PartValue<'_>> = parts.iter().map(item).collect();

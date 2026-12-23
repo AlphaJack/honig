@@ -318,8 +318,7 @@ pub fn multipart_decode<T: DeserializeOwned, S: DecodeSide>(
 
 /// Returns [`multipart_decode`] inside its conversion.
 fn multipart_decode_in<T: DeserializeOwned>(content_type: &str, body: &Bytes) -> Result<T, DecodeError> {
-    let boundary =
-        boundary_of(content_type).ok_or_else(|| DecodeError::malformed(body, "multipart body without boundary"))?;
+    let boundary = boundary_of(content_type).map_err(|e| DecodeError::malformed(body, e))?;
     let parts = parts(body, boundary).map_err(|e| DecodeError::malformed(body, e))?;
     let value = parts_of(&parts, 0).map_err(|e| DecodeError::malformed(body, e))?;
     T::deserialize(value)
@@ -345,7 +344,9 @@ fn parts_of<'p>(parts: &'p [Part<'_>], depth: usize) -> Result<PartValue<'p>, St
 fn part_of<'p>(part: &'p Part<'_>, depth: usize) -> Result<PartValue<'p>, String> {
     const JSON: &[u8] = b"json";
     let part_type = part.content_type.unwrap_or("");
-    if let Some(b) = is_multipart(part_type).then(|| boundary_of(part_type)).flatten().filter(|_| depth < MAX_NESTING) {
+    if let Some(b) =
+        is_multipart(part_type).then(|| boundary_of(part_type).ok()).flatten().filter(|_| depth < MAX_NESTING)
+    {
         return parts_value(&part.data, b, depth + 1).map(PartValue::Value);
     }
     let json = part_type.as_bytes().windows(JSON.len()).any(|w| w.eq_ignore_ascii_case(JSON));
@@ -370,7 +371,7 @@ fn parts_value(body: &Bytes, boundary: &str, depth: usize) -> Result<Value, Stri
 
 /// Returns the `header` of the first `multipart/form-data` part named `name`.
 pub fn part_header(content_type: &str, body: &[u8], name: &str, header: &str) -> Option<String> {
-    parts(&Bytes::copy_from_slice(body), boundary_of(content_type)?)
+    parts(&Bytes::copy_from_slice(body), boundary_of(content_type).ok()?)
         .ok()?
         .into_iter()
         .find(|p| p.name.as_deref() == Some(name))

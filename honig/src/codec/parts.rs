@@ -48,10 +48,20 @@ fn first_of<'v, const N: usize>(
     found
 }
 
-/// Returns the `boundary` parameter of a `multipart/*` content type.
-pub(crate) fn boundary_of(content_type: &str) -> Option<&str> {
+/// The most characters of a boundary (RFC 2046 section 5.1.1).
+const MAX_BOUNDARY: usize = 70;
+
+/// Returns the `boundary` parameter of a `multipart/*` content type. Errors: it is missing, or it is not one that RFC
+/// 2046 section 5.1.1 allows.
+pub(crate) fn boundary_of(content_type: &str) -> Result<&str, &'static str> {
     let [boundary] = parameters(content_type, ["boundary"]);
-    boundary
+    let boundary = boundary.ok_or("multipart body without boundary")?;
+    let allowed = |b: u8| b.is_ascii_alphanumeric() || b"'()+_,-./:=? ".contains(&b);
+    if matches!(boundary.len(), 1..=MAX_BOUNDARY) && boundary.bytes().all(allowed) && !boundary.ends_with(' ') {
+        Ok(boundary)
+    } else {
+        Err("the boundary of the multipart body is not one of RFC 2046")
+    }
 }
 
 /// One part of a multipart body. Its headers and names are slices of the body.
@@ -180,7 +190,7 @@ mod tests {
 
     use bytes::Bytes;
 
-    use super::{Part, headers, parameters, parts, positional_parts, unquote};
+    use super::{MAX_BOUNDARY, Part, boundary_of, headers, parameters, parts, positional_parts, unquote};
 
     /// A part as both parsers see it: name, file name, headers and bytes.
     type Seen = (Option<String>, Option<String>, Vec<(String, String)>, Vec<u8>);
@@ -310,6 +320,18 @@ mod tests {
         ];
         for (disposition, name, filename) in cases {
             assert_eq!(parameters(disposition, ["name", "filename"]), [name, filename], "{disposition}");
+        }
+    }
+
+    #[test]
+    fn a_boundary_has_the_characters_and_length_of_rfc_2046() {
+        let of = |boundary: &str| boundary_of(&format!("multipart/form-data; boundary={boundary}")).is_ok();
+        let longest = "b".repeat(MAX_BOUNDARY);
+        for valid in ["b", "\"a b\"", "\"gc0pJq0M:08jU534c0p\"", "\"'()+_,-./:=?\"", &longest] {
+            assert!(of(valid), "{valid}");
+        }
+        for invalid in ["", "\"\"", "a@b", "\"a@b\"", "\"a;b\"", "\"a \"", "é", &format!("{longest}b")] {
+            assert!(!of(invalid), "{invalid}");
         }
     }
 

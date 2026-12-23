@@ -302,3 +302,27 @@ async fn a_json_part_decodes_into_its_list() {
     );
     assert_eq!(service.handle(req).await.status(), StatusCode::BAD_REQUEST);
 }
+
+/// RFC 2046 section 5.1.1 allows no `@` in a boundary, quoted or not.
+#[tokio::test]
+async fn a_boundary_with_an_invalid_character_is_a_bad_request() {
+    let service = api::Server::new(Arc::new(Store::default())).into_service();
+    for (boundary, delimiter, status) in [
+        ("b", "b", StatusCode::NO_CONTENT),
+        ("a@b", "a@b", StatusCode::BAD_REQUEST),
+        ("\"a@b\"", "a@b", StatusCode::BAD_REQUEST),
+    ] {
+        let mut req = new_request("POST", "/quotes".to_owned(), vec![]).unwrap();
+        let content_type = format!("multipart/form-data; boundary={boundary}");
+        req.headers_mut().insert(header::CONTENT_TYPE, content_type.parse().unwrap());
+        *req.body_mut() = Body::from(
+            format!(
+                "--{delimiter}\r\nContent-Disposition: form-data; name=\"buyer\"\r\n\r\nAnne\r\n--{delimiter}\r\n\
+                 Content-Disposition: form-data; name=\"lines\"\r\nContent-Type: application/json\r\n\r\n\
+                 [{{\"sku\":\"MUG-1\",\"quantity\":2}}]\r\n--{delimiter}--\r\n"
+            )
+            .into_bytes(),
+        );
+        assert_eq!(service.handle(req).await.status(), status, "{boundary}");
+    }
+}
